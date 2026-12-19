@@ -107,8 +107,9 @@ public final class SettingsList {
 	public static final String LEAP_ARC = "Leap arc";
 	public static final String PORTAL_WAYPOINT = "Portal waypoint";
 	public static final String PORTAL_PANEL = "portal";
-	// saved key stays ownMetal
-	public static final String COSTS = "Keys, campfires and consumables";
+	public static final String KEYS = "Keys";
+	public static final String CAMPFIRES = "Campfires";
+	public static final String CONSUMABLES = "Consumables";
 
 	// typed map key unchanged
 	private static Number yellowUpTo(NumberId id, String name, String description, String line) {
@@ -169,13 +170,21 @@ public final class SettingsList {
 											new Option<>(MetalTier.PLATE, "Plate", "640 Enchanted + 1 Amalgamation count as 1 Plate.")),
 									s -> s.money().metalTier(), (s, v) -> s.withMoney(s.money().withMetalTier(v)), IRONMAN))),
 					new Section("Costs", List.of(
-							new Choice<>(COSTS, "Where their price comes from.", List.of(
+							// saved key stays ownMetal
+							new Choice<>(KEYS, "What a Tungsten or Umber Key costs.", List.of(
 									new Option<>(OwnMetal.INSTA_BUY, "Insta-buy", "Bought on the Bazaar."),
-									new Option<>(OwnMetal.CRAFT, "Craft from your metal",
-											"Keys and campfires made from your own metal at your sell price."),
-									new Option<>(OwnMetal.DONT_COUNT, "Don't count",
-											"They cost nothing.")),
-									s -> s.money().ownMetal(), (s, v) -> s.withMoney(s.money().withOwnMetal(v)), IRONMAN))),
+									new Option<>(OwnMetal.CRAFT, "Craft from your metal", "Made from your own metal at your sell price."),
+									new Option<>(OwnMetal.DONT_COUNT, "Don't count", "They cost nothing.")),
+									s -> s.money().ownMetal(), (s, v) -> s.withMoney(s.money().withOwnMetal(v)), IRONMAN),
+							new Choice<>(CAMPFIRES, "What a Portable Campfire costs.", List.of(
+									new Option<>(OwnMetal.INSTA_BUY, "Insta-buy", "Bought on the Bazaar."),
+									new Option<>(OwnMetal.CRAFT, "Craft from your metal", "Made from your own metal at your sell price."),
+									new Option<>(OwnMetal.DONT_COUNT, "Don't count", "They cost nothing.")),
+									s -> s.money().campfiresUsed(), (s, v) -> s.withMoney(s.money().withCampfires(v)), IRONMAN),
+							new Choice<>(CONSUMABLES, "Potatoes, Filets, potions and Flasks you use.", List.of(
+									new Option<>(OwnMetal.INSTA_BUY, "Count", "Each costs the session it's used in."),
+									new Option<>(OwnMetal.DONT_COUNT, "Don't count", "They cost nothing.")),
+									s -> s.money().consumablesUsed(), (s, v) -> s.withMoney(s.money().withConsumables(v)), IRONMAN))),
 					new Section("Upgrades", List.of(
 							new Choice<>("Upgrade prices", "What the Progression tab pays for an upgrade.", List.of(
 									new Option<>(UpgradePrice.INSTA_BUY, "Insta-buy", "The lowest sell offer."),
@@ -449,10 +458,10 @@ public final class SettingsList {
 					+ "campfires cost nothing.";
 			case "Gemstone Crystals" -> "They can't be sold.";
 			case "Metal tier" -> "Metal from corpses keeps its own price.";
-			case COSTS -> "A potato, Filet, potion or Flask you use costs the session it's used in. Crafted: a "
-					+ "Tungsten or Umber Key is 192 Enchanted Tungsten or Umber plus a Bejeweled Handle, a campfire 160 Enchanted Umber plus 16 "
-					+ "Match-Sticks. A Skeleton Key is always bought. A potato, Filet or Flask costs Brynmor's price, a Cold Resistance potion its Enchanted "
-					+ "Glacite, Redstone and Glowstone at its price then, plus Enchanted Gunpowder for a splash one.";
+			case KEYS -> "Crafted: 192 Enchanted Tungsten or Umber plus a Bejeweled Handle. A Skeleton Key is always bought.";
+			case CAMPFIRES -> "Crafted: 160 Enchanted Umber plus 16 Match-Sticks.";
+			case CONSUMABLES -> "A potato, Filet or Flask costs Brynmor's price, a Cold Resistance potion its Enchanted Glacite, Redstone "
+					+ "and Glowstone at its price then, plus Enchanted Gunpowder for a splash one.";
 			case ENTRY_TITLE -> "Edit picks a preset or writes your own lines with HUD values. A line whose values are all empty "
 					+ "doesn't show. The chat line is only on your screen.";
 			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator tab. Shows once your mining is tracked.";

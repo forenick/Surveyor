@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.139
+- Keys, campfires and consumables each have their own cost setting.
+
 ### 0.30.0-alpha.138
 - Click your dot on the setup cost chart to see what your setup is worth, by piece.
 - Setup cost chart hover shows what each step buys, and lists items that share a step.

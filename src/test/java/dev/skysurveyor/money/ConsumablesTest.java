@@ -139,14 +139,23 @@ class ConsumablesTest {
 
 	@Test
 	void dontCountLeavesThemOut() {
-		Spend spend = spend(MoneySettings.DEFAULTS.withOwnMetal(OwnMetal.DONT_COUNT), use(START + 1000, Consumable.PRISTINE_POTATO, 240_000.0, START));
+		Spend spend = spend(MoneySettings.DEFAULTS.withConsumables(OwnMetal.DONT_COUNT), use(START + 1000, Consumable.PRISTINE_POTATO, 240_000.0, START));
 		assertSame(Spend.NONE, spend);
 		assertEquals(30_000_000 + 1_000_000, new SessionMoney(valuer, Excluded.NONE, spend).of(session()).coins(), 1e-6);
 	}
 
 	@Test
+	void keysDontDecideConsumables() {
+		ConsumableUse potato = use(START + 1000, Consumable.PRISTINE_POTATO, 240_000.0, START);
+		assertSame(Spend.NONE, spend(MoneySettings.DEFAULTS.withConsumables(OwnMetal.DONT_COUNT).withOwnMetal(OwnMetal.INSTA_BUY), potato));
+		assertEquals(1, spend(MoneySettings.DEFAULTS.withOwnMetal(OwnMetal.DONT_COUNT), potato).uses(START).size());
+		MoneySettings old = new MoneySettings(null, null, null, null, null, null, null, OwnMetal.DONT_COUNT).repaired();
+		assertSame(Spend.NONE, spend(old, potato), "old don't count still leaves them out");
+	}
+
+	@Test
 	void ironmanAtNpcPrice() {
-		MoneySettings ironman = MoneySettings.DEFAULTS.withIronman(true).withOwnMetal(OwnMetal.DONT_COUNT);
+		MoneySettings ironman = MoneySettings.DEFAULTS.withIronman(true).withConsumables(OwnMetal.DONT_COUNT);
 		Spend spend = spend(ironman, use(START + 1000, Consumable.PRISTINE_POTATO, 240_000.0, START),
 				use(START + 2000, Consumable.FILET_O_FORTUNE, null, START));
 		assertEquals(List.of(new Spend.Use(START + 1000, Consumable.PRISTINE_POTATO, -250_000.0),

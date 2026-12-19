@@ -47,7 +47,7 @@ class UnusedSettingsTest {
 
 	@Test
 	void ironmanDimsSellingGemsAndMetal() {
-		assertEquals(List.of("Sell price", "Bazaar tax", "Gem tier", "Gemstone Crystals", "Metal tier", "Keys, campfires and consumables",
+		assertEquals(List.of("Sell price", "Bazaar tax", "Gem tier", "Gemstone Crystals", "Metal tier", "Keys", "Campfires", "Consumables",
 				"Leap arc", "Log screens"), unused(IRONMAN));
 		assertEquals("Not used while Ironman is on", setting("Gem tier").unused(IRONMAN));
 		assertNull(setting("Prices for old shafts").unused(IRONMAN), "ironman still picks saved or todays npc prices");
@@ -100,6 +100,7 @@ class UnusedSettingsTest {
 			for (ShaftValue.Part part : ShaftValue.Part.values()) {
 				out.add(PriceRules.free(settings.money(), part));
 			}
+			out.add(PriceRules.dontCount(settings.money()));
 		}
 		return out;
 	}

@@ -1717,11 +1717,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 						Component.literal("§7Metal as " + SettingsList.label(settings.metalTier())),
 						Component.literal("§7Sold by " + CoinBreakdown.sellName(settings)
 								+ ", " + Setting.Number.format(settings.bazaarTax()) + "% Bazaar tax"),
-						Component.literal("§7Keys and campfires " + switch (settings.ownMetal()) {
-							case CRAFT -> "crafted from your metal";
-							case DONT_COUNT -> "not counted";
-							default -> "at insta-buy";
-						}));
+						Component.literal("§7Keys " + costText(settings.ownMetal())),
+						Component.literal("§7Campfires " + costText(settings.campfiresUsed())));
 		withTips(heading, ScreenParts.tips(how));
 		entry.savedKeys().forEach((key, count) -> detail.child(wrapped("§7" + count + " " + key + (count == 1 ? "" : "s") + " saved by Resourceful")));
 		int unpriced = value.unpriced().size();
@@ -1729,6 +1726,14 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		boolean saved = Surveyor.MONEY.usesSavedPrices(entry);
 		long end = entry.endedAt();
 		detail.child(wrapped("§8" + (saved ? "Prices from " + day(end) + " " + clock(end) : "Today's prices")));
+	}
+
+	private static String costText(MoneySettings.OwnMetal cost) {
+		return switch (cost) {
+			case CRAFT -> "crafted from your metal";
+			case DONT_COUNT -> "not counted";
+			default -> "at insta-buy";
+		};
 	}
 
 	private static String campfireCell(JournalEntry entry) {

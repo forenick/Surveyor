@@ -304,7 +304,7 @@ class ShaftValueTest {
 		Map<String, ItemPrice> prices = new HashMap<>(PRICES);
 		prices.put("ENCHANTED_UMBER", bz(12_000, 13_000));
 		prices.put("BEJEWELED_HANDLE", bz(450_000, 500_000));
-		MoneySettings craft = MoneySettings.DEFAULTS.withOwnMetal(MoneySettings.OwnMetal.CRAFT);
+		MoneySettings craft = MoneySettings.DEFAULTS.withOwnMetal(MoneySettings.OwnMetal.CRAFT).withCampfires(MoneySettings.OwnMetal.CRAFT);
 		ShaftValue value = ShaftValue.of(entry(), prices::get, craft, IDS, PATTERNS);
 		assertEquals(-(192 * 10_000 * TAX + 500_000), value.total(Part.KEYS), 1e-6);
 		assertEquals(-(160 * 12_000 * TAX + 16 * 900), value.total(Part.CAMPFIRES), 1e-6);
@@ -327,7 +327,7 @@ class ShaftValueTest {
 
 	@Test
 	void keysAndCampfiresNotCounted() {
-		MoneySettings none = MoneySettings.DEFAULTS.withOwnMetal(MoneySettings.OwnMetal.DONT_COUNT);
+		MoneySettings none = MoneySettings.DEFAULTS.withOwnMetal(MoneySettings.OwnMetal.DONT_COUNT).withCampfires(MoneySettings.OwnMetal.DONT_COUNT);
 		ShaftValue value = value(none);
 		assertEquals(0, value.total(Part.KEYS), 1e-6);
 		assertEquals(0, value.total(Part.CAMPFIRES), 1e-6);
@@ -338,6 +338,20 @@ class ShaftValueTest {
 		assertTrue(PriceRules.free(none, Part.CAMPFIRES));
 		assertTrue(!PriceRules.free(MoneySettings.DEFAULTS, Part.KEYS));
 		assertTrue(!PriceRules.free(none.withOwnMetal(MoneySettings.OwnMetal.CRAFT), Part.KEYS));
+	}
+
+	@Test
+	void keysAndCampfiresApart() {
+		MoneySettings keysOnly = MoneySettings.DEFAULTS.withCampfires(MoneySettings.OwnMetal.DONT_COUNT);
+		assertEquals(-2_800_000, value(keysOnly).total(Part.KEYS), 1e-6);
+		assertEquals(0, value(keysOnly).total(Part.CAMPFIRES), 1e-6);
+		assertTrue(PriceRules.free(keysOnly, Part.CAMPFIRES));
+		assertTrue(!PriceRules.free(keysOnly, Part.KEYS));
+		MoneySettings campfiresOnly = MoneySettings.DEFAULTS.withOwnMetal(MoneySettings.OwnMetal.DONT_COUNT);
+		assertEquals(0, value(campfiresOnly).total(Part.KEYS), 1e-6);
+		assertEquals(-(2_500_000 + 16 * 900), value(campfiresOnly).total(Part.CAMPFIRES), 1e-6);
+		MoneySettings old = new MoneySettings(null, null, null, null, null, null, null, MoneySettings.OwnMetal.DONT_COUNT).repaired();
+		assertEquals(0, value(old).total(Part.CAMPFIRES), 1e-6, "old don't count still covers campfires");
 	}
 
 	@Test

@@ -342,7 +342,9 @@ class OldConfigTest {
 				    "upgradePrices": "insta_buy",
 				    "rareDrops": "at_avg",
 				    "vanguardSales": false,
-				    "vanguardMinutes": 3
+				    "vanguardMinutes": 3,
+				    "campfires": "insta_buy",
+				    "consumables": "insta_buy"
 				  },
 				  "journal": {
 				    "byDay": false,
@@ -770,6 +772,8 @@ class OldConfigTest {
 		ConfigFile reloaded = new ConfigFile(tmp);
 		reloaded.reloadIfChanged();
 		assertEquals(MoneySettings.OwnMetal.INSTA_BUY, reloaded.get().money().ownMetal());
+		assertEquals(MoneySettings.OwnMetal.DONT_COUNT, reloaded.get().money().campfiresUsed(), "campfires stay");
+		assertEquals(MoneySettings.OwnMetal.DONT_COUNT, reloaded.get().money().consumablesUsed(), "consumables stay");
 		assertTrue(Files.readString(file).contains("\"flaskPrice\": 120000.0"), "old key kept");
 	}
 

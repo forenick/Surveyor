@@ -201,7 +201,7 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 			for (GemTier tier : GemTier.values()) {
 				for (OwnMetal own : OwnMetal.values()) {
 					of(entry, recording, settings.withGemTier(tier).withCrystals(Crystals.PERFECT_MINUS_FLAWLESS).withIronman(false)
-							.withOwnMetal(own), ids, patterns);
+							.withOwnMetal(own).withCampfires(own), ids, patterns);
 				}
 			}
 			Ladder ladder = entry.metal() == null ? null : entry.metal().ladder();

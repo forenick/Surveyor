@@ -181,22 +181,22 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 	}
 
 	public static boolean dontCount(MoneySettings settings) {
-		return !settings.isIronman() && settings.ownMetal() == OwnMetal.DONT_COUNT;
+		return !settings.isIronman() && settings.consumablesUsed() == OwnMetal.DONT_COUNT;
 	}
 
 	public Double key(String key) {
 		String id = ids.id(key);
 		if (settings.ownMetal() == OwnMetal.DONT_COUNT) return 0.0;
 		String metal = "TUNGSTEN_KEY".equals(id) ? "ENCHANTED_TUNGSTEN" : "UMBER_KEY".equals(id) ? "ENCHANTED_UMBER" : null;
-		if (metal == null || !crafts()) return buy(id);
+		if (metal == null || !crafts(settings.ownMetal())) return buy(id);
 		Double enchanted = sell(metal);
 		Double handle = buy("BEJEWELED_HANDLE");
 		return enchanted == null || handle == null ? null : KEY_ENCHANTED * enchanted + handle;
 	}
 
 	public Double campfireCost() {
-		if (settings.ownMetal() == OwnMetal.DONT_COUNT) return 0.0;
-		Double umber = crafts() ? refinedUmberFromOwn() : buy("REFINED_UMBER");
+		if (settings.campfiresUsed() == OwnMetal.DONT_COUNT) return 0.0;
+		Double umber = crafts(settings.campfiresUsed()) ? refinedUmberFromOwn() : buy("REFINED_UMBER");
 		Double sticks = buy("MATCH_STICKS");
 		return umber == null || sticks == null ? null : umber + CAMPFIRE_MATCH_STICKS * sticks;
 	}
@@ -204,11 +204,11 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 	public static boolean free(MoneySettings settings, ShaftValue.Part part) {
 		if (part != ShaftValue.Part.KEYS && part != ShaftValue.Part.CAMPFIRES) return false;
 		if (settings.isIronman()) return true;
-		return settings.ownMetal() == OwnMetal.DONT_COUNT;
+		return (part == ShaftValue.Part.KEYS ? settings.ownMetal() : settings.campfiresUsed()) == OwnMetal.DONT_COUNT;
 	}
 
-	private boolean crafts() {
-		return settings.ownMetal() == OwnMetal.CRAFT && !settings.isIronman();
+	private boolean crafts(OwnMetal choice) {
+		return choice == OwnMetal.CRAFT && !settings.isIronman();
 	}
 
 	private Double refinedUmberFromOwn() {
