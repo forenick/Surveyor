@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.136
+- Fixed a consumable used before you set a goal counting against it.
+
 ### 0.30.0-alpha.135
 - Copy card on a session: an image of it to share.
 

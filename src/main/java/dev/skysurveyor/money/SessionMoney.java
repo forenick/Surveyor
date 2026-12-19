@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.LongPredicate;
 import java.util.function.ToDoubleFunction;
 
 import dev.skysurveyor.journal.BreakEntry;
@@ -54,8 +55,16 @@ public final class SessionMoney {
 	}
 
 	public double paidAfter(long session, long at) {
-		Double spent = Spend.coins(spend.uses(session).stream().filter(use -> use.at() > at).toList());
-		Double sold = Sales.coins(spend.sales().sales(session).stream().filter(sale -> sale.at() > at).toList());
+		return paid(session, when -> when > at);
+	}
+
+	public double paidUntil(SessionSummary session, long at) {
+		return paid(session.id(), when -> when <= at);
+	}
+
+	private double paid(long session, LongPredicate when) {
+		Double spent = Spend.coins(spend.uses(session).stream().filter(use -> when.test(use.at())).toList());
+		Double sold = Sales.coins(spend.sales().sales(session).stream().filter(sale -> when.test(sale.at())).toList());
 		return (spent == null ? 0 : spent) + (sold == null ? 0 : sold);
 	}
 

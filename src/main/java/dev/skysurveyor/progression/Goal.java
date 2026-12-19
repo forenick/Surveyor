@@ -41,16 +41,18 @@ public record Goal(String id, int tier, long setAt, double saved, boolean reache
 				made += money.paidAfter(s, setAt);
 				continue;
 			}
-			Worth w = s.start() >= setAt ? money.of(s) : money.between(s, setAt, Long.MAX_VALUE);
+			boolean whole = s.start() >= setAt;
+			Worth w = whole ? money.of(s) : money.between(s, setAt, Long.MAX_VALUE);
 			Double coins = w.coins();
 			if (coins != null) made += coins;
+			if (whole) made -= money.paidUntil(s, setAt);
 		}
 		return made;
 	}
 
 	public static double running(SessionMoney money, long session, List<MiningEntry> mining, long setAt) {
 		Double outside = money.outside(mining.stream().filter(entry -> entry.at() > setAt).toList());
-		return (outside == null ? 0 : outside) + money.paidAfter(session, session >= setAt ? Long.MIN_VALUE : setAt);
+		return (outside == null ? 0 : outside) + money.paidAfter(session, setAt);
 	}
 
 	public static Double perHour(SessionMoney money, List<SessionSummary> sessions) {
