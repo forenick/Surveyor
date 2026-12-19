@@ -26,14 +26,13 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 final class SetupChart {
 	static final String TITLE = "Coins / h by setup cost";
 	static final String POINT_ID = "setup-point";
-	static final int MIN_SCREEN = 300;
 	private static final int PAD = 6;
 	private static final int TOP = 4;
 	private static final int BELOW = 3;
 	private static final int SIDE = 3;
 	private static final int LABELS = 10;
 	private static final int LINE_ARGB = 0xFFFFAA00;
-	private static final int NOW_ARGB = 0xFFFFFFFF;
+	private static final int NOW_ARGB = LinePlot.BIG;
 	private static final double ZOOM_STEP = 0.25;
 	private static final int REACH = 8;
 	private static double zoom;
@@ -70,7 +69,7 @@ final class SetupChart {
 
 	private static void fill(FlowLayout panel, Font font, List<SetupCost.Point> points, SetupCost.Worth worth, int width, int screenHeight) {
 		panel.child(label("§7" + TITLE));
-		int chartHeight = Math.clamp(screenHeight / 8, 30, 64);
+		int chartHeight = Math.clamp(screenHeight / 8, 24, 64);
 		int base = chartHeight - BELOW;
 		int plotHeight = base - TOP;
 		double high = points.stream().mapToDouble(SetupCost.Point::coinsPerHour).max().orElse(0);
@@ -108,7 +107,7 @@ final class SetupChart {
 			SetupCost.Point p = points.get(i);
 			xs[i] = SIDE + (span <= 0 ? 0 : (int) Math.round(inner * (p.cost() - first) / span));
 			ys[i] = scale.y(p.coinsPerHour(), base, plotHeight);
-			dots[i] = p.now() ? NOW_ARGB : LINE_ARGB;
+			dots[i] = p.now() ? NOW_ARGB : 0;
 		}
 		LinePlot line = new LinePlot(xs, ys, dots, LINE_ARGB);
 		line.positioning(Positioning.absolute(0, 0));
@@ -122,7 +121,7 @@ final class SetupChart {
 			hit.color(Color.ofArgb(0));
 			hit.fill(true);
 			hit.positioning(Positioning.absolute(left, TOP));
-			hit.id(POINT_ID + "-" + i);
+			hit.id(POINT_ID + "-" + (points.get(i).now() ? "now" : String.valueOf(i)));
 			hit.tooltip(TooltipLines.of(tip(points.get(i), worth)));
 			plot.child(hit);
 		}
@@ -152,16 +151,29 @@ final class SetupChart {
 
 	private static List<String> tip(SetupCost.Point p, SetupCost.Worth worth) {
 		List<String> out = new ArrayList<>();
-		if (p.now()) {
-			out.add("§fYou now");
-			out.add("§7Setup cost " + ProgressionText.GOLD + ProgressionText.price(p.cost()));
-			out.add("§7Coins / h " + ProgressionText.GOLD + ProgressionText.price(p.coinsPerHour()));
-			if (worth.uncounted() > 0) out.add("§8" + worth.uncounted() + (worth.uncounted() == 1 ? " item" : " items") + " not counted");
-			return out;
+		String perHour = ProgressionText.GOLD + ProgressionText.price(p.coinsPerHour());
+		switch (p.kind()) {
+			case START -> {
+				out.add("§fNo gear");
+				out.add("§7Coins / h " + perHour);
+			}
+			case NOW -> {
+				out.add("§fYou now");
+				out.add("§7Setup cost " + ProgressionText.GOLD + ProgressionText.price(p.cost()));
+				out.add("§7Coins / h " + perHour);
+				if (worth.uncounted() > 0) out.add("§8" + worth.uncounted() + (worth.uncounted() == 1 ? " item" : " items") + " not counted");
+			}
+			case OWNED -> {
+				out.add(("§f" + p.plain().name() + " §7" + p.plain().where()).strip());
+				out.add("§7Price " + ProgressionText.GOLD + ProgressionText.price(p.price()));
+				out.add("§7Coins / h " + perHour);
+			}
+			case BUY -> {
+				out.add(ProgressionPanel.title(p.row()));
+				out.add("§7Price " + ProgressionText.priceText(p.row().valued().price()));
+				out.add("§7You then " + perHour + "§7 / h");
+			}
 		}
-		out.add(ProgressionPanel.title(p.row()));
-		out.add("§7Price " + ProgressionText.priceText(p.row().valued().price()));
-		out.add("§7You then " + ProgressionText.GOLD + ProgressionText.price(p.coinsPerHour()) + "§7 / h");
 		return out;
 	}
 }

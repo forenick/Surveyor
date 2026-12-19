@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.137
+- Setup cost chart runs from no gear up past your setup, with a dot for you, and always shows on Upgrades.
+
 ### 0.30.0-alpha.136
 - Fixed a consumable used before you set a goal counting against it.
 

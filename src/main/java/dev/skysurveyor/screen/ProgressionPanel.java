@@ -287,7 +287,8 @@ final class ProgressionPanel {
 		FlowLayout left = UIContainers.verticalFlow(Sizing.fixed(listWidth), Sizing.fill(100));
 		left.gap(GAP);
 		if (goal != null) left.child(strip(goal, result, listWidth, font));
-		if (plan && screen.height >= SetupChart.MIN_SCREEN) left.child(SetupChart.of(font, SetupCost.points(result.worth(), result.now(), result.plan()), result.worth(), listWidth, screen.height));
+		List<SetupCost.Point> line = v == View.UPGRADES ? result.line() : List.of();
+		if (!line.isEmpty()) left.child(SetupChart.of(font, line, result.worth(), listWidth, screen.height));
 		FlowLayout list = list(result, v, on, main, listWidth, pick, font, goal == null ? null : goal.id(), plan);
 		list.verticalSizing(Sizing.expand());
 		left.child(list);

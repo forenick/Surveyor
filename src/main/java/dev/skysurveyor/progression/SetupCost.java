@@ -21,16 +21,32 @@ public final class SetupCost {
 		public static final Worth NONE = new Worth(0, 0);
 	}
 
-	public record Point(ProgressionList.Row row, double cost, double coinsPerHour) {
+	public enum Kind {
+		START, OWNED, NOW, BUY
+	}
+
+	public record Point(Kind kind, ProgressionList.Row row, Plain plain, double price, double cost, double coinsPerHour) {
 		public boolean now() {
-			return row == null;
+			return kind == Kind.NOW;
 		}
+	}
+
+	public record Taken(Plain plain, double price, double after) {
 	}
 
 	private SetupCost() {
 	}
 
 	public static Worth worth(List<Plain> owned, Upgrades all, Function<String, Owned.State> state, Map<String, Double> prices) {
+		Tally tally = tally(owned, all, state, prices);
+		return new Worth(tally.coins, tally.uncounted);
+	}
+
+	public static Map<String, Double> each(List<Plain> owned, Upgrades all, Function<String, Owned.State> state, Map<String, Double> prices) {
+		return Map.copyOf(tally(owned, all, state, prices).each);
+	}
+
+	private static Tally tally(List<Plain> owned, Upgrades all, Function<String, Owned.State> state, Map<String, Double> prices) {
 		Tally tally = new Tally(prices);
 		List<Plain> second = new ArrayList<>();
 		Set<String> onMain = new HashSet<>();
@@ -55,31 +71,43 @@ public final class SetupCost {
 			if (listed(u, p.tier()).isEmpty()) tally.uncounted++;
 			List<Part> parts = parts(u, p.tier(), without, prices);
 			for (Part part : parts) onMain.add(reads(u.on(), part.key()));
-			tally.add(parts);
+			tally.add(u.id(), parts);
 		}
 		boolean drill = false;
 		Map<String, Part> reforges = new LinkedHashMap<>();
+		Map<String, String> by = new HashMap<>();
 		for (Plain p : second) {
 			On on = p.upgrade().on();
 			for (Part part : parts(p.upgrade(), p.tier(), List.of(), prices)) {
 				if (part.key() == null || on.items().contains(part.id())) {
-					if (!drill) tally.add(List.of(part));
+					if (!drill) tally.add(p.id(), List.of(part));
 				} else if (!onMain.contains(reads(on, part.key()))) {
-					reforges.putIfAbsent(part.key(), part); // may be the main drill's
+					if (reforges.putIfAbsent(part.key(), part) == null) by.put(part.key(), p.id()); // may be the main drill's
 				}
 			}
 			drill = true;
 		}
-		for (Part part : reforges.values()) tally.add(List.of(part));
-		return new Worth(tally.coins, tally.uncounted);
+		reforges.forEach((key, part) -> tally.add(by.get(key), List.of(part)));
+		return tally;
 	}
 
-	public static List<Point> points(Worth worth, double now, List<PlanStep> plan) {
-		if (plan.isEmpty()) return List.of();
+	public static List<Point> points(Worth worth, double now, List<Taken> down, List<PlanStep> plan) {
 		List<Point> out = new ArrayList<>();
-		out.add(new Point(null, worth.coins(), now));
-		for (PlanStep step : plan) out.add(new Point(step.row(), worth.coins() + step.spent(), step.then()));
-		return List.copyOf(out);
+		double cost = worth.coins();
+		for (Taken t : down) cost -= t.price();
+		cost = Math.max(0, cost);
+		if (!down.isEmpty()) out.add(new Point(Kind.START, null, null, 0, cost, down.getLast().after()));
+		for (int i = down.size() - 1; i >= 0; i--) {
+			Taken t = down.get(i);
+			cost += t.price();
+			if (i > 0) out.add(new Point(Kind.OWNED, null, t.plain(), t.price(), cost, down.get(i - 1).after()));
+		}
+		out.add(new Point(Kind.NOW, null, down.isEmpty() ? null : down.getFirst().plain(), down.isEmpty() ? 0 : down.getFirst().price(), worth.coins(), now));
+		for (PlanStep step : plan) {
+			Double price = step.row().valued().price();
+			out.add(new Point(Kind.BUY, step.row(), null, price == null ? 0 : price, worth.coins() + step.spent(), step.then()));
+		}
+		return out.size() < 2 ? List.of() : List.copyOf(out);
 	}
 
 	private static String reads(On on, String key) {
@@ -123,6 +151,7 @@ public final class SetupCost {
 
 	private static final class Tally {
 		private final Map<String, Double> prices;
+		final Map<String, Double> each = new LinkedHashMap<>();
 		double coins;
 		int uncounted;
 
@@ -130,17 +159,20 @@ public final class SetupCost {
 			this.prices = prices;
 		}
 
-		void add(List<Part> parts) {
+		void add(String id, List<Part> parts) {
 			boolean missing = false;
+			double sum = 0;
 			for (Part p : parts) {
 				if (p.kind() == Part.Kind.COINS) {
-					coins += p.count();
+					sum += p.count();
 					continue;
 				}
-				Double each = prices.get(p.key());
-				if (each == null) missing = true;
-				else coins += each * p.count();
+				Double price = prices.get(p.key());
+				if (price == null) missing = true;
+				else sum += price * p.count();
 			}
+			coins += sum;
+			if (sum != 0) this.each.merge(id, sum, Double::sum);
 			if (missing) uncounted++;
 		}
 	}

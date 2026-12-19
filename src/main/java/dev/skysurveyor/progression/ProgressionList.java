@@ -152,9 +152,13 @@ public final class ProgressionList {
 
 	public record Result(double now, List<Row> list, List<Row> notWorth, List<Row> noPrice, List<Plain> notSeen, List<Plain> owned,
 			List<Chip> chips, List<Blocked> leftOut, boolean prices, List<UseRow> uses, List<PowderList.PerkRow> perks, boolean perksSeen,
-			List<PlanStep> plan, Double goalPrice, SetupCost.Worth worth) {
+			List<PlanStep> plan, Double goalPrice, SetupCost.Worth worth, List<PlanStep> ahead, List<SetupCost.Taken> down) {
 		public static final Result EMPTY = new Result(0, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), false, List.of(),
-				List.of(), true, List.of(), null, SetupCost.Worth.NONE);
+				List.of(), true, List.of(), null, SetupCost.Worth.NONE, List.of(), List.of());
+
+		public List<SetupCost.Point> line() {
+			return SetupCost.points(worth, now, down, ahead);
+		}
 
 		public PowderList.PerkRow perk(String id) {
 			for (PowderList.PerkRow p : perks) {
@@ -323,10 +327,85 @@ public final class ProgressionList {
 		noPrice.sort(Comparator.comparingDouble((Row r) -> r.valued().gain()).reversed());
 		notWorth.sort(Comparator.comparingDouble((Row r) -> r.valued().gain()).reversed());
 		if (list.size() >= 2) list.set(0, same(list.get(0), list.get(1)));
+		List<PlanStep> ahead = in.prices().isEmpty() ? List.of() : plan(in, eligible, start, cands);
+		Function<String, Owned.State> state = id -> answer(in.shaft(), id).state();
+		Map<String, Double> each = SetupCost.each(owned, in.all(), state, in.prices().prices());
 		return new Result(in.player().leaving(), List.copyOf(list), List.copyOf(notWorth), List.copyOf(noPrice), List.copyOf(notSeen),
 				List.copyOf(owned), chips(in.player(), list), List.copyOf(leftOut), !in.prices().isEmpty(), uses(in),
-				PowderList.build(in.player(), in.all(), in.trees()), in.trees().shaft() != null, in.prices().isEmpty() ? List.of() : plan(in, eligible, start, cands),
-				goalPrice(in), SetupCost.worth(owned, in.all(), id -> answer(in.shaft(), id).state(), in.prices().prices()));
+				PowderList.build(in.player(), in.all(), in.trees()), in.trees().shaft() != null,
+				ahead.size() > PLAN_STEPS ? List.copyOf(ahead.subList(0, PLAN_STEPS)) : ahead, goalPrice(in),
+				SetupCost.worth(owned, in.all(), state, in.prices().prices()), ahead, in.prices().isEmpty() ? List.of() : down(in, owned, each, start));
+	}
+
+	private static List<SetupCost.Taken> down(Input in, List<Plain> owned, Map<String, Double> each, Buys start) {
+		List<Plain> left = new ArrayList<>();
+		for (Plain p : owned) {
+			if (each.getOrDefault(p.id(), 0.0) > 0) left.add(p);
+		}
+		Map<Upgrade, Upgrade> pieces = new java.util.IdentityHashMap<>();
+		for (Upgrade u : in.all().list()) {
+			Upgrade on = piece(in.all(), u);
+			if (on != null) pieces.put(u, on);
+		}
+		List<SetupCost.Taken> out = new ArrayList<>();
+		Buys now = start;
+		while (!left.isEmpty()) {
+			Plain best = null;
+			Buys bestAfter = null;
+			double bestPer = 0;
+			for (Plain p : left) {
+				if (under(pieces, p, left) || mainDrill(p.upgrade()) && left.size() > 1) continue;
+				Buys after = without(in, pieces, now, p.upgrade());
+				double per = (now.player().leaving() - after.player().leaving()) / each.get(p.id());
+				if (best == null || per < bestPer) {
+					best = p;
+					bestAfter = after;
+					bestPer = per;
+				}
+			}
+			if (best == null) {
+				best = left.getFirst();
+				bestAfter = without(in, pieces, now, best.upgrade());
+			}
+			left.remove(best);
+			now = bestAfter;
+			out.add(new SetupCost.Taken(best, each.get(best.id()), mainDrill(best.upgrade()) ? 0 : now.player().leaving()));
+		}
+		return List.copyOf(out);
+	}
+
+	private static boolean under(Map<Upgrade, Upgrade> pieces, Plain p, List<Plain> left) {
+		for (Plain other : left) {
+			if (other == p) continue;
+			if (pieces.get(other.upgrade()) == p.upgrade() || other.upgrade().requires().contains(p.id())) return true;
+		}
+		return false;
+	}
+
+	private static boolean mainDrill(Upgrade u) {
+		return u.on().item() && drill(u) && !u.on().second();
+	}
+
+	private static Buys without(Input in, Map<Upgrade, Upgrade> pieces, Buys now, Upgrade off) {
+		Map<String, Have> bought = new LinkedHashMap<>(now.bought());
+		bought.put(off.id(), Have.NONE);
+		for (String id : off.boosts()) {
+			Upgrade row = in.all().get(id);
+			Have h = now.shaft(in, id);
+			if (row != null && h.tier() >= 0 && h.rarity() > 0) bought.put(id, atRarity(row, h, h.rarity() - 1));
+		}
+		Buys then = new Buys(now.player(), bought);
+		Map<String, Double> step = new LinkedHashMap<>();
+		Upgrade base = pieces.get(off);
+		for (Upgrade u : in.all().list()) {
+			Upgrade on = pieces.get(u);
+			if (u != off && on != off && (base == null || on != base) && !off.boosts().contains(u.id())) continue;
+			Map<String, Double> change = sides(Valued.step(now.shaft(in, u.id()).statsOf(u), then.shaft(in, u.id()).statsOf(u)),
+					Valued.step(now.tunnels(in, u.id()).statsOf(u), then.tunnels(in, u.id()).statsOf(u)));
+			step = Valued.merge(step, change);
+		}
+		step.values().removeIf(x -> Math.abs(x) < 1e-9);
+		return new Buys(now.player().after(step), bought);
 	}
 
 	static Double goalPrice(Input in) {
@@ -393,7 +472,7 @@ public final class ProgressionList {
 			specs.remove(i);
 			out = replay(in, specs, start);
 		}
-		return List.copyOf(out.size() > PLAN_STEPS ? out.subList(0, PLAN_STEPS) : out);
+		return List.copyOf(out);
 	}
 
 	private static int wasted(Input in, List<Spec> specs, List<PlanStep> steps, Buys start) {

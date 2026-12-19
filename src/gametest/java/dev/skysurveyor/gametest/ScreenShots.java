@@ -379,15 +379,15 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		parkCursor(context);
 		context.takeScreenshot("progression-scale" + scale);
-		if (has(context, label("Coins / h by setup cost")) != scale < 4) throw new AssertionError("Setup cost chart shown wrong at scale " + scale);
+		if (!has(context, label("Coins / h by setup cost"))) throw new AssertionError("Setup cost chart missing at scale " + scale);
 		if (scale < 4) {
-			hover(context, withId("setup-point-0"), "you now point");
+			hover(context, withId("setup-point-now"), "you now point");
 			context.waitTicks(3);
 			context.takeScreenshot("progression-setup-now-scale" + scale);
 			zoom(context, 2);
 			context.takeScreenshot("progression-setup-half-scale" + scale);
 			zoom(context, 2);
-			hover(context, withId("setup-point-3"), "fourth buy point");
+			hover(context, withId("setup-point-3"), "fourth point");
 			context.waitTicks(3);
 			context.takeScreenshot("progression-setup-hover-scale" + scale);
 			zoom(context, -4);

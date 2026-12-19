@@ -9,10 +9,11 @@ import dev.skysurveyor.progression.ProgressionList.Plain;
 import dev.skysurveyor.progression.ProgressionList.PlanStep;
 import dev.skysurveyor.progression.ProgressionList.Row;
 import dev.skysurveyor.progression.SetupCost.Point;
+import dev.skysurveyor.progression.SetupCost.Taken;
 import dev.skysurveyor.progression.SetupCost.Worth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SetupCostTest {
@@ -91,14 +92,13 @@ class SetupCostTest {
 	}
 
 	@Test
-	void pointsStartAtYourWorthAndAddUp() {
+	void buysStartAtYourWorthAndAddUp() {
 		Row a = row("drill_engine", 300e6);
 		Row b = row("drill_coating", 60e6);
 		List<PlanStep> plan = List.of(new PlanStep(a, 110e6, 300e6, Valued.Have.NONE), new PlanStep(b, 112e6, 360e6, Valued.Have.NONE));
-		List<Point> points = SetupCost.points(new Worth(5e9, 1), 100e6, plan);
+		List<Point> points = SetupCost.points(new Worth(5e9, 1), 100e6, List.of(), plan);
 		assertEquals(3, points.size());
 		assertTrue(points.get(0).now());
-		assertNull(points.get(0).row());
 		assertEquals(5e9, points.get(0).cost());
 		assertEquals(100e6, points.get(0).coinsPerHour());
 		assertEquals(a, points.get(1).row());
@@ -109,16 +109,71 @@ class SetupCostTest {
 	}
 
 	@Test
-	void noBuyOrderNoPoints() {
-		assertEquals(List.of(), SetupCost.points(new Worth(5e9, 0), 100e6, List.of()));
+	void ownedGearRunsFromZeroUpToYou() {
+		Taken engine = new Taken(owned("drill_engine", 4), 300e6, 80e6);
+		Taken drill = new Taken(owned("drill_base", 4), 700e6, 0);
+		List<Point> points = SetupCost.points(new Worth(1e9, 0), 100e6, List.of(engine, drill), List.of());
+		assertEquals(3, points.size());
+		assertEquals(SetupCost.Kind.START, points.get(0).kind());
+		assertEquals(0, points.get(0).cost());
+		assertEquals(0, points.get(0).coinsPerHour());
+		assertEquals(SetupCost.Kind.OWNED, points.get(1).kind());
+		assertEquals(drill.plain(), points.get(1).plain());
+		assertEquals(700e6, points.get(1).cost());
+		assertEquals(80e6, points.get(1).coinsPerHour());
+		assertTrue(points.get(2).now());
+		assertEquals(1e9, points.get(2).cost());
+		assertEquals(100e6, points.get(2).coinsPerHour());
 	}
 
 	@Test
-	void theWholeBuyOrderIsOnTheLine() {
+	void maxedStillHasALine() {
+		Taken drill = new Taken(owned("drill_base", 4), 700e6, 0);
+		List<Point> points = SetupCost.points(new Worth(700e6, 0), 100e6, List.of(drill), List.of());
+		assertEquals(2, points.size());
+		assertTrue(points.getLast().now());
+	}
+
+	@Test
+	void nothingOwnedNoBuyOrderNoPoints() {
+		assertEquals(List.of(), SetupCost.points(new Worth(5e9, 0), 100e6, List.of(), List.of()));
+	}
+
+	@Test
+	void eachAddsUpToTheWorth() {
+		List<Plain> list = List.of(owned("drill_base", 4), owned("drill_engine", 4), owned("divan_helmet", 3), owned("divan_helmet_topaz", 4));
+		java.util.function.Function<String, Owned.State> state = id -> list.stream().anyMatch(p -> p.id().equals(id)) ? Owned.State.HAS : Owned.State.NONE;
+		Map<String, Double> prices = new java.util.HashMap<>(MILLION);
+		prices.putAll(HELMET);
+		double sum = SetupCost.each(list, ALL, state, prices).values().stream().mapToDouble(x -> x).sum();
+		assertEquals(SetupCost.worth(list, ALL, state, prices).coins(), sum, 1);
+	}
+
+	@Test
+	void theWholeLineOnRealGear() {
 		ProgressionList.Result r = ProgressionListTest.build(OwnedTest.playerGear(1_800_000_000_000L), id -> new dev.skysurveyor.money.ItemPrice(null, null, 1_000_000.0));
-		List<Point> points = SetupCost.points(r.worth(), r.now(), r.plan());
-		assertEquals(r.plan().size() + 1, points.size());
-		assertEquals(r.worth().coins() + r.plan().getLast().spent(), points.getLast().cost());
+		List<Point> points = r.line();
 		assertTrue(r.worth().coins() > 0);
+		assertFalse(r.down().isEmpty());
+		assertEquals(SetupCost.Kind.START, points.getFirst().kind());
+		assertEquals(0, points.getFirst().cost(), 1);
+		double taken = r.down().stream().mapToDouble(Taken::price).sum();
+		assertEquals(r.worth().coins(), taken, 1);
+		Point now = points.stream().filter(Point::now).findFirst().orElseThrow();
+		assertEquals(r.worth().coins(), now.cost());
+		assertEquals(r.now(), now.coinsPerHour());
+		assertEquals(r.ahead().size(), points.size() - points.indexOf(now) - 1);
+		if (!r.ahead().isEmpty()) assertEquals(r.worth().coins() + r.ahead().getLast().spent(), points.getLast().cost(), 1);
+		for (int i = 1; i < points.size(); i++) assertTrue(points.get(i).cost() >= points.get(i - 1).cost());
+		for (Point p : points) assertTrue(Double.isFinite(p.coinsPerHour()) && p.coinsPerHour() >= 0, p.toString());
+		List<String> order = r.down().stream().map(t -> t.plain().id()).toList();
+		if (order.contains("drill_base")) assertEquals("drill_base", order.getLast());
+	}
+
+	@Test
+	void takingEverythingOffLosesWhatItGave() {
+		ProgressionList.Result r = ProgressionListTest.build(OwnedTest.playerGear(1_800_000_000_000L), id -> new dev.skysurveyor.money.ItemPrice(null, null, 1_000_000.0));
+		assertTrue(r.down().size() >= 2);
+		assertTrue(r.down().get(r.down().size() - 2).after() < r.now());
 	}
 }
