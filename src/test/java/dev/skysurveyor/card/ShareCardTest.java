@@ -20,6 +20,7 @@ import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.NotMined;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
@@ -155,11 +156,39 @@ class ShareCardTest {
 		ShareCard card = card(many, data);
 		assertEquals(ShareCard.ROWS - 1, card.rows().size());
 		assertEquals(80 - ShareCard.ROWS + 1, card.more());
-		assertEquals(JournalText.shaftCell(many.entries().getFirst()), card.rows().getFirst().name());
-		assertEquals(JournalText.shaftCell(many.entries().get(ShareCard.ROWS - 2)), card.rows().getLast().name());
+		List<JournalEntry> shown = ShareCard.shown(many.entries());
+		assertEquals(shown.stream().map(JournalText::shaftCell).toList(), card.rows().stream().map(ShareCard.Row::name).toList());
+		assertTrue(shown.stream().noneMatch(NotMined::of), "mined shafts first");
+		assertTrue(many.entries().indexOf(shown.getLast()) > ShareCard.ROWS, "skips shafts not mined");
+		assertInOrder(many.entries(), shown);
 		SessionSummary full = new SessionSummary(1, data.entries().subList(0, ShareCard.ROWS));
 		assertEquals(ShareCard.ROWS, card(full, data).rows().size());
 		assertEquals(0, card(full, data).more());
+	}
+
+	@Test
+	void fewMinedShaftsAreFilledUpInOrder() throws Exception {
+		List<JournalEntry> entries = data(DIR).entries();
+		List<JournalEntry> picked = new ArrayList<>();
+		for (JournalEntry entry : entries) {
+			boolean mined = !NotMined.of(entry);
+			long minedSoFar = picked.stream().filter(e -> !NotMined.of(e)).count();
+			if (mined ? minedSoFar < 3 : picked.size() - minedSoFar < 20) picked.add(entry);
+		}
+		List<JournalEntry> shown = ShareCard.shown(picked);
+		assertEquals(ShareCard.ROWS - 1, shown.size());
+		assertEquals(3, shown.stream().filter(e -> !NotMined.of(e)).count());
+		assertTrue(shown.containsAll(picked.stream().filter(e -> !NotMined.of(e)).toList()));
+		assertInOrder(picked, shown);
+	}
+
+	private static void assertInOrder(List<JournalEntry> all, List<JournalEntry> shown) {
+		int last = -1;
+		for (JournalEntry entry : shown) {
+			int at = all.indexOf(entry);
+			assertTrue(at > last, "session order");
+			last = at;
+		}
 	}
 
 	@Test

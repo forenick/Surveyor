@@ -11,6 +11,7 @@ import dev.skysurveyor.journal.FlaskUse;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.CorpseCount;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
+import dev.skysurveyor.journal.NotMined;
 import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.screen.JournalText;
 import dev.skysurveyor.util.Format;
@@ -56,15 +57,30 @@ public record ShareCard(long start, long end, long lengthMillis, int shafts, Use
 
 		long slowest = JournalText.slowestSpawn(session.entries());
 		List<Row> rows = new ArrayList<>();
-		int shown = session.entries().size() <= ROWS ? session.entries().size() : ROWS - 1;
-		for (JournalEntry entry : session.entries().subList(0, shown)) {
-			rows.add(row(entry, journal, slowest, shaftCoins.apply(entry)));
-		}
+		List<JournalEntry> shown = shown(session.entries());
+		for (JournalEntry entry : shown) rows.add(row(entry, journal, slowest, shaftCoins.apply(entry)));
 
 		String allTime = journal.sessions() >= ALL_TIME_SESSIONS && journal.coinsPerHour() != null ? JournalText.rate(journal.coinsPerHour()) : null;
 		return new ShareCard(session.start(), session.end(), session.lengthMillis(), session.shafts(), new Use(fiestaUse.shafts(), fiestaUse.known()),
 				JournalText.cardValue("coins", card), JournalText.rate(worth.perHour()), allTime, List.copyOf(cells), List.copyOf(rows),
-				session.entries().size() - shown);
+				session.entries().size() - shown.size());
+	}
+
+	static List<JournalEntry> shown(List<JournalEntry> entries) {
+		if (entries.size() <= ROWS) return entries;
+		int room = ROWS - 1;
+		int mined = (int) entries.stream().filter(entry -> !NotMined.of(entry)).count();
+		int notMined = Math.max(0, room - mined);
+		List<JournalEntry> shown = new ArrayList<>();
+		for (JournalEntry entry : entries) {
+			if (shown.size() == room) break;
+			if (!NotMined.of(entry)) shown.add(entry);
+			else if (notMined > 0) {
+				shown.add(entry);
+				notMined--;
+			}
+		}
+		return shown;
 	}
 
 	private static String lapis(SessionSummary session) {
