@@ -18,7 +18,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -33,6 +32,7 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.CorpseLooted;
 import dev.skysurveyor.hud.FossilWaypoint;
 import dev.skysurveyor.settings.WaypointSettings;
+import dev.skysurveyor.util.GameText;
 
 public final class LiveCorpses {
 	private static final int LOOK_TICKS = 5;
@@ -90,7 +90,7 @@ public final class LiveCorpses {
 			boolean onScreen = ahead > 0 && Math.abs(to.dot(right)) <= ahead * tanH && Math.abs(to.dot(up)) <= ahead * tanV;
 			// see check before reading the stand
 			if (!onScreen || !sees(player.level(), eye, stand) || stand.isInvisible()) continue;
-			CorpseType type = CorpseType.ofHelmet(skyblockId(stand.getItemBySlot(EquipmentSlot.HEAD)));
+			CorpseType type = CorpseType.ofHelmet(GameText.skyblockId(stand.getItemBySlot(EquipmentSlot.HEAD)));
 			if (type == null) continue;
 			map.onSeen(now, fixed, stand.getId(), type, dye(stand.getItemBySlot(EquipmentSlot.CHEST)), stand.getX(), stand.getY(), stand.getZ());
 		}
@@ -160,11 +160,6 @@ public final class LiveCorpses {
 
 	private static List<Spot> spots(Shaft now) {
 		return CorpseSpots.defaults().get(now.id() == null ? null : now.id().id());
-	}
-
-	private static String skyblockId(ItemStack stack) {
-		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-		return data == null ? null : data.copyTag().getString("id").orElse(null);
 	}
 
 	private static int dye(ItemStack stack) {

@@ -9,7 +9,6 @@ import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.InteractionHand;
@@ -17,13 +16,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.settings.WaypointSettings;
+import dev.skysurveyor.util.GameText;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.SmallFile;
 
@@ -55,6 +54,14 @@ public final class LiveLeap {
 	private String heldSword;
 	private LeapPath.Path shown;
 	private LeapPath.Path landing;
+	private Arc arc;
+	private LeapPath.Path arcPath;
+	private LocalPlayer landingPlayer;
+	private int landingTick;
+	private LeapPath.Path landingPath;
+
+	private record Arc(LeapPath.Start start, LeapPath.Body body, LeapPath.Push push, int tick) {
+	}
 
 	public LiveLeap(Supplier<WaypointSettings> settings, Consumer<LeapWatch.Leap> log) {
 		this.settings = settings;
@@ -173,10 +180,15 @@ public final class LiveLeap {
 		LeapPath.World world = world(player, level);
 		int color = OPAQUE | look.leapRgb();
 		if (flying && sword.equals(flightSword)) {
-			Vec3 at = player.position();
-			Vec3 speed = player.getDeltaMovement();
-			landing = LeapPath.simulate(new LeapPath.Start(new LeapPath.Point(at.x, at.y, at.z), speed.x, speed.y, speed.z, player.onGround(),
-					friction), body, push, world, LeapPath.MAX_TICKS);
+			if (landingPath == null || landingPlayer != player || landingTick != player.tickCount) {
+				Vec3 at = player.position();
+				Vec3 speed = player.getDeltaMovement();
+				landingPath = LeapPath.simulate(new LeapPath.Start(new LeapPath.Point(at.x, at.y, at.z), speed.x, speed.y, speed.z, player.onGround(),
+						friction), body, push, world, LeapPath.MAX_TICKS);
+				landingPlayer = player;
+				landingTick = player.tickCount;
+			}
+			landing = landingPath;
 			if (landing.landed()) {
 				Gizmos.circle(vec(landing.end()).add(0, RING_ABOVE, 0), RING,
 						GizmoStyle.strokeAndFill(color, WIDTH, FILL_ALPHA | look.leapRgb()));
@@ -187,8 +199,13 @@ public final class LiveLeap {
 		if (launch == null) return;
 		double[] speed = LeapWatch.velocity(launch, player.getViewYRot(partial));
 		Vec3 at = player.getPosition(partial);
-		LeapPath.Path path = LeapPath.simulate(new LeapPath.Start(new LeapPath.Point(at.x, at.y, at.z), speed[0], speed[1], speed[2],
-				player.onGround(), friction), body, push, world, LeapPath.MAX_TICKS);
+		Arc key = new Arc(new LeapPath.Start(new LeapPath.Point(at.x, at.y, at.z), speed[0], speed[1], speed[2], player.onGround(), friction), body, push,
+				player.tickCount);
+		if (!key.equals(arc)) {
+			arcPath = LeapPath.simulate(key.start(), body, push, world, LeapPath.MAX_TICKS);
+			arc = key;
+		}
+		LeapPath.Path path = arcPath;
 		shown = path;
 		if (look.isLeapArc()) {
 			List<LeapPath.Point> points = path.points();
@@ -235,8 +252,7 @@ public final class LiveLeap {
 	}
 
 	private static String sword(ItemStack stack) {
-		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-		String id = data == null ? null : data.copyTag().getString("id").orElse(null);
+		String id = GameText.skyblockId(stack);
 		return id != null && SWORDS.contains(id) ? id : null;
 	}
 
