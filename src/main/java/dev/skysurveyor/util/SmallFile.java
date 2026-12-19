@@ -40,7 +40,7 @@ public final class SmallFile {
 		}, none, what);
 		if (read == null || raw[0] == null || raw[0].isBlank()) return read;
 		String again = write.apply(read);
-		if (again.equals(raw[0])) return read;
+		if (again.equals(raw[0].strip())) return read;
 		Path backup = file.resolveSibling(file.getFileName() + "." + System.currentTimeMillis() + ".old");
 		try {
 			Files.copy(file, backup);

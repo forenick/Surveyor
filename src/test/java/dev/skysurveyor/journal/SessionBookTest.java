@@ -204,6 +204,9 @@ class SessionBookTest {
 		assertEquals(whole, read(file).toJson());
 		assertEquals(List.of(SessionBook.FILE), names(dir));
 		assertEquals(whole, Files.readString(file));
+		Files.writeString(file, whole + "\n");
+		assertEquals(whole, read(file).toJson());
+		assertEquals(List.of(SessionBook.FILE), names(dir), "a line end isnt a loss");
 	}
 
 	private static List<String> names(Path dir) throws IOException {
