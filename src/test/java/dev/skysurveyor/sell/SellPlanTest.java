@@ -14,6 +14,7 @@ import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.ItemRules.Sell;
@@ -83,6 +84,15 @@ class SellPlanTest {
 				new Expect("Sapphire", Way.OFFER, 4, 1_297_879, 11_037_709)));
 		assertEquals(67, p.flawless());
 		assertEquals(0.08, row(p, "Jade").best().hours(), 0.005);
+	}
+
+	@Test
+	void offersFromTheBooksOwnVolumes() {
+		JsonObject bazaar = prices.getAsJsonObject("bazaar");
+		PriceBook own = PriceBook.EMPTY.withBazaar(PriceBook.parseBazaar(bazaar), PriceBook.parseDepth(bazaar), weekly(prices), 1).withNpc(numbers(prices, "npc"));
+		Plan p = plan.plan(held(), lore, false, Market.of(own, ItemIds.bundled(Map.of())), tax(), OFFERS, ItemRules.NONE);
+		assertEquals(18_884_064, p.gain(), 2);
+		assertEquals(Way.OFFER, row(p, "Amber").best().way());
 	}
 
 	@Test

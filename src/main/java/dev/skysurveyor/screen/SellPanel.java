@@ -135,10 +135,6 @@ public final class SellPanel {
 		return false;
 	}
 
-	private static boolean on(MoneySettings money) {
-		return money.sellPlanOn() && !money.isIronman();
-	}
-
 	private static Place place(AbstractContainerScreen<?> screen) {
 		long now = System.currentTimeMillis();
 		if (screen == checked && now - checkedAt < RECHECK_MS) return place;
@@ -175,11 +171,13 @@ public final class SellPanel {
 		Key key = new Key(book.changes(), Surveyor.MONEY.priceChanges(), money, freeSlots(), fixed);
 		if (key.equals(cachedKey)) return cached;
 		PriceBook prices = Surveyor.MONEY.book();
-		Market now = fixed != null ? fixed.get() : Market.of(prices, Map.of(), Surveyor.MONEY.ids());
+		Market now = fixed != null ? fixed.get() : Market.of(prices, Surveyor.MONEY.ids());
 		double tax = SellPlan.tax(book.sellSacks(), money.taxFactor());
 		boolean fresh = fixed == null && SellPlan.fresh(book.sellSacksAt(), prices.bazaarAt());
 		Plan plan = PLAN.plan(book.held(), book.sellSacks(), fresh, now, tax, SellPlan.Ways.of(money), money.rules());
-		SellAdvice.Step next = SellAdvice.next(plan, book::inventory, key.free(), book.counted());
+		Map<String, Long> offers = new HashMap<>(book.offers());
+		offers.keySet().removeIf(item -> ADVICE.flawlessId(item) == null);
+		SellAdvice.Step next = SellAdvice.next(plan, book::inventory, key.free(), book.counted(), offers);
 		cachedKey = key;
 		cached = new View(plan, next, now, tax);
 		return cached;
@@ -187,9 +185,9 @@ public final class SellPanel {
 
 	private static void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		MoneySettings money = Surveyor.MONEY.settings();
-		if (!on(money)) return;
+		if (!money.sellPlanOn()) return;
 		Place at = place(screen);
-		if (at == null) return;
+		if (at == null || money.isIronman() && !at.shop()) return;
 		AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) screen;
 		Font font = Minecraft.getInstance().font;
 		PanelLayout layout = PanelLayout.of(a.skysurveyor$getLeftPos(), a.skysurveyor$getTopPos(), a.skysurveyor$getImageWidth(),
@@ -214,6 +212,7 @@ public final class SellPanel {
 				edge(graphics, a, slot, edge.sell());
 				if (edge.sell()) green += slot.getItem().getCount();
 			}
+			if (money.isIronman()) return;
 			look = new Look(null, true, green > 0 ? SellAdvice.shopStep(green) : view.next(), null);
 		}
 		if (layout == null) return;
@@ -238,7 +237,7 @@ public final class SellPanel {
 		Map<String, SackBook.Count> sacks = Surveyor.SACKS.book().sacks();
 		counts.forEach((item, count) -> {
 			if (ADVICE.gemId(item) == null && !sacks.containsKey(item)) return;
-			SellAdvice.Shop shop = ADVICE.shop(item, count, view.tax(), view.market(), money.npcOn());
+			SellAdvice.Shop shop = ADVICE.shop(item, count, view.tax(), view.market(), money.npcOn(), !money.isIronman());
 			if (shop != null) edges.put(item, shop);
 		});
 		return edges;
@@ -345,6 +344,7 @@ public final class SellPanel {
 				: next.kind() == SellAdvice.Kind.SELL_HERE ? "§eSell the §a" + next.count() + " green§e here" : "§e" + next.text();
 		String line = "§7Next: " + step;
 		if (font.width(line) > width) line = step;
+		if (font.width(line) > width && look.foot() == null) line = "§e" + next.shortText();
 		g.text(font, fit(font, line, width), x, layout.footY() + 3, WHITE, true);
 	}
 
@@ -423,7 +423,7 @@ public final class SellPanel {
 	private static void tooltip(ItemStack stack, List<Component> lines) {
 		Minecraft mc = Minecraft.getInstance();
 		MoneySettings money = Surveyor.MONEY.settings();
-		if (stack.isEmpty() || !on(money) || !(mc.gui.screen() instanceof AbstractContainerScreen<?> screen) || screen instanceof InventoryScreen
+		if (stack.isEmpty() || !money.sellPlanOn() || !(mc.gui.screen() instanceof AbstractContainerScreen<?> screen) || screen instanceof InventoryScreen
 				|| screen instanceof CreativeModeInventoryScreen) {
 			return;
 		}
@@ -440,7 +440,7 @@ public final class SellPanel {
 			if (shop != null) add(lines, shop.line());
 			return;
 		}
-		if (!own || !at.bazaar()) return;
+		if (!own || !at.bazaar() || money.isIronman()) return;
 		SackText.Button button = TEXT.button(TextUtil.toLegacy(stack.getHoverName()));
 		if (button == null) return;
 		List<String> lore = lore(stack);

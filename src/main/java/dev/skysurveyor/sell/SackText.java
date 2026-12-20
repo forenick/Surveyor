@@ -36,7 +36,7 @@ public final class SackText {
 	public record Instantly(String item, long count, Double total) {
 	}
 
-	public sealed interface Chat permits Crafted, NpcSold, BazaarSold, Profile {
+	public sealed interface Chat permits Crafted, NpcSold, BazaarSold, Profile, Offer {
 	}
 
 	public record Crafted(String item, long count, String from, long per, boolean toInventory) implements Chat {
@@ -49,6 +49,13 @@ public final class SackText {
 	}
 
 	public record Profile(String id) implements Chat {
+	}
+
+	public enum OfferChange {
+		SETUP, CLAIMED, CANCELLED
+	}
+
+	public record Offer(OfferChange change, String item, long count) implements Chat {
 	}
 
 	public enum Button {
@@ -143,7 +150,14 @@ public final class SackText {
 		if ((m = patterns.match("sell.npc_sold", line)) != null) return new NpcSold(item(m.group("item")), TextPatterns.number(m.group("count")));
 		if ((m = patterns.match("sell.bazaar_sold", line)) != null) return new BazaarSold(item(m.group("item")), TextPatterns.number(m.group("count")));
 		if ((m = patterns.match("sell.profile", line)) != null) return new Profile(m.group("id"));
+		if ((m = patterns.match("sell.offer_setup", line)) != null) return offer(OfferChange.SETUP, m);
+		if ((m = patterns.match("sell.offer_claimed", line)) != null) return offer(OfferChange.CLAIMED, m);
+		if ((m = patterns.match("sell.offer_cancelled", line)) != null) return offer(OfferChange.CANCELLED, m);
 		return null;
+	}
+
+	private static Offer offer(OfferChange change, Matcher m) {
+		return new Offer(change, item(m.group("item")), TextPatterns.number(m.group("count")));
 	}
 
 	public String recipe(String title, List<Slot> slots) {

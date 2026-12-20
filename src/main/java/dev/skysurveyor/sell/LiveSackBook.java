@@ -50,6 +50,7 @@ public final class LiveSackBook {
 			case SackText.NpcSold sold -> book.npcSold(sold.item(), sold.count());
 			case SackText.BazaarSold sold -> book.bazaarSold(sold.item(), sold.count(), now);
 			case SackText.Profile profile -> book.profile(profile.id());
+			case SackText.Offer offer -> book.offer(offer);
 			case null -> {
 			}
 		}

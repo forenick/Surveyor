@@ -13,18 +13,21 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 
 public final class PriceBook {
-	public static final PriceBook EMPTY = new PriceBook(Map.of(), Map.of(), 0, Map.of(), 0, Map.of());
+	public static final PriceBook EMPTY = new PriceBook(Map.of(), Map.of(), Map.of(), 0, Map.of(), 0, Map.of());
 
 	private final Map<String, ItemPrice> bazaar;
 	private final Map<String, OrderBook> depth;
+	private final Map<String, Double> weekly;
 	private final long bazaarAt;
 	private final Map<String, Double> bins;
 	private final long binsAt;
 	private final Map<String, Double> npc;
 
-	PriceBook(Map<String, ItemPrice> bazaar, Map<String, OrderBook> depth, long bazaarAt, Map<String, Double> bins, long binsAt, Map<String, Double> npc) {
+	PriceBook(Map<String, ItemPrice> bazaar, Map<String, OrderBook> depth, Map<String, Double> weekly, long bazaarAt, Map<String, Double> bins, long binsAt,
+			Map<String, Double> npc) {
 		this.bazaar = bazaar;
 		this.depth = depth;
+		this.weekly = weekly;
 		this.bazaarAt = bazaarAt;
 		this.bins = bins;
 		this.binsAt = binsAt;
@@ -48,6 +51,10 @@ public final class PriceBook {
 		return npc.get(id);
 	}
 
+	public Double weekly(String id) {
+		return weekly.get(id);
+	}
+
 	public boolean isEmpty() {
 		return bazaar.isEmpty() && bins.isEmpty();
 	}
@@ -69,15 +76,19 @@ public final class PriceBook {
 	}
 
 	public PriceBook withBazaar(Map<String, ItemPrice> prices, Map<String, OrderBook> orders, long at) {
-		return new PriceBook(Map.copyOf(prices), Map.copyOf(orders), at, bins, binsAt, npc);
+		return withBazaar(prices, orders, Map.of(), at);
+	}
+
+	public PriceBook withBazaar(Map<String, ItemPrice> prices, Map<String, OrderBook> orders, Map<String, Double> insta, long at) {
+		return new PriceBook(Map.copyOf(prices), Map.copyOf(orders), Map.copyOf(insta), at, bins, binsAt, npc);
 	}
 
 	public PriceBook withBins(Map<String, Double> prices, long at) {
-		return new PriceBook(bazaar, depth, bazaarAt, Map.copyOf(prices), at, npc);
+		return new PriceBook(bazaar, depth, weekly, bazaarAt, Map.copyOf(prices), at, npc);
 	}
 
 	public PriceBook withNpc(Map<String, Double> prices) {
-		return new PriceBook(bazaar, depth, bazaarAt, bins, binsAt, Map.copyOf(prices));
+		return new PriceBook(bazaar, depth, weekly, bazaarAt, bins, binsAt, Map.copyOf(prices));
 	}
 
 	// hypixel swaps buy and sell names
@@ -112,6 +123,17 @@ public final class PriceBook {
 		return books;
 	}
 
+	// hypixel swaps buy and sell names
+	public static Map<String, Double> parseWeekly(JsonObject json) {
+		Map<String, Double> weekly = new HashMap<>();
+		for (Map.Entry<String, JsonElement> product : json.getAsJsonObject("products").entrySet()) {
+			JsonObject p = product.getValue().getAsJsonObject();
+			if (!(p.get("quick_status") instanceof JsonObject status) || !(status.get("buyMovingWeek") instanceof JsonPrimitive moving) || !moving.isNumber()) continue;
+			if (moving.getAsDouble() > 0) weekly.put(product.getKey(), moving.getAsDouble());
+		}
+		return weekly;
+	}
+
 	private static Double top(JsonObject product, String side) {
 		JsonArray orders = product.has(side) ? product.getAsJsonArray(side) : null;
 		if (orders == null || orders.isEmpty()) return null;
@@ -144,6 +166,9 @@ public final class PriceBook {
 		JsonObject bin = new JsonObject();
 		bins.forEach(bin::addProperty);
 		json.add("bins", bin);
+		JsonObject week = new JsonObject();
+		weekly.forEach(week::addProperty);
+		json.add("weekly", week);
 		return json;
 	}
 
@@ -159,7 +184,8 @@ public final class PriceBook {
 		Map<String, Double> bins = json.has("bins") ? parseBins(json.getAsJsonObject("bins")) : Map.of();
 		long bazaarAt = json.has("bazaarAt") ? json.get("bazaarAt").getAsLong() : 0;
 		long binsAt = json.has("binsAt") ? json.get("binsAt").getAsLong() : 0;
-		return new PriceBook(Map.copyOf(bazaar), Map.of(), bazaarAt, Map.copyOf(bins), binsAt, Map.of());
+		Map<String, Double> weekly = json.get("weekly") instanceof JsonObject week ? parseBins(week) : Map.of();
+		return new PriceBook(Map.copyOf(bazaar), Map.of(), Map.copyOf(weekly), bazaarAt, Map.copyOf(bins), binsAt, Map.of());
 	}
 
 	private static Double number(JsonElement element) {

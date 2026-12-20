@@ -21,6 +21,7 @@ public final class SackBook {
 	private final Map<String, Count> sacks = new HashMap<>();
 	private final Map<String, Boolean> ignored = new HashMap<>();
 	private Map<String, Long> inventory = Map.of();
+	private Map<String, Long> offers = Map.of();
 	private SellSacks sellSacks;
 	private SellSacks soldFrom;
 	private long sellSacksAt;
@@ -94,6 +95,25 @@ public final class SackBook {
 		changes++;
 	}
 
+	public void offer(SackText.Offer offer) {
+		switch (offer.change()) {
+			case SETUP -> {
+				offers = plus(offers, offer.item(), offer.count());
+				inventory = plus(inventory, offer.item(), -offer.count());
+			}
+			case CLAIMED -> offers = plus(offers, offer.item(), -offer.count());
+			case CANCELLED -> {
+				offers = plus(offers, offer.item(), -offer.count());
+				inventory = plus(inventory, offer.item(), offer.count());
+			}
+		}
+		changes++;
+	}
+
+	public Map<String, Long> offers() {
+		return offers;
+	}
+
 	private boolean shownInSellSacks(String item, long count) {
 		if (sellSacks == null) return false;
 		for (SackText.SellLine line : sellSacks.lines()) if (line.item().equals(item) && line.count() == count) return true;
@@ -111,6 +131,7 @@ public final class SackBook {
 		sacks.clear();
 		ignored.clear();
 		inventory = Map.of();
+		offers = Map.of();
 		sellSacks = null;
 		soldFrom = null;
 		sellSacksAt = 0;

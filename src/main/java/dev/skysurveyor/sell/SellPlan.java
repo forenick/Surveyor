@@ -68,12 +68,17 @@ public final class SellPlan {
 		public static Market of(PriceBook book, Map<String, Double> weekly, ItemIds ids) {
 			return new Market(book::orders, book::npc, weekly::get, ids::id);
 		}
+
+		public static Market of(PriceBook book, ItemIds ids) {
+			return new Market(book::orders, book::npc, book::weekly, ids::id);
+		}
 	}
 
 	public record Craft(String item, long count) {
 	}
 
-	public record Option(Way way, int tier, String item, long count, double coins, double rest, Map<String, Long> left, List<Craft> crafts, Double hours) {
+	public record Option(Way way, int tier, String item, long count, double coins, double rest, Map<String, Long> left, List<Craft> crafts, Double hours,
+			boolean slow) {
 	}
 
 	public record Row(String gem, Map<String, Long> held, double baseline, Option best, List<Option> options) {
@@ -237,7 +242,7 @@ public final class SellPlan {
 		}
 		if (low < 0) return null;
 		List<Option> options = new ArrayList<>();
-		options.add(new Option(Way.SACKS, -1, null, 0, baseline, baseline, Map.of(), List.of(), null));
+		options.add(new Option(Way.SACKS, -1, null, 0, baseline, baseline, Map.of(), List.of(), null, false));
 		for (int t = high; t < counts.length; t++) {
 			Target target = target(gem, counts, t);
 			if (target.count() == 0) continue;
@@ -248,18 +253,18 @@ public final class SellPlan {
 			if (ways.bazaar() && t > low) {
 				OrderBook book = market.orders().apply(id);
 				Double walk = book == null ? null : book.walk(target.count());
-				if (walk != null) options.add(option(Way.INSTA, t, item, target, walk * tax + rest, rest, null));
+				if (walk != null) options.add(option(Way.INSTA, t, item, target, walk * tax + rest, rest));
 			}
 			if (t != FLAWLESS) continue;
 			Double npc = market.npc().apply(id);
-			if (ways.npc() && npc != null) options.add(option(Way.NPC, t, item, target, target.count() * npc + rest, rest, null));
+			if (ways.npc() && npc != null) options.add(option(Way.NPC, t, item, target, target.count() * npc + rest, rest));
 			if (ways.bazaar() && ways.offer()) {
 				OrderBook book = market.orders().apply(id);
 				Double weekly = market.weekly().apply(id);
 				if (book != null && book.offer() != null && weekly != null && weekly > 0) {
 					double hours = target.count() / (weekly / HOURS_A_WEEK);
 					double coins = target.count() * (book.offer() - OFFER_UNDERCUT) * tax + rest;
-					if (hours <= ways.offerHours()) options.add(option(Way.OFFER, t, item, target, coins, rest, hours));
+					options.add(new Option(Way.OFFER, t, item, target.count(), coins, rest, target.left(), target.crafts(), hours, hours > ways.offerHours()));
 				}
 			}
 		}
@@ -272,25 +277,25 @@ public final class SellPlan {
 		Double baseline = baseline(id, count, line, fresh, market, tax);
 		if (npc == null || baseline == null) return null;
 		List<Option> options = new ArrayList<>();
-		options.add(new Option(Way.SACKS, -1, null, 0, baseline, baseline, Map.of(), List.of(), null));
-		options.add(new Option(Way.NPC, -1, line.item(), count, count * npc, 0, Map.of(), List.of(), null));
+		options.add(new Option(Way.SACKS, -1, null, 0, baseline, baseline, Map.of(), List.of(), null, false));
+		options.add(new Option(Way.NPC, -1, line.item(), count, count * npc, 0, Map.of(), List.of(), null, false));
 		return new Row(line.item(), Map.of(line.item(), count), baseline, best(options, ways.minGain()), List.copyOf(options));
 	}
 
 	private static Option best(List<Option> options, double minGain) {
 		Option best = options.getFirst();
-		for (Option option : options) if (option.coins() > best.coins()) best = option;
+		for (Option option : options) if (!option.slow() && option.coins() > best.coins()) best = option;
 		for (Way way : Way.values()) {
 			if (way == best.way()) break;
 			Option top = null;
-			for (Option option : options) if (option.way() == way && (top == null || option.coins() > top.coins())) top = option;
+			for (Option option : options) if (!option.slow() && option.way() == way && (top == null || option.coins() > top.coins())) top = option;
 			if (top != null && best.coins() - top.coins() < minGain) return top;
 		}
 		return best;
 	}
 
-	private static Option option(Way way, int tier, String item, Target target, double coins, double rest, Double hours) {
-		return new Option(way, tier, item, target.count(), coins, rest, target.left(), target.crafts(), hours);
+	private static Option option(Way way, int tier, String item, Target target, double coins, double rest) {
+		return new Option(way, tier, item, target.count(), coins, rest, target.left(), target.crafts(), null, false);
 	}
 
 	private record Target(long count, Map<String, Long> left, List<Craft> crafts) {

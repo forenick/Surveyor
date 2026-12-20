@@ -168,7 +168,7 @@ final class PriceFeed {
 			try {
 				JsonObject json = get(BAZAAR);
 				Map<String, ItemPrice> bazaar = nonEmpty(PriceBook.parseBazaar(json), "Bazaar");
-				book = book.withBazaar(bazaar, PriceBook.parseDepth(json), clock.getAsLong());
+				book = book.withBazaar(bazaar, PriceBook.parseDepth(json), PriceBook.parseWeekly(json), clock.getAsLong());
 				changed = true;
 				bazaarWait.worked();
 				worked(BAZAAR_NAME);

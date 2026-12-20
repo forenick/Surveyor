@@ -27,7 +27,7 @@ import dev.skysurveyor.util.Format;
 
 public final class SellAdvice {
 	public enum Kind {
-		OPEN_SACK, SUPERCRAFT, FREE_SLOTS, SELL_NPC, SELL_HERE, SELL_INVENTORY, SELL_OFFER, CRAFT_IN_SACKS, SELL_SACKS
+		OPEN_SACK, SUPERCRAFT, FREE_SLOTS, SELL_NPC, SELL_HERE, SELL_INVENTORY, SELL_OFFER, CRAFT_IN_SACKS, SELL_SACKS, CLAIM
 	}
 
 	public record Step(Kind kind, long count, long of, String item) {
@@ -43,10 +43,15 @@ public final class SellAdvice {
 				case SELL_NPC -> item == null ? "Sell " + count + " to an NPC" : "Sell " + Format.number(count) + " " + item + " to an NPC";
 				case SELL_HERE -> "Sell the " + count + " green here";
 				case SELL_INVENTORY -> "Sell Inventory Now";
-				case SELL_OFFER -> "Sell offer " + count + " Flawless";
+				case SELL_OFFER -> "Sell offer " + Format.number(count) + " " + shortName(item);
 				case CRAFT_IN_SACKS -> "Supercraft " + Coins.whole(count) + " " + shortName(item);
 				case SELL_SACKS -> "Sell Sacks Now";
+				case CLAIM -> item == null ? "Claim " + count + " sell offers" : "Claim the " + shortName(item) + " offer";
 			};
+		}
+
+		public String shortText() {
+			return kind == Kind.SELL_OFFER || kind == Kind.CLAIM ? text().replace("Flawless ", "") : text();
 		}
 	}
 
@@ -73,11 +78,15 @@ public final class SellAdvice {
 	}
 
 	public static Step next(Plan plan, Function<String, Long> inventory, int freeSlots, boolean counted) {
+		return next(plan, inventory, freeSlots, counted, Map.of());
+	}
+
+	public static Step next(Plan plan, Function<String, Long> inventory, int freeSlots, boolean counted, Map<String, Long> offers) {
 		if (!counted) return new Step(Kind.OPEN_SACK, 0, 0, null);
 		long toCraft = 0;
 		long npc = 0;
 		long insta = 0;
-		long offer = 0;
+		Step offer = null;
 		for (Row row : plan.rows()) {
 			if (!row.tiered() && row.best().way() == Way.NPC) npc += Math.min(inventory.apply(row.gem()), row.best().count());
 			if (!row.flawless()) continue;
@@ -86,15 +95,18 @@ public final class SellAdvice {
 			switch (row.best().way()) {
 				case NPC -> npc += held;
 				case INSTA -> insta += held;
-				case OFFER -> offer += held;
+				case OFFER -> {
+					if (offer == null && held > 0) offer = new Step(Kind.SELL_OFFER, held, 0, row.best().item());
+				}
 				default -> {
 				}
 			}
 		}
 		if (toCraft > 0 && freeSlots > 0) return new Step(Kind.SUPERCRAFT, Math.min((long) freeSlots * SellPlan.FLAWLESS_PER_SLOT, toCraft), toCraft, null);
 		if (npc > 0) return new Step(Kind.SELL_NPC, npc, 0, null);
+		// before sell inventory now
+		if (offer != null) return offer;
 		if (insta > 0) return new Step(Kind.SELL_INVENTORY, insta, 0, null);
-		if (offer > 0) return new Step(Kind.SELL_OFFER, offer, 0, null);
 		if (toCraft > 0) return new Step(Kind.FREE_SLOTS, toCraft, 0, null);
 		for (Row row : plan.rows()) {
 			if (row.flawless() || row.best().crafts().isEmpty()) continue;
@@ -105,6 +117,8 @@ public final class SellAdvice {
 			long inSacks = row.best().count() - inventory.apply(row.gem());
 			if (!row.tiered() && row.best().way() == Way.NPC && inSacks > 0) return new Step(Kind.SELL_NPC, inSacks, 0, row.gem());
 		}
+		if (plan.rows().isEmpty() && offers.size() == 1) return new Step(Kind.CLAIM, offers.values().iterator().next(), 0, offers.keySet().iterator().next());
+		if (plan.rows().isEmpty() && offers.size() > 1) return new Step(Kind.CLAIM, offers.size(), 0, null);
 		return new Step(Kind.SELL_SACKS, 0, 0, null);
 	}
 
@@ -182,10 +196,15 @@ public final class SellAdvice {
 	}
 
 	public Shop shop(String item, long count, double tax, Market market, boolean npcOn) {
+		return shop(item, count, tax, market, npcOn, true);
+	}
+
+	public Shop shop(String item, long count, double tax, Market market, boolean npcOn, boolean bazaar) {
 		if (count <= 0) return null;
 		String id = market.ids().apply(item);
 		if (id == null) id = gemId(item);
 		Double npc = id == null ? null : market.npc().apply(id);
+		if (!bazaar) return npc == null ? null : new Shop(true, count * npc);
 		OrderBook book = id == null ? null : market.orders().apply(id);
 		Double walk = book == null ? null : book.walk(count);
 		if (npc == null || walk == null) return null;
@@ -231,10 +250,19 @@ public final class SellAdvice {
 		List<Map.Entry<String, Option>> sorted = new ArrayList<>(ways.entrySet());
 		sorted.sort((a, b) -> Double.compare(b.getValue().coins(), a.getValue().coins()));
 		for (Map.Entry<String, Option> way : sorted) {
-			boolean pick = way.getValue() == best;
-			tip.add(new Tip((pick ? "§e" : "§7") + way.getKey(), (pick ? "§6" : "§f") + Coins.format(way.getValue().coins())));
+			Option option = way.getValue();
+			boolean pick = option == best;
+			String hours = option.hours() == null ? "" : (option.slow() ? " " : " §7") + about(option.hours());
+			if (option.slow()) tip.add(new Tip("§8" + way.getKey() + hours, "§8" + Coins.format(option.coins())));
+			else tip.add(new Tip((pick ? "§e" : "§7") + way.getKey() + hours, (pick ? "§6" : "§f") + Coins.format(option.coins())));
 		}
 		return List.copyOf(tip);
+	}
+
+	public static String about(double hours) {
+		if (hours < 1) return "about " + Math.max(1, Math.round(hours * 60)) + " min";
+		if (hours < 48) return "about " + Math.round(hours) + " h";
+		return "about " + Math.round(hours / 24) + " days";
 	}
 
 	public static List<Tip> moreTip(List<Row> rows) {

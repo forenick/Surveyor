@@ -199,4 +199,59 @@ class SellAdviceTest {
 		assertTrue(ways.stream().anyMatch(way -> way.left().equals("§7Insta-sell as Fine")));
 		assertEquals(ways.size(), ways.stream().map(SellAdvice.Tip::left).distinct().count());
 	}
+
+	private Plan offers(Map<String, Long> held) {
+		return new SellPlan(patterns).plan(held, null, false, market, 0.98875, new Ways(true, true, 24, 100_000), ItemRules.NONE);
+	}
+
+	@Test
+	void sellOfferStepThenClaim() {
+		Map<String, Long> held = Map.of("Flawless Onyx Gemstone", 18L, "Flawless Amber Gemstone", 8L, "Flawless Jade Gemstone", 11L);
+		Plan all = offers(held);
+		assertEquals(Kind.SELL_NPC, SellAdvice.next(all, item -> held.getOrDefault(item, 0L), 30, true).kind());
+		Map<String, Long> noOnyx = Map.of("Flawless Amber Gemstone", 8L, "Flawless Jade Gemstone", 11L);
+		Step amber = SellAdvice.next(offers(noOnyx), item -> noOnyx.getOrDefault(item, 0L), 30, true);
+		assertEquals("Sell offer 8 Flawless Amber", amber.text());
+		assertEquals("Sell offer 8 Amber", amber.shortText());
+		Map<String, Long> jade = Map.of("Flawless Jade Gemstone", 11L);
+		assertEquals("Sell offer 11 Flawless Jade", SellAdvice.next(offers(jade), item -> jade.getOrDefault(item, 0L), 30, true).text());
+		Plan done = offers(Map.of());
+		assertEquals("Claim the Flawless Amber offer",
+				SellAdvice.next(done, item -> 0L, 30, true, Map.of("Flawless Amber Gemstone", 8L)).text());
+		assertEquals("Claim 2 sell offers",
+				SellAdvice.next(done, item -> 0L, 30, true, Map.of("Flawless Amber Gemstone", 8L, "Flawless Jade Gemstone", 11L)).text());
+		assertEquals(Kind.SELL_SACKS, SellAdvice.next(done, item -> 0L, 30, true).kind());
+		assertEquals(Kind.SELL_SACKS, SellAdvice.next(offers(jade), item -> 0L, 30, true, Map.of("Flawless Amber Gemstone", 8L)).kind());
+	}
+
+	@Test
+	void slowOfferGreyedInTheHover() {
+		Plan p = new SellPlan(patterns).plan(Map.of("Flawless Onyx Gemstone", 18L), null, false, market, 0.98875, new Ways(true, true, 0.1, 100_000),
+				ItemRules.NONE);
+		SellPlan.Row onyx = p.all().getFirst();
+		SellPlan.Option offer = onyx.options().stream().filter(o -> o.way() == SellPlan.Way.OFFER).findFirst().orElseThrow();
+		assertTrue(offer.slow());
+		assertEquals(18 / (10_208 / 168.0), offer.hours(), 1e-9);
+		List<SellAdvice.Tip> tip = SellAdvice.rowTip(onyx);
+		assertTrue(tip.stream().anyMatch(t -> t.left().equals("§8Sell offer as Flawless about 18 min") && t.right().startsWith("§8")), tip.toString());
+		Plan jade = offers(Map.of("Flawless Jade Gemstone", 11L));
+		List<SellAdvice.Tip> fast = SellAdvice.rowTip(jade.rows().getFirst());
+		assertTrue(fast.stream().anyMatch(t -> t.left().equals("§eSell offer as Flawless §7about 5 min")), fast.toString());
+	}
+
+	@Test
+	void aboutHours() {
+		assertEquals("about 1 min", SellAdvice.about(0.001));
+		assertEquals("about 5 min", SellAdvice.about(0.08));
+		assertEquals("about 30 h", SellAdvice.about(30.2));
+		assertEquals("about 3 days", SellAdvice.about(70));
+	}
+
+	@Test
+	void ironmanShopsOnlyAskTheNpc() {
+		SellAdvice.Shop jade = advice.shop("Flawless Jade Gemstone", 11, 0.98875, market, false, false);
+		assertTrue(jade.sell());
+		assertEquals(11 * 4.0 * 512_000, jade.more(), 1e-6);
+		assertNull(advice.shop("Sword of Bad Health", 1, 0.98875, market, true, false));
+	}
 }

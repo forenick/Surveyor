@@ -226,5 +226,8 @@ sell.crafted                ^You Supercrafted (?:\p{Co} )?(?<item>.+?)(?: x(?<co
 sell.npc_sold               ^You sold (?:\p{Co} )?(?<item>.+?) x(?<count>[\d,]+) for (?<coins>[\d,]+(?:\.\d+)?) Coins!$
 sell.bazaar_sold            ^\[Bazaar\] Sold (?<count>[\d,]+)x (?:\p{Co} )?(?<item>.+) for (?<coins>[\d,]+(?:\.\d+)?) coins!$
 sell.profile                ^Profile ID: (?<id>\S+)$
+sell.offer_setup            ^\[Bazaar\] Sell Offer Setup! (?<count>[\d,]+)x (?:\p{Co} )?(?<item>.+) for (?<coins>[\d,]+(?:\.\d+)?) coins\.$
+sell.offer_claimed          ^\[Bazaar\] Claimed (?<coins>[\d,]+(?:\.\d+)?) coins from selling (?<count>[\d,]+)x (?:\p{Co} )?(?<item>.+) at (?<each>[\d,]+(?:\.\d+)?) each!$
+sell.offer_cancelled        ^\[Bazaar\] Cancelled! Refunded (?<count>[\d,]+)x (?:\p{Co} )?(?<item>.+) from cancelling Sell Offer!$
 
 log.keep                    ^ [A-Z][A-Za-z ]+: \p{Co}[\d,.]+$

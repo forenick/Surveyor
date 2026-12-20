@@ -9,3 +9,5 @@
 - Sell plan steps tick off from Supercraft and sale messages
 - Hover a Sell plan row to see every way to sell that gem
 - Sack items like Enchanted Glacite get a Sell plan row when an NPC pays more
+- Sell plan picks sell offers for Flawless that fill within your Sell offers within time, then says when to claim them
+- Ironman: shops get a green edge on what the NPC buys

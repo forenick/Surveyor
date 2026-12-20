@@ -30,11 +30,15 @@ import org.lwjgl.glfw.GLFW;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.mixin.AbstractContainerScreenAccessor;
+import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.PriceBook;
+import dev.skysurveyor.screen.PerItemScreen;
 import dev.skysurveyor.screen.SellPanel;
 import dev.skysurveyor.sell.PanelLayout;
+import dev.skysurveyor.sell.SackBook;
 import dev.skysurveyor.sell.SackText;
 import dev.skysurveyor.sell.SellPlan.Market;
+import dev.skysurveyor.settings.MoneySettings.OfferWait;
 
 final class SellShots {
 	private static final List<String> SELL_SACKS = List.of("§7Instantly sell everything in your", "§7sacks on the Bazaar.", "",
@@ -129,12 +133,104 @@ final class SellShots {
 		context.takeScreenshot("sell-shop-tooltip-red-scale2");
 		hover(context, 54);
 		context.takeScreenshot("sell-shop-tooltip-green-scale2");
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withIronman(true))));
+		park(context);
+		context.waitTicks(5);
+		context.takeScreenshot("sell-shop-ironman-scale2");
+		hover(context, 54 + 27 - 9);
+		context.takeScreenshot("sell-shop-ironman-tooltip-scale2");
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withIronman(false))));
 		context.setScreen(() -> null);
 		context.runOnClient(mc -> {
 			for (int i = 9; i < 32; i++) mc.player.getInventory().setItem(i, ItemStack.EMPTY);
+		});
+		offerShots(context, scales);
+		context.runOnClient(mc -> {
 			Surveyor.SACKS.book().clear();
 			SellPanel.market = null;
 		});
+	}
+
+	private static void offerShots(ClientGameTestContext context, int[] scales) {
+		SackText text = new SackText(TextPatterns.defaults());
+		context.runOnClient(mc -> {
+			Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withSellTo(true, true).withOffersWithin(OfferWait.DAY)));
+			SackBook book = Surveyor.SACKS.book();
+			book.clear();
+			book.sellSacks(text.sellLore(SELL_SACKS), System.currentTimeMillis());
+			book.gemSack(List.of(new SackText.Tier("Flawed Onyx Gemstone", 71_680), new SackText.Tier("Flawed Jade Gemstone", 71_680)), System.currentTimeMillis());
+		});
+		context.setScreen(SellShots::bazaar);
+		for (int scale : scales) {
+			scale(context, scale);
+			park(context);
+			context.waitTicks(5);
+			context.takeScreenshot("sell-offer-scale" + scale);
+		}
+		scale(context, 2);
+		hoverRow(context, 0);
+		context.takeScreenshot("sell-offer-row-hover-scale2");
+		context.setScreen(SellShots::product);
+		int more = context.computeOnClient(mc -> {
+			AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) mc.gui.screen();
+			AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) screen;
+			return PanelLayout.of(a.skysurveyor$getLeftPos(), a.skysurveyor$getTopPos(), a.skysurveyor$getImageWidth(), a.skysurveyor$getImageHeight(),
+					screen.width, false, 30, 30).rows() - 2;
+		});
+		hoverRow(context, more);
+		context.takeScreenshot("sell-more-row-hover-scale2");
+		context.runOnClient(mc -> {
+			SackBook book = Surveyor.SACKS.book();
+			book.clear();
+			book.gemSack(List.of(new SackText.Tier("Fine Jade Gemstone", 16)), System.currentTimeMillis());
+			book.inventory(Map.of("Flawless Jade Gemstone", 11L, "Flawless Amber Gemstone", 8L));
+		});
+		context.setScreen(SellShots::bazaar);
+		for (int scale : scales) {
+			scale(context, scale);
+			park(context);
+			context.waitTicks(5);
+			context.takeScreenshot("sell-offer-step-scale" + scale);
+		}
+		context.runOnClient(mc -> {
+			Surveyor.TRACKER.onGameMessage(Component.literal("§6[Bazaar] §eSell Offer Setup! §a8§7x §5\ue007 Flawless Amber Gemstone §7for §621,356,778 coins§7."), false);
+			Surveyor.TRACKER.onGameMessage(Component.literal("§6[Bazaar] §eSell Offer Setup! §a11§7x §5\ue053 Flawless Jade Gemstone §7for §627,660,523 coins§7."), false);
+		});
+		for (int scale : scales) {
+			scale(context, scale);
+			park(context);
+			context.waitTicks(5);
+			context.takeScreenshot("sell-claim-two-scale" + scale);
+		}
+		context.runOnClient(mc -> Surveyor.TRACKER.onGameMessage(
+				Component.literal("§6[Bazaar] §7Claimed §621,356,778 coins §7from selling §a8§7x §5\ue007 Flawless Amber Gemstone §7at §62,699,992.1 §7each!"), false));
+		for (int scale : scales) {
+			scale(context, scale);
+			park(context);
+			context.waitTicks(5);
+			context.takeScreenshot("sell-claim-scale" + scale);
+		}
+		scale(context, 2);
+		context.runOnClient(mc -> {
+			Surveyor.TRACKER.onGameMessage(
+					Component.literal("§6[Bazaar] §7Claimed §627,660,523 coins §7from selling §a11§7x §5\ue053 Flawless Jade Gemstone §7at §62,543,209.5 §7each!"), false);
+			if (!Surveyor.SACKS.book().offers().isEmpty()) throw new AssertionError("claimed offers stayed open: " + Surveyor.SACKS.book().offers());
+			Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withOffersWithin(OfferWait.HOUR)));
+			SackBook book = Surveyor.SACKS.book();
+			book.clear();
+			book.gemSack(List.of(new SackText.Tier("Fine Onyx Gemstone", 8_000)), System.currentTimeMillis());
+		});
+		park(context);
+		context.waitTicks(5);
+		hoverRow(context, 0);
+		context.takeScreenshot("sell-offer-slow-hover-scale2");
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withItemRules(ItemRules.NONE).withOffersWithin(OfferWait.DAY))));
+		context.setScreen(() -> new PerItemScreen(null));
+		park(context);
+		context.waitTicks(10);
+		context.takeScreenshot("sell-per-item-npc-offer-scale2");
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withSellTo(true, false))));
 	}
 
 	private static void hoverRow(ClientGameTestContext context, int row) {

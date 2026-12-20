@@ -190,6 +190,40 @@ class SackBookTest {
 	}
 
 	@Test
+	void sellOfferLines() {
+		assertEquals(new SackText.Offer(SackText.OfferChange.SETUP, "Flawless Jade Gemstone", 15),
+				text.chat("§6[Bazaar] §eSell Offer Setup! §a15§7x §5 Flawless Jade Gemstone §7for §647,435,825 coins§7."));
+		assertEquals(new SackText.Offer(SackText.OfferChange.SETUP, "Flawless Onyx Gemstone", 18),
+				text.chat("§6[Bazaar] §eSell Offer Setup! §a18§7x §5\ue007 Flawless Onyx Gemstone §7for §654,282,354 coins§7."));
+		assertEquals(new SackText.Offer(SackText.OfferChange.CLAIMED, "Flawless Jade Gemstone", 15),
+				text.chat("§6[Bazaar] §7Claimed §647,435,825 coins §7from selling §a15§7x §5 Flawless Jade Gemstone §7at §63,198,370 §7each!"));
+		assertEquals(new SackText.Offer(SackText.OfferChange.CLAIMED, "Raw Porkchop", 1_024),
+				text.chat("§6[Bazaar] §7Claimed §63,138.7 coins §7from selling §a1,024§7x §fRaw Porkchop §7at §63.1 §7each!"));
+		assertEquals(new SackText.Offer(SackText.OfferChange.CANCELLED, "Flawless Onyx Gemstone", 18),
+				text.chat("§6[Bazaar] §cCancelled! §7Refunded §a18§7x §5 Flawless Onyx Gemstone §7from cancelling Sell Offer!"));
+		assertNull(text.chat("§6[Bazaar] §7Claimed §a3§7x §5Umber Key §7worth §611,322,114 coins §7bought for §63,774,038 §7each!"));
+		assertNull(text.chat("§6[Bazaar] §cCancelled! §7Refunded §612,214,445 coins §7from cancelling Buy Order!"));
+		assertNull(text.chat("§6[Bazaar] §7Claiming order..."));
+	}
+
+	@Test
+	void sellOfferStaysUntilClaimed() {
+		SackBook book = new SackBook();
+		book.inventory(Map.of("Flawless Jade Gemstone", 15L));
+		book.offer((SackText.Offer) text.chat("§6[Bazaar] §eSell Offer Setup! §a15§7x §5 Flawless Jade Gemstone §7for §647,435,825 coins§7."));
+		assertEquals(Map.of("Flawless Jade Gemstone", 15L), book.offers());
+		assertEquals(0, book.inventory("Flawless Jade Gemstone"));
+		book.offer(new SackText.Offer(SackText.OfferChange.CLAIMED, "Flawless Jade Gemstone", 6));
+		assertEquals(Map.of("Flawless Jade Gemstone", 9L), book.offers());
+		book.offer((SackText.Offer) text.chat("§6[Bazaar] §7Claimed §647,435,825 coins §7from selling §a9§7x §5 Flawless Jade Gemstone §7at §63,198,370 §7each!"));
+		assertEquals(Map.of(), book.offers());
+		book.offer(new SackText.Offer(SackText.OfferChange.SETUP, "Flawless Onyx Gemstone", 18));
+		book.offer(new SackText.Offer(SackText.OfferChange.CANCELLED, "Flawless Onyx Gemstone", 18));
+		assertEquals(Map.of(), book.offers());
+		assertEquals(18, book.inventory("Flawless Onyx Gemstone"));
+	}
+
+	@Test
 	void supercraftMovesCountsBetweenTiers() {
 		SackBook book = new SackBook();
 		book.gemSack(text.gemSack(GEM_SACK), 1_000);
