@@ -47,7 +47,7 @@ class UnusedSettingsTest {
 
 	@Test
 	void ironmanDimsSellingGemsAndMetal() {
-		assertEquals(List.of("Sell price", "Bazaar tax", "Gem tier", "Gemstone Crystals", "Metal tier", "Keys", "Campfires", "Consumables",
+		assertEquals(List.of("Sell to", "Bazaar tax", "Gem tier", "Gemstone Crystals", "Metal tier", "Keys", "Campfires", "Consumables",
 				"Leap arc", "Log screens"), unused(IRONMAN));
 		assertEquals("Not used while Ironman is on", setting("Gem tier").unused(IRONMAN));
 		assertNull(setting("Prices for old shafts").unused(IRONMAN), "ironman still picks saved or todays npc prices");
@@ -129,6 +129,7 @@ class UnusedSettingsTest {
 			case Choice<?> choice -> choices(choice, base);
 			case Setting.Number number -> List.of(number.set().apply(base, number.min()), number.set().apply(base, 50.0));
 			case Setting.Toggle toggle -> List.of(toggle.set().apply(base, false), toggle.set().apply(base, true));
+			case Setting.Flags flags -> flags.flags().stream().map(f -> f.set().apply(base, !f.get().test(base))).toList();
 			case Setting.Action action -> List.of(base);
 		};
 	}

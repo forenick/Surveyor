@@ -142,7 +142,7 @@ class SettingsListTest {
 	void searchFindsNamesDescriptionsAndChoices() {
 		assertEquals(List.of("Bazaar tax"), names(money().matching("TAX")));
 		assertEquals(List.of("Gemstone Crystals"), names(money().matching("perfect")));
-		assertEquals(List.of("Ironman", "Gem tier", "Gemstone Crystals"), names(money().matching("gem")));
+		assertEquals(List.of("Ironman", "Gem tier", "Gemstone Crystals", "Min gain"), names(money().matching("gem")));
 		assertTrue(money().matching("nothing like this").sections().isEmpty());
 		assertEquals(money().settings().size(), money().matching("  ").settings().size());
 	}
@@ -150,7 +150,7 @@ class SettingsListTest {
 	@Test
 	void searchFindsCategoryAndSectionNames() {
 		assertEquals(money().settings().size(), money().matching("Coins").settings().size());
-		assertEquals(List.of("Sell price", "Bazaar tax", "Per item"), names(money().matching("selling")));
+		assertEquals(List.of("Sell to", "Sell offers within", "Bazaar tax", "Per item"), names(money().matching("selling")));
 	}
 
 	private static List<String> names(Category category) {
@@ -159,8 +159,9 @@ class SettingsListTest {
 
 	@Test
 	void defaultTexts() {
-		assertEquals("Insta-sell", named("Sell price").defaultText());
-		assertEquals("Flawless", named("Gem tier").defaultText());
+		assertEquals("NPC", named("Sell to").defaultText());
+		assertEquals("Best", named("Gem tier").defaultText());
+		assertEquals("1 day", named("Sell offers within").defaultText());
 		assertEquals("Off", named("Group by day").defaultText());
 	}
 
@@ -247,8 +248,14 @@ class SettingsListTest {
 		assertNotNull(named("Log screens").unused(Settings.DEFAULTS), "off by default");
 		assertNull(named("Log screens").unused(Settings.DEFAULTS.withDev(Settings.DEFAULTS.dev().withFullLog(true))));
 		assertNull(named("Keep game logs").unused(off));
-		assertEquals(money().settings().size(), money().shown(Settings.DEFAULTS).size());
-		assertEquals(money().settings().size(), money().shown(Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withIronman(true))).size());
+		List<String> coins = shown(SettingsList.MONEY, Settings.DEFAULTS);
+		assertFalse(coins.contains("Sell offers within"), "only with Sell offer on");
+		assertTrue(coins.contains("Min gain"));
+		assertEquals(money().settings().size() - 1, coins.size());
+		Settings offer = Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withSellTo(true, true));
+		assertEquals(money().settings().size(), money().shown(offer).size());
+		assertEquals(money().settings().size() - 1, money().shown(offer.withMoney(offer.money().withIronman(true))).size());
+		assertFalse(shown(SettingsList.MONEY, Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withSellPlan(false))).contains("Min gain"));
 	}
 
 	@Test

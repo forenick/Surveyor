@@ -331,8 +331,8 @@ class OldConfigTest {
 		assertEquals("""
 				{
 				  "money": {
-				    "sellPrice": "insta_sell",
-				    "gemTier": "flawless",
+				    "sellPrice": "insta_sell_or_npc",
+				    "gemTier": "best",
 				    "bazaarTax": 1.125,
 				    "oldShafts": "that_day",
 				    "crystals": "perfect_minus_flawless",
@@ -342,7 +342,10 @@ class OldConfigTest {
 				    "upgradePrices": "insta_buy",
 				    "rareDrops": "at_avg",
 				    "vanguardSales": false,
-				    "vanguardMinutes": 3
+				    "vanguardMinutes": 3,
+				    "offersWithin": "day",
+				    "sellPlan": true,
+				    "minGain": 100000.0
 				  },
 				  "journal": {
 				    "byDay": false,

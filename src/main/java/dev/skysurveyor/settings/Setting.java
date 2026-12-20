@@ -13,7 +13,7 @@ import java.util.function.ToIntFunction;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.util.Format;
 
-public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.Toggle, Setting.Action {
+public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.Toggle, Setting.Flags, Setting.Action {
 	String name();
 
 	String description();
@@ -242,6 +242,36 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 			if (beside != null) onOff += ", " + beside.name() + " " + beside.defaultText();
 			if (pick != null) onOff += ", " + pick.name() + " " + pick.defaultText();
 			return swatch == null ? onOff : onOff + ", " + Format.hex(swatch.get().applyAsInt(Settings.DEFAULTS));
+		}
+	}
+
+	record Flag(String label, String tip, Predicate<Settings> get, BiFunction<Settings, Boolean, Settings> set) {
+	}
+
+	record Flags(String name, String description, List<Flag> flags, Unused unusedWhen) implements Setting {
+		public String line(Settings settings) {
+			return description;
+		}
+
+		public boolean isDefault(Settings settings) {
+			return flags.stream().allMatch(f -> f.get().test(settings) == f.get().test(Settings.DEFAULTS));
+		}
+
+		public Settings reset(Settings settings) {
+			Settings reset = settings;
+			for (Flag flag : flags) reset = flag.set().apply(reset, flag.get().test(Settings.DEFAULTS));
+			return reset;
+		}
+
+		public String defaultText() {
+			List<String> on = flags.stream().filter(f -> f.get().test(Settings.DEFAULTS)).map(Flag::label).toList();
+			return on.isEmpty() ? "None" : String.join(", ", on);
+		}
+
+		public List<String> searchText() {
+			List<String> text = new ArrayList<>(List.of(name, description));
+			flags.forEach(f -> text.add(f.label()));
+			return text;
 		}
 	}
 

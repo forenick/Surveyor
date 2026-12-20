@@ -243,7 +243,7 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 	}
 
 	static Line minedGem(PriceRules v, MoneySettings settings, String gem, double fine) {
-		boolean flawless = !settings.isIronman() && settings.gemTier() == GemTier.FLAWLESS;
+		boolean flawless = !settings.isIronman() && v.gemTier(Part.MINED, gem) == GemTier.FLAWLESS;
 		String name = (flawless ? FLAWLESS : FINE) + gem + GEMSTONE;
 		double count = flawless ? fine / GemYield.RECIPE : fine;
 		if (!v.counts(Part.MINED, ItemRules.gem(gem))) return Line.notCounted(Part.MINED, name, count);

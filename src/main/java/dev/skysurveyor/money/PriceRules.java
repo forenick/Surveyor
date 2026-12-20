@@ -71,9 +71,22 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 	}
 
 	private Double gemPerFine(String gem, Sell pick) {
-		if (settings.gemTierUsed() == GemTier.FINE) return sell(gemId("FINE", gem), pick);
-		Double flawless = sell(gemId("FLAWLESS", gem), pick);
-		return flawless == null ? null : flawless / GemYield.RECIPE;
+		Double fine = settings.gemTierUsed() == GemTier.FLAWLESS ? null : sell(gemId("FINE", gem), pick);
+		Double flawless = settings.gemTierUsed() == GemTier.FINE ? null : sell(gemId("FLAWLESS", gem), pick);
+		return tier(fine, flawless) == GemTier.FINE ? fine : flawless == null ? null : flawless / GemYield.RECIPE;
+	}
+
+	public GemTier gemTier(Part part, String gem) {
+		GemTier tier = settings.gemTierUsed();
+		if (tier != GemTier.BEST) return tier;
+		Sell pick = pick(part, ItemRules.gem(gem));
+		return tier(sell(gemId("FINE", gem), pick), sell(gemId("FLAWLESS", gem), pick));
+	}
+
+	private GemTier tier(Double fine, Double flawless) {
+		if (settings.gemTierUsed() != GemTier.BEST) return settings.gemTierUsed();
+		if (fine == null || flawless == null) return fine == null ? GemTier.FLAWLESS : GemTier.FINE;
+		return fine > flawless / GemYield.RECIPE ? GemTier.FINE : GemTier.FLAWLESS;
 	}
 
 	public Double metalPerRaw(Ladder ladder) {
@@ -117,14 +130,22 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 		if (settings.isIronman()) return price == null ? null : price.npcSell();
 		if (pick == Sell.NPC) return npc(id, price);
 		if (price == null) return null;
-		Double side = pick == Sell.SELL_OFFER ? price.sellOffer() : price.buyOrder();
+		Double side = bazaar(price, pick.offer());
 		if (side != null) {
 			double bazaar = side * settings.taxFactor();
 			Double npc = price.npcSell();
-			return pick == Sell.BEST && npc != null ? Math.max(bazaar, npc) : bazaar;
+			return pick.npc() && npc != null ? Math.max(bazaar, npc) : bazaar;
 		}
 		if (!price.onBazaar() && price.lowestBin() != null) return price.lowestBin();
 		return price.npcSell();
+	}
+
+	private static Double bazaar(ItemPrice price, boolean offer) {
+		Double insta = price.buyOrder();
+		if (!offer) return insta;
+		Double sellOffer = price.sellOffer();
+		if (sellOffer == null || insta == null) return sellOffer == null ? insta : sellOffer;
+		return Math.max(insta, sellOffer);
 	}
 
 	private Double npc(String id, ItemPrice price) {

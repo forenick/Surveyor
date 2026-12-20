@@ -2517,6 +2517,21 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		shot(context, "stats-coins-shift-scale2");
 		context.getInput().releaseShift();
+		MoneySettings seeded = Surveyor.SETTINGS.get().money();
+		for (boolean npc : new boolean[] {true, false}) {
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(seeded.withSellTo(npc, false))));
+			context.setScreen(JournalScreen::new);
+			context.waitTicks(20);
+			clickButton(context, "Stats");
+			context.waitTicks(10);
+			hover(context, label("Coins"), "Coins total");
+			shot(context, "stats-coins-npc-" + (npc ? "on" : "off") + "-scale2");
+		}
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(seeded)));
+		context.setScreen(JournalScreen::new);
+		context.waitTicks(20);
+		clickButton(context, "Stats");
+		context.waitTicks(10);
 		hover(context, label("Time shafting"), "Time shafting");
 		shot(context, "stats-time-tip-scale2");
 		maybeHover(context, label("Coins / h"), "stats-per-hour-tip-scale2");
@@ -3447,10 +3462,18 @@ public class ScreenShots implements FabricClientGameTest {
 		context.takeScreenshot("settings-money-bottom-scale2");
 		hover(context, label("Keys"), "keys row");
 		shot(context, "settings-help-keys-scale2");
-		hover(context, label("Sell price"), "Sell price row");
+		hover(context, label("Sell to"), "Sell to row");
+		shot(context, "settings-help-sell-to-scale2");
+		click(context, button("Sell offer"), "Sell offer button");
+		context.waitTicks(10);
+		hover(context, label("Sell offers within"), "Sell offers within row");
+		shot(context, "settings-sell-offer-on-scale2");
+		click(context, button("Sell offer"), "Sell offer button");
+		context.waitTicks(10);
+		hover(context, label("Gem tier"), "Gem tier row");
 		shot(context, "settings-help-choice-scale2");
-		openDrop(context, "Sell price");
-		hover(context, inList("Sell offer"), "Sell offer option");
+		openDrop(context, "Gem tier");
+		hover(context, inList("Fine"), "Fine option");
 		shot(context, "settings-dropdown-scale2");
 		click(context, label("Ironman"), "outside the list");
 		context.waitTicks(5);

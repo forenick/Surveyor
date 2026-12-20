@@ -677,6 +677,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		if (info != null && infoOpen) parts.add(helpLine("§7" + info));
 		if (setting instanceof Action action && SettingsList.PER_ITEM.equals(action.id())) perItemHelp(parts);
 		if (setting instanceof Choice<?> choice) options(parts, choice);
+		if (setting instanceof Setting.Flags flags) flagOptions(parts, flags);
 		String unused = setting.unused(settings);
 		if (unused != null) parts.add(helpLine("§8" + unused + "."));
 		Preview preview = SettingsList.preview(setting);
@@ -693,7 +694,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private void perItemHelp(List<UIComponent> parts) {
 		ItemRules rules = settings.money().rules();
 		if (rules.isEmpty()) {
-			LabelComponent all = helpLine("§7Everything at Sell price.");
+			LabelComponent all = helpLine("§7Everything follows Sell to.");
 			all.margins(Insets.top(4));
 			parts.add(all);
 			return;
@@ -810,13 +811,29 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 	}
 
-	private <T> void options(List<UIComponent> parts, Choice<T> choice) {
-		T value = choice.get().apply(settings);
+	private void flagOptions(List<UIComponent> parts, Setting.Flags flags) {
+		FlowLayout group = optionGroup();
+		for (Setting.Flag flag : flags.flags()) {
+			FlowLayout block = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
+			block.child(helpLine((flag.get().test(settings) ? "§e" : "§f") + flag.label(), OPTION_INDENT));
+			block.child(helpLine("§7" + flag.tip(), OPTION_INDENT));
+			group.child(block);
+		}
+		parts.add(group);
+	}
+
+	private FlowLayout optionGroup() {
 		FlowLayout group = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
 		group.margins(Insets.of(5, 1, 1, 0));
 		group.padding(Insets.left(OPTION_INDENT));
 		group.gap(3);
 		group.surface((graphics, c) -> graphics.fill(c.x(), c.y(), c.x() + 1, c.y() + c.height(), OPTION_RULE));
+		return group;
+	}
+
+	private <T> void options(List<UIComponent> parts, Choice<T> choice) {
+		T value = choice.get().apply(settings);
+		FlowLayout group = optionGroup();
 		for (Option<T> option : choice.options()) {
 			FlowLayout block = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
 			block.child(helpLine((option.value().equals(value) ? "§e" : "§f") + option.label(), OPTION_INDENT));
@@ -1017,6 +1034,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					+ (AlertSound.ofSetting(toggle.name()) == null ? 0 : BUTTON + 2)
 					+ (toggle.panel() == null ? 0 : font.width(EDIT) + EDIT_PAD + 2)
 					+ (toggle.pick() == null ? 0 : dropWidth(toggle.pick()) + 2);
+			case Setting.Flags flags -> flags.flags().stream().mapToInt(f -> font.width(f.label()) + EDIT_PAD).sum() + 2 * (flags.flags().size() - 1);
 			case Action action -> font.width(action.button()) + actionPad(action);
 		};
 	}
@@ -1090,6 +1108,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		private FlowLayout choiceSwatch;
 		private DiscreteSliderComponent slider;
 		private Switch toggle;
+		private final List<ButtonComponent> flagButtons = new ArrayList<>();
 		private FlowLayout swatch;
 		private final AlertSound alertSound;
 		private IconButton speaker;
@@ -1184,6 +1203,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			if (setting instanceof Choice<?> choice) {
 				tip.append("\n");
 				for (Option<?> option : choice.options()) tip.append("\n §f").append(option.label()).append("§7: ").append(option.tip());
+			}
+			if (setting instanceof Setting.Flags flags) {
+				tip.append("\n");
+				for (Setting.Flag flag : flags.flags()) tip.append("\n §f").append(flag.label()).append("§7: ").append(flag.tip());
 			}
 			if (!(setting instanceof Action)) tip.append("\n§8Default: ").append(setting.defaultText());
 			return split(tip.toString());
@@ -1288,6 +1311,15 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					toggle = new Switch(t.get().test(settings), true, on -> apply(s -> t.set().apply(s, on)));
 					tips.put(toggle, split("§f" + setting.name() + "\n§8Default: " + (t.get().test(Settings.DEFAULTS) ? "On" : "Off")));
 					control.child(toggle);
+				}
+				case Setting.Flags flags -> {
+					for (Setting.Flag flag : flags.flags()) {
+						ButtonComponent button = PackButton.sized(flag.label(), EDIT_PAD, b -> apply(s -> flag.set().apply(s, !flag.get().test(s))));
+						if (!flagButtons.isEmpty()) button.margins(Insets.left(2));
+						tips.put(button, split("§f" + flag.label() + "\n§7" + flag.tip()));
+						flagButtons.add(button);
+						control.child(button);
+					}
 				}
 				case Action action -> {
 					ButtonComponent button;
@@ -1627,6 +1659,15 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 								syncingPicker = false;
 							}
 						}
+					}
+				}
+				case Setting.Flags flags -> {
+					for (int i = 0; i < flagButtons.size(); i++) {
+						Setting.Flag flag = flags.flags().get(i);
+						String message = (flag.get().test(settings) ? "§e" : "§f") + flag.label();
+						ButtonComponent button = flagButtons.get(i);
+						if (!message.equals(button.getMessage().getString())) button.setMessage(Component.literal(message));
+						button.active(active);
 					}
 				}
 				case Action action -> {

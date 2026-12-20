@@ -1,0 +1,3 @@
+- Sell to replaces Sell price: insta-sell, plus NPC and Sell offer where they pay more
+- Gem tier Best: each gem counts as Fine or Flawless, whichever pays more
+- New installs start with NPC on and Gem tier Best

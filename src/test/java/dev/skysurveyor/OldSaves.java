@@ -15,12 +15,16 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import dev.skysurveyor.settings.MoneySettings;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 public final class OldSaves {
 	public static final Path ROOT = Path.of("src/test/resources/old-saves");
+	public static final MoneySettings OLD_MONEY = MoneySettings.DEFAULTS.withSellPrice(MoneySettings.SellPrice.INSTA_SELL)
+			.withGemTier(MoneySettings.GemTier.FLAWLESS);
 
 	private OldSaves() {
 	}

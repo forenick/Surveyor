@@ -27,7 +27,8 @@ public record ItemRules(Map<String, Rule> rules) {
 		INSTA_SELL("insta_sell"),
 		SELL_OFFER("sell_offer"),
 		BEST("insta_sell_or_npc"),
-		NPC("npc");
+		NPC("npc"),
+		NPC_AND_OFFER("npc_and_sell_offer");
 
 		private final String json;
 
@@ -37,6 +38,14 @@ public record ItemRules(Map<String, Rule> rules) {
 
 		public String json() {
 			return json;
+		}
+
+		public boolean npc() {
+			return this == BEST || this == NPC || this == NPC_AND_OFFER;
+		}
+
+		public boolean offer() {
+			return this == SELL_OFFER || this == NPC_AND_OFFER;
 		}
 
 		static Sell of(String json) {
@@ -51,6 +60,7 @@ public record ItemRules(Map<String, Rule> rules) {
 				case INSTA_SELL -> INSTA_SELL;
 				case SELL_OFFER -> SELL_OFFER;
 				case BEST -> BEST;
+				case NPC_AND_OFFER -> NPC_AND_OFFER;
 			};
 		}
 	}

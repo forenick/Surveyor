@@ -71,11 +71,11 @@ class HudLiveMoneyTest {
 	}
 
 	private static ShaftValue value(JournalEntry entry) {
-		return ShaftValue.of(entry, ShaftValue.layered(entry.prices(), id -> null), MoneySettings.DEFAULTS, IDS, PATTERNS);
+		return ShaftValue.of(entry, ShaftValue.layered(entry.prices(), id -> null), OldSaves.OLD_MONEY, IDS, PATTERNS);
 	}
 
 	private static List<ShaftValue.Line> lines(MiningEntry entry) {
-		return MiningValue.lines(entry, ShaftValue.layered(entry.prices(), id -> null), MoneySettings.DEFAULTS, IDS, PATTERNS);
+		return MiningValue.lines(entry, ShaftValue.layered(entry.prices(), id -> null), OldSaves.OLD_MONEY, IDS, PATTERNS);
 	}
 
 	private static Double total(MiningEntry entry) {
@@ -197,7 +197,7 @@ class HudLiveMoneyTest {
 
 	@Test
 	void dropsAddUpWithConsumablesAndSales() {
-		MoneySettings settings = MoneySettings.DEFAULTS.withVanguardSales(true);
+		MoneySettings settings = OldSaves.OLD_MONEY.withVanguardSales(true);
 		long other = entries.getFirst().sessionId();
 		List<ConsumableUse> uses = List.of(new ConsumableUse(RUNNING + 1000, "fiesta_flask", 2.5e6, RUNNING, null),
 				new ConsumableUse(RUNNING + 2000, "pristine_potato", 250e3, RUNNING, null), new ConsumableUse(RUNNING + 3000, "pristine_potato", 250e3, RUNNING, null),

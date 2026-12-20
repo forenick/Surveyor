@@ -82,7 +82,8 @@ class PriceBookTest {
 		MoneySettings broken = new MoneySettings(null, MoneySettings.GemTier.FINE, -3.0, null, null, null, null, null);
 		MoneySettings repaired = broken.repaired();
 		assertEquals(MoneySettings.GemTier.FINE, repaired.gemTier());
-		assertEquals(MoneySettings.DEFAULTS.sellPrice(), repaired.sellPrice());
+		assertEquals(MoneySettings.SellPrice.INSTA_SELL, repaired.sellPrice(), "old files had insta-sell");
+		assertEquals(MoneySettings.GemTier.FLAWLESS, new MoneySettings(null, null, null, null, null, null, null, null).repaired().gemTier());
 		assertEquals(1.125, repaired.bazaarTax());
 		assertEquals(MoneySettings.DEFAULTS.crystals(), repaired.crystals());
 		assertEquals(MoneySettings.MetalTier.ENCHANTED, repaired.metalTier());

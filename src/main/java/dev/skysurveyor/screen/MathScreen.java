@@ -39,6 +39,7 @@ import dev.skysurveyor.detection.ShaftId;
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.money.CoinBreakdown;
+import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.MoneySettings;
@@ -264,7 +265,9 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 
 	private static MathSheet.Prices prices() {
 		MoneySettings settings = Surveyor.MONEY.settings();
-		return new MathSheet.Prices(settings.gemTierUsed() == MoneySettings.GemTier.FINE ? "Fine" : "Flawless", CoinBreakdown.sellName(settings, ShaftValue.Part.MINED));
+		PriceRules rules = Surveyor.MONEY.rules();
+		return new MathSheet.Prices(settings.gemTierUsed() == MoneySettings.GemTier.FINE ? "Fine" : "Flawless", CoinBreakdown.sellName(settings, ShaftValue.Part.MINED),
+				rules == null ? null : gem -> rules.gemTier(ShaftValue.Part.MINED, gem) == MoneySettings.GemTier.FINE ? "Fine" : "Flawless");
 	}
 
 	private FlowLayout bar(ShaftModel.Guide guide) {

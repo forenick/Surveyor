@@ -19,6 +19,7 @@ import dev.skysurveyor.money.OrderBook;
 import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.sell.SackText.SellLine;
 import dev.skysurveyor.sell.SackText.SellSacks;
+import dev.skysurveyor.settings.MoneySettings;
 
 public final class SellPlan {
 	public static final int ROUGH = 0;
@@ -42,12 +43,18 @@ public final class SellPlan {
 			return new Ways(true, false, 0, minGain, false);
 		}
 
+		public static Ways of(MoneySettings money) {
+			if (money.isIronman()) return ironman(money.minGainUsed());
+			return new Ways(money.npcOn(), money.offerOn(), money.offersWithinUsed().hours(), money.minGainUsed());
+		}
+
 		Ways with(Sell rule) {
 			if (rule == null || !bazaar) return this;
 			return switch (rule) {
 				case INSTA_SELL -> new Ways(false, false, offerHours, minGain, true);
 				case SELL_OFFER -> new Ways(false, true, offerHours, minGain, true);
 				case BEST, NPC -> new Ways(true, false, offerHours, minGain, true);
+				case NPC_AND_OFFER -> new Ways(true, true, offerHours, minGain, true);
 			};
 		}
 	}
