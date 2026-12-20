@@ -23,12 +23,15 @@ public final class SackBook {
 	private Map<String, Long> inventory = Map.of();
 	private SellSacks sellSacks;
 	private long sellSacksAt;
+	private int changes;
 
 	public void gemSack(List<Tier> tiers, long now) {
 		for (Tier tier : tiers) sacks.put(tier.item(), new Count(tier.count(), false, Source.GEM_SACK, now));
+		changes++;
 	}
 
 	public void sellSacks(SellSacks lore, long now) {
+		if (!lore.equals(sellSacks)) changes++;
 		sellSacks = lore;
 		sellSacksAt = now;
 		for (SackText.SellLine line : lore.lines()) {
@@ -54,14 +57,30 @@ public final class SackBook {
 		// else counts twice
 		if (known == null || known.at() > since) return;
 		sacks.put(key, new Count(Math.max(0, known.count() + delta), known.atLeast(), known.source(), known.at()));
+		changes++;
 	}
 
 	public void inventory(Map<String, Long> counts) {
+		if (counts.equals(inventory)) return;
 		inventory = Map.copyOf(counts);
+		changes++;
 	}
 
 	public void ignored(String item, boolean ignore) {
-		ignored.put(item, ignore);
+		if (!Boolean.valueOf(ignore).equals(ignored.put(item, ignore))) changes++;
+	}
+
+	public int changes() {
+		return changes;
+	}
+
+	public boolean counted() {
+		boolean sackSeen = false;
+		for (Count count : sacks.values()) {
+			if (count.atLeast()) return false;
+			sackSeen |= count.source() == Source.GEM_SACK;
+		}
+		return sackSeen;
 	}
 
 	public Count sack(String item) {

@@ -11,6 +11,7 @@ import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
 
 import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.util.Format;
 
 public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.Toggle, Setting.Flags, Setting.Action {
@@ -170,6 +171,10 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		}
 
 		public String show(double value) {
+			if (reads == null && COINS.equals(unit)) {
+				String text = Coins.whole(value);
+				return Double.valueOf(value).equals(NumberId.coins(text)) ? text : format(value);
+			}
 			if (reads == null) return format(value);
 			if (NumberId.isShare(value)) return format(BigDecimal.valueOf(value).movePointRight(2).doubleValue()) + "%";
 			// bare 50 would parse as percent

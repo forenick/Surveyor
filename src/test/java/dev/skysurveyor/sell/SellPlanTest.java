@@ -237,14 +237,14 @@ class SellPlanTest {
 		return p.all().stream().filter(row -> row.gem().equals(gem)).findFirst().orElseThrow();
 	}
 
-	private static PriceBook book(JsonObject prices, boolean depth) {
+	static PriceBook book(JsonObject prices, boolean depth) {
 		JsonObject bazaar = prices.getAsJsonObject("bazaar");
 		Map<String, ItemPrice> top = PriceBook.parseBazaar(bazaar);
 		PriceBook book = depth ? PriceBook.EMPTY.withBazaar(top, PriceBook.parseDepth(bazaar), 1) : PriceBook.EMPTY.withBazaar(top, 1);
 		return book.withNpc(numbers(prices, "npc"));
 	}
 
-	private static Map<String, Double> weekly(JsonObject prices) {
+	static Map<String, Double> weekly(JsonObject prices) {
 		return numbers(prices, "weekly");
 	}
 
@@ -254,7 +254,7 @@ class SellPlanTest {
 		return out;
 	}
 
-	private static JsonObject load() {
+	static JsonObject load() {
 		try (InputStream in = SellPlanTest.class.getResourceAsStream("/sell/prices-12-20.json")) {
 			return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
 		} catch (IOException e) {

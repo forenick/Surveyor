@@ -157,6 +157,7 @@ tasks.register('seedGameTestData', Copy) {
 tasks.named('runClientGameTest') {
 	dependsOn 'seedGameTestData'
 	jvmArgs '-Dskysurveyor.gametest=true'
+	jvmArgs "-Dskysurveyor.sellPrices=${file('src/test/resources/sell/prices-12-20.json')}"
 	if (freshShots) jvmArgs '-Dskysurveyor.fresh=true'
 	if (badgeShots) jvmArgs '-Dskysurveyor.badges=true'
 	if (pityShots) jvmArgs '-Dskysurveyor.pity=true'

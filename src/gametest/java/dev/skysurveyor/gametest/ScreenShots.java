@@ -141,7 +141,7 @@ import dev.skysurveyor.util.Guard;
 
 public class ScreenShots implements FabricClientGameTest {
 	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls",
-			"looks", "portal", "progression", "cooldown", "xp", "leap", "card");
+			"looks", "portal", "progression", "cooldown", "xp", "leap", "card", "sell");
 	private static final Set<String> SHOTS = groups();
 	private static final int[] SCALES = scales();
 	private static final String STARTING = "Starting values until…";
@@ -268,6 +268,7 @@ public class ScreenShots implements FabricClientGameTest {
 				if (wants("overlays")) overlays(context);
 				if (wants("badges")) badgeShots(context);
 			}
+			if (wants("sell")) SellShots.shots(context, SCALES);
 			if (wants("portal")) portalShots(context, world);
 			if (wants("leap")) leapShots(context, world);
 			if (wants("report")) {

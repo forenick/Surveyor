@@ -214,5 +214,10 @@ sell.sell_sacks_earn        ^You earn: (?<coins>[\d,]+(?:\.\d+)?) coins$
 sell.ignore                 ^Instasell Ignore$
 sell.ignore_state           ^Bulk Instasell: (?<state>Allowed|Ignored)!$
 sell.product                ^(?:Buy Instantly|Sell Instantly|Create Buy Order|Create Sell Offer)$
+sell.bazaar                 ^Manage Orders$
+sell.sell_inventory         ^Sell Inventory Now$
+sell.sell_instantly         ^Sell Instantly$
+sell.instantly_count        ^Inventory: (?<count>[\d,]+) items?$
+sell.instantly_total        ^Total: (?<coins>[\d,]+(?:\.\d+)?) coins$
 
 log.keep                    ^ [A-Z][A-Za-z ]+: \p{Co}[\d,.]+$

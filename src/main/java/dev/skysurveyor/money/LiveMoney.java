@@ -105,7 +105,7 @@ public final class LiveMoney {
 	public LiveMoney(LiveSettings config) {
 		this.config = config;
 		config.onChange((before, after) -> {
-			if (!after.money().equals(before.money())) changes.incrementAndGet();
+			if (!after.money().withSellPlanFolded(false).equals(before.money().withSellPlanFolded(false))) changes.incrementAndGet();
 		});
 	}
 

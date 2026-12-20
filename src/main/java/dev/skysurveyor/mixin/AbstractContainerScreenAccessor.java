@@ -14,4 +14,7 @@ public interface AbstractContainerScreenAccessor {
 
 	@Accessor("imageWidth")
 	int skysurveyor$getImageWidth();
+
+	@Accessor("imageHeight")
+	int skysurveyor$getImageHeight();
 }

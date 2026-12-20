@@ -109,6 +109,7 @@ import dev.skysurveyor.screen.ModScreen;
 import dev.skysurveyor.screen.QuickCalcScreen;
 import dev.skysurveyor.screen.QuickMarkScreen;
 import dev.skysurveyor.screen.ReportScreen;
+import dev.skysurveyor.screen.SellPanel;
 import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.sell.LiveSackBook;
 import dev.skysurveyor.settings.LiveSettings;
@@ -394,6 +395,7 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addChatListener(legacy -> Guard.run("deployables chat", () -> DEPLOYABLES.onChat(legacy)));
 		TRACKER.addChatListener(legacy -> Guard.run("progression chat", () -> PROGRESSION.onChat(legacy)));
 		MenuGuideOverlay.register();
+		SellPanel.register();
 		TRACKER.addListener(event -> {
 			if (EventLog.keeps(event)) EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.EVENT, EventText.of(event));
 		});

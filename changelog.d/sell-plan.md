@@ -1,3 +1,6 @@
 - Sell to replaces Sell price: insta-sell, plus NPC and Sell offer where they pay more
 - Gem tier Best: each gem counts as Fine or Flawless, whichever pays more
 - New installs start with NPC on and Gem tier Best
+- Sell plan beside the Bazaar: how to sell each gem in your sacks for the most coins, and the next step
+- Sell Sacks Now, Sell Inventory Now and Sell Instantly show what a click would lose
+- Sell plan and Min gain settings
