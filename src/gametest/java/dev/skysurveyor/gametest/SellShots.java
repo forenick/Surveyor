@@ -32,6 +32,7 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.mixin.AbstractContainerScreenAccessor;
 import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.screen.SellPanel;
+import dev.skysurveyor.sell.PanelLayout;
 import dev.skysurveyor.sell.SackText;
 import dev.skysurveyor.sell.SellPlan.Market;
 
@@ -49,6 +50,10 @@ final class SellShots {
 			"§r §a7§7x §5 Flawless Onyx Gemstone §7for §620,536,818 coins", "", "§7You earn: §620,305,779 coins", "", "§eClick to sell!");
 	private static final List<String> SELL_INSTANTLY = List.of("§8 Flawless Onyx Gemstone", "", "§7Inventory: §a18 items", "", "§7Amount: §a18§7x",
 			"§7Total: §652,214,895 coins", "§8Current tax: 1.1%", "", "§bRight-Click to pick amount!", "§eClick to sell!");
+	private static final List<String> SUPERCRAFT_FINE = List.of("§r §a✔ §a71,680§a/80 §8(896x) §a\ue007 Flawed Onyx Gemstone", "§r  §880x from §bSacks", "",
+			"§aCrafting §21 §aitem into your sacks!", "", "§bRight-Click to set amount!", "§eClick to craft!");
+	private static final List<String> SUPERCRAFT_FLAWLESS = List.of("§r §a✔ §a1,493§a/80 §8(18x) §9\ue007 Fine Onyx Gemstone", "§r  §880x from §bSacks", "",
+			"§aCrafting §21 §aitem into your inventory!", "", "§eClick to craft!");
 	private static final int SELL_INVENTORY_SLOT = 47;
 	private static final int SELL_SACKS_SLOT = 48;
 	private static final int SELL_INSTANTLY_SLOT = 11;
@@ -86,11 +91,98 @@ final class SellShots {
 		context.waitTicks(5);
 		context.takeScreenshot("sell-panel-folded-scale2");
 		clickFold(context);
+		hoverRow(context, 0);
+		context.takeScreenshot("sell-row-hover-scale2");
+		hoverRow(context, 2);
+		context.takeScreenshot("sell-row-hover-insta-scale2");
 		context.setScreen(SellShots::product);
 		hover(context, SELL_INSTANTLY_SLOT);
 		context.takeScreenshot("sell-tooltip-instantly-scale2");
+		context.setScreen(() -> recipe("Fine Onyx Gemstone", "§9 Fine Onyx Gemstone", "§a Flawed Onyx Gemstone", SUPERCRAFT_FINE));
+		for (int scale : scales) {
+			scale(context, scale);
+			park(context);
+			context.waitTicks(5);
+			context.takeScreenshot("sell-recipe-scale" + scale);
+		}
+		scale(context, 2);
+		context.runOnClient(mc -> Surveyor.TRACKER.onGameMessage(Component.literal("§eYou Supercrafted §9\ue007 Fine Onyx Gemstone §8x896§e!"), false));
+		context.setScreen(() -> recipe("Flawless Onyx Gemstone", "§5 Flawless Onyx Gemstone", "§9 Fine Onyx Gemstone", SUPERCRAFT_FLAWLESS));
+		park(context);
+		context.waitTicks(5);
+		context.takeScreenshot("sell-recipe-after-craft-scale2");
+		context.runOnClient(mc -> {
+			for (int i = 0; i < 18; i++) Surveyor.TRACKER.onGameMessage(Component.literal("§eYou Supercrafted §5\ue007 Flawless Onyx Gemstone§e!"), false);
+			for (int i = 0; i < 18; i++) mc.player.getInventory().setItem(9 + i, gem(Items.AMETHYST_SHARD, "§5\ue007 Flawless Onyx Gemstone"));
+			for (int i = 0; i < 5; i++) mc.player.getInventory().setItem(27 + i, gem(Items.EMERALD, "§5\ue053 Flawless Jade Gemstone"));
+			Surveyor.SACKS.book().inventory(Map.of("Flawless Onyx Gemstone", 18L, "Flawless Jade Gemstone", 5L));
+		});
+		context.setScreen(SellShots::shop);
+		for (int scale : scales) {
+			scale(context, scale);
+			park(context);
+			context.waitTicks(5);
+			context.takeScreenshot("sell-shop-scale" + scale);
+		}
+		scale(context, 2);
+		hover(context, 54 + 27 - 9);
+		context.takeScreenshot("sell-shop-tooltip-red-scale2");
+		hover(context, 54);
+		context.takeScreenshot("sell-shop-tooltip-green-scale2");
 		context.setScreen(() -> null);
-		context.runOnClient(mc -> SellPanel.market = null);
+		context.runOnClient(mc -> {
+			for (int i = 9; i < 32; i++) mc.player.getInventory().setItem(i, ItemStack.EMPTY);
+			Surveyor.SACKS.book().clear();
+			SellPanel.market = null;
+		});
+	}
+
+	private static void hoverRow(ClientGameTestContext context, int row) {
+		double[] at = context.computeOnClient(mc -> {
+			AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) mc.gui.screen();
+			AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) screen;
+			PanelLayout layout = PanelLayout.of(a.skysurveyor$getLeftPos(), a.skysurveyor$getTopPos(), a.skysurveyor$getImageWidth(), a.skysurveyor$getImageHeight(),
+					screen.width, false, 30, 30);
+			int scale = mc.getWindow().getGuiScale();
+			return new double[] {(layout.panel().x() + 60) * scale, (layout.rowsY() + row * PanelLayout.ROW + 9) * scale};
+		});
+		context.getInput().setCursorPos(at[0], at[1]);
+		context.waitTicks(5);
+	}
+
+	private static ItemStack gem(net.minecraft.world.item.Item item, String name) {
+		return lore(named(new ItemStack(item), name), List.of("§8Collection Item", "", "§5§lEPIC GEMSTONE"));
+	}
+
+	private static Screen recipe(String title, String result, String input, List<String> supercraft) {
+		SimpleContainer box = new SimpleContainer(54);
+		ItemStack pane = named(new ItemStack(Items.STAINED_GLASS_PANE.black()), " ");
+		for (int i = 0; i < 54; i++) box.setItem(i, pane.copy());
+		for (int i : new int[] {10, 12, 28, 30}) box.setItem(i, ItemStack.EMPTY);
+		for (int i : new int[] {11, 19, 20, 21, 29}) {
+			ItemStack in = named(new ItemStack(Items.PAPER), input);
+			in.setCount(16);
+			box.setItem(i, in);
+		}
+		box.setItem(23, lore(named(new ItemStack(Items.CRAFTING_TABLE), "§aCrafting Table"), List.of("§7Craft this recipe by using a crafting", "§7table or Supercraft.")));
+		box.setItem(25, named(new ItemStack(Items.PAPER), result));
+		box.setItem(32, lore(named(new ItemStack(Items.GOLDEN_PICKAXE), "§aSupercraft"), supercraft));
+		box.setItem(48, lore(named(new ItemStack(Items.ARROW), "§aGo Back"), List.of("§7To \"onyx\" Recipes")));
+		box.setItem(49, named(new ItemStack(Items.BARRIER), "§cClose"));
+		return chest(box, title, 6);
+	}
+
+	private static Screen shop() {
+		SimpleContainer box = new SimpleContainer(54);
+		ItemStack pane = named(new ItemStack(Items.STAINED_GLASS_PANE.black()), " ");
+		for (int i = 0; i < 54; i++) if (i < 9 || i >= 45 || i % 9 == 0 || i % 9 == 8) box.setItem(i, pane.copy());
+		box.setItem(10, named(new ItemStack(Items.PUMPKIN_PIE), "§aPowder Pie"));
+		box.setItem(11, named(new ItemStack(Items.COOKED_COD), "§9Filet O' Fortune"));
+		box.setItem(12, named(new ItemStack(Items.BAKED_POTATO), "§5Chilled Pristine Potato"));
+		box.setItem(13, named(new ItemStack(Items.PLAYER_HEAD), "§6Fiesta Flask"));
+		box.setItem(49, lore(named(new ItemStack(Items.HOPPER), "§aSell Item"), List.of("§7Click items in your inventory to sell", "§7them to this Shop!")));
+		box.setItem(50, named(new ItemStack(Items.DYE.gray()), "§aShop Confirmations"));
+		return chest(box, "Brynmor's Shop", 6);
 	}
 
 	private static void clickFold(ClientGameTestContext context) {

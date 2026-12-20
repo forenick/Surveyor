@@ -78,8 +78,8 @@ class SellAdviceTest {
 	@Test
 	void sacksLineCountsGemsNotCrafted() {
 		Plan p = plan();
-		assertEquals(p.gain(), SellAdvice.sacksLoss(p), 1);
-		SellAdvice.Line line = SellAdvice.sacksLine(p, SellAdvice.next(p, item -> 0L, 33, true));
+		assertEquals(p.gain(), SellAdvice.sacksLoss(p, item -> 0L), 1);
+		SellAdvice.Line line = SellAdvice.sacksLine(p, SellAdvice.next(p, item -> 0L, 33, true), item -> 0L);
 		assertEquals("16.2M less if you click now", line.text());
 		assertFalse(line.good());
 	}
@@ -89,13 +89,13 @@ class SellAdviceTest {
 		Plan crafted = new SellPlan(patterns).plan(Map.of("Flawless Onyx Gemstone", 5L), null, false, market, 0.98875, new Ways(true, false, 24, 100_000),
 				ItemRules.NONE);
 		assertEquals(1, crafted.rows().size());
-		assertEquals(0, SellAdvice.sacksLoss(crafted));
+		assertEquals(0, SellAdvice.sacksLoss(crafted, item -> 0L));
 		Step sell = SellAdvice.next(crafted, item -> 5L, 30, true);
 		assertEquals(Kind.SELL_NPC, sell.kind());
-		assertNull(SellAdvice.sacksLine(crafted, sell));
-		SellAdvice.Line last = SellAdvice.sacksLine(crafted, SellAdvice.next(crafted, item -> 0L, 30, true));
+		assertNull(SellAdvice.sacksLine(crafted, sell, item -> 0L));
+		SellAdvice.Line last = SellAdvice.sacksLine(crafted, SellAdvice.next(crafted, item -> 0L, 30, true), item -> 0L);
 		assertEquals(new SellAdvice.Line("last step", true), last);
-		assertNull(SellAdvice.sacksLine(new Plan(List.of(), List.of(), 100), new Step(Kind.SELL_SACKS, 0, 0, null)));
+		assertNull(SellAdvice.sacksLine(new Plan(List.of(), List.of(), 100), new Step(Kind.SELL_SACKS, 0, 0, null), item -> 0L));
 	}
 
 	@Test
@@ -136,5 +136,67 @@ class SellAdviceTest {
 
 	private static List<Slot> slots(List<String> names) {
 		return names.stream().map(name -> new Slot(name, List.of())).toList();
+	}
+
+	@Test
+	void recipePageSaysWhatToSupercraft() {
+		Plan p = plan();
+		SellAdvice.Recipe fine = advice.recipe(p, "Fine Onyx Gemstone", 33);
+		assertEquals("Onyx", fine.row().gem());
+		assertEquals("Supercraft 896 Fine, then 18 Flawless", fine.text());
+		assertTrue(fine.edge());
+		SellAdvice.Recipe flawless = advice.recipe(p, "Flawless Onyx Gemstone", 10);
+		assertEquals("Supercraft 896 Fine, then 10 of 18 Flawless", flawless.text());
+		assertFalse(flawless.edge());
+		assertNull(advice.recipe(p, "Fine Ruby Gemstone", 33));
+		assertNull(advice.recipe(p, "Enchanted Glacite", 33));
+	}
+
+	@Test
+	void recipePageEdgeOnlyOnTheNextCraft() {
+		Plan crafted = new SellPlan(patterns).plan(Map.of("Fine Onyx Gemstone", 1_493L), null, false, market, 0.98875, new Ways(true, false, 24, 100_000),
+				ItemRules.NONE);
+		SellAdvice.Recipe page = advice.recipe(crafted, "Flawless Onyx Gemstone", 33);
+		assertEquals("Supercraft 18 Flawless", page.text());
+		assertTrue(page.edge());
+		SellAdvice.Recipe full = advice.recipe(crafted, "Flawless Onyx Gemstone", 0);
+		assertEquals("Free inventory slots", full.text());
+		assertFalse(full.edge());
+		assertFalse(advice.recipe(crafted, "Fine Onyx Gemstone", 33).edge());
+	}
+
+	@Test
+	void shopEdges() {
+		double tax = SellPlan.tax(lore, 0.98875);
+		SellAdvice.Shop onyx = advice.shop("Flawless Onyx Gemstone", 18, tax, market, true);
+		assertTrue(onyx.sell());
+		assertEquals(new SellAdvice.Line("sell here", true), onyx.line());
+		SellAdvice.Shop jade = advice.shop("Flawless Jade Gemstone", 11, tax, market, true);
+		assertFalse(jade.sell());
+		assertTrue(jade.line().text().matches("Bazaar pays [\\d.]+[kM]? more"), jade.line().text());
+		assertNull(advice.shop("Flawless Onyx Gemstone", 18, tax, market, false));
+		assertFalse(advice.shop("Flawless Jade Gemstone", 11, tax, market, false).sell());
+		assertNull(advice.shop("Sword of Bad Health", 1, tax, market, true));
+		assertEquals("Sell the 33 green here", SellAdvice.shopStep(33).text());
+	}
+
+	@Test
+	void rowHoverShowsEveryWay() {
+		Plan p = plan();
+		SellPlan.Row onyx = p.rows().stream().filter(row -> row.gem().equals("Onyx")).findFirst().orElseThrow();
+		List<SellAdvice.Tip> tip = SellAdvice.rowTip(onyx);
+		assertEquals("§7Onyx", tip.get(0).left());
+		assertEquals("§7597 Fine, 71,680 Flawed", tip.get(1).left());
+		assertTrue(tip.get(2).gap());
+		assertEquals("§71 §fSupercraft 896 Fine, then 18 Flawless", tip.get(3).left());
+		assertEquals("§72 §fSell 18 Flawless to an NPC", tip.get(4).left());
+		assertEquals("§753 Fine left for Sell Sacks Now", tip.get(5).left());
+		assertTrue(tip.get(6).gap());
+		List<SellAdvice.Tip> ways = tip.subList(7, tip.size());
+		assertEquals("§eNPC as Flawless", ways.getFirst().left());
+		assertTrue(ways.getFirst().right().startsWith("§6"));
+		assertTrue(ways.stream().anyMatch(way -> way.left().equals("§7Sell Sacks Now")));
+		assertTrue(ways.stream().anyMatch(way -> way.left().equals("§7Insta-sell as Fine")));
+		assertEquals(ways.size(), ways.stream().map(SellAdvice.Tip::left).distinct().count());
 	}
 }

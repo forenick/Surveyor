@@ -4,3 +4,8 @@
 - Sell plan beside the Bazaar: how to sell each gem in your sacks for the most coins, and the next step
 - Sell Sacks Now, Sell Inventory Now and Sell Instantly show what a click would lose
 - Sell plan and Min gain settings
+- Sell plan on gem recipe pages: what to Supercraft, with a green edge on the Supercraft button
+- Sell plan in shops with a Sell Item hopper: green edge on what to sell there, red on what the Bazaar pays more for
+- Sell plan steps tick off from Supercraft and sale messages
+- Hover a Sell plan row to see every way to sell that gem
+- Sack items like Enchanted Glacite get a Sell plan row when an NPC pays more

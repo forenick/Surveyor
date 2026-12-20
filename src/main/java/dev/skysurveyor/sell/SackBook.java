@@ -22,7 +22,9 @@ public final class SackBook {
 	private final Map<String, Boolean> ignored = new HashMap<>();
 	private Map<String, Long> inventory = Map.of();
 	private SellSacks sellSacks;
+	private SellSacks soldFrom;
 	private long sellSacksAt;
+	private String profile;
 	private int changes;
 
 	public void gemSack(List<Tier> tiers, long now) {
@@ -31,6 +33,9 @@ public final class SackBook {
 	}
 
 	public void sellSacks(SellSacks lore, long now) {
+		// hypixel shows it once more
+		if (lore.equals(soldFrom)) return;
+		soldFrom = null;
 		if (!lore.equals(sellSacks)) changes++;
 		sellSacks = lore;
 		sellSacksAt = now;
@@ -58,6 +63,66 @@ public final class SackBook {
 		if (known == null || known.at() > since) return;
 		sacks.put(key, new Count(Math.max(0, known.count() + delta), known.atLeast(), known.source(), known.at()));
 		changes++;
+	}
+
+	public void crafted(SackText.Crafted craft, long now) {
+		if (craft.from() == null) return;
+		Count from = sacks.get(craft.from());
+		if (from == null) return;
+		sacks.put(craft.from(), new Count(Math.max(0, from.count() - craft.count() * craft.per()), from.atLeast(), from.source(), now));
+		Count into = sacks.get(craft.item());
+		if (craft.toInventory()) inventory = plus(inventory, craft.item(), craft.count());
+		else if (into != null) sacks.put(craft.item(), new Count(into.count() + craft.count(), into.atLeast(), into.source(), now));
+		changes++;
+	}
+
+	public void npcSold(String item, long count) {
+		if (inventory(item) <= 0) return;
+		inventory = plus(inventory, item, -count);
+		changes++;
+	}
+
+	public void bazaarSold(String item, long count, long now) {
+		Count sack = sacks.get(item);
+		boolean fromSacks = sack != null && (inventory(item) < count || shownInSellSacks(item, count));
+		if (!fromSacks) {
+			npcSold(item, count);
+			return;
+		}
+		sacks.put(item, new Count(Math.max(0, sack.count() - count), sack.atLeast(), sack.source(), now));
+		if (sellSacks != null) soldFrom = sellSacks;
+		changes++;
+	}
+
+	private boolean shownInSellSacks(String item, long count) {
+		if (sellSacks == null) return false;
+		for (SackText.SellLine line : sellSacks.lines()) if (line.item().equals(item) && line.count() == count) return true;
+		return false;
+	}
+
+	public boolean profile(String id) {
+		boolean switched = profile != null && !profile.equals(id);
+		profile = id;
+		if (switched) clear();
+		return switched;
+	}
+
+	public void clear() {
+		sacks.clear();
+		ignored.clear();
+		inventory = Map.of();
+		sellSacks = null;
+		soldFrom = null;
+		sellSacksAt = 0;
+		changes++;
+	}
+
+	private static Map<String, Long> plus(Map<String, Long> counts, String item, long delta) {
+		Map<String, Long> out = new HashMap<>(counts);
+		long now = Math.max(0, out.getOrDefault(item, 0L) + delta);
+		if (now == 0) out.remove(item);
+		else out.put(item, now);
+		return Map.copyOf(out);
 	}
 
 	public void inventory(Map<String, Long> counts) {

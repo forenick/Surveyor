@@ -289,6 +289,7 @@ public class Surveyor implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("progression tick", () -> PROGRESSION.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("sack book tick", () -> SACKS.onTick(client)));
 		TRACKER.addListener(event -> Guard.run("sack book event", () -> SACKS.onEvent(event)));
+		TRACKER.addChatListener(legacy -> Guard.run("sack book chat", () -> SACKS.onChat(legacy)));
 		TRACKER.addPollListener(poll -> Guard.run("progression tab", () -> PROGRESSION.onPoll(poll)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("ran out tick", () -> RAN_OUT.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("deployables tick", () -> DEPLOYABLES.onTick(client)));

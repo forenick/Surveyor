@@ -171,4 +171,103 @@ class SackBookTest {
 		assertEquals("Flawed Onyx Gemstone", SackText.item("§a Flawed Onyx Gemstone"));
 		assertEquals("Flawed Onyx Gemstone", SackText.item("§a Flawed Onyx Gemstone"));
 	}
+
+	@Test
+	void chatLines() {
+		assertEquals(new SackText.Crafted("Fine Peridot Gemstone", 689, "Flawed Peridot Gemstone", 80, false),
+				text.chat("§eYou Supercrafted §9\ue051 Fine Peridot Gemstone §8x689§e!"));
+		assertEquals(new SackText.Crafted("Flawed Peridot Gemstone", 5_334, "Rough Peridot Gemstone", 80, false),
+				text.chat("§eYou Supercrafted §a Flawed Peridot Gemstone §8x5,334§e!"));
+		assertEquals(new SackText.Crafted("Flawless Peridot Gemstone", 1, "Fine Peridot Gemstone", 80, true),
+				text.chat("§eYou Supercrafted §5 Flawless Peridot Gemstone§e!"));
+		assertEquals(new SackText.Crafted("Magma Bucket", 1, null, 0, false), text.chat("§eYou Supercrafted §6Magma Bucket§e!"));
+		assertEquals(new SackText.NpcSold("Flawless Onyx Gemstone", 1), text.chat("§aYou sold §5\ue007 Flawless Onyx Gemstone§8 x1 §afor §63,072,000 Coins§a!"));
+		assertEquals(new SackText.BazaarSold("Flawed Jade Gemstone", 77), text.chat("§6[Bazaar] §7Sold §a77§7x §a\ue053 Flawed Jade Gemstone §7for §624,756 coins§7!"));
+		assertEquals(new SackText.BazaarSold("Enchanted Glacite", 999), text.chat("§6[Bazaar] §7Sold §a999§7x §9Enchanted Glacite §7for §61,727,770 coins§7!"));
+		assertEquals(new SackText.Profile("uuid31"), text.chat("§eProfile ID: §auuid31"));
+		assertNull(text.chat("§6[Bazaar] §7Executing instant sell..."));
+		assertNull(text.chat("§aYou bought §6Fiesta Flask §afor §62,500,000 Coins§a!"));
+	}
+
+	@Test
+	void supercraftMovesCountsBetweenTiers() {
+		SackBook book = new SackBook();
+		book.gemSack(text.gemSack(GEM_SACK), 1_000);
+		int before = book.changes();
+		book.crafted((SackText.Crafted) text.chat("§eYou Supercrafted §9\ue053 Fine Jade Gemstone §8x905§e!"), 50_000);
+		assertEquals(72_423 - 905 * 80, book.sack("Flawed Jade Gemstone").count());
+		assertEquals(188 + 905, book.sack("Fine Jade Gemstone").count());
+		assertTrue(book.changes() > before);
+		book.crafted((SackText.Crafted) text.chat("§eYou Supercrafted §5\ue007 Flawless Onyx Gemstone§e!"), 51_000);
+		assertEquals(3_863 - 80, book.sack("Fine Onyx Gemstone").count());
+		assertEquals(1, book.inventory("Flawless Onyx Gemstone"));
+		assertNull(book.sack("Flawless Onyx Gemstone"));
+	}
+
+	@Test
+	void sacksMessageAfterASupercraftIsNotCountedTwice() {
+		SacksChanged sacks = (SacksChanged) new ChatParser(TextPatterns.defaults()).parse(SACKS_TEXT, SACKS_HOVERS);
+		SackBook book = new SackBook();
+		book.gemSack(text.gemSack(GEM_SACK), 1_000);
+		book.crafted((SackText.Crafted) text.chat("§eYou Supercrafted §9\ue007 Fine Onyx Gemstone §8x240§e!"), 60_000);
+		book.sacksMessage(sacks.windowSeconds(), sacks.added(), sacks.removed(), 62_000);
+		assertEquals(3_863 + 240, book.sack("Fine Onyx Gemstone").count());
+	}
+
+	@Test
+	void sellSacksNowLowersTheSack() {
+		SackBook book = new SackBook();
+		book.gemSack(text.gemSack(GEM_SACK), 1_000);
+		SellSacks lore = text.sellSacks(LORE_12_18);
+		book.sellSacks(lore, 2_000);
+		book.bazaarSold("Flawed Jade Gemstone", 71_680, 3_000);
+		assertEquals(72_423 - 71_680, book.sack("Flawed Jade Gemstone").count());
+		book.bazaarSold("Flawed Amber Gemstone", 53_992, 3_000);
+		assertEquals(0, book.sack("Flawed Amber Gemstone").count());
+		book.sellSacks(lore, 4_000);
+		assertEquals(0, book.sack("Flawed Amber Gemstone").count());
+		assertEquals(72_423 - 71_680, book.sack("Flawed Jade Gemstone").count());
+		book.sellSacks(text.sellSacks(LORE_NOTHING), 5_000);
+		book.sellSacks(lore, 6_000);
+		assertEquals(53_992, book.sack("Flawed Amber Gemstone").count());
+	}
+
+	@Test
+	void bazaarSaleFromTheInventory() {
+		SackBook book = new SackBook();
+		book.gemSack(text.gemSack(GEM_SACK), 1_000);
+		book.sellSacks(text.sellSacks(LORE_12_18), 2_000);
+		book.inventory(Map.of("Flawless Onyx Gemstone", 7L, "Fine Onyx Gemstone", 64L));
+		book.bazaarSold("Flawless Onyx Gemstone", 7, 3_000);
+		assertEquals(0, book.inventory("Flawless Onyx Gemstone"));
+		book.bazaarSold("Fine Onyx Gemstone", 64, 3_000);
+		assertEquals(0, book.inventory("Fine Onyx Gemstone"));
+		assertEquals(3_863, book.sack("Fine Onyx Gemstone").count());
+		book.bazaarSold("Fine Onyx Gemstone", 597, 3_000);
+		assertEquals(3_863 - 597, book.sack("Fine Onyx Gemstone").count());
+	}
+
+	@Test
+	void npcSaleLowersTheInventory() {
+		SackBook book = new SackBook();
+		book.inventory(Map.of("Flawless Peridot Gemstone", 4L));
+		book.npcSold("Flawless Peridot Gemstone", 1);
+		assertEquals(3, book.inventory("Flawless Peridot Gemstone"));
+		book.npcSold("Raw Iron", 64);
+		assertEquals(0, book.inventory("Raw Iron"));
+	}
+
+	@Test
+	void profileSwitchClears() {
+		SackBook book = new SackBook();
+		assertFalse(book.profile("uuid31"));
+		book.gemSack(text.gemSack(GEM_SACK), 1_000);
+		book.sellSacks(text.sellSacks(LORE_12_18), 2_000);
+		assertFalse(book.profile("uuid31"));
+		assertEquals(72_423, book.sack("Flawed Jade Gemstone").count());
+		assertTrue(book.profile("uuid8"));
+		assertTrue(book.sacks().isEmpty());
+		assertNull(book.sellSacks());
+		assertFalse(book.counted());
+	}
 }

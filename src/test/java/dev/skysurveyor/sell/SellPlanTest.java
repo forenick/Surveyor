@@ -29,6 +29,7 @@ import dev.skysurveyor.sell.SellPlan.Way;
 import dev.skysurveyor.sell.SellPlan.Ways;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -187,6 +188,37 @@ class SellPlanTest {
 		assertEquals(0, p.gain());
 		assertEquals(0, p.total());
 		assertEquals(List.of(), p.rounds(30));
+	}
+
+	@Test
+	void otherItemsGetTheNpcCheck() {
+		SellSacks lore = new SackText(patterns).sellLore(List.of("§7Instantly sell everything in your", "§7sacks on the Bazaar.", "",
+				"§r §a139§7x §9 Fine Jasper Gemstone §7for §65,090,291 coins", "§r §a5,063§7x §aEnchanted Hard Stone §7for §62,780,600 coins",
+				"§r §a76§7x §9 Fine Amber Gemstone §7for §62,261,087 coins", "§r §a68§7x §9 Fine Jade Gemstone §7for §61,879,166 coins",
+				"§r §a59§7x §9 Fine Topaz Gemstone §7for §61,778,466 coins", "§r §a999§7x §9Enchanted Glacite §7for §61,727,770 coins",
+				"§r §a5§7x §9Concentrated Stone §7for §61,509,022 coins", "§r §a1,144§7x §aTarantula Web §7for §61,061,174 coins",
+				"§r §a24§7x §9 Fine Aquamarine Gemstone §7for §6876,079 coins", "§r §a22§7x §9 Fine Onyx Gemstone §7for §6805,075 coins",
+				"§r §e195,441§7x §fOther items §7for §63,114,716 coins", "", "§7You earn: §622,626,008 coins"));
+		Map<String, OrderBook> books = Map.of("ENCHANTED_GLACITE", new OrderBook(List.of(new OrderBook.Order(10_000, 1_804.8)), 1_928.4), "GLACITE",
+				new OrderBook(List.of(new OrderBook.Order(1_000_000, 10.0)), 17.4), "ENCHANTED_HARD_STONE", new OrderBook(List.of(), 0.5));
+		Map<String, Double> npc = Map.of("ENCHANTED_GLACITE", 1_920.0, "GLACITE", 12.0, "ENCHANTED_HARD_STONE", 576.0);
+		Market withOthers = new Market(id -> books.containsKey(id) ? books.get(id) : book.orders(id), id -> npc.containsKey(id) ? npc.get(id) : book.npc(id),
+				id -> null, name -> name.equals("Enchanted Hard Stone") ? "ENCHANTED_HARD_STONE" : market.ids().apply(name));
+		double tax = SellPlan.tax(lore, SETTING_TAX);
+		SackBook sacks = new SackBook();
+		sacks.sellSacks(lore, 1);
+		Plan p = plan.plan(sacks.held(), lore, true, withOthers, tax, DEFAULT, ItemRules.NONE);
+		Row glacite = row(p, "Enchanted Glacite");
+		assertFalse(glacite.tiered());
+		assertEquals(Way.NPC, glacite.best().way());
+		assertEquals(999 * 1_920.0 - 1_727_770 * tax, glacite.gain(), 0.01);
+		assertTrue(p.rows().contains(glacite));
+		Row hardStone = row(p, "Enchanted Hard Stone");
+		assertEquals(5_063 * 576.0 - 2_780_600 * tax, hardStone.gain(), 0.01);
+		assertEquals(p.sacks() - glacite.baseline() - hardStone.baseline(), p.sacksAfter(), 0.01);
+		assertTrue(plan.plan(sacks.held(), lore, true, withOthers, tax, NO_NPC, ItemRules.NONE).all().stream().allMatch(Row::tiered));
+		Plan ruled = plan.plan(sacks.held(), lore, true, withOthers, tax, DEFAULT, ItemRules.NONE.withSell("ENCHANTED_GLACITE", ItemRules.Sell.INSTA_SELL));
+		assertTrue(ruled.rows().stream().noneMatch(row -> row.gem().equals("Enchanted Glacite")));
 	}
 
 	@Test

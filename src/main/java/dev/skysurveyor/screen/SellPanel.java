@@ -1,6 +1,7 @@
 package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -15,6 +16,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -50,6 +53,9 @@ public final class SellPanel {
 	private static final int HOVER = 0x1CFFFFFF;
 	private static final int WHITE = 0xFFFFFFFF;
 	private static final int YELLOW = 0xFFFFFF55;
+	private static final int FOCUS = 0x26FFFFFF;
+	private static final int DIM = 0xA6131313;
+	private static final int TIP_GAP = 12;
 	private static final long RECHECK_MS = 250;
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 	private static final SackText TEXT = new SackText(PATTERNS);
@@ -63,11 +69,18 @@ public final class SellPanel {
 	private static Shown shown;
 	private static Screen checked;
 	private static long checkedAt;
-	private static boolean bazaar;
+	private static Place place;
 	private static Key cachedKey;
 	private static View cached;
+	private static List<SellAdvice.Tip> tip;
 
 	private record Shown(Screen screen, PanelLayout layout) {
+	}
+
+	private record Place(boolean bazaar, String recipe, boolean shop) {
+	}
+
+	private record Look(Row focus, boolean shop, SellAdvice.Step step, String foot) {
 	}
 
 	private record Key(int sacks, int prices, MoneySettings money, int free, Supplier<Market> market) {
@@ -89,8 +102,10 @@ public final class SellPanel {
 			// under the deferred tooltip
 			ScreenEvents.afterBackground(screen).register((s, graphics, mouseX, mouseY, delta) -> {
 				shown = null;
+				tip = null;
 				Guard.run("sell panel", () -> draw(container, graphics, mouseX, mouseY));
 			});
+			ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> Guard.run("sell panel tip", () -> rowTip(s, graphics, mouseX, mouseY)));
 			ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> Guard.get("sell panel click", () -> click(s, event.x(), event.y(), event.button()), () -> true));
 			ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> Guard.get("sell panel release", () -> !inside(s, event.x(), event.y()), () -> true));
 			ScreenMouseEvents.allowMouseDrag(screen).register((s, event, dx, dy) -> Guard.get("sell panel drag", () -> !inside(s, event.x(), event.y()), () -> true));
@@ -124,18 +139,26 @@ public final class SellPanel {
 		return money.sellPlanOn() && !money.isIronman();
 	}
 
-	private static boolean bazaar(AbstractContainerScreen<?> screen) {
+	private static Place place(AbstractContainerScreen<?> screen) {
 		long now = System.currentTimeMillis();
-		if (screen == checked && now - checkedAt < RECHECK_MS) return bazaar;
+		if (screen == checked && now - checkedAt < RECHECK_MS) return place;
 		List<SackText.Slot> slots = new ArrayList<>();
 		for (Slot slot : screen.getMenu().slots) {
 			if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;
-			slots.add(new SackText.Slot(TextUtil.toLegacy(slot.getItem().getHoverName()), List.of()));
+			slots.add(new SackText.Slot(TextUtil.toLegacy(slot.getItem().getHoverName()), lore(slot.getItem())));
 		}
 		checked = screen;
 		checkedAt = now;
-		bazaar = TEXT.bazaar(slots);
-		return bazaar;
+		boolean bazaar = TEXT.bazaar(slots);
+		String recipe = bazaar ? null : TEXT.recipe(TextUtil.toLegacy(screen.getTitle()), slots);
+		boolean shop = !bazaar && recipe == null && TEXT.shop(slots);
+		place = bazaar || recipe != null || shop ? new Place(bazaar, recipe, shop) : null;
+		return place;
+	}
+
+	private static List<String> lore(ItemStack stack) {
+		ItemLore lore = stack.get(DataComponents.LORE);
+		return lore == null ? List.of() : lore.lines().stream().map(TextUtil::toLegacy).toList();
 	}
 
 	private static int freeSlots() {
@@ -152,7 +175,7 @@ public final class SellPanel {
 		Key key = new Key(book.changes(), Surveyor.MONEY.priceChanges(), money, freeSlots(), fixed);
 		if (key.equals(cachedKey)) return cached;
 		PriceBook prices = Surveyor.MONEY.book();
-		Market now = fixed != null ? fixed.get() : Market.of(prices, Map.of());
+		Market now = fixed != null ? fixed.get() : Market.of(prices, Map.of(), Surveyor.MONEY.ids());
 		double tax = SellPlan.tax(book.sellSacks(), money.taxFactor());
 		boolean fresh = fixed == null && SellPlan.fresh(book.sellSacksAt(), prices.bazaarAt());
 		Plan plan = PLAN.plan(book.held(), book.sellSacks(), fresh, now, tax, SellPlan.Ways.of(money), money.rules());
@@ -164,21 +187,68 @@ public final class SellPanel {
 
 	private static void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		MoneySettings money = Surveyor.MONEY.settings();
-		if (!on(money) || !bazaar(screen)) return;
-		AbstractContainerScreenAccessor at = (AbstractContainerScreenAccessor) screen;
+		if (!on(money)) return;
+		Place at = place(screen);
+		if (at == null) return;
+		AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) screen;
 		Font font = Minecraft.getInstance().font;
-		PanelLayout layout = PanelLayout.of(at.skysurveyor$getLeftPos(), at.skysurveyor$getTopPos(), at.skysurveyor$getImageWidth(),
-				at.skysurveyor$getImageHeight(), screen.width, money.isSellPlanFolded(), buttonWidth(font, "NPC"), buttonWidth(font, "Offer"));
+		PanelLayout layout = PanelLayout.of(a.skysurveyor$getLeftPos(), a.skysurveyor$getTopPos(), a.skysurveyor$getImageWidth(),
+				a.skysurveyor$getImageHeight(), screen.width, money.isSellPlanFolded(), buttonWidth(font, "NPC"), buttonWidth(font, "Offer"));
+		View view = view(money);
+		Look look = new Look(null, false, view.next(), null);
+		if (at.recipe() != null) {
+			SellAdvice.Recipe recipe = ADVICE.recipe(view.plan(), at.recipe(), freeSlots());
+			if (recipe != null) {
+				look = new Look(recipe.row(), false, view.next(), recipe.text());
+				if (recipe.edge()) for (Slot slot : screen.getMenu().slots) {
+					if (!(slot.container instanceof Inventory) && TEXT.supercraft(TextUtil.toLegacy(slot.getItem().getHoverName()))) edge(graphics, a, slot, true);
+				}
+			}
+		} else if (at.shop()) {
+			long green = 0;
+			Map<String, SellAdvice.Shop> edges = shopEdges(screen, view, money);
+			for (Slot slot : screen.getMenu().slots) {
+				if (!(slot.container instanceof Inventory) || slot.getItem().isEmpty()) continue;
+				SellAdvice.Shop edge = edges.get(SackText.item(TextUtil.toLegacy(slot.getItem().getHoverName())));
+				if (edge == null) continue;
+				edge(graphics, a, slot, edge.sell());
+				if (edge.sell()) green += slot.getItem().getCount();
+			}
+			look = new Look(null, true, green > 0 ? SellAdvice.shopStep(green) : view.next(), null);
+		}
 		if (layout == null) return;
-		paint(graphics, font, layout, view(money), money, mouseX, mouseY);
+		paint(graphics, font, layout, view, money, look, mouseX, mouseY);
 		shown = new Shown(screen, layout);
+	}
+
+	private static void edge(GuiGraphicsExtractor g, AbstractContainerScreenAccessor a, Slot slot, boolean good) {
+		int x = a.skysurveyor$getLeftPos() + slot.x;
+		int y = a.skysurveyor$getTopPos() + slot.y;
+		g.fill(x, y, x + 16, y + 16, good ? 0x3355FF55 : 0x33FF5555);
+		g.outline(x - 1, y - 1, 18, 18, good ? 0xFF55FF55 : 0xFFFF5555);
+	}
+
+	private static Map<String, SellAdvice.Shop> shopEdges(AbstractContainerScreen<?> screen, View view, MoneySettings money) {
+		Map<String, Long> counts = new HashMap<>();
+		for (Slot slot : screen.getMenu().slots) {
+			if (!(slot.container instanceof Inventory) || slot.getItem().isEmpty()) continue;
+			counts.merge(SackText.item(TextUtil.toLegacy(slot.getItem().getHoverName())), (long) slot.getItem().getCount(), Long::sum);
+		}
+		Map<String, SellAdvice.Shop> edges = new HashMap<>();
+		Map<String, SackBook.Count> sacks = Surveyor.SACKS.book().sacks();
+		counts.forEach((item, count) -> {
+			if (ADVICE.gemId(item) == null && !sacks.containsKey(item)) return;
+			SellAdvice.Shop shop = ADVICE.shop(item, count, view.tax(), view.market(), money.npcOn());
+			if (shop != null) edges.put(item, shop);
+		});
+		return edges;
 	}
 
 	private static int buttonWidth(Font font, String text) {
 		return font.width(text) + 8;
 	}
 
-	private static void paint(GuiGraphicsExtractor g, Font font, PanelLayout layout, View view, MoneySettings money, int mouseX, int mouseY) {
+	private static void paint(GuiGraphicsExtractor g, Font font, PanelLayout layout, View view, MoneySettings money, Look look, int mouseX, int mouseY) {
 		PanelLayout.Box box = layout.panel();
 		int x = box.x();
 		int right = box.x() + box.w() - layout.pad();
@@ -199,8 +269,8 @@ public final class SellPanel {
 		}
 		button(g, font, layout.npc(), "NPC", money.npcOn(), mouseX, mouseY);
 		button(g, font, layout.offer(), "Offer", money.offerOn(), mouseX, mouseY);
-		rows(g, font, layout, plan);
-		foot(g, font, layout, view.next());
+		rows(g, font, layout, plan, look, mouseX, mouseY);
+		foot(g, font, layout, look);
 	}
 
 	private static void button(GuiGraphicsExtractor g, Font font, PanelLayout.Box b, String text, boolean on, int mouseX, int mouseY) {
@@ -208,14 +278,16 @@ public final class SellPanel {
 		g.text(font, text, b.x() + (b.w() - font.width(text) + 1) / 2, b.y() + (b.h() - 8) / 2, on ? YELLOW : WHITE, true);
 	}
 
-	private static void rows(GuiGraphicsExtractor g, Font font, PanelLayout layout, Plan plan) {
+	private static void rows(GuiGraphicsExtractor g, Font font, PanelLayout layout, Plan plan, Look look, int mouseX, int mouseY) {
 		if (icons == null) icons = new ItemIcons();
 		List<Row> rows = plan.rows();
 		int room = layout.rows();
 		if (room <= 0) return;
 		int gems = rows.size() + 1 > room ? Math.max(0, room - 2) : rows.size();
-		int left = layout.panel().x() + layout.pad() + 1;
-		int gainRight = layout.panel().x() + layout.panel().w() - layout.pad() - 1;
+		int x = layout.panel().x();
+		int w = layout.panel().w();
+		int left = x + layout.pad() + 1;
+		int gainRight = x + w - layout.pad() - 1;
 		double more = 0;
 		for (int i = gems; i < rows.size(); i++) more += rows.get(i).gain();
 		double biggest = more;
@@ -234,6 +306,9 @@ public final class SellPanel {
 		int y = layout.rowsY();
 		for (int i = 0; i < gems; i++, y += PanelLayout.ROW) {
 			Row row = rows.get(i);
+			boolean over = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + PanelLayout.ROW;
+			if (row == look.focus() || over) g.fill(x + 1, y, x + w - 1, y + PanelLayout.ROW, row == look.focus() ? FOCUS : HOVER);
+			if (over) tip = SellAdvice.rowTip(row);
 			ItemStack stack = icons.stack(row.best().item());
 			g.item(stack, left, y + 1);
 			g.itemDecorations(font, stack, left, y + 1, Coins.whole(row.best().count()));
@@ -241,9 +316,14 @@ public final class SellPanel {
 			g.text(font, way, wayRight - font.width(way), y + 5, WHITE, true);
 			String gain = gain(row.gain(), millions);
 			g.text(font, gain, gainRight - font.width(gain), y + 5, 0xFF55FF55, true);
-			g.text(font, fit(font, name(row.best().item(), layout.narrow()), nameRoom), nameX, y + 5, WHITE, true);
+			g.text(font, fit(font, name(row, layout.narrow()), nameRoom), nameX, y + 5, WHITE, true);
+			if (look.shop() && row.best().way() != SellPlan.Way.NPC) g.fill(x + 1, y, x + w - 1, y + PanelLayout.ROW, DIM);
 		}
 		if (gems < rows.size() && room >= 2) {
+			if (mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + PanelLayout.ROW) {
+				g.fill(x + 1, y, x + w - 1, y + PanelLayout.ROW, HOVER);
+				tip = SellAdvice.moreTip(rows.subList(gems, rows.size()));
+			}
 			g.text(font, "§7" + (rows.size() - gems) + " more", nameX, y + 5, WHITE, true);
 			String gain = gain(more, millions);
 			g.text(font, gain, gainRight - font.width(gain), y + 5, 0xFF55FF55, true);
@@ -256,14 +336,57 @@ public final class SellPanel {
 		g.text(font, sacks, gainRight - font.width(sacks), y + 5, 0xFFAAAAAA, true);
 	}
 
-	private static void foot(GuiGraphicsExtractor g, Font font, PanelLayout layout, SellAdvice.Step next) {
+	private static void foot(GuiGraphicsExtractor g, Font font, PanelLayout layout, Look look) {
 		int x = layout.panel().x() + layout.pad();
 		int width = layout.panel().w() - 2 * layout.pad();
 		g.fill(x, layout.footY(), x + width, layout.footY() + 1, HOVER);
-		String step = "§e" + next.text();
+		SellAdvice.Step next = look.step();
+		String step = look.foot() != null ? "§e" + look.foot()
+				: next.kind() == SellAdvice.Kind.SELL_HERE ? "§eSell the §a" + next.count() + " green§e here" : "§e" + next.text();
 		String line = "§7Next: " + step;
 		if (font.width(line) > width) line = step;
 		g.text(font, fit(font, line, width), x, layout.footY() + 3, WHITE, true);
+	}
+
+	private static void rowTip(Screen screen, GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		List<SellAdvice.Tip> lines = tip;
+		if (lines == null || !inside(screen, mouseX, mouseY)) return;
+		Font font = Minecraft.getInstance().font;
+		int labels = 0;
+		int values = 0;
+		for (SellAdvice.Tip line : lines) {
+			if (line.right() == null) continue;
+			labels = Math.max(labels, font.width(line.left()));
+			values = Math.max(values, font.width(line.right()));
+		}
+		int columns = labels + values + TIP_GAP;
+		List<ClientTooltipComponent> parts = new ArrayList<>();
+		for (SellAdvice.Tip line : lines) parts.add(new TipLine(line, columns));
+		g.nextStratum();
+		g.tooltip(font, parts, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, null);
+	}
+
+	private record TipLine(SellAdvice.Tip tip, int columns) implements ClientTooltipComponent {
+		@Override
+		public int getHeight(Font font) {
+			return tip.gap() ? 4 : 10;
+		}
+
+		@Override
+		public int getWidth(Font font) {
+			return tip.right() == null ? font.width(tip.left()) : columns;
+		}
+
+		@Override
+		public void extractText(GuiGraphicsExtractor g, Font font, int x, int y) {
+			if (tip.gap()) return;
+			g.text(font, tip.left(), x, y, WHITE, true);
+			if (tip.right() != null) g.text(font, tip.right(), x + columns - font.width(tip.right()), y, WHITE, true);
+		}
+	}
+
+	static String name(Row row, boolean narrow) {
+		return row.tiered() ? name(row.best().item(), narrow) : ItemNames.current().styled(row.gem());
 	}
 
 	static String name(String item, boolean narrow) {
@@ -305,21 +428,34 @@ public final class SellPanel {
 			return;
 		}
 		boolean own = false;
-		for (Slot slot : screen.getMenu().slots) own |= !(slot.container instanceof Inventory) && slot.getItem() == stack;
-		if (!own || !bazaar(screen)) return;
+		boolean mine = false;
+		for (Slot slot : screen.getMenu().slots) {
+			own |= !(slot.container instanceof Inventory) && slot.getItem() == stack;
+			mine |= slot.container instanceof Inventory && slot.getItem() == stack;
+		}
+		Place at = own || mine ? place(screen) : null;
+		if (at == null) return;
+		if (at.shop() && mine) {
+			SellAdvice.Shop shop = shopEdges(screen, view(money), money).get(SackText.item(TextUtil.toLegacy(stack.getHoverName())));
+			if (shop != null) add(lines, shop.line());
+			return;
+		}
+		if (!own || !at.bazaar()) return;
 		SackText.Button button = TEXT.button(TextUtil.toLegacy(stack.getHoverName()));
 		if (button == null) return;
-		ItemLore itemLore = stack.get(DataComponents.LORE);
-		List<String> lore = itemLore == null ? List.of() : itemLore.lines().stream().map(TextUtil::toLegacy).toList();
+		List<String> lore = lore(stack);
 		View view = view(money);
 		SellAdvice.Line line = switch (button) {
-			case SELL_SACKS -> SellAdvice.sacksLine(view.plan(), view.next());
+			case SELL_SACKS -> SellAdvice.sacksLine(view.plan(), view.next(), Surveyor.SACKS.book()::inventory);
 			case SELL_INVENTORY -> money.npcOn() ? SellAdvice.npcLine(ADVICE.inventoryLoss(TEXT.sellLore(lore), money.taxFactor(), view.market().npc())) : null;
 			case SELL_INSTANTLY -> money.npcOn()
 					? SellAdvice.npcLine(ADVICE.instantlyLoss(TEXT.instantly(lore), view.tax(), view.market().orders(), view.market().npc()))
 					: null;
 		};
-		if (line == null) return;
+		if (line != null) add(lines, line);
+	}
+
+	private static void add(List<Component> lines, SellAdvice.Line line) {
 		lines.add(Component.empty());
 		lines.add(Component.literal((line.good() ? "§a" : "§c") + "Sell plan: " + line.text()));
 	}

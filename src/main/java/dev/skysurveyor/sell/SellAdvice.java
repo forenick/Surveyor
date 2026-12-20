@@ -1,30 +1,47 @@
 package dev.skysurveyor.sell;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 
+import dev.skysurveyor.data.ItemNames;
+import dev.skysurveyor.data.Ladder;
+import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.OrderBook;
 import dev.skysurveyor.sell.SackText.SellLine;
 import dev.skysurveyor.sell.SackText.SellSacks;
 import dev.skysurveyor.sell.SellPlan.Craft;
+import dev.skysurveyor.sell.SellPlan.Market;
+import dev.skysurveyor.sell.SellPlan.Option;
 import dev.skysurveyor.sell.SellPlan.Plan;
 import dev.skysurveyor.sell.SellPlan.Row;
+import dev.skysurveyor.sell.SellPlan.Way;
+import dev.skysurveyor.util.Format;
 
 public final class SellAdvice {
 	public enum Kind {
-		OPEN_SACK, SUPERCRAFT, FREE_SLOTS, SELL_NPC, SELL_INVENTORY, SELL_OFFER, CRAFT_IN_SACKS, SELL_SACKS
+		OPEN_SACK, SUPERCRAFT, FREE_SLOTS, SELL_NPC, SELL_HERE, SELL_INVENTORY, SELL_OFFER, CRAFT_IN_SACKS, SELL_SACKS
 	}
 
 	public record Step(Kind kind, long count, long of, String item) {
+		public static Step of(Kind kind) {
+			return new Step(kind, 0, 0, null);
+		}
+
 		public String text() {
 			return switch (kind) {
 				case OPEN_SACK -> "Open your Gemstones Sack";
 				case SUPERCRAFT -> count < of ? "Supercraft " + count + " of " + of + " Flawless" : "Supercraft " + count + " Flawless";
 				case FREE_SLOTS -> "Free inventory slots";
-				case SELL_NPC -> "Sell " + count + " to an NPC";
+				case SELL_NPC -> item == null ? "Sell " + count + " to an NPC" : "Sell " + Format.number(count) + " " + item + " to an NPC";
+				case SELL_HERE -> "Sell the " + count + " green here";
 				case SELL_INVENTORY -> "Sell Inventory Now";
 				case SELL_OFFER -> "Sell offer " + count + " Flawless";
 				case CRAFT_IN_SACKS -> "Supercraft " + Coins.whole(count) + " " + shortName(item);
@@ -34,6 +51,15 @@ public final class SellAdvice {
 	}
 
 	public record Line(String text, boolean good) {
+	}
+
+	public record Shop(boolean sell, double more) {
+		public Line line() {
+			return sell ? new Line("sell here", true) : new Line("Bazaar pays " + Coins.format(more) + " more", false);
+		}
+	}
+
+	public record Recipe(Row row, String text, boolean edge) {
 	}
 
 	private final TextPatterns patterns;
@@ -53,6 +79,7 @@ public final class SellAdvice {
 		long insta = 0;
 		long offer = 0;
 		for (Row row : plan.rows()) {
+			if (!row.tiered() && row.best().way() == Way.NPC) npc += Math.min(inventory.apply(row.gem()), row.best().count());
 			if (!row.flawless()) continue;
 			toCraft += row.toCraft();
 			long held = Math.min(inventory.apply(row.best().item()), row.best().count());
@@ -74,14 +101,21 @@ public final class SellAdvice {
 			Craft last = row.best().crafts().getLast();
 			return new Step(Kind.CRAFT_IN_SACKS, last.count(), 0, last.item());
 		}
+		for (Row row : plan.rows()) {
+			long inSacks = row.best().count() - inventory.apply(row.gem());
+			if (!row.tiered() && row.best().way() == Way.NPC && inSacks > 0) return new Step(Kind.SELL_NPC, inSacks, 0, row.gem());
+		}
 		return new Step(Kind.SELL_SACKS, 0, 0, null);
 	}
 
-	public static double sacksLoss(Plan plan) {
+	public static double sacksLoss(Plan plan, Function<String, Long> inventory) {
 		double lost = 0;
 		for (Row row : plan.rows()) {
+			long count = row.best().count();
 			if (row.flawless()) {
-				if (row.best().count() > 0) lost += row.gain() * row.toCraft() / row.best().count();
+				if (count > 0) lost += row.gain() * row.toCraft() / count;
+			} else if (!row.tiered()) {
+				if (count > 0) lost += row.gain() * Math.max(0, count - inventory.apply(row.gem())) / count;
 			} else if (!row.best().crafts().isEmpty()) {
 				lost += row.gain();
 			}
@@ -89,9 +123,9 @@ public final class SellAdvice {
 		return Math.max(0, lost);
 	}
 
-	public static Line sacksLine(Plan plan, Step next) {
+	public static Line sacksLine(Plan plan, Step next, Function<String, Long> inventory) {
 		if (plan.rows().isEmpty()) return null;
-		double lost = sacksLoss(plan);
+		double lost = sacksLoss(plan, inventory);
 		if (Math.round(lost) > 0) return new Line(Coins.format(lost) + " less if you click now", false);
 		return next.kind() == Kind.SELL_SACKS ? new Line("last step", true) : null;
 	}
@@ -121,8 +155,132 @@ public final class SellAdvice {
 		return Math.max(0, page.count() * each - earn);
 	}
 
+	public Recipe recipe(Plan plan, String item, int freeSlots) {
+		Matcher m = patterns.match("gem.any_tier", item);
+		if (m == null) return null;
+		Row row = null;
+		for (Row r : plan.rows()) if (r.tiered() && r.gem().equals(m.group("gem"))) row = r;
+		if (row == null || row.best().crafts().isEmpty()) return row == null ? null : new Recipe(row, null, false);
+		List<String> parts = new ArrayList<>();
+		String first = null;
+		for (Craft craft : row.best().crafts()) {
+			long count = craft.count();
+			String tier = craft.item().split(" ")[0];
+			if (row.flawless() && craft == row.best().crafts().getLast()) {
+				count = row.toCraft();
+				if (count <= 0) continue;
+				long now = Math.min(count, (long) freeSlots * SellPlan.FLAWLESS_PER_SLOT);
+				if (parts.isEmpty() && now <= 0) return new Recipe(row, Step.of(Kind.FREE_SLOTS).text(), false);
+				parts.add(now < count ? Format.number(now) + " of " + Format.number(count) + " " + tier : Format.number(count) + " " + tier);
+			} else {
+				parts.add(Format.number(count) + " " + tier);
+			}
+			if (first == null) first = craft.item();
+		}
+		if (parts.isEmpty()) return new Recipe(row, null, false);
+		return new Recipe(row, "Supercraft " + String.join(", then ", parts), item.equals(first));
+	}
+
+	public Shop shop(String item, long count, double tax, Market market, boolean npcOn) {
+		if (count <= 0) return null;
+		String id = market.ids().apply(item);
+		if (id == null) id = gemId(item);
+		Double npc = id == null ? null : market.npc().apply(id);
+		OrderBook book = id == null ? null : market.orders().apply(id);
+		Double walk = book == null ? null : book.walk(count);
+		if (npc == null || walk == null) return null;
+		double more = walk * tax - count * npc;
+		if (Math.round(more) > 0) return new Shop(false, more);
+		return npcOn ? new Shop(true, -more) : null;
+	}
+
+	public static List<Tip> rowTip(Row row) {
+		List<Tip> tip = new ArrayList<>();
+		Option best = row.best();
+		Character color = ShaftNames.defaults().hudColorByName(row.gem());
+		tip.add(Tip.text(row.tiered() ? "§" + (color == null ? 'f' : color) + row.gem() : ItemNames.current().styled(row.gem())));
+		if (row.tiered()) {
+			Ladder ladder = Ladder.gem();
+			List<Map.Entry<String, Long>> items = new ArrayList<>(row.held().entrySet());
+			items.sort(Comparator.comparing((Map.Entry<String, Long> item) -> ladder.anyTier(item.getKey(), row.gem()), Comparator.nullsFirst(Comparator.reverseOrder())));
+			List<String> held = new ArrayList<>();
+			for (Map.Entry<String, Long> item : items) held.add(Format.number(item.getValue()) + " " + tier(item.getKey()));
+			tip.add(Tip.text("§7" + String.join(", ", held)));
+		}
+		tip.add(Tip.GAP);
+		int step = 1;
+		if (!best.crafts().isEmpty()) {
+			List<String> crafts = new ArrayList<>();
+			for (Craft craft : best.crafts()) crafts.add(Format.number(craft.count()) + " " + tier(craft.item()));
+			tip.add(Tip.text("§7" + step++ + " §fSupercraft " + String.join(", then ", crafts)));
+		}
+		String what = Format.number(best.count()) + " " + (row.tiered() ? tier(best.item()) : row.gem());
+		String where = switch (best.way()) {
+			case NPC -> "to an NPC";
+			case OFFER -> "as a sell offer";
+			case INSTA -> row.flawless() ? "with Sell Inventory Now" : "with Sell Sacks Now";
+			case SACKS -> null;
+		};
+		if (where != null) tip.add(Tip.text("§7" + step + " §fSell " + what + " " + where));
+		List<String> left = new ArrayList<>();
+		for (Map.Entry<String, Long> item : best.left().entrySet()) left.addFirst(Format.number(item.getValue()) + " " + tier(item.getKey()));
+		if (!left.isEmpty()) tip.add(Tip.text("§7" + String.join(", ", left) + " left for Sell Sacks Now"));
+		tip.add(Tip.GAP);
+		Map<String, Option> ways = new LinkedHashMap<>();
+		for (Option option : row.options()) ways.merge(label(row, option), option, (a, b) -> b.coins() > a.coins() || b == best ? b : a);
+		List<Map.Entry<String, Option>> sorted = new ArrayList<>(ways.entrySet());
+		sorted.sort((a, b) -> Double.compare(b.getValue().coins(), a.getValue().coins()));
+		for (Map.Entry<String, Option> way : sorted) {
+			boolean pick = way.getValue() == best;
+			tip.add(new Tip((pick ? "§e" : "§7") + way.getKey(), (pick ? "§6" : "§f") + Coins.format(way.getValue().coins())));
+		}
+		return List.copyOf(tip);
+	}
+
+	public static List<Tip> moreTip(List<Row> rows) {
+		List<Tip> tip = new ArrayList<>();
+		for (Row row : rows) tip.add(new Tip("§f" + row.gem(), "§a" + Coins.signed(row.gain())));
+		return List.copyOf(tip);
+	}
+
+	public record Tip(String left, String right) {
+		public static final Tip GAP = new Tip("", null);
+
+		static Tip text(String text) {
+			return new Tip(text, null);
+		}
+
+		public boolean gap() {
+			return left.isEmpty() && right == null;
+		}
+	}
+
+	private static String label(Row row, Option option) {
+		String as = option.item() == null || !row.tiered() ? "" : " as " + tier(option.item());
+		return switch (option.way()) {
+			case SACKS -> "Sell Sacks Now";
+			case INSTA -> "Insta-sell" + as;
+			case NPC -> "NPC" + as;
+			case OFFER -> "Sell offer" + as;
+		};
+	}
+
+	private static String tier(String item) {
+		int space = item.indexOf(' ');
+		return space < 0 ? item : item.substring(0, space);
+	}
+
+	public static Step shopStep(long green) {
+		return new Step(Kind.SELL_HERE, green, 0, null);
+	}
+
 	public static Line npcLine(double lost) {
 		return Math.round(lost) > 0 ? new Line("NPC pays " + Coins.format(lost) + " more", false) : null;
+	}
+
+	public String gemId(String item) {
+		Matcher m = patterns.match("gem.any_tier", item);
+		return m == null ? null : (m.group("quality") + "_" + m.group("gem") + "_GEM").toUpperCase(Locale.ROOT);
 	}
 
 	public String flawlessId(String item) {

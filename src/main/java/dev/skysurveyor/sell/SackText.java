@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 
+import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.TextPatterns;
 
 public final class SackText {
@@ -33,6 +34,21 @@ public final class SackText {
 	}
 
 	public record Instantly(String item, long count, Double total) {
+	}
+
+	public sealed interface Chat permits Crafted, NpcSold, BazaarSold, Profile {
+	}
+
+	public record Crafted(String item, long count, String from, long per, boolean toInventory) implements Chat {
+	}
+
+	public record NpcSold(String item, long count) implements Chat {
+	}
+
+	public record BazaarSold(String item, long count) implements Chat {
+	}
+
+	public record Profile(String id) implements Chat {
 	}
 
 	public enum Button {
@@ -110,6 +126,45 @@ public final class SackText {
 			}
 		}
 		return earn == null ? null : new SellSacks(List.copyOf(lines), otherCount, otherCoins, earn);
+	}
+
+	public Chat chat(String legacy) {
+		String line = TextPatterns.clean(legacy);
+		Matcher m;
+		if ((m = patterns.match("sell.crafted", line)) != null) {
+			String item = item(m.group("item"));
+			long count = m.group("count") == null ? 1 : TextPatterns.number(m.group("count"));
+			Matcher gem = patterns.match("gem.any_tier", item);
+			Ladder ladder = Ladder.gem();
+			Integer tier = gem == null ? null : ladder.anyTier(item, gem.group("gem"));
+			if (tier == null || tier == 0) return new Crafted(item, count, null, 0, false);
+			return new Crafted(item, count, ladder.name(tier - 1, gem.group("gem")), ladder.base(tier) / ladder.base(tier - 1), tier >= SellPlan.FLAWLESS);
+		}
+		if ((m = patterns.match("sell.npc_sold", line)) != null) return new NpcSold(item(m.group("item")), TextPatterns.number(m.group("count")));
+		if ((m = patterns.match("sell.bazaar_sold", line)) != null) return new BazaarSold(item(m.group("item")), TextPatterns.number(m.group("count")));
+		if ((m = patterns.match("sell.profile", line)) != null) return new Profile(m.group("id"));
+		return null;
+	}
+
+	public String recipe(String title, List<Slot> slots) {
+		String item = item(title);
+		if (!patterns.matches("gem.any_tier", item)) return null;
+		for (Slot slot : slots) if (supercraft(slot.name())) return item;
+		return null;
+	}
+
+	public boolean supercraft(String name) {
+		return patterns.matches("sell.recipe_supercraft", item(name));
+	}
+
+	public boolean shop(List<Slot> slots) {
+		for (Slot slot : slots) {
+			if (!patterns.matches("sell.shop_sell", item(slot.name()))) continue;
+			StringBuilder lore = new StringBuilder();
+			for (String line : slot.lore()) lore.append(lore.isEmpty() ? "" : " ").append(TextPatterns.clean(line));
+			if (patterns.matches("sell.shop_lore", lore.toString())) return true;
+		}
+		return false;
 	}
 
 	public Instantly instantly(List<String> lore) {

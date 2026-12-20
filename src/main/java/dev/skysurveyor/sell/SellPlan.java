@@ -13,6 +13,7 @@ import java.util.regex.Matcher;
 
 import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.ItemRules.Sell;
 import dev.skysurveyor.money.OrderBook;
@@ -59,9 +60,13 @@ public final class SellPlan {
 		}
 	}
 
-	public record Market(Function<String, OrderBook> orders, Function<String, Double> npc, Function<String, Double> weekly) {
+	public record Market(Function<String, OrderBook> orders, Function<String, Double> npc, Function<String, Double> weekly, Function<String, String> ids) {
 		public static Market of(PriceBook book, Map<String, Double> weekly) {
-			return new Market(book::orders, book::npc, weekly::get);
+			return of(book, weekly, ItemIds.bundled(Map.of()));
+		}
+
+		public static Market of(PriceBook book, Map<String, Double> weekly, ItemIds ids) {
+			return new Market(book::orders, book::npc, weekly::get, ids::id);
 		}
 	}
 
@@ -82,6 +87,14 @@ public final class SellPlan {
 
 		public boolean flawless() {
 			return best.tier() == FLAWLESS && best.way() != Way.SACKS;
+		}
+
+		public boolean tiered() {
+			return !held.containsKey(gem);
+		}
+
+		public boolean leavesSacks() {
+			return flawless() || best.way() == Way.NPC || best.way() == Way.OFFER;
 		}
 
 		public long toCraft() {
@@ -110,7 +123,7 @@ public final class SellPlan {
 
 		public double sacksAfter() {
 			double after = sacks;
-			for (Row row : rows) after += (row.flawless() ? row.best().rest() : row.best().coins()) - row.baseline();
+			for (Row row : rows) after += (row.leavesSacks() ? row.best().rest() : row.best().coins()) - row.baseline();
 			return after;
 		}
 
@@ -194,6 +207,16 @@ public final class SellPlan {
 				if (line != null) sacks += tierBaseline(gem, t, counts[t], line, fresh, market, tax, ways.bazaar()) - line.coins() * tax;
 			}
 		}
+		for (SellLine line : lines.values()) {
+			if (patterns.matches("gem.any_tier", line.item()) || line.count() <= 0) continue;
+			String id = market.ids().apply(line.item());
+			if (id == null) continue;
+			Ways own = ways.with(rules == null ? null : rules.sell(null, id));
+			Row row = other(line, held.getOrDefault(line.item(), line.count()), id, fresh, market, tax, own);
+			if (row == null) continue;
+			all.add(row);
+			if (lore != null) sacks += row.baseline() - line.coins() * tax;
+		}
 		all.sort(Comparator.comparingDouble(Row::gain).reversed());
 		List<Row> shown = all.stream().filter(row -> row.best().way() != Way.SACKS && row.gain() >= ways.minGain()).toList();
 		return new Plan(shown, List.copyOf(all), sacks);
@@ -241,6 +264,17 @@ public final class SellPlan {
 			}
 		}
 		return new Row(gem, Map.copyOf(held), baseline, best(options, ways.minGain()), List.copyOf(options));
+	}
+
+	private Row other(SellLine line, long count, String id, boolean fresh, Market market, double tax, Ways ways) {
+		if (!ways.bazaar() || !ways.npc()) return null;
+		Double npc = market.npc().apply(id);
+		Double baseline = baseline(id, count, line, fresh, market, tax);
+		if (npc == null || baseline == null) return null;
+		List<Option> options = new ArrayList<>();
+		options.add(new Option(Way.SACKS, -1, null, 0, baseline, baseline, Map.of(), List.of(), null));
+		options.add(new Option(Way.NPC, -1, line.item(), count, count * npc, 0, Map.of(), List.of(), null));
+		return new Row(line.item(), Map.of(line.item(), count), baseline, best(options, ways.minGain()), List.copyOf(options));
 	}
 
 	private static Option best(List<Option> options, double minGain) {
@@ -293,6 +327,10 @@ public final class SellPlan {
 			Double npc = market.npc().apply(id);
 			return npc == null ? null : count * npc;
 		}
+		return baseline(id, count, line, fresh, market, tax);
+	}
+
+	private static Double baseline(String id, long count, SellLine line, boolean fresh, Market market, double tax) {
 		OrderBook book = market.orders().apply(id);
 		if (fresh && line != null) {
 			double extra = 0;
