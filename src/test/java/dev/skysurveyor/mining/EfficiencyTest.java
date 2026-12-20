@@ -7,12 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class EfficiencyTest {
-	// rec 5 jasper shaft at 16:58 (efficiency-design.md s6)
 	private static final MiningStats JASPER = new MiningStats(705_000, 36_000, 1168, 63, "magenta_stained_glass", 13.0, 4.0, 188_000, 0);
 
 	@Test
 	void theDesignDocsShaftIs67Percent() {
-		// 188 s x 20 / 4 + 517 s x 20 / 13
 		assertEquals(1735.4, Efficiency.nonstop(JASPER), 0.1);
 		assertEquals(0.673, Efficiency.of(JASPER), 0.001);
 	}
@@ -32,7 +30,6 @@ class EfficiencyTest {
 		assertNull(Efficiency.of(new MiningStats(0, 0, 5, 0, "x", 13.0, null, 0, 0)));
 	}
 
-	// nicks PERI_C 11-21 19:22 as alpha.16 saved it (hard stone counted)
 	@Test
 	void stoneCountedSavesAreHidden() {
 		MiningStats saved = new MiningStats(712_790, 41_776, 1949, 4475, "stone", 7.6747776033490345, 3.937777777777778, 138_392, 55_449,
@@ -41,7 +38,6 @@ class EfficiencyTest {
 		assertNull(Efficiency.shown(saved));
 		assertNull(Efficiency.record(saved));
 		assertNull(MiningText.of(saved));
-		// a real shaft: 180 spread on 1,054 blocks
 		assertEquals(0.60, Efficiency.shown(new MiningStats(712_790, 39_000, 1054, 180, "green_stained_glass", 8.6, 4.0, 141_000, 55_449, 11.0)),
 				0.1);
 	}
@@ -56,7 +52,6 @@ class EfficiencyTest {
 
 	@Test
 	void setupCountsAtTheBreakTimeOutsideBoost() {
-		// 1,735.4 nonstop + 36 s x 20 / 13
 		assertEquals(1168 / (Efficiency.nonstop(JASPER) + 36.0 * 20 / 13), Efficiency.withSetup(JASPER), 1e-6);
 	}
 

@@ -9,15 +9,12 @@ import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-// one small json file read whole, io thread only
 public final class SmallFile {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 
 	private SmallFile() {
 	}
 
-	// missing = none, unreadable = moved aside + none, null = couldnt move it, never save over it
-	// parse throws on a broken file, never returns null. what = whats lost w/o it, for the log
 	public static <T> T read(Path file, Function<String, T> parse, T none, String what) {
 		if (!Files.isRegularFile(file)) return none;
 		try {
@@ -32,6 +29,29 @@ public final class SmallFile {
 			}
 			return none;
 		}
+	}
+
+	public static <T> T read(Path file, Function<String, T> parse, Function<T, String> write, T none, String what) {
+		String[] raw = new String[1];
+		T read = read(file, text -> {
+			T parsed = parse.apply(text);
+			raw[0] = text;
+			return parsed;
+		}, none, what);
+		if (read == null || raw[0] == null || raw[0].isBlank()) return read;
+		String again = write.apply(read);
+		if (again.equals(raw[0].strip())) return read;
+		Path backup = file.resolveSibling(file.getFileName() + "." + System.currentTimeMillis() + ".old");
+		try {
+			Files.copy(file, backup);
+		} catch (IOException e) {
+			LOGGER.warn("Could not read all of {} or copy it, not saving {}: {}", file, what, e.toString());
+			return null;
+		}
+		LOGGER.warn("Could not read all of {}, the original is kept as {}", file, backup);
+		// else every start copies it again
+		write(file, again);
+		return read;
 	}
 
 	public static void write(Path file, String text) {

@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class SkillLevelsTest {
-	// neu-repo leveling.json sum, design 0.32 measured first
 	@Test
 	void levelSixty() {
 		assertEquals(111_672_425L, SkillLevels.total(60));
@@ -17,7 +16,6 @@ class SkillLevelsTest {
 		assertEquals(7_000_000L, SkillLevels.cost(59));
 	}
 
-	// skyhannis rule worked out by hand in the design doc
 	@Test
 	void overflowTotals() {
 		assertEquals(7_600_000L, SkillLevels.cost(60));
@@ -30,11 +28,10 @@ class SkillLevelsTest {
 		assertEquals(1_480_672_425L, SkillLevels.total(100));
 	}
 
-	// nick on 12-10, log 2026-12-10_19-04-13
 	@Test
-	void nicksLevel() {
-		assertEquals(new SkillLevels.Level(83, 22_376_576L, 32_800_000L), SkillLevels.of(511_049_001L));
-		assertEquals(10_423_424L, SkillLevels.of(511_049_001L).left());
+	void playerLevel() {
+		assertEquals(new SkillLevels.Level(86, 13_951_515L, 40_000_000L), SkillLevels.of(608_223_940L));
+		assertEquals(26_048_485L, SkillLevels.of(608_223_940L).left());
 	}
 
 	@Test
@@ -47,9 +44,9 @@ class SkillLevelsTest {
 
 	@Test
 	void roadToRoundLevels() {
-		SkillLevels.Level now = SkillLevels.of(511_049_001L);
+		SkillLevels.Level now = SkillLevels.of(622_721_426L);
 		List<XpRoad.Step> road = XpRoad.of(now, 1_000_000.0, 2);
-		assertEquals(new XpRoad.Step(90, 768_672_425L - 511_049_001L, Math.round((768_672_425L - 511_049_001L) / 1e6 * 3_600_000)), road.get(0));
+		assertEquals(new XpRoad.Step(90, 768_672_425L - 622_721_426L, Math.round((768_672_425L - 622_721_426L) / 1e6 * 3_600_000)), road.get(0));
 		assertEquals(100, road.get(1).level());
 		assertNull(XpRoad.of(now, null, 1).getFirst().millis());
 		assertEquals(70, XpRoad.of(SkillLevels.of(SkillLevels.total(60)), null, 1).getFirst().level());

@@ -10,23 +10,19 @@ public final class Format {
 	private Format() {
 	}
 
-	// "#RRGGBB"
 	public static String hex(int rgb) {
 		return String.format(Locale.ROOT, "#%06X", rgb & 0xFFFFFF);
 	}
 
-	// null = not #RRGGBB
 	public static Integer rgb(String hex) {
 		if (hex == null || !HEX.matcher(hex).matches()) return null;
 		return Integer.parseInt(hex.substring(1), 16);
 	}
 
-	// "#AARRGGBB"
 	public static String hexArgb(int argb) {
 		return String.format(Locale.ROOT, "#%08X", argb);
 	}
 
-	// null = not #AARRGGBB
 	public static Integer argb(String hex) {
 		if (hex == null || !HEX_ALPHA.matcher(hex).matches()) return null;
 		return (int) Long.parseLong(hex.substring(1), 16);
@@ -48,13 +44,11 @@ public final class Format {
 		return String.format(Locale.ROOT, "%.1f", value);
 	}
 
-	// "just now", "5m ago", "3h ago", "2d ago"
 	public static String ago(long millis) {
 		long minutes = Math.max(0, millis) / 60_000;
 		return minutes < 1 ? "just now" : minutes < 60 ? minutes + "m ago" : minutes < 24 * 60 ? minutes / 60 + "h ago" : minutes / (24 * 60) + "d ago";
 	}
 
-	// 0.69 = "69%"
 	public static String percent(double fraction) {
 		return Math.round(fraction * 100) + "%";
 	}

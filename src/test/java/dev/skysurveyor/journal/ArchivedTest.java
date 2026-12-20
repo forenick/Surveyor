@@ -18,7 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// made up session ids
 class ArchivedTest {
 	@Test
 	void withAndWithout() {
@@ -63,7 +62,6 @@ class ArchivedTest {
 		}
 	}
 
-	// review 12-08: was read as none + saved over
 	@Test
 	void noListUnderTheKeyIsBroken(@TempDir Path dir) throws IOException {
 		Path file = dir.resolve(Archived.FILE);

@@ -8,11 +8,6 @@ import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.journal.TrackingTimes;
 
-// "journal" in config.json, names never rename
-// statsRange since 0.27.0-alpha.39, missing or odd = all-time
-// pauseAtSpawn since 0.28.0-alpha.7, missing = on
-// groupNotMined since 0.30.0-alpha.3, missing = on
-// pauseSeconds, breakSeconds, sessionMinutes since 0.30.0-alpha.5, missing or out of range = default
 public record JournalSettings(boolean byDay, ChartType spawnChart, ChartType coinChart, StatsRange statsRange, boolean pauseAtSpawn,
 		boolean groupNotMined, int pauseSeconds, int breakSeconds, int sessionMinutes) {
 	public static final int MIN_PAUSE = 3;
@@ -22,8 +17,6 @@ public record JournalSettings(boolean byDay, ChartType spawnChart, ChartType coi
 	public static final int MIN_SESSION = 5;
 	public static final int MAX_SESSION = 60;
 
-	// by day off, nick 12-08. all-time = what stats always opened on. pause on, nick 11-28. fold on, nick 12-09
-	// times = the old constants, so nothing moves
 	public static final JournalSettings DEFAULTS = new JournalSettings(false, ChartType.BARS, ChartType.BARS, StatsRange.ALL_TIME, true, true,
 			(int) (TrackingTimes.DEFAULTS.pauseMillis() / 1000), (int) (TrackingTimes.DEFAULTS.breakMillis() / 1000),
 			(int) (TrackingTimes.DEFAULTS.sessionGapMillis() / 60_000));
@@ -58,7 +51,6 @@ public record JournalSettings(boolean byDay, ChartType spawnChart, ChartType coi
 		}
 	}
 
-	// by hand not gson, weird = default
 	static JournalSettings read(JsonElement json) {
 		if (!json.isJsonObject()) return null;
 		JsonObject journal = json.getAsJsonObject();
@@ -77,7 +69,6 @@ public record JournalSettings(boolean byDay, ChartType spawnChart, ChartType coi
 				whole(journal, "sessionMinutes", MIN_SESSION, MAX_SESSION, DEFAULTS.sessionMinutes));
 	}
 
-	// missing, odd or out of range = fallback
 	private static int whole(JsonObject json, String key, int min, int max, int fallback) {
 		if (!json.has(key) || !json.get(key).isJsonPrimitive() || !json.get(key).getAsJsonPrimitive().isNumber()) return fallback;
 		double value = json.get(key).getAsDouble();
@@ -88,7 +79,7 @@ public record JournalSettings(boolean byDay, ChartType spawnChart, ChartType coi
 		return new TrackingTimes(pauseSeconds * 1000L, breakSeconds * 1000L, sessionMinutes * 60_000L);
 	}
 
-	// saved by enum name. missing, odd or a later mod's range = fallback
+	// saved by enum name
 	static StatsRange range(JsonElement json, StatsRange fallback) {
 		if (json == null || !json.isJsonPrimitive()) return fallback;
 		StatsRange saved = StatsRange.ofSaved(json.getAsString());

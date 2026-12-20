@@ -8,7 +8,6 @@ import dev.skysurveyor.hud.HudLayout.Anchor;
 public final class HudSnap {
 	public static final int DISTANCE = 4;
 	private static final int OVERHANG = 3;
-	// mc font: digit 6px w/ spacing, line 9px
 	private static final int LABEL_WIDTH = 6;
 	private static final int LABEL_HEIGHT = 9;
 
@@ -24,15 +23,12 @@ public final class HudSnap {
 		}
 	}
 
-	// cross = edge shared on the other axis, null = none
 	public record Stick(int other, HudPlace.Side side, Anchor cross) {
 	}
 
-	// anchor null = editor decides
 	public record Result(double x, double y, Anchor anchorX, Anchor anchorY, List<Guide> guides, Stick stick) {
 	}
 
-	// edge 0 start, 0.5 mid, 1 end. gapStart = stacked. index in others, -1 = screen
 	private record Target(double edge, double value, Double gapStart, int index) {
 	}
 
@@ -55,7 +51,6 @@ public final class HudSnap {
 		if (hy.target() != null) {
 			guides.add(guide(placed.transposed(), hy.target(), othersT, screenWidth, margin, LABEL_HEIGHT, LABEL_WIDTH).transposed());
 		}
-		// stacked wins over side by side
 		Stick stick = stick(hy, hx, HudPlace.Side.BELOW, HudPlace.Side.ABOVE);
 		if (stick == null) stick = stick(hx, hy, HudPlace.Side.RIGHT, HudPlace.Side.LEFT);
 		return new Result(placed.x(), placed.y(), anchor(hx, others), anchor(hy, othersT), guides, stick);
@@ -71,7 +66,6 @@ public final class HudSnap {
 
 	private static Hit snapAxis(Rect box, List<Rect> others, int screen, int margin) {
 		List<Target> targets = new ArrayList<>();
-		// screen first, wins ties
 		targets.add(new Target(0, margin, null, -1));
 		targets.add(new Target(1, screen - margin, null, -1));
 		targets.add(new Target(0.5, screen / 2.0, null, -1));
@@ -89,7 +83,6 @@ public final class HudSnap {
 		double bestDistance = Double.MAX_VALUE;
 		for (Target t : targets) {
 			double start = t.value() - t.edge() * box.width();
-			// skip unreachable, guide would be wrong
 			if (start < margin || start + box.width() > screen - margin) continue;
 			double distance = Math.abs(start - box.x());
 			if (distance <= DISTANCE && distance < bestDistance) {
@@ -104,7 +97,6 @@ public final class HudSnap {
 		return box.y() < o.y() + o.height() + DISTANCE && o.y() < box.y() + box.height() + DISTANCE;
 	}
 
-	// take other box anchor only if it uses the same edge
 	private static Anchor anchor(Hit hit, List<Rect> others) {
 		Target t = hit.target();
 		if (t == null || t.gapStart() != null) return null;
@@ -113,7 +105,6 @@ public final class HudSnap {
 		return others.get(t.index()).anchorX() == edge ? edge : null;
 	}
 
-	// middle where 2 spans meet, gap guide + editor link
 	static int middle(double aStart, double aLength, double bStart, double bLength) {
 		return (int) Math.floor((Math.max(aStart, bStart) + Math.min(aStart + aLength, bStart + bLength)) / 2);
 	}
@@ -129,7 +120,6 @@ public final class HudSnap {
 			int labelAcrossAt = above >= 0 ? above : (int) Math.ceil(Math.max(box.y() + box.height(), o.y() + o.height())) + 2;
 			return new Guide(gap, middle, margin, 1, Integer.toString(margin), labelAt, labelAcrossAt);
 		}
-		// just before start edge, just after end edge
 		int column = (int) Math.floor(t.value()) - (t.edge() == 0 ? 1 : 0);
 		if (o == null) return new Guide(column, 0, 1, crossLength, null, 0, 0);
 		int top = (int) Math.floor(Math.min(box.y(), o.y())) - OVERHANG;

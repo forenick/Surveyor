@@ -18,7 +18,6 @@ import dev.skysurveyor.hud.HudExpr.Values;
 import dev.skysurveyor.hud.HudLayout.ColorRule;
 import dev.skysurveyor.hud.HudValue.Range;
 
-// typed colour rules, one a line: {value} > number or {value} &c
 public final class HudRules {
 	private static final Pattern RULE = Pattern.compile("\\s*\\{([^{}]*)}\\s*(>=|<=|!=|==|≥|≤|≠|>|<|=)\\s*(.*?)\\s*((?:&.)*)\\s*",
 			Pattern.CASE_INSENSITIVE);
@@ -34,13 +33,11 @@ public final class HudRules {
 	private HudRules() {
 	}
 
-	// n = line in the rules field, from 1. error = shown, colours nothing
 	public record Rule(int n, String source, String error, Node left, String op, Node right, String color, String key) {
 		Rule(int n, String source, String error, Node left, String op, Node right, String color) {
 			this(n, source, error, left, op, right, color, left == null ? null : HudExpr.key(left));
 		}
 
-		// for messages, quotes the start
 		public String start() {
 			String s = source.strip();
 			return s.length() > 22 ? s.substring(0, 20) + "…" : s;
@@ -135,7 +132,6 @@ public final class HudRules {
 		return HudExpr.plain(type) ? Type.NUMBER : type;
 	}
 
-	// missing or waiting side = no match
 	public static boolean matches(Rule rule, Values values) {
 		if (rule.error() != null) return false;
 		Result a;
@@ -151,14 +147,12 @@ public final class HudRules {
 		if (a.value() == null || b.value() == null) return false;
 		double x = a.value();
 		double y = b.value();
-		// times in the whole secs they show. typed limits as is, old rules had 90.5
 		if (a.type() == Type.TIME || b.type() == Type.TIME) {
 			x = (long) x;
 			if (!HudExpr.literal(rule.right())) y = (long) y;
 		}
 		Integer decimals = HudExpr.decimals(rule.right());
 		boolean equality = rule.op().equals("=") || rule.op().equals("≠");
-		// {tps} = 20 matches 19.97
 		if (equality && decimals != null) {
 			double scale = Math.pow(10, decimals);
 			x = Math.round(x * scale) / scale;
@@ -173,7 +167,6 @@ public final class HudRules {
 		};
 	}
 
-	// key -> colour, first match per key wins
 	public static Map<String, String> colors(List<Rule> rules, Values values) {
 		if (rules.isEmpty()) return Map.of();
 		Map<String, String> colors = new HashMap<>();
@@ -184,7 +177,6 @@ public final class HudRules {
 		return colors;
 	}
 
-	// § coded: mistakes, then what colours now
 	public static List<String> hints(List<String> lines, String text, Values values) {
 		List<Rule> rules = parse(lines);
 		List<Node> nodes = HudBoxText.nodes(text);
@@ -225,14 +217,11 @@ public final class HudRules {
 		return text.endsWith("?") || text.endsWith(".") ? text : text + ".";
 	}
 
-	// what turning Advanced on starts w/. nicks picks (2026-11-12)
 	public static List<String> preset(HudValue value) {
 		return switch (value) {
 			case SPAWN_TIMER -> List.of(tag(value) + " > " + tag(HudValue.AVERAGE_SPAWN) + " &c");
 			case SHAFT_COLD -> List.of(tag(value) + " <= " + HudColors.COLD_RED + " &c", tag(value) + " <= " + HudColors.COLD_YELLOW + " &e");
-			// last minute, display choice
 			case FREEZE_IN -> List.of(tag(value) + " < 1:00 &c");
-			// red < 0, yellow up to the calculators close call
 			case SHAFT_GAIN, CAMPFIRE_GAIN -> gainRules(value);
 			default -> List.of();
 		};
@@ -247,7 +236,6 @@ public final class HudRules {
 		return HudBoxText.tag(value, value.defaultRange(), 0);
 	}
 
-	// pre 0.23 rules as typed ones: own rules, then the ready rule. range = what they coloured
 	public static List<String> fromOld(HudValue value, Range range, List<ColorRule> rules, boolean readyRule) {
 		List<String> out = new ArrayList<>();
 		String own = HudBoxText.tag(value, range, 0);

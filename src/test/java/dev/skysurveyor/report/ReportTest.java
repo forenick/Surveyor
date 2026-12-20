@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.GuideRun;
+import dev.skysurveyor.calc.LeftOut;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.journal.BreakEntry;
@@ -21,6 +22,7 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.ConsumableUse;
 import dev.skysurveyor.money.Excluded;
@@ -33,6 +35,7 @@ import dev.skysurveyor.recorder.NameMask;
 import dev.skysurveyor.report.ReportText.Part;
 import dev.skysurveyor.report.ReportText.Report;
 import dev.skysurveyor.report.ReportText.Section;
+import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.Settings;
@@ -40,12 +43,11 @@ import dev.skysurveyor.settings.Settings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReportTest {
-	// nicks real files, written by 0.28.0-alpha.4
 	private static final Path SAVES = Path.of("src/test/resources/old-saves/0.28.0-alpha.4");
-	// made up, today's prices for whatever a shaft didnt save
 	private static final Map<String, ItemPrice> TODAY = Map.ofEntries(Map.entry("FINE_JADE_GEM", new ItemPrice(26_000.0, 28_000.0, null, 2_400.0)),
 			Map.entry("FLAWLESS_JADE_GEM", new ItemPrice(2_100_000.0, 2_400_000.0, null)),
 			Map.entry("GLOSSY_GEMSTONE", new ItemPrice(50_000.0, 55_000.0, null)),
@@ -105,7 +107,6 @@ class ReportTest {
 		assertTrue(fitted.sections().getFirst().lines().getLast().endsWith("more lines left out, too big)"));
 	}
 
-	// what the mod writes, read back by ./gradlew report: same numbers on every session of a real journal
 	@Test
 	void againMatchesWhatWasShown() throws IOException {
 		Settings settings = LiveSettings.fromJson(JsonParser.parseString(Files.readString(SAVES.resolve("config.json"))).getAsJsonObject());
@@ -128,7 +129,6 @@ class ReportTest {
 		assertTrue(priced > 30, "most sessions have coins, " + priced);
 	}
 
-	// an excluded shaft rides along in the text, the reader gets the same numbers
 	@Test
 	void againWithAnExcludedShaft() throws IOException {
 		Settings settings = Settings.DEFAULTS;
@@ -151,14 +151,37 @@ class ReportTest {
 		assertEquals(List.of(), again.diff());
 		assertEquals(1, again.again().view().getAsJsonObject("session").get("excluded").getAsInt());
 
-		// the part dropped: the reader sees the difference
 		Map<String, String> without = new java.util.LinkedHashMap<>(parsed.parts());
 		without.remove("excluded");
 		ReportAgain.Result missed = ReportAgain.of(new ReportText.Parsed(parsed.id(), parsed.schema(), parsed.head(), parsed.sections(), without, parsed.broken(), parsed.dropped(), parsed.whole()));
 		assertTrue(missed.diff().stream().anyMatch(d -> d.startsWith("session.coins:")), missed.diff().toString());
 	}
 
-	// own consumables come off the card, the reader takes them off too
+	@Test
+	void againKnowsASessionsEnd() throws IOException {
+		Settings settings = Settings.DEFAULTS;
+		List<JournalEntry> journal = read("journal.jsonl", JournalEntry.class);
+		List<MiningEntry> mining = read("mining.jsonl", MiningEntry.class);
+		List<BreakEntry> breaks = read("breaks.jsonl", BreakEntry.class);
+		Valuation live = new Valuation(TODAY::get, settings.money(), ItemIds.bundled(FETCHED));
+		long breakAfter = settings.journal().tracking().breakMillis();
+		SessionSummary plain = JournalStats.sessions(journal, mining, breaks, breakAfter, SessionBook.NONE).stream()
+				.filter(s -> s.entries().stream().anyMatch(e -> live.value(e) != null)).findFirst().orElseThrow();
+		long end = plain.end() + 3_600_000;
+		SessionSummary session = JournalStats.sessions(journal, mining, breaks, breakAfter, SessionBook.NONE.withEnded(plain.id(), end)).stream()
+				.filter(s -> s.id() == plain.id()).findFirst().orElseThrow();
+		SessionView.Shown shown = ReportParts.shown(session, live);
+		assertEquals(plain.lengthMillis() + 3_600_000, shown.view().getAsJsonObject("session").get("lengthMillis").getAsLong());
+		List<Part> parts = new ArrayList<>();
+		parts.add(new Part("config", ReportParts.GSON.toJson(LiveSettings.toJson(settings))));
+		parts.addAll(ReportParts.session(session, shown, new ReportParts.Prices(recording(settings), 1, 1, false), new Scrub(NameMask.defaults())));
+		ReportAgain.Result again = ReportAgain.of(ReportText.parse(ReportText.text(new Report("AB12", List.of(), List.of(), parts, List.of()))));
+		assertEquals(List.of(), again.missing());
+		assertEquals(List.of(), again.diff());
+		assertEquals(end, again.session().end());
+		assertFalse(ReportParts.shown(plain, live).view().getAsJsonObject("session").has("endedAt"), "only when it was ended");
+	}
+
 	@Test
 	void againWithConsumables() throws IOException {
 		Settings settings = Settings.DEFAULTS;
@@ -166,7 +189,6 @@ class ReportTest {
 				read("breaks.jsonl", BreakEntry.class));
 		Valuation live = new Valuation(TODAY::get, settings.money(), ItemIds.bundled(FETCHED));
 		SessionSummary session = sessions.stream().filter(s -> s.entries().stream().anyMatch(e -> live.value(e) != null)).findFirst().orElseThrow();
-		// made up price
 		List<ConsumableUse> uses = List.of(new ConsumableUse(session.start() + 1000, Consumable.PRISTINE_POTATO.id(), 250_000.0, session.id(), null));
 		Spend spend = Spend.of(uses, settings.money(), live.today());
 		SessionView.Shown shown = SessionView.of(session, live, Excluded.NONE, spend, java.time.ZoneId.systemDefault());
@@ -212,13 +234,20 @@ class ReportTest {
 		List<JournalEntry> others = ReportAgain.lines(parsed.parts().get("others"), JournalEntry.class);
 		long kept = others.stream().map(JournalEntry::sessionId).distinct().count();
 		assertTrue(kept > 3 && kept < sessions.size(), "newest " + kept + " of " + sessions.size() + " sessions");
-		// whole sessions, the newest
 		assertEquals(sessions.getFirst().entries().size() + sessions.get(1).entries().size(),
 				others.stream().filter(e -> e.sessionId() == sessions.getFirst().id() || e.sessionId() == sessions.get(1).id()).count());
 		assertTrue(parsed.parts().containsKey("others-mining") && parsed.parts().containsKey("others-breaks"));
 	}
 
-	// the calculator, worked out again from the calc part + every shaft: same as shown
+	@Test
+	void anOlderReportRunsOnTheMiddle() {
+		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, 0, 0, AverageSpawn.AVERAGE);
+		JsonObject json = ReportParts.GSON.toJsonTree(setup).getAsJsonObject();
+		assertEquals(setup, ReportParts.GSON.fromJson(json, GuideRun.Setup.class));
+		json.remove("averageSpawn");
+		assertEquals(AverageSpawn.MIDDLE, ReportParts.GSON.fromJson(json, GuideRun.Setup.class).averageSpawn());
+	}
+
 	@Test
 	void calcAgainMatchesWhatWasShown() throws IOException {
 		Settings settings = LiveSettings.fromJson(JsonParser.parseString(Files.readString(SAVES.resolve("config.json"))).getAsJsonObject());
@@ -227,8 +256,10 @@ class ReportTest {
 		List<BreakEntry> breaks = read("breaks.jsonl", BreakEntry.class);
 		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks);
 		long now = entries.getLast().enteredAt() + 3_600_000;
-		for (GuideRun.Setup setup : List.of(new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, now, 0),
-				new GuideRun.Setup(Map.of("spawn", 92.0), KeyLoot.OWN, StatsRange.ALL_TIME, 0, "JADE", Fiesta.State.COLE, now, 0))) {
+		for (GuideRun.Setup setup : List.of(new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, now, 0, AverageSpawn.AVERAGE),
+				new GuideRun.Setup(Map.of("spawn", 92.0), KeyLoot.OWN, StatsRange.ALL_TIME, 0, "JADE", Fiesta.State.COLE, now, 0, AverageSpawn.MIDDLE),
+				new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.ALL_TIME, 0, null, null, now, 0, AverageSpawn.AVERAGE,
+						LeftOut.NONE.withSession(sessions.get(1).id()).withShaft(sessions.getFirst().entries().getFirst().enteredAt())))) {
 			Valuation live = new Valuation(TODAY::get, settings.money(), ItemIds.bundled(FETCHED));
 			PriceRules rules = new PriceRules(TODAY::get, settings.money(), ItemIds.bundled(FETCHED), TextPatterns.defaults());
 			GuideRun.Result shown = GuideRun.run(entries, mining, breaks, setup, live::value, live::value, rules);
@@ -251,8 +282,11 @@ class ReportTest {
 			ReportAgain.Calc again = ReportAgain.calc(parsed, ReportAgain.Files.NONE);
 			assertEquals(List.of(), again.missing());
 			assertEquals(List.of(), again.diff(), setup.toString());
+			assertEquals(setup.leftOut(), again.setup().leftOut());
+			assertEquals(!setup.leftOut().isEmpty(), again.checks().stream().anyMatch(line -> line.startsWith("1 session, 1 shaft left out: ")), again.checks().toString());
+			assertEquals(again.checks(), ReportParts.checks(setup, entries, mining, breaks,
+					new ReportParts.CalcSource((p, n) -> recording(settings, p, n), (p, n) -> recordingRules(settings, p, n), false)));
 			assertTrue(again.again().getAsJsonObject("rows").size() > 3, "the guide has rows");
-			// from a zip: files written later have more lines, cut to the counts
 			String journal = Files.readString(SAVES.resolve("journal.jsonl")) + ReportParts.GSON.toJson(entries.getLast()) + "\n";
 			ReportAgain.Calc zip = ReportAgain.calc(parsed, new ReportAgain.Files(journal, Files.readString(SAVES.resolve("mining.jsonl")),
 					Files.readString(SAVES.resolve("breaks.jsonl"))));
@@ -268,7 +302,7 @@ class ReportTest {
 		List<MiningEntry> mining = read("mining.jsonl", MiningEntry.class);
 		List<BreakEntry> breaks = read("breaks.jsonl", BreakEntry.class);
 		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null,
-				entries.getLast().enteredAt() + 3_600_000, 0);
+				entries.getLast().enteredAt() + 3_600_000, 0, AverageSpawn.AVERAGE);
 		Valuation live = new Valuation(TODAY::get, settings.money(), ItemIds.bundled(FETCHED));
 		PriceRules rules = new PriceRules(TODAY::get, settings.money(), ItemIds.bundled(FETCHED), TextPatterns.defaults());
 		GuideRun.Result run = GuideRun.run(entries, mining, breaks, setup, live::value, live::value, rules);
@@ -284,7 +318,6 @@ class ReportTest {
 		ReportAgain.Calc zip = ReportAgain.calc(parsed, new ReportAgain.Files(Files.readString(SAVES.resolve("journal.jsonl")),
 				Files.readString(SAVES.resolve("mining.jsonl")), Files.readString(SAVES.resolve("breaks.jsonl"))));
 		assertTrue(zip.diff().stream().anyMatch(line -> line.startsWith("numbers.EFFICIENCY.value: shown 0.9")), zip.missing() + " " + zip.diff() + " " + zip.shown().getAsJsonObject("numbers").get("EFFICIENCY"));
-		// before this version: no calc part
 		ReportText.Parsed old = ReportText.parse(ReportText.text(new Report("AB12", List.of(), List.of(), List.of(parts.getFirst()), List.of())));
 		assertTrue(ReportAgain.calc(old, ReportAgain.Files.NONE).missing().getFirst().startsWith("no calc part"));
 	}
@@ -298,13 +331,36 @@ class ReportTest {
 		numbers.add("SPAWN", num(150, "SET", 0));
 		numbers.add("SETUP", num(80, "START", 0));
 		shown.add("numbers", numbers);
-		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, 0, 0);
+		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, 0, 0, AverageSpawn.AVERAGE);
 		List<String> lines = ReportReference.lines(shown, setup);
 		assertEquals(3, lines.size(), lines.toString());
 		assertTrue(lines.get(0).startsWith("Ticks on Jasper and BP9 gems") && lines.get(0).endsWith("Tracked, 5 shafts  far off, see Gear"), lines.get(0));
 		assertTrue(lines.get(1).startsWith("Average spawn") && lines.get(1).contains("+50%") && lines.get(1).endsWith("Set by you  far off, spawn method"),
 				lines.get(1));
 		assertTrue(lines.get(2).startsWith("Efficiency") && !lines.get(2).contains("far off"), lines.get(2));
+	}
+
+	@Test
+	void referenceDoesntCompareCoinsToAShare() {
+		JsonObject shown = new JsonObject();
+		JsonObject numbers = new JsonObject();
+		numbers.add("CLOSE_CALL", num(500_000, "SET", 0));
+		shown.add("numbers", numbers);
+		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, 0, 0, AverageSpawn.AVERAGE);
+		String line = ReportReference.lines(shown, setup).getFirst();
+		assertTrue(line.contains("500.0k") && line.contains("start 5% ") && !line.contains("far off") && line.indexOf('%') == line.lastIndexOf('%'), line);
+	}
+
+	@Test
+	void referenceHasPristinePerCorpse() {
+		JsonObject shown = new JsonObject();
+		JsonObject numbers = new JsonObject();
+		numbers.add("PRISTINE_PER_CORPSE", num(0.988, "TRACKED", 5));
+		shown.add("numbers", numbers);
+		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, 0, 0, AverageSpawn.AVERAGE);
+		List<String> lines = ReportReference.lines(shown, setup);
+		assertEquals(1, lines.size(), lines.toString());
+		assertTrue(lines.get(0).matches("Pristine per corpse +0\\.99 +start 1 +-1%  Tracked, 5 shafts"), lines.get(0));
 	}
 
 	private static JsonObject num(double value, String source, int basis) {
@@ -328,7 +384,6 @@ class ReportTest {
 		assertEquals(old, ReportParts.pick(sessions, old.id()));
 	}
 
-	// the design's privacy test: a known name, uuid + home folder never get out
 	@Test
 	void noNamesUuidsOrHomeFolders() throws IOException {
 		NameMask mask = NameMask.defaults();
@@ -354,14 +409,17 @@ class ReportTest {
 		JsonParser.parseString(parsed.parts().get("hud"));
 	}
 
-	// LiveMoney.recording w/o the game
 	private static java.util.function.BiFunction<Map<String, ItemPrice>, Map<String, String>, Valuation> recording(Settings settings) {
 		return (prices, names) -> recording(settings, prices, names);
 	}
 
 	private static Valuation recording(Settings settings, Map<String, ItemPrice> prices, Map<String, String> names) {
+		return recording(TODAY, settings, prices, names);
+	}
+
+	private static Valuation recording(Map<String, ItemPrice> today, Settings settings, Map<String, ItemPrice> prices, Map<String, String> names) {
 		return new Valuation(id -> {
-			ItemPrice price = TODAY.get(id);
+			ItemPrice price = today.get(id);
 			if (price != null) prices.put(id, price);
 			return price;
 		}, settings.money(), ItemIds.bundled(new java.util.AbstractMap<>() {
@@ -379,9 +437,12 @@ class ReportTest {
 		}));
 	}
 
-	// LiveMoney.recordingRules w/o the game
 	private static PriceRules recordingRules(Settings settings, Map<String, ItemPrice> prices, Map<String, String> names) {
-		Valuation valuation = recording(settings, prices, names);
+		return recordingRules(TODAY, settings, prices, names);
+	}
+
+	private static PriceRules recordingRules(Map<String, ItemPrice> today, Settings settings, Map<String, ItemPrice> prices, Map<String, String> names) {
+		Valuation valuation = recording(today, settings, prices, names);
 		return new PriceRules(valuation.today(), settings.money(), valuation.ids(), TextPatterns.defaults());
 	}
 
@@ -394,5 +455,38 @@ class ReportTest {
 		java.util.Random random = new java.util.Random(1);
 		for (int i = 0; i < length; i++) out.append((char) ('a' + random.nextInt(26)));
 		return out.toString();
+	}
+
+	@Test
+	void aFailedCalculatorStaysInTheReport() throws IOException {
+		Settings settings = Settings.DEFAULTS;
+		List<JournalEntry> entries = read("journal.jsonl", JournalEntry.class);
+		List<MiningEntry> mining = read("mining.jsonl", MiningEntry.class);
+		List<BreakEntry> breaks = read("breaks.jsonl", BreakEntry.class);
+		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null,
+				entries.getLast().enteredAt() + 3_600_000, 0, AverageSpawn.AVERAGE);
+		JsonObject shown = new JsonObject();
+		shown.add("numbers", new JsonObject());
+		Scrub scrub = new Scrub(NameMask.defaults());
+		for (double broken : new double[] {-41_000, Double.NaN}) {
+			Map<String, ItemPrice> today = new java.util.HashMap<>(TODAY);
+			today.put("UMBER_KEY", new ItemPrice(broken, broken, null));
+			Part calc = ReportParts.calc(setup, shown, entries, mining, breaks,
+					new ReportParts.CalcSource((p, n) -> recording(today, settings, p, n), (p, n) -> recordingRules(today, settings, p, n), false), scrub);
+			JsonObject json = JsonParser.parseString(calc.json()).getAsJsonObject();
+			String failure = json.get("failed").getAsString();
+			assertTrue(failure.contains("Calculator gave " + (broken < 0 ? "Umber key price " : "key loot ") + broken), failure);
+			assertEquals(entries.size(), json.get("shafts").getAsInt());
+			assertTrue(json.getAsJsonObject("prices").has("UMBER_KEY"));
+
+			ReportText.Parsed parsed = ReportText.parse(ReportText.text(new Report("AB12", List.of(), List.of(),
+					List.of(new Part("config", ReportParts.GSON.toJson(LiveSettings.toJson(settings))), calc, new Part("session", ReportParts.lines(scrub, entries)),
+							new Part("mining", ReportParts.lines(scrub, mining)), new Part("breaks", ReportParts.lines(scrub, breaks))), List.of())));
+			ReportAgain.Calc again = ReportAgain.calc(parsed, ReportAgain.Files.NONE);
+			assertEquals(List.of("failed when the report was made: " + failure, "fails w/ our code: " + failure), again.diff());
+			assertEquals(List.of(), again.missing());
+			assertNotNull(again.setup());
+			assertNull(again.again());
+		}
 	}
 }

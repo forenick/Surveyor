@@ -13,10 +13,7 @@ import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-// throw in packet handler = disconnect, in tick = crash
-// RuntimeException only, Errors still go up
 public final class Guard {
-	// display choice, no log flood
 	static final int LOG_EVERY = 1000;
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 	private static final List<Consumer<Failure>> LISTENERS = new CopyOnWriteArrayList<>();
@@ -27,17 +24,15 @@ public final class Guard {
 			try {
 				listener.accept(failure);
 			} catch (RuntimeException e) {
-				// not through the guard, it'd loop
+				// not via guard, would loop
 				LOGGER.warn("Error listener failed: {}", e.toString());
 			}
 		}
 	});
 
-	// logged ones only, any thread. stack = 1st one of the kind, STACK frames + causes
 	public record Failure(String what, long count, String error, String frame, List<String> stack) {
 	}
 
-	// display choice, the report shows them
 	static final int STACK = 30;
 
 	interface Report {
@@ -63,7 +58,6 @@ public final class Guard {
 		return all;
 	}
 
-	// listeners only get logged ones
 	public static long errorCount() {
 		return SHARED.total();
 	}
@@ -76,17 +70,14 @@ public final class Guard {
 		LISTENERS.add(listener);
 	}
 
-	// false = it threw
 	public static boolean run(String what, Runnable task) {
 		return SHARED.attempt(what, task);
 	}
 
-	// fallback only built when it threw
 	public static <T> T get(String what, Supplier<T> task, Supplier<T> fallback) {
 		return SHARED.attemptGet(what, task, fallback);
 	}
 
-	// one throwing doesnt skip the rest
 	public static <T> void each(String what, List<? extends Consumer<? super T>> listeners, T value) {
 		SHARED.attemptEach(what, listeners, value);
 	}
@@ -118,7 +109,6 @@ public final class Guard {
 		for (Consumer<? super T> listener : listeners) attempt(what, () -> listener.accept(value));
 	}
 
-	// kind = where it threw, 2 bugs per label both get a stack
 	private void failed(String what, RuntimeException error) {
 		String key = what + "|" + error.getClass().getName() + "|" + ownFrame(error.getStackTrace());
 		long count = counts.computeIfAbsent(key, k -> new AtomicLong()).incrementAndGet();
@@ -127,13 +117,11 @@ public final class Guard {
 			firsts.put(key, first);
 			report.failed(first, error);
 		} else if (count % LOG_EVERY == 0) {
-			// stack of the 1st one, walked once
 			Failure first = firsts.get(key);
 			report.failed(new Failure(what, count, error.toString(), ownFrame(error.getStackTrace()), first == null ? List.of() : first.stack()), error);
 		}
 	}
 
-	// "at x.y(Z.java:1)" lines, then "Caused by: ..." w/ its frames
 	static List<String> stack(Throwable error) {
 		List<String> lines = new ArrayList<>();
 		Throwable at = error;

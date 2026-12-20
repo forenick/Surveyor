@@ -34,7 +34,6 @@ class SettingsListTest {
 		}
 	}
 
-	// typo = missing texture purple
 	@Test
 	void everyCategoryHasAnIcon() {
 		for (Category c : SettingsList.CATEGORIES) {
@@ -51,7 +50,6 @@ class SettingsListTest {
 		assertEquals(SettingsList.CATEGORIES.size(), SettingsList.CATEGORIES.stream().map(Category::id).distinct().count());
 	}
 
-	// every option of every choice round trips through set + get
 	@Test
 	void choicesSetWhatTheyShow() {
 		for (Category c : SettingsList.CATEGORIES) {
@@ -70,7 +68,6 @@ class SettingsListTest {
 		}
 	}
 
-	// tracking rows: seconds and minutes in, ms out
 	@Test
 	void trackingRowsSetTheTimes() {
 		Setting.Number breakAfter = (Setting.Number) named("Break after");
@@ -100,15 +97,22 @@ class SettingsListTest {
 				MoneySettings.OwnMetal.CRAFT);
 		Settings all = Settings.DEFAULTS.withMoney(changed);
 		assertFalse(money().isDefault(all));
-		assertEquals(Settings.DEFAULTS, money().reset(all));
+		Settings reset = money().reset(all);
+		assertEquals(Settings.DEFAULTS, reset.withMoney(costsFollowKeys(reset.money())));
 	}
 
 	@Test
 	void resetCategoryLeavesOthers() {
 		Settings changed = Settings.DEFAULTS.withJournal(JournalSettings.DEFAULTS.withByDay(false)).withMoney(MoneySettings.DEFAULTS.withGemTier(MoneySettings.GemTier.FINE));
 		Settings reset = money().reset(changed);
-		assertEquals(MoneySettings.DEFAULTS, reset.money());
+		assertEquals(MoneySettings.DEFAULTS, costsFollowKeys(reset.money()));
 		assertFalse(reset.journal().byDay());
+	}
+
+	private static MoneySettings costsFollowKeys(MoneySettings money) {
+		assertEquals(money.ownMetal(), money.campfiresUsed());
+		assertEquals(money.ownMetal(), money.consumablesUsed());
+		return money.withCampfires(null).withConsumables(null);
 	}
 
 	@Test
@@ -143,7 +147,6 @@ class SettingsListTest {
 		assertEquals(money().settings().size(), money().matching("  ").settings().size());
 	}
 
-	// "money" or "selling" finds the whole part
 	@Test
 	void searchFindsCategoryAndSectionNames() {
 		assertEquals(money().settings().size(), money().matching("Coins").settings().size());
@@ -171,13 +174,11 @@ class SettingsListTest {
 		return SettingsList.CATEGORIES.stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
 	}
 
-	// ids are what code keys on, names can change
 	@Test
 	void categoryIdsAndOrder() {
 		assertEquals(List.of("money", "shaft", "mining", "journal", "badges", "looks", "dev"), SettingsList.CATEGORIES.stream().map(Category::id).toList());
 		assertEquals(List.of("Coins", "In a shaft", "Mining", "Journal", "Badges", "Looks", "Bug reports"),
 				SettingsList.CATEGORIES.stream().map(Category::name).toList());
-		// only bug reports sits under the line
 		assertEquals(List.of("dev"), SettingsList.CATEGORIES.stream().filter(Category::apart).map(Category::id).toList());
 		assertEquals("Make a report", category(SettingsList.DEV).settings().getFirst().name());
 	}
@@ -194,22 +195,20 @@ class SettingsListTest {
 		assertNull(SettingsList.preview(named("Gem tier")));
 	}
 
-	// a renamed setting would lose its i
 	@Test
 	void everyInfoNamesASetting() {
 		Set<String> all = new HashSet<>();
 		for (Category c : SettingsList.CATEGORIES) c.settings().forEach(s -> all.add(s.name()));
-		for (String name : List.of("Ironman", "Gemstone Crystals", "Metal tier", "Keys, campfires and consumables", "Mine or skip", "Fossil waypoints",
-				"Toast time", "Ability ready alert", "Hold your boost", "Pity stuck alert", "Effect ran out alert",
+		for (String name : List.of("Ironman", "Gemstone Crystals", "Metal tier", "Keys", "Campfires", "Consumables", "Mine or skip", "Fossil waypoints",
+				"Leap landing", 				"Toast time", "Ability ready alert", "Hold your boost", "Pity stuck alert", "Effect ran out alert",
 				"Deployable alert", "Pause at Base Camp spawn", "Mining numbers from", "Yellow up to", "Badge place", "Make a report",
-				"Game logs folder", "Auto-log", "Keep game logs", "Log screens", "Debug overlay")) {
+				"Game logs folder", "Auto-log", "Keep game logs", "Developer log", "Log screens", "Debug overlay")) {
 			assertTrue(all.contains(name), name);
 			assertNotNull(SettingsList.info(named(name)), name);
 		}
 		assertNull(SettingsList.info(named("Gem tier")));
 	}
 
-	// the grey line under a name stays put, on or off
 	@Test
 	void linesDontFollowThePick() {
 		Settings chat = Settings.DEFAULTS.withSummary(SummarySettings.DEFAULTS.withShow(SummarySettings.Show.OFF));
@@ -227,28 +226,31 @@ class SettingsListTest {
 
 	@Test
 	void childrenFoldWhileTheirParentIsOff() {
-		assertEquals(List.of("Entry title", "Title time", "Mine or skip", "Fossil waypoints", "Corpse waypoints", "Shaft summary",
+		assertEquals(List.of("Entry title", "Title time", "Mine or skip", "Fossil waypoints", "Corpse waypoints", "Leap landing", "Shaft summary",
 				"Toast style", "Toast position", "Toast time"), shown(SettingsList.SHAFT, Settings.DEFAULTS));
 		Settings noTitle = Settings.DEFAULTS.withEntryTitle(Settings.DEFAULTS.entryTitle().withShow(false));
-		assertEquals(List.of("Entry title", "Fossil waypoints", "Corpse waypoints", "Shaft summary", "Toast style", "Toast position",
+		assertEquals(List.of("Entry title", "Fossil waypoints", "Corpse waypoints", "Leap landing", "Shaft summary", "Toast style", "Toast position",
 				"Toast time"),
 				shown(SettingsList.SHAFT, noTitle));
+		Settings leap = Settings.DEFAULTS.withWaypoints(Settings.DEFAULTS.waypoints().withLeap(true));
+		assertEquals(List.of("Corpse waypoints", "Leap landing", "Leap arc", "Shaft summary"), shown(SettingsList.SHAFT, leap).subList(4, 8));
 		for (SummarySettings.Show show : List.of(SummarySettings.Show.CHAT, SummarySettings.Show.OFF)) {
 			Settings noToast = Settings.DEFAULTS.withSummary(SummarySettings.DEFAULTS.withShow(show));
-			assertEquals(List.of("Entry title", "Title time", "Mine or skip", "Fossil waypoints", "Corpse waypoints", "Shaft summary"),
+			assertEquals(List.of("Entry title", "Title time", "Mine or skip", "Fossil waypoints", "Corpse waypoints", "Leap landing", "Shaft summary"),
 					shown(SettingsList.SHAFT, noToast), show.name());
 		}
 		Settings off = Settings.DEFAULTS.withDev(Settings.DEFAULTS.dev().withAutoRecord(DevSettings.AutoRecord.OFF));
 		assertFalse(shown(SettingsList.DEV, off).contains("Keep game logs"));
 		assertTrue(shown(SettingsList.DEV, Settings.DEFAULTS).contains("Keep game logs"));
-		// fold only, its old files still get deleted, so no dim
+		assertNotNull(named("Developer log").unused(off));
+		assertNull(named("Developer log").unused(Settings.DEFAULTS));
+		assertNotNull(named("Log screens").unused(Settings.DEFAULTS), "off by default");
+		assertNull(named("Log screens").unused(Settings.DEFAULTS.withDev(Settings.DEFAULTS.dev().withFullLog(true))));
 		assertNull(named("Keep game logs").unused(off));
-		// coins: ironman only dims
 		assertEquals(money().settings().size(), money().shown(Settings.DEFAULTS).size());
 		assertEquals(money().settings().size(), money().shown(Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withIronman(true))).size());
 	}
 
-	// a child sits right under its parent or another child
 	@Test
 	void childrenSitUnderAParent() {
 		for (Category c : SettingsList.CATEGORIES) {
@@ -262,7 +264,6 @@ class SettingsListTest {
 		}
 	}
 
-	// search finds folded ones too
 	@Test
 	void searchFindsFoldedSettings() {
 		Settings off = Settings.DEFAULTS.withSummary(SummarySettings.DEFAULTS.withShow(SummarySettings.Show.OFF));

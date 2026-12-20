@@ -29,7 +29,6 @@ class ValueListingTest {
 				ValueListing.addLine(Group.SPAWN).subList(0, 3), "next to the spawn timer");
 		assertFalse(ValueListing.addLine(Group.OTHER).contains(HudValue.EFFICIENCY));
 		assertTrue(ValueListing.tags(Group.SPAWN, "").contains(HudValue.EFFICIENCY), "value list too");
-		// only the list moves, not what it does
 		assertEquals(Group.OTHER, HudValue.EFFICIENCY.group());
 		assertFalse(HudValue.EFFICIENCY.followsShaft(Range.SESSION));
 	}
@@ -64,7 +63,6 @@ class ValueListingTest {
 	@Test
 	void periodsFitWholeWordsOrNone() {
 		Box box = new Box();
-		// 6 a letter, like the vanilla font
 		assertTrue(ValueListing.periodsFit(box, 1000, 7, 10, s -> 6 * s.length()));
 		assertFalse(ValueListing.periodsFit(box, 60, 7, 10, s -> 6 * s.length()));
 		int widest = widestRow(box, 7, 10);

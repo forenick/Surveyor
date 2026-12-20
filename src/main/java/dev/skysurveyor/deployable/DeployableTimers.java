@@ -14,21 +14,13 @@ import dev.skysurveyor.deployable.DeployableText.Despawned;
 import dev.skysurveyor.deployable.DeployableText.Removed;
 import dev.skysurveyor.deployable.Deployables.Kind;
 
-// time left per name stand, 0.28.4 design slice 3. client thread. the name has no owner, so own = placed right next to u
-// or right after the removed line
 public final class DeployableTimers {
-	// own stand spawns 1 to 2 blocks off (design), scans + ping add some. display choice
 	static final double NEAR = 8;
-	// removed line came 0.7 and 0.9 s before the new stand (12-06, 11-27). display choice
 	static final long REMOVED_MILLIS = 3_000;
-	// out of view this long and done = forgotten
 	private static final long FORGET_MILLIS = 30_000;
-	// use key held w/ one in hand this recently. display choice
 	static final long USE_MILLIS = 2_000;
-	// tunnel servers remembered for a pick up. display choice
 	private static final int SERVERS = 8;
 
-	// a named armor stand seen this scan
 	public record Seen(int id, String name, double x, double y, double z) {
 	}
 
@@ -43,18 +35,15 @@ public final class DeployableTimers {
 		Kind kind();
 	}
 
-	// picked = own one on this tunnel server again
 	public record Started(Kind kind, int id, int seconds, boolean own, boolean picked) implements Change {
 	}
 
-	// back in view after counting w/o it
 	public record SetAgain(Kind kind, int id, int seconds, long counted, boolean own) implements Change {
 	}
 
 	public record Ended(Kind kind, int id, End why, boolean own) implements Change {
 	}
 
-	// the shown one ended by its countdown or despawn line, none took over
 	public record RanOut(Kind kind) implements Change {
 	}
 
@@ -64,7 +53,6 @@ public final class DeployableTimers {
 		final long firstSeen;
 		final boolean freshAtFirst;
 		int seconds;
-		// when this count showed up, or 1st seen
 		long valueAt;
 		long lastSeen;
 		double x;
@@ -73,7 +61,6 @@ public final class DeployableTimers {
 		boolean own;
 		boolean inView;
 		End ended;
-		// removed line came, ends once the new one shows or REMOVED_MILLIS on. -1 = no
 		long replacedAt = -1;
 
 		Stand(int id, Kind kind, int seconds, long now, boolean fresh) {
@@ -95,7 +82,6 @@ public final class DeployableTimers {
 	private final Map<Integer, Stand> stands = new LinkedHashMap<>();
 	private final Map<Kind, Long> removedAt = new HashMap<>();
 	private final Map<Kind, Long> usedAt = new HashMap<>();
-	// server -> own stand ids left alive there
 	private final Map<String, Set<Integer>> left = new LinkedHashMap<>();
 	private final List<Change> changes = new ArrayList<>();
 	private String server;
@@ -110,7 +96,6 @@ public final class DeployableTimers {
 		this.deployables = text.deployables();
 	}
 
-	// every scan, the stands in view now + where u stand
 	public void onScan(long now, List<Seen> seen, double x, double y, double z) {
 		px = x;
 		py = y;
@@ -122,7 +107,6 @@ public final class DeployableTimers {
 			if (read == null) continue;
 			ids.add(s.id());
 			Stand stand = stands.get(s.id());
-			// ids dont come back soon, but a higher count = a new one
 			if (stand != null && (stand.kind != read.kind() || stand.ended != null && read.seconds() > stand.seconds)) {
 				stands.remove(s.id());
 				stand = null;
@@ -174,7 +158,6 @@ public final class DeployableTimers {
 		}
 	}
 
-	// u only have one of a kind out per server
 	private void replaceOlder(Stand fresh) {
 		for (Stand stand : stands.values()) {
 			if (stand != fresh && stand.own && stand.ended == null && stand.kind == fresh.kind && stand.firstSeen <= fresh.firstSeen) {
@@ -189,7 +172,6 @@ public final class DeployableTimers {
 			case null -> {
 			}
 			case Removed removed -> {
-				// stand can come a scan before the line
 				Stand newest = null;
 				for (Stand stand : stands.values()) {
 					if (stand.kind != removed.kind() || stand.ended != null || !stand.freshAtFirst || now - stand.firstSeen > REMOVED_MILLIS) continue;
@@ -197,7 +179,6 @@ public final class DeployableTimers {
 				}
 				if (newest == null) {
 					removedAt.put(removed.kind(), now);
-					// keep it till the new stand shows, ending now gave a "none" title in the gap (12-02 JADE_1)
 					for (Stand stand : stands.values()) {
 						if (stand.own && stand.ended == null && stand.kind == removed.kind()) stand.replacedAt = now;
 					}
@@ -217,17 +198,14 @@ public final class DeployableTimers {
 		}
 	}
 
-	// use key down w/ this one in hand, an aotv hop right after can take u past NEAR
 	public void onUse(long now, Kind kind) {
 		usedAt.put(kind, now);
 	}
 
-	// scoreboard look, null = none or a shaft
 	public void onServer(String server) {
 		if (server == null) return;
 		boolean first = this.server == null;
 		this.server = server;
-		// stands can load b4 the scoreboard, pick them up now
 		Set<Integer> mine = first ? left.get(server) : null;
 		if (mine == null) return;
 		for (Stand stand : stands.values()) {
@@ -235,7 +213,6 @@ public final class DeployableTimers {
 		}
 	}
 
-	// wasInShaft = before the change. own ones stay on a tunnel server, picked up if u come back
 	public void onWorldChange(long now, boolean wasInShaft) {
 		if (server != null && !wasInShaft) {
 			Set<Integer> mine = new HashSet<>();
@@ -257,7 +234,6 @@ public final class DeployableTimers {
 		shownId = null;
 	}
 
-	// every tick. what happened since the last one
 	public List<Change> tick(long now, boolean inShaft) {
 		for (Stand stand : stands.values()) {
 			if (stand.ended == null && stand.replacedAt >= 0 && now - stand.replacedAt > REMOVED_MILLIS) end(stand, End.REPLACED);
@@ -278,13 +254,11 @@ public final class DeployableTimers {
 		return out;
 	}
 
-	// null = none counts for u now
 	public Shown shown(long now, boolean inShaft) {
 		Stand best = shownStand(now, inShaft);
 		return best == null ? null : new Shown(best.kind, best.left(now), best.own);
 	}
 
-	// own one 1st (doubles in a shaft, unknown which buff wins), else most time left
 	private Stand shownStand(long now, boolean inShaft) {
 		Stand best = null;
 		for (Stand stand : stands.values()) {
@@ -294,7 +268,6 @@ public final class DeployableTimers {
 		return best;
 	}
 
-	// shaft: anyones, lower lanterns only in range. tunnels: own only
 	private boolean counts(Stand stand, long now, boolean inShaft) {
 		if (stand.ended != null || stand.left(now) <= 0) return false;
 		if (!inShaft) return stand.own;

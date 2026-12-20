@@ -40,7 +40,6 @@ class DebugInfoTest {
 
 	@Test
 	void errorsKeepTheClassOnly() {
-		// message can hold game text, f.e. a name
 		assertEquals("java.lang.X", DebugInfo.errorClass("java.lang.X: For input string: \"Alex\""));
 		assertEquals("java.lang.X", DebugInfo.errorClass("java.lang.X"));
 	}

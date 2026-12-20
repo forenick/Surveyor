@@ -11,10 +11,6 @@ import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.money.ShaftValue.CorpseValue;
 import dev.skysurveyor.money.ShaftValue.Part;
 
-// values null = no prices yet
-// parts all-time in Part order, items per item. ironman = npc only, for wording
-// coins = shafts only, outside null = none or no prices. spent = own consumables (SessionMoney adds them)
-// sold = vanguard sales, null = none (SessionMoney adds them)
 public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<String, CorpseCoins> corpses,
 		Map<Part, Map<String, ItemCoins>> items, Map<String, TypeCoins> types, boolean ironman, Double outside,
 		Map<Part, Map<String, ItemCoins>> outsideItems, List<Spend.Line> spent, Double sold) {
@@ -28,7 +24,6 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 		}
 	}
 
-	// variants by variant letter
 	public record TypeCoins(int shafts, double coins, double best, Map<Part, Double> parts, Map<String, Average> variants) {
 		public double each() {
 			return coins / shafts;
@@ -41,7 +36,6 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 		}
 	}
 
-	// coins null = never priced. not counted = item rules, 0 coins
 	public record ItemCoins(double count, Double coins, boolean counted) {
 		ItemCoins plus(ShaftValue.Line line) {
 			return new ItemCoins(count + line.count(), MoneyStats.plus(coins, line.coins()), counted);
@@ -52,12 +46,10 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 		return Worth.perShaft(coins, valued);
 	}
 
-	// shafts + outside + consumables + sales
 	public Double total() {
 		return plus(plus(plus(coins, outside), spentCoins()), sold);
 	}
 
-	// null = none or no price
 	public Double spentCoins() {
 		Double sum = null;
 		for (Spend.Line line : spent) sum = plus(sum, line.coins());
@@ -73,12 +65,10 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 				: new MoneyStats(coins, valued, parts, corpses, items, types, ironman, outside, outsideItems, spent, plus(sold, more));
 	}
 
-	// after tax, + sales
 	public double income() {
 		return sold != null && sold > 0 ? mined() + sold : mined();
 	}
 
-	// no sales, the tax compares these
 	private double mined() {
 		double income = 0;
 		for (double part : parts.values()) if (part > 0) income += part;
@@ -86,7 +76,6 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 		return income;
 	}
 
-	// keys, campfires, consumables, refunds over sales, negative
 	public double costs() {
 		double costs = 0;
 		for (double part : parts.values()) if (part < 0) costs += part;
@@ -95,7 +84,6 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 		return spentCoins == null ? costs : costs + spentCoins;
 	}
 
-	// income + tax = hypixels sell screens
 	public static double tax(MoneyStats taxed, MoneyStats untaxed) {
 		return untaxed.mined() - taxed.mined();
 	}
@@ -113,7 +101,6 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 		return of(entries, values, List.of(), e -> null, ironman);
 	}
 
-	// outside null = no prices for that entry
 	public static MoneyStats of(List<JournalEntry> entries, Function<JournalEntry, ShaftValue> values, List<MiningEntry> mining,
 			Function<MiningEntry, List<ShaftValue.Line>> outside, boolean ironman) {
 		Double coins = null;

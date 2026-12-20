@@ -14,7 +14,8 @@
 		"HudSidebarMixin",
 		"MultiPlayerGameModeMixin",
 		"PlayerTabOverlayAccessor",
-		"PlayerTabOverlayMixin"
+		"PlayerTabOverlayMixin",
+		"ToastManagerAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -15,8 +15,6 @@ import com.google.gson.stream.JsonWriter;
 import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.settings.MoneySettings.SellPrice;
 
-// money.itemRules in config.json (Docs/suggestions-0.31-design.md s4)
-// key = part:<part>, gem:<gem>, metal:<metal> or a skyblock id. unknown keys kept, never asked
 @JsonAdapter(ItemRules.Json.class)
 public record ItemRules(Map<String, Rule> rules) {
 	public static final ItemRules NONE = new ItemRules(Map.of());
@@ -24,11 +22,10 @@ public record ItemRules(Map<String, Rule> rules) {
 	private static final String GEM = "gem:";
 	private static final String METAL = "metal:";
 
-	// names in the file, never rename
+	// saved in config, never rename
 	public enum Sell {
 		INSTA_SELL("insta_sell"),
 		SELL_OFFER("sell_offer"),
-		// insta-sell or npc, whichever pays more
 		BEST("insta_sell_or_npc"),
 		NPC("npc");
 
@@ -42,7 +39,6 @@ public record ItemRules(Map<String, Rule> rules) {
 			return json;
 		}
 
-		// null = not one
 		static Sell of(String json) {
 			for (Sell sell : values()) {
 				if (sell.json.equals(json)) return sell;
@@ -59,7 +55,6 @@ public record ItemRules(Map<String, Rule> rules) {
 		}
 	}
 
-	// null = follow
 	public record Rule(Sell sell, Boolean count) {
 		public static final Rule FOLLOW = new Rule(null, null);
 
@@ -84,12 +79,10 @@ public record ItemRules(Map<String, Rule> rules) {
 		return PART + part.name().toLowerCase(Locale.ROOT);
 	}
 
-	// every tier, f.e. gem:jade
 	public static String gem(String gem) {
 		return GEM + gem.toLowerCase(Locale.ROOT);
 	}
 
-	// every tier, f.e. metal:umber
 	public static String metal(String metal) {
 		return METAL + metal.toLowerCase(Locale.ROOT);
 	}
@@ -98,13 +91,11 @@ public record ItemRules(Map<String, Rule> rules) {
 		return rules.isEmpty();
 	}
 
-	// FOLLOW = none
 	public Rule get(String key) {
 		Rule rule = key == null ? null : rules.get(key);
 		return rule == null ? Rule.FOLLOW : rule;
 	}
 
-	// FOLLOW takes it out
 	public ItemRules with(String key, Rule rule) {
 		Map<String, Rule> next = new LinkedHashMap<>(rules);
 		if (rule == null || rule.follows()) next.remove(key);
@@ -112,23 +103,19 @@ public record ItemRules(Map<String, Rule> rules) {
 		return new ItemRules(next);
 	}
 
-	// null = follow
 	public ItemRules withSell(String key, Sell sell) {
 		return with(key, get(key).withSell(sell));
 	}
 
-	// null = follow
 	public ItemRules withCount(String key, Boolean count) {
 		return with(key, get(key).withCount(count));
 	}
 
-	// own pick, else the parts. null = Sell price
 	public Sell sell(Part part, String key) {
 		Sell own = get(key).sell();
 		return own != null ? own : part == null ? null : get(part(part)).sell();
 	}
 
-	// own switch, else the parts, else on
 	public boolean counts(Part part, String key) {
 		Boolean own = get(key).count();
 		if (own != null) return own;
@@ -140,8 +127,6 @@ public record ItemRules(Map<String, Rule> rules) {
 		return rules.values().stream().anyMatch(rule -> rule.sell() == sell);
 	}
 
-	// {"part:mined": {"sell": "sell_offer"}, "GLOSSY_GEMSTONE": {"count": false}}
-	// bad value = follow, never a broken money section
 	static final class Json extends TypeAdapter<ItemRules> {
 		@Override
 		public void write(JsonWriter out, ItemRules value) throws IOException {

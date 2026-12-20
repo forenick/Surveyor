@@ -7,12 +7,9 @@ import java.util.function.Predicate;
 
 import dev.skysurveyor.effects.Consumable;
 
-// own uses to their session. none running = waits for the next one, if the effect still runs then (design 0.30 pick 8)
-// waiting ones live in memory only. client thread
 public final class ConsumableLog {
 	private final List<ConsumableUse> waiting = new ArrayList<>();
 
-	// session null = none running. null = waits
 	public ConsumableUse used(Consumable consumable, long at, boolean splash, Double price, Long session) {
 		Boolean saved = splash ? true : null;
 		if (session != null) return new ConsumableUse(at, consumable.id(), price, session, saved);
@@ -20,7 +17,6 @@ public final class ConsumableLog {
 		return null;
 	}
 
-	// every tick. running = its effect timer still on. lines to save now
 	public List<ConsumableUse> tick(Long session, Predicate<Consumable> running) {
 		if (waiting.isEmpty()) return List.of();
 		List<ConsumableUse> out = new ArrayList<>();

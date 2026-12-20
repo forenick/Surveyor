@@ -22,19 +22,16 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// a whole game log through the same reads as live: screens, the held item at each block hit, the tab
-// nicks 12-01 log (glacial divan's drill in shafts + tunnels, Stats & Equipment, hotm, pets). skipped w/o his logs
 class GearReplayTest {
 	private static final String LOG = "2026-12-01_11-42-28.jsonl.gz";
 
 	@Test
-	void replayNicksLog() throws IOException {
+	void replayPlayerLog() throws IOException {
 		String logs = System.getProperty("skysurveyor.gameLogs");
 		assumeTrue(logs != null && Files.isRegularFile(Path.of(logs, LOG)), "No game logs");
 		Upgrades upgrades = Upgrades.defaults();
 		GearText text = new GearText(TextPatterns.defaults(), upgrades);
 		Gear gear = new Gear();
-		// log time, ms from its start
 		long end = 0;
 		GearText.Slot held = null;
 		Place place = null;
@@ -64,7 +61,6 @@ class GearReplayTest {
 					case "block_hit" -> {
 						if (place == null) break;
 						hits++;
-						// worn armour isnt in game logs, gear_seen lines will have it
 						changed.addAll(text.blockHit(gear, place.key, held, List.of(), pet, at));
 					}
 					case "screen" -> {
@@ -81,7 +77,6 @@ class GearReplayTest {
 		}
 		System.out.println(hits + " hits, " + changed.size() + " gear_seen: " + changed);
 		GearListing.lines(gear, upgrades, end).forEach(l -> System.out.println(TextPatterns.strip(l)));
-		// no spam: thousands of hits, a line only when the drill or pet changes. hotm lines are real, he reset + relevelled it that day
 		assertTrue(hits > 1000, "hits " + hits);
 		List<String> fromHits = changed.stream().filter(k -> k.startsWith("shaft.") || k.startsWith("tunnels.")).toList();
 		assertTrue(fromHits.size() < 20, fromHits.toString());
@@ -91,7 +86,6 @@ class GearReplayTest {
 		assertNotNull(tunnels);
 		assertEquals("DIVAN_DRILL", shaft.item().id());
 		assertEquals("glacial", shaft.item().data().get("modifier").getAsString());
-		// one drill in both places
 		assertEquals(shaft.item().data().get("uuid"), tunnels.item().data().get("uuid"));
 		Owned owned = Owned.of(upgrades, gear);
 		assertEquals(State.HAS, owned.answer("drill_lapidary", Place.SHAFT, end).state());

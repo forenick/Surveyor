@@ -10,18 +10,16 @@ import dev.skysurveyor.data.CorpseLootTable;
 import dev.skysurveyor.data.Patches;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.StatsRange;
-import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// prints only, nicks journal moves w/ every shaft. the apps default: newest 5 mined shafts
-class LearnerNickTest {
+class LearnerPlayerTest {
 	@Test
-	void printNicksNumbers() throws IOException {
-		NickFiles files = NickFiles.load();
-		assumeTrue(files != null, "no journal at " + NickFiles.FOLDER);
+	void printPlayerNumbers() throws IOException {
+		PlayerFiles files = PlayerFiles.load();
+		assumeTrue(files != null, "no journal at " + PlayerFiles.FOLDER);
 		for (StatsRange range : List.of(StatsRange.LAST_5_SESSIONS, StatsRange.SINCE_PATCH, StatsRange.ALL_TIME)) {
 			Learner.Input input = new Learner.Input(range.sessions(files.sessions(), System.currentTimeMillis()),
 					e -> files.value(e, MoneySettings.DEFAULTS), e -> files.outside(e, MoneySettings.DEFAULTS), Map.of(),
@@ -39,14 +37,13 @@ class LearnerNickTest {
 				if (open != null) System.out.printf("  open: %s %s%n", YourNumbers.ticksOf(strength).displayName(), open.text());
 			}
 			System.out.printf("  level vs the routes: %s%n", level == null ? "none" : String.format("%.3f %s from %d", level.value(), level.source(), level.basis()));
-			PriceRules rules = new PriceRules(files.prices()::get, MoneySettings.DEFAULTS, ItemIds.bundled(Map.of()), TextPatterns.defaults());
+			PriceRules rules = new PriceRules(files.prices()::get, MoneySettings.DEFAULTS, files.ids(), TextPatterns.defaults());
 			CorpseLootTable.Value wiki = CorpseLootTable.value(CorpseLootTable.defaults().of("Umber"), row -> {
 				Double each = rules.each(row.name());
 				return each != null ? each : rules.sell(row.id());
 			}, numbers.get(NumberId.EXTRA_ROLL));
 			System.out.printf("  wiki key corpse loot %.0f (%.0f a roll, %.2f rolls), no price: %s%n", wiki.worth(), wiki.perRoll(), wiki.rolls(),
 					wiki.unpriced());
-			// young numbers (your-numbers-design.md 4.5): before = his own count, he's past the old minimums
 			for (NumberId id : List.of(NumberId.SPAWN_GEM, NumberId.EXTRA_CORPSE, NumberId.LAPIS_SHARE, NumberId.BACK_MINED)) {
 				YourNumbers.Num num = numbers.num(id);
 				YourNumbers.Mixed mix = num.mixed();
@@ -60,7 +57,7 @@ class LearnerNickTest {
 						num.basis() == 0 ? "" : num.basis() + " " + num.basisText());
 				if (numbers.fiesta().of(id) == null) continue;
 				numbers.fiesta().of(id).forEach((state, n) -> System.out.printf("      %-26s %10s  %-10s %s%s%n", state.displayName(),
-						id.format(n.num().value()), n.num().source(), n.from() == null ? "" : "from " + n.from().displayName(), n.pool() ? "pool" : ""));
+						id.format(n.num().value()), n.num().source(), n.from().isEmpty() ? "" : "from " + n.fromText(), n.pool() ? "pool" : ""));
 			}
 			numbers.layouts().forEach((id, layout) -> System.out.printf("  %-8s %7s  %-10s %s weight %4.0f%% (%d of %d)  own %s from %d  route %s%n", id,
 					NumberId.EFFICIENCY.format(layout.efficiency().value()), layout.efficiency().source(), GameData.defaults().layout(id).group(), layout.weight() * 100,

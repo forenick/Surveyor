@@ -24,7 +24,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class LiveCheckTest {
-	// rec 4
 	private static final String PICKOBULUS = "{\"t\":%d,\"type\":\"chat\",\"legacy\":\"§aYou used your §6Pickobulus §aPickaxe Ability!\"}";
 
 	@Test
@@ -62,7 +61,6 @@ class LiveCheckTest {
 		assertEquals(0, check.firstDifference());
 	}
 
-	// /sv debug reload after the 1st ability, 2nd line needs the override
 	@Test
 	void aReloadSwapsThePatternsFromThere() {
 		String reworded = "{\"t\":%d,\"type\":\"chat\",\"legacy\":\"§aYou activated §6Pickobulus§a!\"}";
@@ -77,7 +75,27 @@ class LiveCheckTest {
 		assertEquals(1, check.replayed().size());
 	}
 
-	// rec 6 at 0:55.9, alpha.13, before RareDrop
+	@Test
+	void startLineSeedsThePet() {
+		String golem = "§r §7[Lvl 100] §6Glacite Golem";
+		LiveCheck check = RecordingReplay.liveCheck(records(
+				"{\"t\":0,\"type\":\"start\",\"live\":true,\"version\":\"" + RecordingReplay.PET_SINCE
+						+ "\",\"pet\":{\"name\":\"Glacite Golem\",\"level\":100,\"rarity\":\"6\",\"line\":\"" + golem + "\"}}",
+				"{\"t\":100,\"type\":\"world_change\"}",
+				"{\"t\":600,\"type\":\"tablist\",\"lines\":[\"§e§lPet:\",\"" + golem + "\"]}"));
+		assertEquals(-1, check.firstDifference());
+		assertEquals(0, check.replayed().size());
+	}
+
+	@Test
+	void betaTwoHasNoPetLines() {
+		String tab = "{\"t\":600,\"type\":\"tablist\",\"lines\":[\"§e§lPet:\",\"§r §7[Lvl 100] §6Glacite Golem\"]}";
+		String start = "{\"t\":0,\"type\":\"start\",\"live\":true,\"version\":\"%s\"}";
+		String world = "{\"t\":100,\"type\":\"world_change\"}";
+		assertEquals(-1, RecordingReplay.liveCheck(records(start.formatted("0.30.0-beta.2"), world, tab)).firstDifference());
+		assertEquals(0, RecordingReplay.liveCheck(records(start.formatted("0.30.0-beta.3"), world, tab)).firstDifference());
+	}
+
 	private static final String RARE_DROP = "{\"t\":%d,\"type\":\"chat\","
 			+ "\"legacy\":\"§6§lRARE DROP! §9 Fine Citrine Gemstone §b(§b+103 Magic Find§b)\"}";
 	private static final String RARE_DROP_LIVE = "{\"t\":%d,\"type\":\"live\","
@@ -119,7 +137,6 @@ class LiveCheckTest {
 		assertFalse(RecordingReplay.liveCheck(records("{\"t\":0,\"type\":\"start\"}", "{\"t\":12,\"type\":\"world_change\"}")).hasLive());
 	}
 
-	// every rec w/ live lines must replay the same, events + entries
 	@Test
 	void recordingsMatchLive() throws IOException {
 		List<Path> files = logs();
@@ -140,8 +157,7 @@ class LiveCheckTest {
 		}
 	}
 
-	// ../Recordings + nicks game logs folder (surveyorGameLogs in ~/.gradle/gradle.properties)
-	private static List<Path> logs() throws IOException {
+	static List<Path> logs() throws IOException {
 		List<Path> files = new ArrayList<>();
 		String gameLogs = System.getProperty("skysurveyor.gameLogs");
 		for (Path folder : gameLogs == null ? List.of(RecordingReplay.RECORDINGS) : List.of(RecordingReplay.RECORDINGS, Path.of(gameLogs))) {
@@ -156,7 +172,6 @@ class LiveCheckTest {
 	private static final String ENTRY_START = "{\"t\":0,\"type\":\"start\",\"live\":true,\"version\":\"%s\"}";
 	private static final String LIVE_ENTRY = "{\"t\":%d,\"type\":\"live_entry\",\"shaft\":\"%s\",\"entered\":%d,\"search\":%d}";
 
-	// 2 shafts of nicks 12-07 log, replayed 2 ms early + spawn 2 s short on the 1st
 	@Test
 	void entriesMatchWithinTolerance() {
 		List<JsonObject> records = records(ENTRY_START.formatted("0.28.4-alpha.7"), LIVE_ENTRY.formatted(869_708, "JASP_1", 113_714, 109_293),
@@ -178,7 +193,6 @@ class LiveCheckTest {
 		assertFalse(RecordingReplay.checkEntries(records, List.of(entry("JASP_1", 113_714, 109_293L))).get(1).ok());
 	}
 
-	// spawn rule changed in 0.28.1-alpha.4, older live spawn times were that days code
 	@Test
 	void olderLogsSkipTheSpawnTime() {
 		List<JsonObject> records = records(ENTRY_START.formatted("0.28.0-alpha.22"), LIVE_ENTRY.formatted(10, "JASP_1", 1, 1),
@@ -188,7 +202,6 @@ class LiveCheckTest {
 		assertTrue(second.ok());
 	}
 
-	// 12-09 log: rejoined inside ONYX_2, live knew it was entered 105 s before the log
 	@Test
 	void entryBeforeTheLogIsSkipped() {
 		List<JsonObject> records = records(ENTRY_START.formatted("0.30.0-alpha.16"), LIVE_ENTRY.formatted(11_000, "ONYX_2", -105_490, 109_115));
@@ -199,8 +212,24 @@ class LiveCheckTest {
 				List.of()).getFirst().ok(), "in the log + not replayed still fails");
 	}
 
+	@Test
+	void perfectionIsCheckedOnceLogsHoldEveryHit() {
+		String live = "{\"t\":728823,\"type\":\"live_entry\",\"shaft\":\"AMBE_1\",\"entered\":719768,\"search\":98193,\"perfection\":0.3}";
+		Entry oneHitShort = new Entry("AMBE_1", 719_768, 98_193L, 2 / 9.0);
+		for (String version : List.of("0.30.0-alpha.121", "0.30.0-beta.3")) {
+			List<JsonObject> records = records(ENTRY_START.formatted(version), live);
+			assertTrue(RecordingReplay.checkEntries(records, List.of(oneHitShort)).getFirst().ok(), version);
+			assertFalse(RecordingReplay.checkEntries(records, List.of(entry("AMBE_1", 719_768, 98_193L))).getFirst().ok(), version);
+		}
+		for (String version : List.of(RecordingReplay.EVERY_HIT_SINCE, "0.30.0-beta.4", "0.30.0")) {
+			List<JsonObject> records = records(ENTRY_START.formatted(version), live);
+			assertFalse(RecordingReplay.checkEntries(records, List.of(oneHitShort)).getFirst().ok(), version);
+			assertTrue(RecordingReplay.checkEntries(records, List.of(new Entry("AMBE_1", 719_768, 98_193L, 0.3))).getFirst().ok(), version);
+		}
+	}
+
 	private static Entry entry(String shaft, long entered, Long search) {
-		return new Entry(shaft, entered, search);
+		return new Entry(shaft, entered, search, null);
 	}
 
 	private static List<JsonObject> records(String... lines) {

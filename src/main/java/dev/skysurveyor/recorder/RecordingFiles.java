@@ -18,9 +18,7 @@ import java.util.zip.GZIPInputStream;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-// .jsonl (before 0.26.0-alpha.3) + .jsonl.gz. tests + replay tool use it too
 public final class RecordingFiles {
-	// recordings are named by their start, yyyy-MM-dd_HH-mm-ss
 	public static final DateTimeFormatter NAME_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
 
 	private RecordingFiles() {
@@ -37,7 +35,6 @@ public final class RecordingFiles {
 		return new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
 	}
 
-	// up to a cut off end (crash mid write), half line dropped
 	public static List<String> lines(Path file) throws IOException {
 		List<String> lines = new ArrayList<>();
 		try (BufferedReader reader = open(file)) {
@@ -50,7 +47,6 @@ public final class RecordingFiles {
 		return lines;
 	}
 
-	// gzip never closed (crash) = normal end at the last flush
 	private static final class CutOffEnd extends FilterInputStream {
 		CutOffEnd(InputStream in) {
 			super(in);
@@ -75,7 +71,6 @@ public final class RecordingFiles {
 		}
 	}
 
-	// null = unreadable
 	public static JsonObject firstLine(Path file) {
 		try (BufferedReader reader = open(file)) {
 			String line = reader.readLine();
@@ -85,13 +80,16 @@ public final class RecordingFiles {
 		}
 	}
 
-	// start line says the auto recorder made it
 	private static boolean isAuto(Path file) {
 		JsonObject start = firstLine(file);
 		return start != null && start.has("auto") && start.get("auto").isJsonPrimitive() && start.get("auto").getAsBoolean();
 	}
 
-	// oldest auto recordings past maxBytes together, manual ones never count or go
+	public static boolean isFull(Path file) {
+		JsonObject start = firstLine(file);
+		return start == null || !start.has("slim");
+	}
+
 	public static List<Path> overCap(Path folder, long maxBytes) throws IOException {
 		if (maxBytes < 0 || !Files.isDirectory(folder)) return List.of();
 		List<Path> auto = new ArrayList<>();
@@ -100,7 +98,6 @@ public final class RecordingFiles {
 				if (isAuto(file)) auto.add(file);
 			}
 		}
-		// names are start times, oldest 1st
 		auto.sort(java.util.Comparator.comparing(p -> p.getFileName().toString()));
 		long[] sizes = new long[auto.size()];
 		long total = 0;
@@ -113,7 +110,6 @@ public final class RecordingFiles {
 		return over;
 	}
 
-	// by file time, manual ones never
 	public static List<Path> expired(Path folder, int days, long now) throws IOException {
 		if (days < 0 || !Files.isDirectory(folder)) return List.of();
 		long cutoff = now - days * 86_400_000L;

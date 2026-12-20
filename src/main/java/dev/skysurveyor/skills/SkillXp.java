@@ -5,30 +5,22 @@ import java.util.regex.Matcher;
 
 import dev.skysurveyor.detection.TextPatterns;
 
-// mining xp from the action bar (design 0.32 s2). gained = total going up, the bar repeats while its up. client thread
 public final class SkillXp {
-	// one bar to the next, more = other profile or a gap, start over. display choice
 	static final long MAX_JUMP = 5_000_000;
 
-	// total = maxed, done + need = not maxed (in the level), percent = only %
 	public record Reading(double plus, Long total, Long done, Long need, Double percent) {
 	}
 
-	// levelUp = the level just reached, null = none
 	public record Gain(long xp, Integer levelUp) {
 		static final Gain NONE = new Gain(0, null);
 	}
 
-	// same, for the 1st bar after a world change: a profile switch is one. 727 at most in nicks logs. display choice
 	static final long MAX_WARP_JUMP = 10_000;
 
 	private final TextPatterns patterns;
-	// exact total, null = not known yet
 	private volatile Long total;
-	// not maxed w/ a need no level fits, level unknown
 	private Long done;
 	private Long need;
-	// level seen live this run, so a level up isnt from the saved total
 	private Integer liveLevel;
 	private String lastBar;
 	private boolean warped;
@@ -37,7 +29,6 @@ public final class SkillXp {
 		this.patterns = patterns;
 	}
 
-	// null = no mining part
 	public static Reading parse(TextPatterns patterns, String legacy) {
 		Matcher m = patterns.match("skill.mining", TextPatterns.clean(legacy));
 		if (m == null) return null;
@@ -46,11 +37,10 @@ public final class SkillXp {
 		Long done = amount(m.group("done"));
 		Long need = amount(m.group("need"));
 		if (done == null || need == null) return null;
-		// /0 = maxed, done is the total
-		return need == 0 ? new Reading(plus, done, null, null, null) : new Reading(plus, null, done, need, null);
+		// hypixel shows maxed as /0
+		return need == 0 ? new Reading(plus, SkillLevels.total(SkillLevels.CAP) + done, null, null, null) : new Reading(plus, null, done, need, null);
 	}
 
-	// 1,234 or 2.5k / 3M. null = cant read
 	static Long amount(String text) {
 		String t = text.replace(",", "").toLowerCase(Locale.ROOT);
 		double unit = 1;
@@ -97,7 +87,6 @@ public final class SkillXp {
 		return new Gain(xp, was != null && level > was ? level : null);
 	}
 
-	// level unknown, so wrap by the old need
 	private Gain byDone(long nowDone, long nowNeed, long most) {
 		total = null;
 		liveLevel = null;
@@ -110,18 +99,15 @@ public final class SkillXp {
 		return xp <= 0 || xp > most ? Gain.NONE : new Gain(xp, null);
 	}
 
-	// null = not seen this run
 	public Long total() {
 		return total;
 	}
 
-	// null = unknown
 	public SkillLevels.Level level() {
 		Long t = total();
 		return t == null ? null : SkillLevels.of(t);
 	}
 
-	// world change
 	public void reset() {
 		lastBar = null;
 		warped = true;

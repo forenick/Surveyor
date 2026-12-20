@@ -10,9 +10,7 @@ import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.journal.FiestaUse;
 
-// overview mark next to the flask, same size
 final class FiestaMark {
-	// display choice
 	private static final ItemSprite ROCKET = ItemSprite.item("firework_rocket");
 
 	private FiestaMark() {

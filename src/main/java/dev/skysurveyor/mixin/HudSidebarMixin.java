@@ -10,8 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.util.Guard;
 
-// cosmetic (Looks, Nick 2026-12-08): only the sidebar's 2 background fills, lines + text untouched.
-// vanilla fill when the look is off or throws. require 0, a moved target = vanilla sidebar
+// only the two sidebar fills
 @Mixin(Hud.class)
 public abstract class HudSidebarMixin {
 	@WrapOperation(method = "displayScoreboardSidebar", require = 0, at = @At(value = "INVOKE",

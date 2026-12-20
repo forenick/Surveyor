@@ -1,6 +1,5 @@
 package dev.skysurveyor.settings;
 
-// new part = record + field here + ConfigSection
 public record Settings(MoneySettings money, JournalSettings journal, SummarySettings summary, PersonalBestSettings personalBests,
 		DevSettings dev, EntryTitleSettings entryTitle, WaypointSettings waypoints, CalculatorSettings calculator, BadgeSettings badges,
 		MiningSettings mining, SoundSettings sounds, TitleSettings titles, JournalLayout journalLayout,

@@ -9,16 +9,13 @@ import java.util.Map;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.util.Stats;
 
-// median bc 1 shaft w/ a break drags a mean (0.44 on 11-18)
 public final class EfficiencyStats {
 	public record Group(double median, int shafts, Double ticks) {
 	}
 
-	// f.e. JASP, variants by letter
 	public record Type(String type, Group all, Map<String, Group> variants) {
 	}
 
-	// all null = no numbers. best first
 	public record Summary(Group all, List<Type> types) {
 		public static final Summary NONE = new Summary(null, List.of());
 	}

@@ -5,15 +5,11 @@ import java.util.List;
 
 import dev.skysurveyor.util.Resources;
 
-// deployables.txt, file order kept
 public final class Deployables {
-	// wholeShaft = anyones counts anywhere in a shaft
 	public record Kind(String id, String name, char color, boolean wholeShaft) {
 	}
 
-	// lore says mining deployable, name not in the file
 	public static final Kind UNKNOWN = new Kind("", "deployable", 'f', false);
-	// a fresh stand is seen a tick or two after its first count. display choice
 	static final int FRESH_SLACK = 2;
 
 	private static Deployables defaults;
@@ -54,7 +50,6 @@ public final class Deployables {
 		return kinds;
 	}
 
-	// null = not a mining deployable
 	public Kind byName(String name) {
 		for (Kind kind : kinds) {
 			if (kind.name().equals(name)) return kind;
@@ -62,12 +57,10 @@ public final class Deployables {
 		return null;
 	}
 
-	// blocks
 	public int range() {
 		return range;
 	}
 
-	// a countdown this high was just placed
 	public boolean fresh(int seconds) {
 		for (int start : full) {
 			if (seconds <= start && seconds >= start - FRESH_SLACK) return true;

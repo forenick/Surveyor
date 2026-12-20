@@ -31,17 +31,15 @@ import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.SmallFile;
 import dev.skysurveyor.util.TextUtil;
 
-// client thread
 public final class LiveEffects {
 	private static final String FILE = "effects.json";
 	private static final Gson GSON = new Gson();
-	// count drop comes a server trip after the click. display choice
 	private static final long USE_WINDOW_MILLIS = 2_000;
-	// crash loses at most this much
 	private static final long SAVE_EVERY_MILLIS = 30_000;
 
 	private final EffectText text = new EffectText(TextPatterns.defaults());
 	private final EffectTimers timers = new EffectTimers(text);
+	private final CakeTimers cakes = new CakeTimers(TextPatterns.defaults());
 	private Path file;
 	private Consumer<Runnable> io;
 	private boolean loaded;
@@ -51,7 +49,11 @@ public final class LiveEffects {
 	private ItemStack lastStack;
 	private int lastCount;
 	private int lastSlot = -1;
+	private long slotSince;
+	private long lastTickAt;
+	private LocalPlayer lastPlayer;
 	private int savedVersion;
+	private int savedCakes;
 	private long savedAt;
 	private Consumer<EffectTimers.Used> used = u -> {
 	};
@@ -60,32 +62,47 @@ public final class LiveEffects {
 		this.file = folder.resolve(FILE);
 		this.io = io;
 		io.accept(() -> {
-			Map<String, Long> read = read(file);
-			// null = broken file still there, never save over it
+			Saved read = read(file);
+			// broken file, never save over
 			if (read == null) return;
 			Minecraft.getInstance().execute(() -> Guard.run("effects load", () -> {
-				timers.restore(read);
+				timers.restore(read.left());
+				cakes.restore(read.cakes(), System.currentTimeMillis());
 				loaded = true;
 			}));
 		});
 	}
 
-	// null = couldnt move a broken file aside
-	private static Map<String, Long> read(Path file) {
+	private record Saved(Map<String, Long> left, Map<String, Long> cakes) {
+	}
+
+	private static Saved read(Path file) {
 		return SmallFile.read(file, raw -> {
 			JsonObject json = GSON.fromJson(raw, JsonObject.class);
-			Map<String, Long> left = json == null || !json.has("left") ? null
-					: GSON.fromJson(json.get("left"), new TypeToken<LinkedHashMap<String, Long>>() {
-					}.getType());
-			return left == null ? Map.<String, Long>of() : left;
-		}, Map.of(), "consumable timers");
+			return new Saved(times(json, "left"), times(json, "cakes"));
+		}, new Saved(Map.of(), Map.of()), "consumable timers");
+	}
+
+	private static Map<String, Long> times(JsonObject json, String key) {
+		Map<String, Long> out = json == null || !json.has(key) ? null : GSON.fromJson(json.get(key), new TypeToken<LinkedHashMap<String, Long>>() {
+		}.getType());
+		return out == null ? Map.of() : out;
+	}
+
+	public Set<String> cakes() {
+		return cakes.running(System.currentTimeMillis());
+	}
+
+	public Set<String> runningWithCakes() {
+		Set<String> out = new TreeSet<>(running());
+		out.addAll(cakes());
+		return out;
 	}
 
 	public Map<Consumable, Long> left() {
 		return timers.all();
 	}
 
-	// Consumable ids w/ time left
 	public Set<String> running() {
 		Set<String> out = new TreeSet<>();
 		timers.all().forEach((c, ms) -> {
@@ -94,43 +111,39 @@ public final class LiveEffects {
 		return out;
 	}
 
-	// null = not running
 	public Long left(Consumable consumable) {
 		return timers.left(consumable);
 	}
 
-	// for the ran out alert
 	public List<Consumable> takeRanOut() {
 		return timers.takeRanOut();
 	}
 
-	// own use, client thread
 	public void onUsed(Consumer<EffectTimers.Used> listener) {
 		used = listener;
 	}
 
-	// effects widget missing from tab
 	public boolean tabMissing() {
 		return timers.tabMissing();
 	}
 
-	// right-click, PASS always
 	public void onUse() {
 		lastUse = System.currentTimeMillis();
 	}
 
 	public void onChat(String legacy) {
-		timers.onChat(System.currentTimeMillis(), legacy);
+		long now = System.currentTimeMillis();
+		timers.onChat(now, legacy);
+		cakes.onChat(now, legacy);
 	}
 
-	// LiveTracker's look, every 10 ticks
 	public void onPoll(LiveTracker.Poll poll) {
 		List<String> board = poll.scoreboard();
 		onSkyblock = !board.isEmpty() && text.skyblock(board.getFirst());
 		timers.onTab(poll.at(), onSkyblock, text.hasWidgets(poll.tab()), text.widget(poll.tab()));
+		if (onSkyblock) cakes.onTab(System.currentTimeMillis(), poll.tab());
 	}
 
-	// scoreboard said SKYBLOCK at the last look
 	public boolean onSkyblock() {
 		return onSkyblock;
 	}
@@ -141,19 +154,27 @@ public final class LiveEffects {
 		if (client.level == null) onSkyblock = false;
 		timers.tick(now, onSkyblock);
 		LocalPlayer player = client.player;
+		if (player != lastPlayer) {
+			lastPlayer = player;
+			timers.onNewPlayer();
+			lastUse = Long.MIN_VALUE / 2;
+			lastStack = null;
+			lastSlot = -1;
+		}
 		if (player != null) {
 			if (client.options.keyUse.isDown()) lastUse = now;
-			// a click in a menu isnt eating
-			held(player.getInventory(), now, client.gui.screen() == null);
+			boolean noMenu = client.gui.screen() == null;
+			swapped(player.getInventory(), now, noMenu);
+			held(player.getInventory(), now, noMenu);
+			lastTickAt = now;
 		}
 		if (tick % 10 == 0 && client.level != null) {
 			Component footer = ((PlayerTabOverlayAccessor) client.gui.hud.getTabList()).skysurveyor$getFooter();
 			if (footer != null) timers.onFooter(now, text.footer(TextUtil.toLegacy(footer)));
 			screen(client);
 		}
-		// chat starts come between ticks, same list
 		for (EffectTimers.Used use : timers.takeUsed()) used.accept(use);
-		if (loaded && (timers.version() != savedVersion || !timers.isEmpty() && onSkyblock && now - savedAt >= SAVE_EVERY_MILLIS)) {
+		if (loaded && (timers.version() != savedVersion || cakes.version() != savedCakes || !timers.isEmpty() && onSkyblock && now - savedAt >= SAVE_EVERY_MILLIS)) {
 			save(now);
 		}
 	}
@@ -163,11 +184,22 @@ public final class LiveEffects {
 		ItemStack stack = inventory.getSelectedItem();
 		int count = stack.isEmpty() ? 0 : stack.getCount();
 		if (stack == lastStack && count == lastCount && slot == lastSlot) return;
+		boolean used = noMenu && lastUse > slotSince && now - lastUse <= USE_WINDOW_MILLIS;
+		// slot keys run before the click
+		if (slot != lastSlot) slotSince = lastTickAt;
 		lastStack = stack;
 		lastCount = count;
 		lastSlot = slot;
 		String name = stack.isEmpty() ? null : TextUtil.toLegacy(stack.getHoverName());
-		timers.onHeld(now, slot, name, count, () -> lore(stack), noMenu && now - lastUse <= USE_WINDOW_MILLIS);
+		timers.onHeld(now, slot, name, count, () -> lore(stack), used);
+	}
+
+	private void swapped(Inventory inventory, long now, boolean noMenu) {
+		for (int slot : timers.swappedSlots()) {
+			ItemStack stack = inventory.getItem(slot);
+			String name = stack.isEmpty() ? null : TextUtil.toLegacy(stack.getHoverName());
+			timers.onSwappedSlot(now, slot, name, stack.isEmpty() ? 0 : stack.getCount(), noMenu);
+		}
 	}
 
 	private static List<String> lore(ItemStack stack) {
@@ -178,7 +210,6 @@ public final class LiveEffects {
 		return lines;
 	}
 
-	// container screens only, not ur inventory
 	private void screen(Minecraft client) {
 		if (!(client.gui.screen() instanceof AbstractContainerScreen<?> shown) || shown instanceof InventoryScreen
 				|| shown instanceof CreativeModeInventoryScreen) {
@@ -196,16 +227,17 @@ public final class LiveEffects {
 
 	private void save(long now) {
 		savedVersion = timers.version();
+		savedCakes = cakes.version();
 		savedAt = now;
 		if (file == null) return;
 		JsonObject json = new JsonObject();
 		json.add("left", GSON.toJsonTree(timers.saved()));
+		json.add("cakes", GSON.toJsonTree(cakes.saved()));
 		String out = GSON.toJson(json);
 		Path target = file;
 		io.accept(() -> SmallFile.write(target, out));
 	}
 
-	// before the io thread closes
 	public void close() {
 		if (loaded) save(System.currentTimeMillis());
 	}

@@ -8,38 +8,39 @@ import java.util.regex.Matcher;
 import dev.skysurveyor.detection.ShaftEvent.ColdChanged;
 import dev.skysurveyor.detection.ShaftEvent.CorpsesChanged;
 import dev.skysurveyor.detection.ShaftEvent.FossilEssence;
+import dev.skysurveyor.detection.ShaftEvent.PetOut;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 
-// candidate per world change, so msgs before its confirmed still count
 public final class ShaftTracker {
-	// wiki Fossil_Essence: quartz block, stairs, slabs
 	public static final Set<String> FOSSIL_BLOCKS = Set.of("quartz_block", "quartz_stairs", "quartz_slab");
 
 	private final ChatParser chat;
 	private final ScoreboardParser scoreboard;
 	private final TabListParser tabList;
+	private final PetParser pets;
 	private final Consumer<ShaftEvent> listener;
 
 	private Shaft shaft;
 	private Integer cold;
 	private List<Corpse> corpses = List.of();
 	private boolean inMiningArea;
-	// bar comes ~2x a sec, same text = nothing new
 	private String lastBar;
 	private final TextPatterns patterns;
-	// old recs have no block hits, Shafts mining rule stays off for them
 	private boolean hitsKnown;
+	private Pet pet;
+	// widget lags autopet chat
+	private String petLine;
 
 	public ShaftTracker(TextPatterns patterns, Consumer<ShaftEvent> listener) {
 		this.chat = new ChatParser(patterns);
 		this.scoreboard = new ScoreboardParser(patterns);
 		this.tabList = new TabListParser(patterns);
+		this.pets = new PetParser(patterns);
 		this.listener = listener;
 		this.patterns = patterns;
 	}
 
-	// false right after a world change
 	public boolean inMiningArea() {
 		return inMiningArea;
 	}
@@ -53,7 +54,6 @@ public final class ShaftTracker {
 			shaft.leave(now);
 			listener.accept(new ShaftLeft(shaft));
 		}
-		// transfer or mining right before a world change, msg after it
 		shaft = shaft == null ? new Shaft(now, hitsKnown, -1, -1) : new Shaft(now, hitsKnown, shaft.transferAt(), shaft.minedAt());
 		chat.reset();
 		cold = null;
@@ -63,6 +63,8 @@ public final class ShaftTracker {
 	}
 
 	public void onChat(long now, String legacy, List<String> hovers) {
+		Pet chatPet = pets.chat(legacy);
+		if (chatPet != null) setPet(chatPet);
 		ShaftEvent event = chat.parse(legacy, hovers);
 		if (event == null) return;
 		if (shaft != null) shaft.apply(event, now);
@@ -71,7 +73,7 @@ public final class ShaftTracker {
 
 	public void onActionBar(long now, String legacy) {
 		boolean same = legacy.equals(lastBar);
-		// resend still samples a pending block, 1st bar beats BlockWatch by a tick
+		// first bar beats block break
 		if (same && (shaft == null || !shaft.essencePending())) return;
 		lastBar = legacy;
 		Matcher m = patterns.match("fossil.essence", TextPatterns.clean(legacy));
@@ -81,13 +83,11 @@ public final class ShaftTracker {
 		if (!same) listener.accept(new FossilEssence(amount));
 	}
 
-	// own hits only (AttackBlockCallback, rec block_hit)
 	public void onBlockHit(long now) {
 		hitsKnown = true;
-		if (shaft != null) shaft.mined(now);
+		if (shaft != null) shaft.mined(now, pet);
 	}
 
-	// BlockWatch block ids. gone = spread
 	public void onBlockBreak(String block, List<String> gone) {
 		int fossil = FOSSIL_BLOCKS.contains(block) ? 1 : 0;
 		for (String other : gone) {
@@ -106,7 +106,6 @@ public final class ShaftTracker {
 				listener.accept(new ShaftEntered(candidate));
 			}
 		}
-		// cold line can vanish for a sec, keep the last value
 		Integer newCold = scoreboard.cold(lines);
 		if (newCold != null && !newCold.equals(cold)) {
 			cold = newCold;
@@ -116,16 +115,39 @@ public final class ShaftTracker {
 	}
 
 	public void onTabList(long now, List<String> lines) {
-		// empty while loading, says nothing. first, tab listeners read it
 		if (!lines.isEmpty()) inMiningArea = tabList.inMiningArea(lines);
 		if (tabList.inMineshaft(lines)) candidate(now).confirmed = true;
-		// widget missing first few secs, empty = not shown
+		String line = pets.tabLine(lines);
+		if (line != null && !line.equals(petLine)) {
+			petLine = line;
+			Pet shown = pets.tab(line);
+			if (shown != null) setPet(shown);
+		}
 		List<Corpse> newCorpses = tabList.corpses(lines);
 		if (!newCorpses.isEmpty() && !newCorpses.equals(corpses)) {
 			corpses = newCorpses;
 			if (shaft != null) shaft.setCorpses(newCorpses);
 			listener.accept(new CorpsesChanged(newCorpses));
 		}
+	}
+
+	public Pet pet() {
+		return pet;
+	}
+
+	public String petLine() {
+		return petLine;
+	}
+
+	public void knowPet(Pet known, String line) {
+		pet = known;
+		petLine = line;
+	}
+
+	private void setPet(Pet next) {
+		if (next.equals(pet)) return;
+		pet = next;
+		listener.accept(new PetOut(next));
 	}
 
 	private Shaft candidate(long now) {

@@ -1,8 +1,6 @@
 package dev.skysurveyor.util;
 
-// note once a tab widget is missing this long. client thread
 public final class MissingNote {
-	// pity + effects notes. display choice
 	public static final long AFTER_MILLIS = 5_000;
 
 	private Long missingSince;

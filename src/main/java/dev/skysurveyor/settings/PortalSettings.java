@@ -7,8 +7,6 @@ import com.google.gson.annotations.SerializedName;
 
 import dev.skysurveyor.util.Format;
 
-// "portal" in config.json, names never rename. since 0.30.0-alpha.7. boxColor "#RRGGBB", other colours "#AARRGGBB".
-// lineFrom, hideAfter gone in alpha.10, old keys just get skipped
 public record PortalSettings(Boolean show, Boolean line, String lineColor, Integer lineWidth, LineStyle lineStyle, Boolean box,
 		String boxColor, String boxFill, Integer boxWidth, Boolean beam, String beamColor, Integer beamHeight, Boolean label,
 		String labelText, LabelSize labelSize, String labelBacking, Whose whose) {
@@ -19,7 +17,6 @@ public record PortalSettings(Boolean show, Boolean line, String lineColor, Integ
 	public static final int MAX_TEXT = 64;
 	public static final String TEXT = "&bPortal &f{distance}";
 
-	// alpha.7s Clear look, on like the fossil one (design 12-09)
 	public static final PortalSettings DEFAULTS = new PortalSettings(true, true, "#D955FFFF", 2, LineStyle.SOLID, true, "#55FFFF",
 			"#3355FFFF", 2, false, "#4055FFFF", 30, true, TEXT, LabelSize.NORMAL, "#80000000", Whose.YOURS);
 
@@ -68,7 +65,6 @@ public record PortalSettings(Boolean show, Boolean line, String lineColor, Integ
 		}
 	}
 
-	// missing or weird = default
 	public PortalSettings repaired() {
 		PortalSettings d = DEFAULTS;
 		return new PortalSettings(show == null ? d.show : show, line == null ? d.line : line, argbOr(lineColor, d.lineColor),
@@ -80,7 +76,6 @@ public record PortalSettings(Boolean show, Boolean line, String lineColor, Integ
 				labelSize == null ? d.labelSize : labelSize, argbOr(labelBacking, d.labelBacking), whose == null ? d.whose : whose);
 	}
 
-	// upper case, so a hand edit still matches the default
 	private static String argbOr(String value, String fallback) {
 		return Format.argb(value) == null ? fallback : value.toUpperCase(Locale.ROOT);
 	}
@@ -123,7 +118,6 @@ public record PortalSettings(Boolean show, Boolean line, String lineColor, Integ
 		return edit.done();
 	}
 
-	// one field at a time from the panel
 	public static final class Edit {
 		public boolean show;
 		public boolean line;

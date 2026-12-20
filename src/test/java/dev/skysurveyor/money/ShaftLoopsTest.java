@@ -34,10 +34,8 @@ import dev.skysurveyor.settings.MoneySettings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// loops + tail = the session (Docs/suggestions-0.29-design.md, add shafts up)
 class ShaftLoopsTest {
 	private static final long MIN = 60_000L;
-	// made up session, round minutes so the sums read by hand
 	private static final long START = 1_794_754_944_000L;
 
 	private final Map<JournalEntry, ShaftValue> values = new HashMap<>();
@@ -56,8 +54,6 @@ class ShaftLoopsTest {
 		return entry;
 	}
 
-	// 3 shafts: exits at 10, 25, 40 min, mining till 45
-	// idle 12 to 18 before shaft 2 (counts from 14), a pause from 24 (in shaft 2) to 27 (after its exit)
 	@Test
 	void byHand() {
 		JournalEntry a = shaft(2 * MIN, 8 * MIN, 10e6);
@@ -71,18 +67,15 @@ class ShaftLoopsTest {
 
 		List<Loop> loops = ShaftLoops.of(session);
 		Worth first = money.between(session, loops.get(0).from(), loops.get(0).to());
-		// mining at the exit goes w/ that shaft
 		assertEquals(13e6, first.coins(), 1e-6);
 		assertEquals(10 * MIN, first.rateMillis());
 		Worth second = money.between(session, loops.get(1).from(), loops.get(1).to());
-		// excluded: its coins out, outside stays. 15 min - 4 idle - 1 paused, 5 inside off w/o the paused bit twice
 		assertNull(second.shafts());
 		assertEquals(3e6, second.coins(), 1e-6);
 		assertEquals(10 * MIN, second.rateMillis());
 		assertEquals(6 * MIN, second.moneyMillis());
 		assertEquals(1, second.excluded());
 		Worth third = money.between(session, loops.get(2).from(), loops.get(2).to());
-		// the pause past the exit: 2 min of it here
 		assertEquals(30e6, third.coins(), 1e-6);
 		assertEquals(13 * MIN, third.rateMillis());
 		Loop tail = ShaftLoops.tail(session);
@@ -113,7 +106,15 @@ class ShaftLoopsTest {
 					Loop tail = ShaftLoops.tail(session);
 					sum = sum.plus(money.between(session, tail.from(), tail.to()));
 					same(money.of(session), sum, dir.getFileName() + " session " + session.id());
-					// many at once = one at a time, every 2nd loop like a pick
+					for (int size : new int[] {1, 2, session.entries().size()}) {
+						Set<Long> pick = new LinkedHashSet<>();
+						for (JournalEntry entry : session.entries().subList(0, Math.min(size, session.entries().size()))) pick.add(entry.enteredAt());
+						List<Loop> both = new ArrayList<>(ShaftLoops.rest(session, pick::contains));
+						ShaftLoops.of(session).stream().filter(loop -> pick.contains(loop.shaft().enteredAt())).forEach(both::add);
+						Worth whole = Worth.NONE;
+						for (Worth part : money.between(session, both)) whole = whole.plus(part);
+						same(money.of(session), whole, dir.getFileName() + " picked and the rest, session " + session.id());
+					}
 					List<Loop> picked = new ArrayList<>();
 					List<Worth> each = new ArrayList<>();
 					List<Loop> loops = ShaftLoops.of(session);
@@ -126,7 +127,6 @@ class ShaftLoopsTest {
 		}));
 	}
 
-	// counted the old way too, so the spans refactor changed nothing
 	@Test
 	void spansSumLikeBefore() {
 		List<BreakEntry> breaks = List.of(new BreakEntry(BreakEntry.VERSION, START, START, START + 10 * MIN, null),

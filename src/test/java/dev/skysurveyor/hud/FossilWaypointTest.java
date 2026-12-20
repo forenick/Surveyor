@@ -35,7 +35,6 @@ class FossilWaypointTest {
 		assertNull(FossilWaypoint.spot(null, FossilSpots.defaults()));
 	}
 
-	// tung fossil 13 blocks: 11 broken hides it (rec 11-21 23:03), 10 doesnt
 	@Test
 	void goneOnceMostlyMined() {
 		Spot tung = FossilSpots.defaults().get("TUNG_1");
@@ -43,7 +42,6 @@ class FossilWaypointTest {
 		assertTrue(FossilWaypoint.mined(11, tung));
 	}
 
-	// fake box: 1st 13 of the x, y, z walk are fossil
 	@Test
 	void minedCountsBoxBlocksSeenThenGone() {
 		Spot tung = FossilSpots.defaults().get("TUNG_1");
@@ -55,7 +53,6 @@ class FossilWaypointTest {
 		FossilWaypoint.Mined.Blocks blocks = (x, y, z) -> fossil.contains(((x - tung.minX()) * dy + y - tung.minY()) * dz
 				+ z - tung.minZ());
 		FossilWaypoint.Mined mined = new FossilWaypoint.Mined();
-		// unloaded chunk reads as air, never seen = not mined
 		mined.update(shaft, tung, (x, y, z) -> false);
 		assertFalse(mined.mined(shaft));
 		mined.update(shaft, tung, blocks);
@@ -67,7 +64,6 @@ class FossilWaypointTest {
 
 	@Test
 	void distanceToTheNearestBlock() {
-		// box x -115..-106 (blocks, so up to -105.0), y 18..23, z -187..-175
 		assertEquals(0, FossilWaypoint.distance(JADE, -110, 20, -180), 1e-9);
 		assertEquals(5, FossilWaypoint.distance(JADE, -100, 20, -180), 1e-9);
 		assertEquals(5, FossilWaypoint.distance(JADE, -120, 20, -180), 1e-9);

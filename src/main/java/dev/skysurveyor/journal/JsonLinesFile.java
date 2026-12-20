@@ -20,7 +20,6 @@ import com.google.gson.GsonBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-// appended, crash loses only the last line
 public class JsonLinesFile<T> {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 
@@ -28,7 +27,6 @@ public class JsonLinesFile<T> {
 	private final Class<T> type;
 	private final Predicate<T> complete;
 	private final Gson gson = new GsonBuilder().disableHtmlEscaping().create();
-	// one thread for every file, owner shuts it down
 	private final Executor io;
 	private volatile boolean failed;
 	private volatile int skipped;
@@ -44,17 +42,19 @@ public class JsonLinesFile<T> {
 		return file;
 	}
 
-	// read threw, lines may be missing
 	public boolean failed() {
 		return failed;
 	}
 
-	// they stay in the file
 	public int skipped() {
 		return skipped;
 	}
 
-	// never fails, else empty journal w/o a word. catches throwable on purpose, trust me
+	public boolean allRead() {
+		return !failed && skipped == 0;
+	}
+
+	// catches throwable on purpose
 	public CompletableFuture<List<T>> load() {
 		return CompletableFuture.supplyAsync(() -> {
 			List<T> entries = new ArrayList<>();
@@ -73,7 +73,6 @@ public class JsonLinesFile<T> {
 		io.execute(() -> {
 			try {
 				Files.createDirectories(file.getParent());
-				// cut off write, dont glue onto it
 				String text = endsMidLine(file) ? "\n" + line : line;
 				Files.writeString(file, text, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
 			} catch (IOException e) {
@@ -90,7 +89,7 @@ public class JsonLinesFile<T> {
 
 	private void read(List<T> entries) throws IOException {
 		if (!Files.exists(file)) return;
-		// replaces bad utf-8, newBufferedReader would throw on one bad char
+		// newBufferedReader throws on bad utf-8
 		try (BufferedReader reader = new BufferedReader(new InputStreamReader(Files.newInputStream(file), StandardCharsets.UTF_8))) {
 			String line;
 			int number = 0;
@@ -99,19 +98,16 @@ public class JsonLinesFile<T> {
 				if (line.isBlank()) continue;
 				try {
 					T entry = gson.fromJson(line, type);
-					// "null" parses to null
 					if (entry == null) {
 						skipped++;
 						LOGGER.warn("Skipping empty line {} of {}", number, file);
 					} else if (!complete.test(entry)) {
-						// f.e. {} from a hand edit, line stays
 						skipped++;
 						LOGGER.warn("Skipping line {} of {}: fields missing", number, file);
 					} else {
 						entries.add(entry);
 					}
 				} catch (RuntimeException e) {
-					// f.e. price typed as text, line stays
 					skipped++;
 					LOGGER.warn("Skipping unreadable line {} of {}: {}", number, file, e.toString());
 				}
@@ -119,8 +115,6 @@ public class JsonLinesFile<T> {
 		}
 	}
 
-	// cant tell = true, blank lines skipped on read
-	// a crash mid write left half a line
 	public static boolean endsMidLine(Path file) {
 		if (!Files.exists(file)) return false;
 		try (SeekableByteChannel channel = Files.newByteChannel(file, StandardOpenOption.READ)) {

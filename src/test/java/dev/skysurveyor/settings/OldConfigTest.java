@@ -25,6 +25,8 @@ import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.journal.TrackingTimes;
+import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
+import dev.skysurveyor.sound.AlertSound;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -45,23 +47,21 @@ class OldConfigTest {
 			ConfigFile config = new ConfigFile(tmp);
 			config.reloadIfChanged();
 			assertEquals(before, Files.readString(file), "loading never rewrites it");
-			// no layout in old files b4 0.30.0-alpha.4: panel.1s tables and card. that one has nicks own from 0.29.0
 			boolean laid = old.has("journalLayout");
 			if (laid) assertEquals(old.getAsJsonObject("journalLayout").getAsJsonArray("sessions").asList().stream().map(e -> e.getAsString()).toList(),
 					config.get().journalLayout().sessions(), "own layout kept");
 			else assertEquals(JournalLayout.DEFAULTS, config.get().journalLayout(), "old file = default layout");
-			// typed flask + potion prices out since 0.30.0-alpha.17, the file keeps them
 			OldSaves.assertKept(old.get("money"), new Gson().toJsonTree(config.get().money()), "money",
 					Map.of("money", Set.of("flaskPrice", "coldPotionPrice")));
-			// no template b4 0.30.0-alpha.8 = the title it always showed. alpha.28 has nicks own
 			JsonObject entry = old.has("entryTitle") ? old.getAsJsonObject("entryTitle") : new JsonObject();
 			if (entry.has("title")) {
 				assertEquals(entry.get("title").getAsString(), config.get().entryTitle().template().title(), "own entry title kept");
+				if (entry.has("lines")) assertEquals(entry.getAsJsonArray("lines").asList().stream().map(e -> e.getAsString()).toList(),
+						config.get().entryTitle().template().lines(), "own entry lines kept");
 			} else {
 				assertEquals(EntryTemplate.DEFAULT, config.get().entryTitle().template(), "old file = default entry title");
 				assertEquals(EntryTitleSettings.ShowIn.TITLE, config.get().entryTitle().showIn());
 			}
-			// portal since 0.30.0-alpha.7, its lineFrom + hideAfter are skipped since alpha.11
 			if (old.has("portal") && old.getAsJsonObject("portal").has("labelText"))
 				assertEquals(old.getAsJsonObject("portal").get("labelText").getAsString(), config.get().portal().labelText(), "own label kept");
 
@@ -76,7 +76,6 @@ class OldConfigTest {
 			assertEquals(byDay, byDay(reloaded), "by day comes back");
 			assertEquals(config.get().money(), reloaded.get().money());
 
-			// settings page save keeps journal + any other keys
 			MoneySettings changed = config.get().money().withGemTier(MoneySettings.GemTier.FINE).withBazaarTax(1.25);
 			config.save(ConfigSection.MONEY, config.get().money(), changed);
 			JsonObject afterMoney = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
@@ -90,7 +89,6 @@ class OldConfigTest {
 			assertEquals(changed, again.get().money(), "money comes back");
 			assertEquals(byDay, byDay(again));
 
-			// a layout adds its own key and nothing else, reset takes it out
 			if (laid) return;
 			JsonObject beforeLayout = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
 			JournalLayout layout = JournalLayout.DEFAULTS.withShafts(List.of("shaft", "coins", "exit"));
@@ -105,7 +103,6 @@ class OldConfigTest {
 		}));
 	}
 
-	// own template in, back to default takes the keys out again
 	@Test
 	void entryTitleTemplateSavesAndGoesBack(@TempDir Path tmp) throws Exception {
 		ConfigFile config = new ConfigFile(tmp);
@@ -130,7 +127,6 @@ class OldConfigTest {
 		assertEquals(EntryTemplate.DEFAULT, again.get().entryTitle().template());
 	}
 
-	// a hand edit w/ junk still loads
 	@Test
 	void entryTitleHandEdit(@TempDir Path tmp) throws Exception {
 		Files.writeString(tmp.resolve("config.json"), """
@@ -158,7 +154,6 @@ class OldConfigTest {
 		assertEquals(1, json.getAsJsonObject("other").get("x").getAsInt());
 	}
 
-	// no file yet: saving by day keeps money changed on the page before
 	@Test
 	void firstSaveKeepsMemorySettings(@TempDir Path tmp) throws Exception {
 		ConfigFile config = new ConfigFile(tmp);
@@ -206,7 +201,6 @@ class OldConfigTest {
 		assertEquals(JournalSettings.DEFAULTS, reloaded.get().journal(), "weird values = defaults");
 	}
 
-	// a money edit made right before toggling by day still loads
 	@Test
 	void byDayDoesNotSwallowAnEdit(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
@@ -226,7 +220,6 @@ class OldConfigTest {
 		return config.get().journal().byDay();
 	}
 
-	// the page only saves a by day that changed
 	private static void saveByDay(ConfigFile config, boolean value) {
 		config.save(ConfigSection.JOURNAL, JournalSettings.DEFAULTS.withByDay(!value), JournalSettings.DEFAULTS.withByDay(value));
 	}
@@ -235,7 +228,6 @@ class OldConfigTest {
 		return JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonObject("money");
 	}
 
-	// hand edit made after the last load, page saves another setting
 	@Test
 	void pageSaveKeepsHandEditNotLoadedYet(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
@@ -250,7 +242,6 @@ class OldConfigTest {
 		assertEquals("sell_offer", money(file).get("sellPrice").getAsString());
 	}
 
-	// gson cant read "1,5", load fails, a page save still leaves it
 	@Test
 	void pageSaveKeepsBrokenHandEdit(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
@@ -264,7 +255,6 @@ class OldConfigTest {
 		assertEquals("sell_offer", money(file).get("sellPrice").getAsString());
 	}
 
-	// queued saves run after memory moved on, they must not set it back
 	@Test
 	void savesNeverTouchMemory(@TempDir Path tmp) throws Exception {
 		ConfigFile config = new ConfigFile(tmp);
@@ -335,7 +325,6 @@ class OldConfigTest {
 		assertFalse(summary.has("style"));
 	}
 
-	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2, sounds alpha.3, readyTitle alpha.11, looks 0.29.0-christmas.1, groupNotMined 0.30.0-alpha.3, swapDrillAlert + swapDrillCold + sounds swapDrill 0.30.0-alpha.4, pauseSeconds + breakSeconds + sessionMinutes 0.30.0-alpha.5, flaskPrice + coldPotionPrice 0.30.0-alpha.6 to alpha.16, entryTitle showIn 0.30.0-alpha.8, portal lineFrom + hideAfter out 0.30.0-alpha.11, waypoints corpse + corpseColor 0.30.0-alpha.13, money upgradePrices progression slice 3, mining goalAlert + sounds goal progression slice 4, rareDrops + vanguardSales + vanguardMinutes 0.32, cooldownAlert + cooldownSeconds + blockEarlyEntry + levelUpAlert + sounds cooldown + levelUp 0.32
 	@Test
 	void newFileLooksTheSame(@TempDir Path tmp) throws Exception {
 		new ConfigFile(tmp).reloadIfChanged();
@@ -377,7 +366,8 @@ class OldConfigTest {
 				    "keepRecordings": "7_days",
 				    "recordScreens": true,
 				    "anonymize": true,
-				    "debugOverlay": false
+				    "debugOverlay": false,
+				    "fullLog": false
 				  },
 				  "entryTitle": {
 				    "show": true,
@@ -389,7 +379,10 @@ class OldConfigTest {
 				    "fossil": true,
 				    "color": "#FF55FF",
 				    "corpse": true,
-				    "corpseColor": "#55FFFF"
+				    "corpseColor": "#55FFFF",
+				    "leap": false,
+				    "leapColor": "#FFFF55",
+				    "leapArc": true
 				  },
 				  "badges": {
 				    "placement": "front"
@@ -407,7 +400,9 @@ class OldConfigTest {
 				    "cooldownAlert": true,
 				    "cooldownSeconds": 30,
 				    "blockEarlyEntry": false,
-				    "levelUpAlert": true
+				    "levelUpAlert": true,
+				    "countdownAlert": false,
+				    "countdownSeconds": 5
 				  },
 				  "sounds": {
 				    "ready": "pling",
@@ -427,7 +422,9 @@ class OldConfigTest {
 				    "cooldown": "pling",
 				    "cooldownVolume": 80,
 				    "levelUp": "level_up",
-				    "levelUpVolume": 80
+				    "levelUpVolume": 80,
+				    "countdown": "harp",
+				    "countdownVolume": 80
 				  },
 				  "looks": {
 				    "look": "auto",
@@ -461,7 +458,6 @@ class OldConfigTest {
 				}""", Files.readString(tmp.resolve("config.json")));
 	}
 
-	// ranges since 0.27.0-alpha.39: older files have neither key
 	@TestFactory
 	Stream<DynamicTest> oldFilesOpenOnTheOldRanges() {
 		return OldSaves.withFile("config.json").stream().map(dir -> DynamicTest.dynamicTest(dir.getFileName().toString(), () -> {
@@ -474,26 +470,24 @@ class OldConfigTest {
 			assertEquals(StatsRange.ALL_TIME, config.get().journal().statsRange(), "stats opened on all-time");
 			assertEquals(StatsRange.LAST_5_SESSIONS, config.get().calculator().range(), "calculator on last 5 sessions");
 
-			// both picked, like a click on a chip
 			JournalSettings journal = config.get().journal();
 			config.save(ConfigSection.JOURNAL, journal, journal.withStatsRange(StatsRange.LAST_7_DAYS));
 			CalculatorSettings calculator = config.get().calculator();
-			config.save(ConfigSection.CALCULATOR, calculator, calculator.withRange(StatsRange.SINCE_PATCH));
+			assertEquals(AverageSpawn.AVERAGE, calculator.averageSpawn());
+			config.save(ConfigSection.CALCULATOR, calculator, calculator.withRange(StatsRange.SINCE_PATCH).withAverageSpawn(AverageSpawn.MIDDLE));
 			JsonObject saved = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
 			assertEquals("last_7_days", saved.getAsJsonObject("journal").get("statsRange").getAsString());
 			assertEquals("since_patch", saved.getAsJsonObject("calculator").get("range").getAsString());
-			// the calculator section is rewritten whole, a moved crystal key (alpha.19) is the one thing that changes
 			JsonObject kept = old.deepCopy();
-			// files since alpha.39 can have them, they change on purpose here
 			if (kept.has("journal") && kept.getAsJsonObject("journal").has("statsRange")) kept.getAsJsonObject("journal").addProperty("statsRange", "last_7_days");
 			if (kept.has("calculator") && kept.getAsJsonObject("calculator").has("range")) kept.getAsJsonObject("calculator").addProperty("range", "since_patch");
+			if (kept.has("calculator") && kept.getAsJsonObject("calculator").has("averageSpawn")) kept.getAsJsonObject("calculator").addProperty("averageSpawn", "middle");
 			if (kept.has("calculator") && kept.getAsJsonObject("calculator").has("typed")) {
 				JsonObject typed = kept.getAsJsonObject("calculator").getAsJsonObject("typed");
 				for (String key : List.copyOf(typed.keySet())) {
 					if (Layouts.movedCrystalKey(key) != null) typed.remove(key);
 				}
 			}
-			// folded titles (alpha.42 to alpha.51) come back as ids
 			if (kept.has("calculator") && kept.getAsJsonObject("calculator").has("folded")) {
 				JsonArray ids = new JsonArray();
 				kept.getAsJsonObject("calculator").getAsJsonArray("folded").forEach(e -> ids.add(FOLDED_IDS.getOrDefault(e.getAsString(), e.getAsString())));
@@ -509,6 +503,7 @@ class OldConfigTest {
 			assertEquals(calculator.typed(), reloaded.get().calculator().typed(), "typed numbers stay");
 			assertEquals(calculator.keyLoot(), reloaded.get().calculator().keyLoot());
 			assertEquals(calculator.minedShafts(), reloaded.get().calculator().minedShafts());
+			assertEquals(AverageSpawn.MIDDLE, reloaded.get().calculator().averageSpawn());
 			assertEquals(calculator.folded(), reloaded.get().calculator().folded(), "folds stay");
 			assertEquals(config.get().money(), reloaded.get().money());
 		}));
@@ -517,7 +512,6 @@ class OldConfigTest {
 	private static final Map<String, String> FOLDED_IDS = Map.of("How you play", "play", "Your gear", "gear", "Your shafts", "shafts",
 			"Efficiency per layout", "layouts", "Route blocks per layout", "routes", "Past shafts", "past");
 
-	// nicks config.json + 4 panels folded by the 0.28.0-alpha.50 code, titles back then
 	@Test
 	void foldedTitlesComeBackAsIds() throws Exception {
 		Path tmp = Files.createTempDirectory("old-config-folded");
@@ -534,7 +528,6 @@ class OldConfigTest {
 		assertFalse(calculator.isFolded("layouts"));
 		assertEquals(Map.of("setup", 35.0, "back_mined", 20.0), calculator.typed());
 
-		// open past shafts, like a click
 		config.save(ConfigSection.CALCULATOR, calculator, calculator.withFolded("past", false));
 		JsonObject saved = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
 		assertEquals("[\"play\",\"shafts\",\"routes\"]", saved.getAsJsonObject("calculator").get("folded").toString());
@@ -560,7 +553,6 @@ class OldConfigTest {
 		assertFalse(byDay(config));
 		assertEquals(92.0, config.get().calculator().typed().get("spawn"));
 		long time = 1_000;
-		// display names, a later mod's range, wrong types
 		for (String odd : new String[] {"\"Since patch 0.27.3\"", "\"last_30_days\"", "3", "null", "[]", "{}", "true"}) {
 			Files.writeString(file, "{\"journal\": {\"byDay\": false, \"statsRange\": " + odd + "},"
 					+ " \"calculator\": {\"typed\": {\"spawn\": 92.0}, \"range\": " + odd + "}}");
@@ -573,7 +565,6 @@ class OldConfigTest {
 		}
 	}
 
-	// calculator is left out while default, the range alone brings it in and takes it out again
 	@Test
 	void calculatorRangeIsOnlyWrittenOnceItDiffers(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
@@ -584,12 +575,11 @@ class OldConfigTest {
 		config.save(ConfigSection.CALCULATOR, CalculatorSettings.DEFAULTS, picked);
 		JsonObject json = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
 		assertEquals("last_7_days", json.getAsJsonObject("calculator").get("range").getAsString());
-		assertEquals(List.of("typed", "keyLoot", "minedShafts", "range"), List.copyOf(json.getAsJsonObject("calculator").keySet()), "new key last");
+		assertEquals(List.of("typed", "keyLoot", "minedShafts", "range", "averageSpawn"), List.copyOf(json.getAsJsonObject("calculator").keySet()), "new key last");
 		config.save(ConfigSection.CALCULATOR, picked, CalculatorSettings.DEFAULTS);
 		assertFalse(Files.readString(file).contains("calculator"));
 	}
 
-	// journal saves changed keys only
 	@Test
 	void statsRangeLeavesTheOtherJournalKeysAlone(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
@@ -607,7 +597,6 @@ class OldConfigTest {
 		assertEquals(List.of("byDay", "later", "coinChart", "statsRange"), List.copyOf(journal.keySet()));
 	}
 
-	// tracking times since 0.30.0-alpha.5: missing or odd = the old constants, a change comes back
 	@Test
 	void trackingTimesDefaultToTheOldConstants(@TempDir Path tmp) throws Exception {
 		assertEquals(TrackingTimes.DEFAULTS, JournalSettings.DEFAULTS.tracking());
@@ -635,7 +624,6 @@ class OldConfigTest {
 		assertEquals(new TrackingTimes(10_000, 30_000, 60 * 60_000), edges.get().journal().tracking());
 	}
 
-	// pauseAtSpawn since 0.28.0-alpha.7: missing = on, only written once off
 	@Test
 	void pauseAtSpawnIsOnTillTurnedOff(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
@@ -654,7 +642,6 @@ class OldConfigTest {
 		assertFalse(reloaded.get().journal().byDay());
 	}
 
-	// mining as 0.28.2-alpha.2 to 0.28.3-alpha.1 wrote it, no pityAlert yet. no real file has it (only changed keys)
 	@Test
 	void miningWithoutPityAlert(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
@@ -673,7 +660,6 @@ class OldConfigTest {
 		assertFalse(reloaded.get().mining().isPityAlert());
 	}
 
-	// mining as 0.31 wrote it, no cooldown keys yet
 	@Test
 	void miningWithoutCooldown(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
@@ -694,31 +680,44 @@ class OldConfigTest {
 		assertFalse(saved.has("cooldownAlert"), "only changed keys written");
 	}
 
-	// 0.30.0-alpha.26 file has no skills section or levelUpAlert yet
 	@Test
 	void skillsFromAnOlderFile(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
 		Files.copy(Path.of("src/test/resources/old-saves/0.30.0-alpha.26/config.json"), file);
 		ConfigFile config = new ConfigFile(tmp);
 		config.reloadIfChanged();
-		assertNull(config.get().skills().miningXp());
+		assertNull(config.get().skills().miningTotal());
 		assertTrue(config.get().mining().isLevelUpAlert());
 		assertEquals("file:perfect-fart.ogg", config.get().sounds().swapDrill(), "old sounds kept");
 		assertEquals("level_up", config.get().sounds().levelUp());
-		config.save(ConfigSection.SKILLS, config.get().skills(), config.get().skills().withMiningXp(511_049_001L));
+		config.save(ConfigSection.SKILLS, config.get().skills(), config.get().skills().withMiningTotal(622_721_426L));
 		ConfigFile reloaded = new ConfigFile(tmp);
 		reloaded.reloadIfChanged();
-		assertEquals(511_049_001L, reloaded.get().skills().miningXp());
+		assertEquals(622_721_426L, reloaded.get().skills().miningTotal());
 		assertEquals(50, reloaded.get().mining().swapDrillCold(), "old keys kept");
 		List<String> keys = List.copyOf(JsonParser.parseString(Files.readString(file)).getAsJsonObject().keySet());
 		assertEquals("skills", keys.getLast(), "new section last");
-		Files.writeString(file, "{\n  \"skills\": {\n    \"miningXp\": -5\n  }\n}");
+		Files.writeString(file, "{\n  \"skills\": {\n    \"miningTotal\": -5\n  }\n}");
 		ConfigFile broken = new ConfigFile(tmp);
 		broken.reloadIfChanged();
-		assertNull(broken.get().skills().miningXp());
+		assertNull(broken.get().skills().miningTotal());
 	}
 
-	// mining as 0.29.0 wrote it, no swap drill keys yet
+	@Test
+	void miningXpFromBeta2(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\n  \"skills\": {\n    \"miningXp\": 511049001\n  }\n}");
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		assertNull(config.get().skills().miningTotal());
+		assertEquals(622_721_426L, config.get().skills().total());
+		assertNull(new SkillSettings(50_000_000L, null).total(), "under 60 or maxed, cant tell");
+		config.save(ConfigSection.SKILLS, config.get().skills(), config.get().skills().withMiningTotal(622_721_426L));
+		JsonObject skills = JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonObject("skills");
+		assertEquals(511_049_001L, skills.get("miningXp").getAsLong(), "old value kept");
+		assertEquals(622_721_426L, skills.get("miningTotal").getAsLong());
+	}
+
 	@Test
 	void miningWithoutSwapDrill(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
@@ -737,7 +736,28 @@ class OldConfigTest {
 		assertEquals(50, new MiningSettings(null, null, null, null, null, null, null, 500).repaired().swapDrillCold(), "out of range = default");
 	}
 
-	// money as 0.30.0-alpha.6 to alpha.16 wrote it, typed consumable prices since gone
+	@Test
+	void countdownOffUntilTicked(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\n  \"mining\": {\n    \"levelUpAlert\": false\n  },\n  \"sounds\": {\n    \"levelUp\": \"bell\"\n  }\n}");
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		MiningSettings mining = config.get().mining();
+		assertFalse(mining.isCountdownAlert());
+		assertEquals(5, mining.countdownSeconds());
+		assertFalse(mining.isLevelUpAlert(), "older keys kept");
+		assertEquals("harp", config.get().sounds().pick(AlertSound.COUNTDOWN));
+		assertEquals("bell", config.get().sounds().pick(AlertSound.LEVEL_UP));
+		config.save(ConfigSection.MINING, mining, mining.withCountdownAlert(true).withCountdownSeconds(10));
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertTrue(reloaded.get().mining().isCountdownAlert());
+		assertEquals(10, reloaded.get().mining().countdownSeconds());
+		assertFalse(reloaded.get().mining().isLevelUpAlert());
+		assertEquals(5, new MiningSettings(null, null, null, null, null, null, null, null, null, null, null, null, null, true, 7).repaired()
+				.countdownSeconds(), "only 3, 5 or 10");
+	}
+
 	@Test
 	void moneyWithOldTypedPrices(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
@@ -750,11 +770,26 @@ class OldConfigTest {
 		ConfigFile reloaded = new ConfigFile(tmp);
 		reloaded.reloadIfChanged();
 		assertEquals(MoneySettings.OwnMetal.INSTA_BUY, reloaded.get().money().ownMetal());
+		assertEquals(MoneySettings.OwnMetal.DONT_COUNT, reloaded.get().money().campfiresUsed(), "campfires stay");
+		assertEquals(MoneySettings.OwnMetal.DONT_COUNT, reloaded.get().money().consumablesUsed(), "consumables stay");
 		assertTrue(Files.readString(file).contains("\"flaskPrice\": 120000.0"), "old key kept");
 	}
 
-	// "plate" since 0.32. an older jar reads a tier it doesnt know as null = enchanted, same as "copper" here,
-	// and a money save there keeps the key (ConfigFile unchanged since)
+	@Test
+	void keysChangeWithoutMoneySection(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\"journal\": {\"byDay\": false}}");
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		MoneySettings money = config.get().money();
+		config.save(ConfigSection.MONEY, money, money.withOwnMetal(MoneySettings.OwnMetal.DONT_COUNT));
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertEquals(MoneySettings.OwnMetal.DONT_COUNT, reloaded.get().money().ownMetal());
+		assertEquals(MoneySettings.OwnMetal.INSTA_BUY, reloaded.get().money().campfiresUsed());
+		assertEquals(MoneySettings.OwnMetal.INSTA_BUY, reloaded.get().money().consumablesUsed());
+	}
+
 	@Test
 	void metalTierFromANewerJar(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
@@ -773,7 +808,6 @@ class OldConfigTest {
 		assertEquals(MoneySettings.MetalTier.RAW, plate.get().money().withIronman(true).metalTierUsed());
 	}
 
-	// mining as 0.28.4-alpha.2 wrote it, no deployableAlert yet
 	@Test
 	void miningWithoutDeployableAlert(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
@@ -792,7 +826,6 @@ class OldConfigTest {
 		assertFalse(reloaded.get().mining().isDeployableAlert());
 	}
 
-	// mining as 0.28.3-alpha.2 to 0.28.4-alpha.1 wrote it, no effectAlert yet
 	@Test
 	void miningWithoutEffectAlert(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
@@ -811,7 +844,6 @@ class OldConfigTest {
 		assertFalse(reloaded.get().mining().isEffectAlert());
 	}
 
-	// a section gson cant read keeps its last values, the others still load
 	@Test
 	void brokenMoneyStillLoadsJournalAndSummary(@TempDir Path tmp) throws Exception {
 		Files.writeString(tmp.resolve("config.json"),
@@ -834,7 +866,6 @@ class OldConfigTest {
 		assertEquals(SummarySettings.DEFAULTS, config.get().summary());
 	}
 
-	// by day read by hand, odd = default, the rest still loads
 	@Test
 	void oddJournalNeverFailsTheLoad(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");

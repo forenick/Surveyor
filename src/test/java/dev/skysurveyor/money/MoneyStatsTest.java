@@ -16,7 +16,6 @@ import dev.skysurveyor.money.ShaftValue.Part;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// made up coins
 class MoneyStatsTest {
 	private static JournalEntry entry(long session, long entered) {
 		return EntryBuilder.entry().sessionId(session).enteredAt(entered).build();
@@ -30,19 +29,15 @@ class MoneyStatsTest {
 	void totalsBestsAndCorpses() {
 		List<JournalEntry> entries = new ArrayList<>();
 		Map<JournalEntry, ShaftValue> values = new HashMap<>();
-		// session 1: 5 shafts, 2 min apart, 1 min each, 1M each
 		for (int i = 0; i < 5; i++) {
 			JournalEntry entry = entry(0, i * 120_000L);
 			entries.add(entry);
 			values.put(entry, worth(1_000_000, new CorpseValue("Umber", 500_000, -300_000, 0, List.of())));
 		}
-		// session 2: 1 rich shaft, too few for the rate record
 		JournalEntry rich = entry(10_000_000, 10_000_000);
 		entries.add(rich);
 		values.put(rich, worth(9_000_000, new CorpseValue("Umber", 100_000, -300_000, 1, List.of()), new CorpseValue("Lapis", 50_000, 0, 0, List.of())));
-		// no prices for this one
 		entries.add(entry(10_000_000, 10_100_000));
-		// left right away, worth nothing
 		JournalEntry empty = entry(10_000_000, 10_200_000);
 		entries.add(empty);
 		values.put(empty, new ShaftValue(List.of(), List.of()));

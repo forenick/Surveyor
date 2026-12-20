@@ -18,7 +18,6 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 
 	String description();
 
-	// one line under the name, same whatever the pick
 	String line(Settings settings);
 
 	boolean isDefault(Settings settings);
@@ -27,16 +26,13 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 
 	String defaultText();
 
-	// null = always used
 	Unused unusedWhen();
 
-	// null = used. dimmed, still editable
 	default String unused(Settings settings) {
 		Unused rule = unusedWhen();
 		return rule != null && rule.why() != null && rule.when().test(settings) ? rule.why() : null;
 	}
 
-	// folds away under its parent
 	default boolean folded(Settings settings) {
 		Unused rule = unusedWhen();
 		return rule != null && rule.fold() && rule.when().test(settings);
@@ -50,7 +46,6 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		return List.of(name(), description());
 	}
 
-	// case + spaces dont matter, empty matches all
 	default boolean matches(String query) {
 		String q = query.strip().toLowerCase(Locale.ROOT);
 		if (q.isEmpty()) return true;
@@ -60,21 +55,18 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		return false;
 	}
 
-	// rgb null = no colour square
 	record Option<T>(T value, String label, String tip, Integer rgb) {
 		public Option(T value, String label, String tip) {
 			this(value, label, tip, null);
 		}
 	}
 
-	// fold = sits under its parent, hidden while when. why null = fold only, never dimmed
 	record Unused(Predicate<Settings> when, String why, boolean fold) {
 		public Unused(Predicate<Settings> when, String why) {
 			this(when, why, false);
 		}
 	}
 
-	// rgb, same row as the toggle
 	record Swatch(String name, ToIntFunction<Settings> get, BiFunction<Settings, Integer, Settings> set) {
 	}
 
@@ -102,7 +94,6 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 			return options.stream().filter(o -> o.value().equals(value)).map(Option::label).findFirst().orElse(String.valueOf(value));
 		}
 
-		// option tips are in the side panel + dropdown
 		public String line(Settings settings) {
 			return description;
 		}
@@ -114,14 +105,18 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		}
 	}
 
-	// slider = whole steps of step, no text box
 	record Number(String name, String description, String line, String unit, double min, double max, ToDoubleFunction<Settings> get,
-			BiFunction<Settings, Double, Settings> set, Unused unusedWhen, double step) implements Setting {
+			BiFunction<Settings, Double, Settings> set, Unused unusedWhen, double step, NumberId reads) implements Setting {
 		public static final String COINS = " coins";
 
 		public Number(String name, String description, String line, String unit, double min, double max, ToDoubleFunction<Settings> get,
 				BiFunction<Settings, Double, Settings> set, Unused unusedWhen) {
 			this(name, description, line, unit, min, max, get, set, unusedWhen, 0);
+		}
+
+		public Number(String name, String description, String line, String unit, double min, double max, ToDoubleFunction<Settings> get,
+				BiFunction<Settings, Double, Settings> set, Unused unusedWhen, double step) {
+			this(name, description, line, unit, min, max, get, set, unusedWhen, step, null);
 		}
 
 		public boolean slider() {
@@ -150,18 +145,21 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		}
 
 		public String defaultText() {
-			return format(get.applyAsDouble(Settings.DEFAULTS)) + unit;
+			return show(get.applyAsDouble(Settings.DEFAULTS)) + unit;
 		}
 
-		// null = not a number in range. comma ok for eu keyboards
 		public Double parse(String text) {
-			// "750,000" is 750k here, not 750
+			if (reads != null) {
+				Double value = reads.parse(text);
+				return value != null && value >= min && value <= max ? value : null;
+			}
+			// comma is thousands here
 			if (COINS.equals(unit)) {
 				Double value = NumberId.coins(text);
 				return value != null && Double.isFinite(value) && value >= min && value <= max ? value : null;
 			}
 			String t = text.strip().replace(',', '.');
-			// plain digits only, parseDouble takes 1d, 1e1, 0x1p1 lol
+			// parseDouble accepts 1d and hex
 			if (!t.matches("\\d+(\\.\\d*)?|\\.\\d+")) return null;
 			try {
 				double value = Double.parseDouble(t);
@@ -171,13 +169,22 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 			}
 		}
 
+		public String show(double value) {
+			if (reads == null) return format(value);
+			if (NumberId.isShare(value)) return format(BigDecimal.valueOf(value).movePointRight(2).doubleValue()) + "%";
+			// bare 50 would parse as percent
+			return value < 100 ? format(BigDecimal.valueOf(value).movePointLeft(3).doubleValue()) + "k" : format(value);
+		}
+
+		public String hint() {
+			return reads != null ? "Type " + reads.hint() : "Not a number from " + format(min) + " to " + format(max);
+		}
+
 		public static String format(double value) {
 			return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
 		}
 	}
 
-	// swatch null = no colour. beside null = no number on the row (a plain Number, its name is the label). panel null = no Edit
-	// pick null = no dropdown on the row
 	record Toggle(String name, String description, String line, Predicate<Settings> get,
 			BiFunction<Settings, Boolean, Settings> set, Unused unusedWhen, Swatch swatch, Number beside, String panel, Choice<?> pick)
 			implements Setting {
@@ -238,7 +245,6 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		}
 	}
 
-	// a button, not a saved value. id picks what it does
 	record Action(String id, String name, String description, String line, String button) implements Setting {
 		public String line(Settings settings) {
 			return line;

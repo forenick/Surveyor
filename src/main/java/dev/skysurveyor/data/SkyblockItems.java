@@ -47,7 +47,6 @@ public final class SkyblockItems {
 		return byId.get(id);
 	}
 
-	// name to id
 	public Map<String, String> ids() {
 		Map<String, String> out = new HashMap<>();
 		byName.forEach((name, info) -> out.put(name, info.id()));

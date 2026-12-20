@@ -10,18 +10,14 @@ import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.settings.SummarySettings.Style;
 
-// layouts from mockups/toast-v1.html
 public final class ToastRenderer {
-	// 160x32, no nine slice meta so we slice it
 	private static final Identifier VANILLA = Identifier.withDefaultNamespace("toast/advancement");
 	private static final int SPRITE_WIDTH = 160;
 	private static final int SPRITE_HEIGHT = 32;
 	private static final int SPRITE_BORDER = 4;
-	// systemtoast: text at x 18, title y 7, lines 12 apart from y 18. no icon here, so 10
 	private static final int VANILLA_X = 10;
 	private static final int VANILLA_MIN_WIDTH = 160;
 	private static final int LABEL_GAP = 5;
-	// hud styles = HudRenderer padding + line height
 	private static final int PADDING = HudRenderer.PADDING;
 	private static final int HUD_LINE = 10;
 	private static final int DARK = 0x80000000;
@@ -53,7 +49,6 @@ public final class ToastRenderer {
 				box.anchorY.start(box.offsetY, height, screenHeight), width, height);
 	}
 
-	// movable spot, hud + editor
 	public static void draw(GuiGraphicsExtractor graphics, Font font, ToastText text, Style style, Size size, Box box,
 			HudRenderer.Bounds bounds, float alpha) {
 		graphics.pose().pushMatrix();
@@ -63,7 +58,6 @@ public final class ToastRenderer {
 		graphics.pose().popMatrix();
 	}
 
-	// at 0,0 of the current pose, unscaled. alpha 0..1 for the hud fade
 	public static void draw(GuiGraphicsExtractor graphics, Font font, ToastText text, Style style, Size size, float alpha) {
 		int white = ARGB.white(alpha);
 		FrameRim.Rim rim = size.rim();
@@ -80,7 +74,6 @@ public final class ToastRenderer {
 		boolean vanilla = style == Style.VANILLA;
 		int x = vanilla ? VANILLA_X : PADDING + rim.left();
 		int y = vanilla ? 7 : PADDING + rim.top();
-		// vanilla toasts draw text w/o shadow
 		graphics.text(font, text.title(), x, y, white, !vanilla);
 		int valueX = x + size.labelWidth() + LABEL_GAP;
 		int rowY = vanilla ? 18 : PADDING + rim.top() + HUD_LINE;
@@ -107,7 +100,6 @@ public final class ToastRenderer {
 		return width;
 	}
 
-	// corners as is, edges + middle tiled from the sprite
 	private static void sliced(GuiGraphicsExtractor graphics, int width, int height, int color) {
 		int b = SPRITE_BORDER;
 		int innerW = SPRITE_WIDTH - 2 * b;
@@ -123,7 +115,6 @@ public final class ToastRenderer {
 		part(graphics, b, b, innerW, innerH, b, b, width - 2 * b, height - 2 * b, color);
 	}
 
-	// sprite region (u, v, uw, vh) tiled over (x, y, w, h)
 	private static void part(GuiGraphicsExtractor graphics, int u, int v, int uw, int vh, int x, int y, int w, int h, int color) {
 		for (int dy = 0; dy < h; dy += vh) {
 			for (int dx = 0; dx < w; dx += uw) {

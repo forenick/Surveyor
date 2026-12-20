@@ -21,7 +21,6 @@ import dev.skysurveyor.money.Valuer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// nicks real journal 11-11 (rec 4, saved by 0.2.0)
 class JournalStatsTest {
 	private static List<JournalEntry> realJournal() throws IOException, URISyntaxException {
 		Path path = Path.of(JournalStatsTest.class.getResource("/journal-2026-11-11.jsonl").toURI());
@@ -34,25 +33,26 @@ class JournalStatsTest {
 		assertEquals(1, sessions.size());
 		JournalStats.SessionSummary session = sessions.getFirst();
 		assertEquals(6, session.shafts());
-		// corpses 14,527+10,861+4,684+5,574, exits 1,000+1,000+1,760+1,520+1,250+1,260
 		assertEquals(43_436, session.powder());
 		assertEquals(7, session.looted("Lapis"));
-		// 17:16:29 first hit to ONYX_1 exit (17:34:51 + 12.6 s)
 		assertEquals(18 * 60 + 34, session.lengthMillis() / 1000);
 		assertEquals(19.4, session.shaftsPerHour(), 0.05);
 	}
 
-	// card numbers since 0.28.5-panel.4
 	@Test
 	void cardSumsOfTheRealSession() throws Exception {
 		JournalStats.SessionSummary session = JournalStats.sessions(realJournal()).getFirst();
-		// PERI_1 spawned in 8.889 s
 		assertEquals(8_889L, session.fastestSearchMillis());
-		// 6,709+6,519+16,695+25,831+7,377+12,550
 		assertEquals(75_681, session.insideMillis());
 		assertEquals(0, session.pristineProcs());
-		// 0.2.0 saved no mining
 		assertEquals(0, session.minedShafts());
+	}
+
+	@Test
+	void sessionWithoutAShaftRunsToItsLastMining() {
+		List<MiningEntry> mining = List.of(new MiningEntry(MiningEntry.VERSION, 1_000, 61_000, Map.of("Glacite", 5L), false, null));
+		assertEquals(60_000, new JournalStats.SessionSummary(1_000, List.of(), mining, List.of()).lengthMillis());
+		assertEquals(0, new JournalStats.SessionSummary(1_000, List.of()).lengthMillis());
 	}
 
 	@Test
@@ -69,7 +69,6 @@ class JournalStatsTest {
 	@Test
 	void dropChancesFromTheRealSession() throws Exception {
 		JournalStats.Drops lapis = JournalStats.allTime(realJournal()).drops().get("Lapis");
-		// 7 lapis loot messages in the fixture, umber in 3, peridot 80+60
 		assertEquals(7, lapis.corpses());
 		assertEquals(new JournalStats.ItemDrop(3, 3), lapis.items().get("Enchanted Umber"));
 		assertEquals(new JournalStats.ItemDrop(2, 140), lapis.items().get("Flawed Peridot Gemstone"));
@@ -91,7 +90,6 @@ class JournalStatsTest {
 		JournalEntry amethyst = realJournal().get(2);
 		assertEquals("AMET_1", amethyst.shaftId());
 		LootSummary loot = LootSummary.of(amethyst.loots(), TextPatterns.defaults());
-		// 80+60+20 Flawed = 2 Fine, + 2 Fine Aquamarine
 		assertEquals(4.0, loot.gems().fine(), 1e-9);
 		assertEquals(new ItemCount("Flawed Peridot Gemstone", 80), loot.gems().parts().getFirst());
 		assertEquals(4, loot.gems().parts().size());
@@ -138,7 +136,6 @@ class JournalStatsTest {
 		assertEquals("JADE_C", best("shaft_powder", entries).entry().shaftId());
 		assertEquals(3, best("shaft_lapis", entries).value());
 		assertEquals("AMET_1", best("shaft_lapis", entries).entry().shaftId());
-		// file still has 0.2.0 times
 		assertEquals("PERI_1", best("shaft_spawn", entries).entry().shaftId());
 		assertEquals(Map.of("1", 1, "C", 1), stats.types().get("JADE"));
 		assertEquals(Map.of("C", 1), stats.types().get("AQUA"));
@@ -148,9 +145,7 @@ class JournalStatsTest {
 		assertEquals(4, stats.shaftsWithCorpse().get("Umber"));
 		assertEquals(9, stats.corpsesSeen().get("Lapis"));
 		assertEquals(List.of("Lapis", "Umber", "Tungsten", "Vanguard"), List.copyOf(stats.corpsesSeen().keySet()));
-		// 1 min session too short for a rate
 		assertEquals(realJournal().getFirst().sessionId(), best("session_rate", entries).session().id());
-		// added session: 1 timed spawn, too few
 		assertEquals(realJournal().getFirst().sessionId(), best("session_spawn", entries).session().id());
 		assertEquals(6, best("session_shafts", entries).value());
 		assertNull(best("shaft_gems", entries).value());
@@ -164,7 +159,6 @@ class JournalStatsTest {
 	void shortLuckySessionsDontHoldTheRateRecord() throws Exception {
 		List<JournalEntry> entries = new ArrayList<>(realJournal());
 		long later = 1_794_500_000_000L;
-		// 40/h beats 19.4/h but too few shafts
 		for (int i = 0; i < 4; i++) {
 			entries.add(entry(later, later + 60_000 + i * 90_000L, "JADE_1", 30_000L, 1_000, List.of()));
 		}
@@ -208,7 +202,6 @@ class JournalStatsTest {
 	void shaftsTodayByWhenTheyEnded() {
 		java.time.ZoneId zone = java.time.ZoneOffset.UTC;
 		long day = java.time.LocalDate.of(2026, 11, 14).atStartOfDay(zone).toInstant().toEpochMilli();
-		// ends just after midnight = today
 		List<JournalEntry> entries = List.of(at("JADE_1", day - 3_600_000), at("JADE_1", day - 10_000), at("JADE_1", day + 1_000));
 		assertEquals(2, JournalStats.shaftsOn(entries, java.time.LocalDate.of(2026, 11, 14), zone));
 		assertEquals(1, JournalStats.shaftsOn(entries, java.time.LocalDate.of(2026, 11, 13), zone));

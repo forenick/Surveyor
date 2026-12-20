@@ -24,26 +24,20 @@ import dev.skysurveyor.portal.PortalStands.Portal;
 import dev.skysurveyor.settings.PortalSettings;
 import dev.skysurveyor.util.TextUtil;
 
-// client thread. read from the world, so never through walls: no setAlwaysOnTop (hard rule)
+// never through walls
 public final class LivePortal {
-	// display choices
 	private static final int SCAN_TICKS = 10;
 	private static final double BEAM_HALF = 0.15;
-	// line starts 1 block ahead + a bit under the crosshair, from the eye itself it's a dot
 	private static final double LINE_AHEAD = 1;
 	private static final double LINE_BELOW = 0.1;
-	// fake portal in the panel: ahead + to the left, so its line runs across the free view
 	private static final double PREVIEW_AHEAD = 6;
 	private static final double PREVIEW_LEFT = 4;
 	private static final long PREVIEW_COOLDOWN = 12_000;
-	// font px around the label text
 	private static final int BACK_PAD = 2;
 
 	private final PortalStands stands = new PortalStands(TextPatterns.defaults());
 	private final Supplier<PortalSettings> settings;
-	// ms, null = none running
 	private final Supplier<Long> cooldownLeft;
-	// fake portal while the panel is open, null = none
 	private Portal preview;
 	private Supplier<PortalSettings> previewLook;
 	private int ticks;
@@ -53,7 +47,6 @@ public final class LivePortal {
 		this.cooldownLeft = cooldownLeft;
 	}
 
-	// every named stand the client has, any distance
 	public void onTick(Minecraft client) {
 		if (client.level == null || ticks++ % SCAN_TICKS != 0) return;
 		List<PortalStands.Stand> seen = new ArrayList<>();
@@ -75,12 +68,10 @@ public final class LivePortal {
 		stands.onWorldChange();
 	}
 
-	// hud, null = no portal of urs up
 	public Long ownLeft() {
 		return stands.ownLeft(ownName(), System.currentTimeMillis());
 	}
 
-	// recorder, particles near a portal only
 	public boolean near(double x, double y, double z, double range) {
 		for (Portal portal : stands.all()) {
 			if (portal.distance(x, y, z) <= range) return true;
@@ -88,7 +79,6 @@ public final class LivePortal {
 		return false;
 	}
 
-	// panel open: a portal ahead of u w/ the panel's look, drawn instead of the real ones. null = closed
 	public void preview(Supplier<PortalSettings> look) {
 		LocalPlayer player = Minecraft.getInstance().player;
 		previewLook = look;
@@ -99,14 +89,12 @@ public final class LivePortal {
 		Vec3 view = player.getLookAngle();
 		Vec3 flat = new Vec3(view.x, 0, view.z);
 		flat = flat.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : flat.normalize();
-		// facing +z, left is +x
 		Vec3 left = new Vec3(flat.z, 0, -flat.x);
 		Vec3 at = player.position().add(flat.scale(PREVIEW_AHEAD)).add(left.scale(PREVIEW_LEFT));
 		preview = new Portal(ownName(), (int) Math.floor(at.x), (int) Math.floor(player.getY()), (int) Math.floor(at.z),
 				System.currentTimeMillis(), "preview");
 	}
 
-	// BEFORE_GIZMOS, inside vanillas frame collector
 	public void render() {
 		Minecraft client = Minecraft.getInstance();
 		if (client.player == null) return;
@@ -136,7 +124,6 @@ public final class LivePortal {
 		if (s.box()) {
 			int stroke = 0xFF000000 | s.boxRgb();
 			float width = PortalBox.lineWidth(s.boxWidth());
-			// fill tints the screen from inside, same as the fossil
 			boolean fill = (s.fillArgb() >>> 24) > 0 && FossilWaypoint.filled(distance);
 			Gizmos.cuboid(new AABB(x, y, z, x + 1, y + PortalBox.HEIGHT, z + 1),
 					fill ? GizmoStyle.strokeAndFill(stroke, width, s.fillArgb()) : GizmoStyle.stroke(stroke, width));
@@ -158,11 +145,10 @@ public final class LivePortal {
 	}
 
 	private void label(Minecraft client, Camera camera, PortalSettings s, Portal portal, double distance, long now) {
-		// preview counts down over and over
-		Long despawn = portal == preview ? PortalStands.LIFE_MILLIS - (now - portal.since()) % PortalStands.LIFE_MILLIS
+		// valueOf avoids null unboxing
+		Long despawn = portal == preview ? Long.valueOf(PortalStands.LIFE_MILLIS - (now - portal.since()) % PortalStands.LIFE_MILLIS)
 				: stands.left(portal, ownName(), now);
-		// preview loops a 12 s one, else the real one
-		Long cooldown = portal == preview ? PREVIEW_COOLDOWN - (now - portal.since()) % PREVIEW_COOLDOWN : cooldownLeft.get();
+		Long cooldown = portal == preview ? Long.valueOf(PREVIEW_COOLDOWN - (now - portal.since()) % PREVIEW_COOLDOWN) : cooldownLeft.get();
 		String text = PortalLabel.text(s.labelText(), distance, portal.owner(), now - portal.since(), despawn, cooldown);
 		if (text.isBlank()) return;
 		Vec3 at = new Vec3(portal.x() + 0.5, portal.y() + PortalBox.HEIGHT + PortalBox.LABEL_ABOVE, portal.z() + 0.5);
@@ -170,14 +156,12 @@ public final class LivePortal {
 		float scale = FossilWaypoint.textScale(eye.distanceTo(at)) * s.labelSize().scale;
 		int back = s.backingArgb();
 		if ((back >>> 24) > 0) {
-			// font px to blocks, gizmo text is scale / 16 a px and hangs down from at
 			double px = scale / 16.0;
 			double half = (client.font.width(text) / 2.0 + BACK_PAD) * px;
 			double top = BACK_PAD * px;
 			double bottom = -(client.font.lineHeight + BACK_PAD - 1) * px;
 			Vec3 left = vec(camera.leftVector());
 			Vec3 up = vec(camera.upVector());
-			// a hair behind the text, else they fight
 			Vec3 c = at.add(vec(camera.forwardVector()).scale(0.01 + 0.002 * eye.distanceTo(at)));
 			Vec3 tl = c.add(left.scale(half)).add(up.scale(top));
 			Vec3 tr = c.add(left.scale(-half)).add(up.scale(top));
@@ -192,7 +176,6 @@ public final class LivePortal {
 		return new Vec3(v.x(), v.y(), v.z());
 	}
 
-	// null = no player
 	private static String ownName() {
 		LocalPlayer player = Minecraft.getInstance().player;
 		return player == null ? null : player.getGameProfile().name();

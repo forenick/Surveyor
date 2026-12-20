@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// dev client, vanilla font: "Box" 45, "Same as box" 89
 class EditorFitTest {
 	@Test
 	void columnNeverShrinks() {
@@ -21,7 +20,6 @@ class EditorFitTest {
 
 	@Test
 	void sameAsBoxOnlyInWidePanels() {
-		// panels 204 (scale 3, 4), 240, 280 (scale 2 at 1080p), inner = panel - 10
 		assertFalse(EditorFit.sameAsBoxFits(194, 194, 89, 45));
 		assertFalse(EditorFit.sameAsBoxFits(230, 194, 89, 45));
 		assertTrue(EditorFit.sameAsBoxFits(270, 194, 89, 45));
@@ -37,7 +35,6 @@ class EditorFitTest {
 		assertEquals(0, EditorFit.clampScroll(-12, 260, 230));
 		assertEquals(30, EditorFit.clampScroll(100, 260, 230));
 		assertEquals(12, EditorFit.clampScroll(12, 260, 230));
-		// fits, no scroll
 		assertEquals(0, EditorFit.clampScroll(12, 200, 230));
 	}
 }

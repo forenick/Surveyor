@@ -1,6 +1,5 @@
 package dev.skysurveyor.looks;
 
-// pixel helpers, same maths as looks-christmas-v2-template.html
 final class Pix {
 	private static final int[] BAYER = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
 
@@ -24,7 +23,6 @@ final class Pix {
 		return hash((x * 73856093) ^ (y * 19349663) ^ (s * 83492791));
 	}
 
-	// dithered steps
 	static double q(double v, int levels, int x, int y) {
 		return Math.max(0, Math.floor(v * levels + bayer(x, y) * 0.999)) / levels;
 	}

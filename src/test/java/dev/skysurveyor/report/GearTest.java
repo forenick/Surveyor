@@ -15,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class GearTest {
 	private static final ZoneId ZONE = ZoneId.of("Europe/Amsterdam");
-	// tab list of the 12-04 recording, masked + cut
 	private static final List<String> TAB = List.of(
 			"§r         §a§lPlayers §f(23)",
 			"§8[§d341§8] §6You §f",
@@ -50,7 +49,6 @@ class GearTest {
 		assertEquals(List.of("Read when the report was made", "Tool: Titanium Drill DR-X655 (last mined w/ at 19:42)", "  Breaking Power 9",
 				"  Mining Speed: +1,580", "Armor: Divan's Helmet, none, Divan's Leggings, Divan's Boots"), lines.subList(0, 5));
 		assertEquals("Stats:", lines.get(8));
-		// bank is a widget we dont copy
 		assertFalse(String.join("\n", lines).contains("Bank"));
 	}
 

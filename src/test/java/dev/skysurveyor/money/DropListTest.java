@@ -6,15 +6,16 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.money.DropList.Kind;
 import dev.skysurveyor.money.DropList.Row;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// made up coins in the small tests, saved prices in the old saves
 class DropListTest {
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 
@@ -54,7 +55,6 @@ class DropListTest {
 		assertEquals(842, list.total(), 1e-9);
 	}
 
-	// discord report 12-04: mined umber + corpse umber were 2 rows
 	@Test
 	void minedMetalAndSameItemOneRow() {
 		DropList list = of(List.of(new Line(Part.CORPSES, "Enchanted Umber", 4, 56.0), new Line(Part.MINED_METAL, "Enchanted Umber", 284, 3_900.0)),
@@ -134,6 +134,29 @@ class DropListTest {
 		assertEquals(List.of("Mined gems", "Outside shafts", "Corpse loot"), summed.sources().stream().map(s -> s.row().name()).toList());
 		assertEquals(3, row(summed, "Thing").count(), 1e-9, "a price in 1 shaft prices the item");
 		assertEquals(70, in.list(false, PATTERNS).total(), 1e-9, "plus leaves both as they were");
+	}
+
+	@Test
+	void aKnownCostDoesntHideMissingPrices() {
+		List<Spend.Line> flask = List.of(new Spend.Line(Consumable.FIESTA_FLASK, 1, -2_500_000.0));
+		DropList list = new DropList.Lines().shaft(null).outside(null).paid(flask, null).list(false, PATTERNS);
+		assertTrue(list.noPrices(), "the loot still has no value");
+		assertEquals(List.of("Fiesta Flask"), list.spent().stream().map(Row::name).toList());
+		assertTrue(list.items().isEmpty());
+
+		DropList sold = new DropList.Lines().shaft(null).paid(List.of(), 1_000_000.0).list(false, PATTERNS);
+		assertTrue(sold.noPrices());
+		assertEquals(List.of(CoinBreakdown.SALES), sold.items().stream().map(Row::name).toList());
+
+		DropList only = new DropList.Lines().paid(flask, null).list(false, PATTERNS);
+		assertFalse(only.noPrices(), "no loot, nothing is missing");
+		assertEquals(-2_500_000, only.total(), 1e-9);
+
+		ShaftValue priced = new ShaftValue(List.of(new Line(Part.MINED, "Flawless Jade Gemstone", 1, 100.0)), List.of());
+		DropList.Lines both = new DropList.Lines().shaft(null).paid(flask, null).plus(new DropList.Lines().shaft(priced));
+		assertFalse(both.list(false, PATTERNS).noPrices());
+		assertFalse(both.summed().list(false, PATTERNS).noPrices());
+		assertTrue(new DropList.Lines().shaft(null).paid(flask, null).summed().list(false, PATTERNS).noPrices());
 	}
 
 	@Test

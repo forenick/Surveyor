@@ -2,10 +2,9 @@ package dev.skysurveyor.settings;
 
 import com.google.gson.annotations.SerializedName;
 
-// "badges" in config.json, names never rename. since 0.28.0-alpha.15
-public record BadgeSettings(Placement placement) {
-	// front, nick 11-29
-	public static final BadgeSettings DEFAULTS = new BadgeSettings(Placement.FRONT);
+// field names are saved
+public record BadgeSettings(Placement placement, String ownRank, String ownRankUuid) {
+	public static final BadgeSettings DEFAULTS = new BadgeSettings(Placement.FRONT, null, null);
 
 	public enum Placement {
 		@SerializedName("front")
@@ -16,12 +15,19 @@ public record BadgeSettings(Placement placement) {
 		AFTER
 	}
 
-	// missing or a later mods choice = default
 	public BadgeSettings repaired() {
-		return new BadgeSettings(placement == null ? DEFAULTS.placement : placement);
+		return new BadgeSettings(placement == null ? DEFAULTS.placement : placement, ownRank, ownRankUuid);
 	}
 
 	public BadgeSettings withPlacement(Placement value) {
-		return new BadgeSettings(value);
+		return new BadgeSettings(value, ownRank, ownRankUuid);
+	}
+
+	public BadgeSettings withOwnRank(String rank, String uuid) {
+		return new BadgeSettings(placement, rank, uuid);
+	}
+
+	public String ownRank(String uuid) {
+		return uuid != null && uuid.equals(ownRankUuid) ? ownRank : null;
 	}
 }

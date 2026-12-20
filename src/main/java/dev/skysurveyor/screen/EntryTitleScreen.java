@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -52,9 +53,7 @@ import dev.skysurveyor.settings.EntryTitleSettings.ShowIn;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-// title preview on top over the world, lines + values below. saves as u go
 public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
-	// fits 480x270, grows at scale 2. display choices
 	private static final int PAD = 4;
 	private static final int INNER_PAD = 5;
 	private static final int CHIP = 14;
@@ -65,12 +64,9 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 	private static final int LIST_MIN = 112;
 	private static final int LIST_MAX = 190;
 	private static final int TIP_WIDTH = 220;
-	// newest saved shafts in the picker
 	private static final int SAVED_EXAMPLES = 20;
-	// ticks w/o a change before typing saves
 	private static final int SAVE_DELAY = 10;
 	private static final String HIDDEN = "§8hidden here";
-	// shaft values first, then the huds
 	private static final List<String> SHAFT_TAGS = List.of("shaft_name", "corpses:lapis", "corpses:umber", "corpses:tungsten",
 			"corpses:vanguard", "corpse_count", "corpse_list", "fossil", "mayhem", "event", "fiesta", "verdict");
 
@@ -98,13 +94,11 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 	private final List<LabelComponent> hiddenLabels = new ArrayList<>();
 	private FreeTextArea rulesArea;
 	private boolean rulesOpen = !current.rules().isEmpty();
-	// last field typed in, values go there
 	private UIComponent typingIn;
 	private UIComponent focusNext;
 	private EntryTitle.Text previewText;
 	private EntryTemplate.Rendered rendered;
 	private FlowLayout root;
-	// grip drag, -1 = none
 	private int dragFrom = -1;
 	private int dropAt = -1;
 	private boolean unsaved;
@@ -219,11 +213,10 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 		example = Math.clamp(example, 0, examples.size() - 1);
 	}
 
-	// as at its entry, w/ todays numbers
 	private static String savedVerdict(EntryShaft shaft, EntryTitleSettings settings) {
 		if (!settings.isVerdict() || shaft.type() == null || shaft.corpses().isEmpty()) return null;
 		ShaftId id = new ShaftId(shaft.type() + "_" + shaft.variant(), shaft.type(), shaft.variant());
-		Verdict verdict = Verdict.of(Surveyor.GUIDE.cachedGuide(), Surveyor.GUIDE.cachedNumbers(), id, shaft.corpses());
+		Verdict verdict = Verdict.of(Surveyor.GUIDE.verdictGuide(), Surveyor.GUIDE.cachedNumbers(), id, shaft.corpses());
 		return verdict == null ? null : verdict.text();
 	}
 
@@ -281,7 +274,6 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 		}
 	}
 
-	// tag w/ its target split off, for the now column
 	private record Tagged(HudValue value, String target) {
 		static Tagged of(String tag) {
 			int colon = tag.indexOf(':');
@@ -410,7 +402,6 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 		return field;
 	}
 
-	// index -1 = the title, no grip or x
 	private FlowLayout row(int index, String key, TextBoxComponent field) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(3);
@@ -421,7 +412,7 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 			grip.cursorStyle(CursorStyle.MOVE);
 			tip(grip, "§7Drag to move this line");
 			grip.mouseDown().subscribe((click, doubled) -> {
-				if (click.button() != 0) return false;
+				if (click.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 				dragFrom = index;
 				dropAt = index;
 				return true;
@@ -491,7 +482,7 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 	public void tick() {
 		super.tick();
 		ticks++;
-		// polled bc caxton cancels onValueChange
+		// caxton cancels onValueChange, poll
 		EntryTemplate next = current;
 		if (titleField != null && !titleField.getValue().equals(next.title())) next = next.withTitle(titleField.getValue());
 		List<String> lines = new ArrayList<>(next.lines());
@@ -573,7 +564,6 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 		return super.mouseDragged(drag, dx, dy);
 	}
 
-	// 0 to lines, the gap the mouse is nearest
 	private int dropIndex(double mouseY) {
 		for (int i = 0; i < lineRows.size(); i++) {
 			FlowLayout row = lineRows.get(i);
@@ -605,7 +595,6 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 		if (lines != null && dragFrom < 0) graphics.setTooltipForNextFrame(font, lines, ScreenParts.FIT, mouseX, mouseY, true);
 	}
 
-	// in the free room above the panels, full size when it fits
 	private void drawPreview(GuiGraphicsExtractor graphics) {
 		if (previewText == null || preview == null) return;
 		int pickerHeight = font.lineHeight + 8;

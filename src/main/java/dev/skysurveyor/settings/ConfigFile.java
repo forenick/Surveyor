@@ -5,6 +5,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -18,7 +20,6 @@ import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.util.SafeWrite;
 
-// memory any thread, file io thread only. hand edits by mtime
 final class ConfigFile {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 	static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -26,8 +27,9 @@ final class ConfigFile {
 	private final Path file;
 	private final AtomicReference<Settings> memory = new AtomicReference<>(Settings.DEFAULTS);
 	private volatile String saveError;
-	// false = broken file, section or keep value, defaults may stand in for what u picked
 	private volatile boolean readCleanly;
+	private final Set<String> unread = ConcurrentHashMap.newKeySet();
+	private volatile boolean sectionsRead;
 	private long loadedMtime = Long.MIN_VALUE;
 
 	ConfigFile(Path folder) {
@@ -38,18 +40,16 @@ final class ConfigFile {
 		return memory.get();
 	}
 
-	// any thread. one section only, else another threads set is lost
+	// one section only, else races
 	<T> void set(ConfigSection<T> section, T value) {
 		memory.updateAndGet(settings -> section.in(settings, value));
 	}
 
-	// null = last save worked
 	String saveError() {
 		return saveError;
 	}
 
-	// changed keys only, unknown + unloaded hand edits stay
-	// never sets memory, older queued save would undo a newer
+	// never sets memory, order matters
 	<T> void save(ConfigSection<T> section, T before, T after) {
 		String key = section.key();
 		if (section.whole()) {
@@ -67,7 +67,6 @@ final class ConfigFile {
 			now.entrySet().forEach(e -> {
 				if (!Objects.equals(old.get(e.getKey()), e.getValue())) part.add(e.getKey(), e.getValue());
 			});
-			// back to null = back to the default, f.e. entryTitle's template
 			old.keySet().forEach(k -> {
 				if (!now.has(k)) part.remove(k);
 			});
@@ -75,19 +74,16 @@ final class ConfigFile {
 		});
 	}
 
-	// json comments + layout lost
 	private void save(Consumer<JsonObject> edit) {
 		try {
 			JsonObject json = Files.exists(file)
 					? JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject()
-					// memory, keeps page changes from before 1st save
 					: json(memory.get());
 			edit.accept(json);
-			// loadedMtime stays, next reload sees older edits
+			// loadedMtime stays on purpose
 			SafeWrite.write(file, GSON.toJson(json));
 			saveError = null;
 		} catch (IOException | RuntimeException e) {
-			// broken hand edit, never overwrite it
 			LOGGER.warn("Could not save {}: {}", file, e.toString());
 			saveError = e.toString();
 		}
@@ -102,7 +98,6 @@ final class ConfigFile {
 		return json;
 	}
 
-	// report reader: a broken section keeps its defaults
 	static Settings parse(JsonObject json) {
 		Settings settings = Settings.DEFAULTS;
 		for (ConfigSection<?> section : ConfigSection.ALL) settings = parse(section, json, settings);
@@ -118,14 +113,12 @@ final class ConfigFile {
 		}
 	}
 
-	// null = not in the file. throws on a broken section
 	private static <T> T read(ConfigSection<T> section, JsonObject json) {
 		return json.has(section.key()) ? section.read().apply(json.get(section.key())) : null;
 	}
 
 	void reloadIfChanged() {
 		try {
-			// deleted = start over
 			if (!Files.exists(file)) {
 				memory.set(Settings.DEFAULTS);
 				SafeWrite.write(file, GSON.toJson(json(memory.get())));
@@ -134,15 +127,14 @@ final class ConfigFile {
 			if (mtime == loadedMtime) return;
 			loadedMtime = mtime;
 			JsonObject json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
-			// broken section keeps last values
 			boolean clean = true;
 			for (ConfigSection<?> section : ConfigSection.ALL) clean &= load(section, json);
+			sectionsRead = true;
 			readCleanly = clean && !keepUnknown(json);
-			// fixed by hand, next save should work
 			saveError = null;
 		} catch (IOException | RuntimeException e) {
-			// broken hand edit, keep last good + never overwrite
 			readCleanly = false;
+			sectionsRead = false;
 			LOGGER.warn("Could not read {}: {}", file, e.toString());
 		}
 	}
@@ -151,19 +143,23 @@ final class ConfigFile {
 		return readCleanly;
 	}
 
-	// false = broken section
+	boolean readCleanly(String key) {
+		return sectionsRead && !unread.contains(key);
+	}
+
 	private <T> boolean load(ConfigSection<T> section, JsonObject json) {
 		try {
 			T loaded = read(section, json);
 			set(section, loaded == null ? section.of(Settings.DEFAULTS) : loaded);
+			unread.remove(section.key());
 			return true;
 		} catch (RuntimeException e) {
+			unread.add(section.key());
 			LOGGER.warn("Could not read \"{}\" in {}: {}", section.key(), file, e.toString());
 			return false;
 		}
 	}
 
-	// typo or a newer versions value reads as null = 7 days
 	private static boolean keepUnknown(JsonObject json) {
 		if (!json.has("dev") || !json.get("dev").isJsonObject()) return false;
 		JsonElement keep = json.getAsJsonObject("dev").get("keepRecordings");

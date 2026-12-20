@@ -6,7 +6,6 @@ import java.util.regex.Matcher;
 import dev.skysurveyor.detection.TextPatterns;
 
 public final class AbilityText {
-	// seconds -1 = Available
 	public record Widget(String ability, int seconds) {
 		public static final Widget NONE = new Widget(null, -1);
 
@@ -25,7 +24,6 @@ public final class AbilityText {
 		return patterns.matches("tab.ability_header", TextPatterns.clean(legacyLine));
 	}
 
-	// index of the line after the header, -1 = no widget
 	public int widgetLine(List<String> tabLines) {
 		for (int i = 0; i + 1 < tabLines.size(); i++) {
 			if (isHeader(tabLines.get(i))) return i + 1;
@@ -33,7 +31,6 @@ public final class AbilityText {
 		return -1;
 	}
 
-	// null = not the widget line, NONE = no ability picked
 	public Widget widget(String legacyLine) {
 		String line = TextPatterns.clean(legacyLine);
 		if (patterns.matches("tab.ability_none", line)) return Widget.NONE;
@@ -42,7 +39,6 @@ public final class AbilityText {
 		return new Widget(m.group("ability"), m.group("ready") != null ? -1 : Integer.parseInt(m.group("seconds")));
 	}
 
-	// null = no widget in these lines
 	public Widget widget(List<String> tabLines) {
 		int at = widgetLine(tabLines);
 		return at < 0 ? null : widget(tabLines.get(at));
@@ -63,7 +59,6 @@ public final class AbilityText {
 	public record OnCooldown(int seconds) implements Chat {
 	}
 
-	// null = not about the ability
 	public Chat chat(String legacy) {
 		String text = TextPatterns.clean(legacy);
 		Matcher m;

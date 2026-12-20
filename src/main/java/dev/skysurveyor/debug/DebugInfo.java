@@ -12,18 +12,15 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 
-// bits the report uses
 public final class DebugInfo {
 	private DebugInfo() {
 	}
 
-	// class only, a message can hold the game text it choked on
 	public static String errorClass(String error) {
 		int colon = error.indexOf(':');
 		return colon < 0 ? error : error.substring(0, colon);
 	}
 
-	// event log error "what: java.lang.X: msg at frame" -> class + frame only, older lines had the message
 	public static String errorLine(String text) {
 		int colon = text.indexOf(": ");
 		if (colon < 0) return text;
@@ -33,17 +30,14 @@ public final class DebugInfo {
 		return text.substring(0, colon) + ": " + errorClass(error) + (at < 0 ? "" : rest.substring(at));
 	}
 
-	// "money.gemTier: fine", config.jsons own shape
 	public static List<String> changedSettings(JsonObject now, JsonObject defaults) {
 		return diff(defaults, now, (old, value) -> String.valueOf(value));
 	}
 
-	// "money.gemTier: "fine" -> "flawless"", for the event log
 	public static List<String> changes(JsonObject before, JsonObject after) {
 		return diff(before, after, (a, b) -> a + " -> " + b);
 	}
 
-	// whole non-object sections (f.e. pb list) just say changed
 	private static List<String> diff(JsonObject before, JsonObject after, BiFunction<JsonElement, JsonElement, String> shown) {
 		List<String> changed = new ArrayList<>();
 		Set<String> sections = new LinkedHashSet<>(after.keySet());
@@ -67,7 +61,6 @@ public final class DebugInfo {
 		return changed;
 	}
 
-	// "journal.jsonl: 120 KB, 431 lines"
 	public static String file(String name, long bytes, long lines) {
 		return name + ": " + size(bytes) + (lines < 0 ? "" : ", " + lines + " lines");
 	}

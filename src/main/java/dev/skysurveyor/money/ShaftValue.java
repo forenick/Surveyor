@@ -23,12 +23,8 @@ import dev.skysurveyor.settings.MoneySettings.Crystals;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
 import dev.skysurveyor.settings.MoneySettings.OwnMetal;
 
-// rules in docs/money-design.md
-// rare null = as dropped or no corpse w/ a table (design 0.32 s4)
 public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops rare) {
-	// fiesta drop, own row bc its worth so much
 	public static final String GLOSSY = "Glossy Gemstone";
-	// bazaar id (money-design.md), not in the name lists
 	static final String FOSSIL_ESSENCE_ID = "ESSENCE_FOSSIL";
 	private static final String FLAWLESS = "Flawless ";
 	private static final String FINE = "Fine ";
@@ -58,7 +54,6 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 
 	}
 
-	// coins null = no price, costs negative. not counted = 0 coins (item rules)
 	public record Line(Part part, String item, double count, Double coins, boolean counted) {
 		public Line(Part part, String item, double count, Double coins) {
 			this(part, item, count, coins, true);
@@ -69,7 +64,6 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 		}
 	}
 
-	// key negative, unpriced = items w/o price (as 0)
 	public record CorpseValue(String type, double loot, double key, int unpriced, List<Line> items) {
 		public double net() {
 			return loot + key;
@@ -79,7 +73,6 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 	public interface Prices {
 		ItemPrice get(String id);
 
-		// todays w/o the saved ones, for a missing npc price
 		default ItemPrice today(String id) {
 			return get(id);
 		}
@@ -105,7 +98,6 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 		return lines.stream().filter(l -> l.coins == null).toList();
 	}
 
-	// saved first, todays for the rest
 	public static Prices layered(Map<String, ItemPrice> saved, Prices today) {
 		if (saved == null || saved.isEmpty()) return today;
 		return new Prices() {
@@ -124,7 +116,6 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 
 	public static ShaftValue of(JournalEntry entry, Prices prices, MoneySettings settings, ItemIds ids, TextPatterns patterns) {
 		PriceRules v = new PriceRules(prices, settings, ids, patterns);
-		// avg at todays prices, the shafts saved ones dont have the rows it didnt drop
 		PriceRules today = settings.rareAtAvg() ? new PriceRules(prices::today, settings, ids, patterns) : null;
 		RareDrops rare = null;
 		List<Line> lines = new ArrayList<>();
@@ -162,7 +153,6 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 				if (line.coins() == null) unpriced++;
 				else lootCoins += line.coins();
 			}
-			// resourceful: key kept, free
 			String key = entry.keySaved(i) ? null : CorpseType.key(corpse.type());
 			Double keyCost = null;
 			if (key != null) {
@@ -204,17 +194,14 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 		return new ShaftValue(List.copyOf(lines), List.copyOf(corpses), rare);
 	}
 
-	// every gem + metal tier, so settings can change later. no item rules, a not counted id still gets saved
 	public static Map<String, ItemPrice> snapshot(JournalEntry entry, Prices prices, MoneySettings money, ItemIds ids,
 			TextPatterns patterns) {
-		// rare avg asks every rare row, todays prices only, nothing to save
 		MoneySettings settings = money.withItemRules(null).withRareDrops(MoneySettings.RareDrops.AS_DROPPED);
 		return snapshot(prices, (recording, used) -> {
 			for (GemTier tier : GemTier.values()) {
 				for (OwnMetal own : OwnMetal.values()) {
-					// ironman uses a subset of these
 					of(entry, recording, settings.withGemTier(tier).withCrystals(Crystals.PERFECT_MINUS_FLAWLESS).withIronman(false)
-							.withOwnMetal(own), ids, patterns);
+							.withOwnMetal(own).withCampfires(own), ids, patterns);
 				}
 			}
 			Ladder ladder = entry.metal() == null ? null : entry.metal().ladder();
@@ -229,7 +216,6 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 		});
 	}
 
-	// records every id asked, keeps the found ones
 	static Map<String, ItemPrice> snapshot(Prices prices, BiConsumer<Prices, Set<String>> run) {
 		Set<String> used = new HashSet<>();
 		run.accept(id -> {
@@ -244,8 +230,6 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 		return saved;
 	}
 
-	// pre 0.14.0: sacks - all corpse loot (bit low) - removed
-	// supercrafts not saved, removed = inputs, only the result counts
 	static Map<String, Long> otherDrops(JournalEntry entry, TextPatterns patterns) {
 		if (entry.otherDrops() != null) return entry.otherDrops();
 		Map<String, Long> drops = new LinkedHashMap<>(entry.sacksAdded());
@@ -258,7 +242,6 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 		return drops;
 	}
 
-	// fine (or flawless) as one line, per the setting
 	static Line minedGem(PriceRules v, MoneySettings settings, String gem, double fine) {
 		boolean flawless = !settings.isIronman() && settings.gemTier() == GemTier.FLAWLESS;
 		String name = (flawless ? FLAWLESS : FINE) + gem + GEMSTONE;
@@ -268,14 +251,12 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 		return new Line(Part.MINED, name, count, perFine == null ? null : perFine * fine);
 	}
 
-	// null = not one
 	public static String minedGemName(Line line) {
 		if (line.part != Part.MINED || !line.item.endsWith(GEMSTONE)) return null;
 		String tier = line.item.startsWith(FLAWLESS) ? FLAWLESS : line.item.startsWith(FINE) ? FINE : null;
 		return tier == null ? null : line.item.substring(tier.length(), line.item.length() - GEMSTONE.length());
 	}
 
-	// count back in fine
 	public static double minedFine(Line line) {
 		return line.item.startsWith(FLAWLESS) ? line.count * GemYield.RECIPE : line.count;
 	}

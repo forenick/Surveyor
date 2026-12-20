@@ -12,18 +12,15 @@ import dev.skysurveyor.hud.HudExpr.Val;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
 
-// entry title as hud custom text: a title + up to 8 lines, one rules box. a line w/ only empty values hides
 public record EntryTemplate(String title, List<String> lines, String rules) {
 	public static final int MAX_LINES = 8;
 	public static final int TEXT_LIMIT = AdvancedText.TEXT_LIMIT;
 	public static final int RULES_LIMIT = AdvancedText.RULES_LIMIT;
 	private static final Pattern TAG = Pattern.compile("\\{([^{}]*)}");
-	// white like the old title, no bold
 	private static final Box BOX = box();
 	private static final Line LINE = new Line();
 
 	public enum Preset {
-		// the old title line for line (0.23 to 0.30.0-alpha.7)
 		DEFAULT("Default", new EntryTemplate("{shaft_name}", List.of("{corpse_list}", "&d{fossil}", "&7Mayhem: &f{mayhem}", "{verdict}"), "")),
 		COMPACT("Compact", new EntryTemplate("{shaft_name}",
 				List.of("&9{corpses:lapis} L &6{corpses:umber} U &7{corpses:tungsten} T &b{corpses:vanguard} V &d{fossil}", "{verdict}"), "")),
@@ -44,12 +41,11 @@ public record EntryTemplate(String title, List<String> lines, String rules) {
 
 	public EntryTemplate {
 		title = title == null ? "" : title;
-		// a hand edit can hold nulls
+		// hand edits can hold nulls
 		lines = lines == null ? List.of() : lines.stream().map(l -> l == null ? "" : l).toList();
 		rules = rules == null ? "" : rules;
 	}
 
-	// null = own
 	public Preset preset() {
 		for (Preset preset : Preset.values()) {
 			if (preset.template.equals(this)) return preset;
@@ -69,13 +65,11 @@ public record EntryTemplate(String title, List<String> lines, String rules) {
 		return new EntryTemplate(title, lines, text);
 	}
 
-	// title null = hidden. lines = every template line, null = hidden
 	public record Rendered(String title, List<String> lines) {
 		public List<String> shown() {
 			return lines.stream().filter(l -> l != null).toList();
 		}
 
-		// what changed, hidden ones too
 		public List<String> key() {
 			List<String> key = new ArrayList<>();
 			key.add(title);
@@ -96,7 +90,6 @@ public record EntryTemplate(String title, List<String> lines, String rules) {
 		return new Rendered(line(title, colors, data), Collections.unmodifiableList(out));
 	}
 
-	// § coded: the 1st mistake in the title or a line, then the rules' hints (mistakes, what colours now)
 	public List<String> hints(HudData data) {
 		List<String> out = new ArrayList<>();
 		List<String> texts = new ArrayList<>();
@@ -112,7 +105,6 @@ public record EntryTemplate(String title, List<String> lines, String rules) {
 		return out;
 	}
 
-	// null = hidden: values there, all empty. a part from a colour on w/ only empty values goes too
 	static String line(String text, Map<String, String> colors, HudData data) {
 		boolean tagged = false;
 		boolean allEmpty = true;
@@ -130,11 +122,9 @@ public record EntryTemplate(String title, List<String> lines, String rules) {
 		return tidy(HudBoxText.visible(HudBoxText.free(BOX, LINE, kept.toString(), colors, data, false)));
 	}
 
-	// missing, -, blank or a count of 0
 	static boolean empty(Node node, HudData data) {
 		if (node instanceof Val v && data.get(v.value(), v.range(), v.target()) == null) return true;
 		String shown = HudBoxText.tagText(node, data, false);
-		// cant show = stays as typed
 		if (shown == null) return false;
 		String plain = plain(HudBoxText.visible(shown)).strip();
 		if (plain.isEmpty() || plain.equals(HudFormat.MISSING)) return true;
@@ -156,7 +146,6 @@ public record EntryTemplate(String title, List<String> lines, String rules) {
 		return out.toString();
 	}
 
-	// split before each colour code, not inside { } or after &&
 	static List<String> parts(String text) {
 		List<String> parts = new ArrayList<>();
 		Matcher tags = TAG.matcher(text);
@@ -187,7 +176,6 @@ public record EntryTemplate(String title, List<String> lines, String rules) {
 		return parts;
 	}
 
-	// same look, fewer codes: one overridden by the next colour or at the end goes, so the default is the old title to the byte
 	static String tidy(String text) {
 		return codes(codes(text).stripTrailing()).stripTrailing();
 	}
@@ -206,7 +194,6 @@ public record EntryTemplate(String title, List<String> lines, String rules) {
 				if (HudLayout.COLOR_CODES.indexOf(code) >= 0 || code == 'r') keep = i;
 				i += 2;
 			}
-			// nothing after it
 			if (i >= text.length()) break;
 			out.append(text, keep, i);
 		}

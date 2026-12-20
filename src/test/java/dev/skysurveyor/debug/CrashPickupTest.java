@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CrashPickupTest {
-	// shape of a 26.2 client crash report, cut + made up
 	private static final String REPORT = """
 			---- Minecraft Crash Report ----
 			// Who set us up the TNT?
@@ -37,7 +36,6 @@ class CrashPickupTest {
 		Path data = game.resolve("skysurveyor");
 		Path crashes = game.resolve("crash-reports");
 		Files.createDirectories(crashes);
-		// 1st start w/ this: nothing to compare against
 		assertNull(CrashPickup.check(data, game, 1_000_000));
 		Path old = crashes.resolve("crash-2026-12-01_10.00.00-client.txt");
 		Files.writeString(old, REPORT);
@@ -53,7 +51,6 @@ class CrashPickupTest {
 		assertEquals("java.lang.IllegalStateException: boom", crash.stack().getFirst());
 		assertEquals(4, crash.stack().size());
 		assertEquals("The game crashed last time (crash-2026-12-04_10.00.00-client.txt), Surveyor is in its stack", crash.line());
-		// next start: shown once
 		assertNull(CrashPickup.check(data, game, 4_000_000));
 	}
 

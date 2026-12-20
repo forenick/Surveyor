@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.base.BaseUIComponent;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -53,16 +54,13 @@ import dev.skysurveyor.settings.MoneySettings;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-// per item prices + counting (design 0.31 s5). portal panels look, saves on every click
 public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
 	private static final Identifier RESET_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/reset_icon.png");
-	// display choices, the portal panels sizes
 	private static final int PAD = 4;
 	private static final int INNER_PAD = 6;
 	private static final int ROW = 16;
 	private static final int PART_GAP = 3;
 	private static final int FOLD = 9;
-	// item icons line up under a parts name
 	private static final int INDENT = 12;
 	private static final int ICON_GAP = 3;
 	private static final int CHIP_HEIGHT = 12;
@@ -76,7 +74,6 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private final Screen parent;
 	private final ItemIcons icons = new ItemIcons();
-	// all folded at open
 	private final Set<Part> open = EnumSet.noneOf(Part.class);
 	private FlowLayout content;
 	private KeptScroll scroll;
@@ -86,11 +83,8 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private int nameWidth;
 	private int inner;
 	private List<ItemPanel.Row> rows = List.of();
-	// kept while open, a switched off row stays put
 	private List<String> order = List.of();
-	// at open, the diff shows what ur picks did. null = no prices yet
 	private Double before;
-	// null = none or no prices
 	private Double allTime;
 	private MoneySettings seen;
 	private int seenChanges = -1;
@@ -173,7 +167,6 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		fill();
 	}
 
-	// chips + reset + switch
 	private int cluster() {
 		int chips = SELLS.size() * chipWidth - (SELLS.size() - 1) + 2 * RESET_GAP;
 		return chips + RESET + RESET_GAP + Switch.TRACK_WIDTH;
@@ -186,11 +179,9 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	@Override
 	public void tick() {
 		super.tick();
-		// prices, a hand edit or a new shaft
 		MoneySettings now = Surveyor.SETTINGS.get().money();
 		boolean picks = !now.equals(seen);
 		if (picks || Surveyor.MONEY.changes() != seenChanges || Surveyor.JOURNAL.entryCount() != seenEntries) {
-			// new prices or a shaft arent ur picks, no diff from those
 			load(!picks);
 			fill();
 		}
@@ -201,7 +192,6 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		minecraft.gui.setScreen(parent);
 	}
 
-	// same breakdown as the stats tab's all time, so the numbers match
 	private void load(boolean rebase) {
 		seen = Surveyor.SETTINGS.get().money();
 		seenChanges = Surveyor.MONEY.changes();
@@ -209,11 +199,10 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		seenEntries = journal.entryCount();
 		List<JournalEntry> entries = journal.entries();
 		List<SessionSummary> sessions = JournalStats.sessions(entries, journal.mining(0), journal.breaks(),
-				Surveyor.SETTINGS.get().journal().tracking().breakMillis());
+				Surveyor.SETTINGS.get().journal().tracking().breakMillis(), journal.sessionBook());
 		List<MiningEntry> mining = StatsRange.flat(sessions, SessionSummary::mining);
 		MoneyStats money = entries.isEmpty() && mining.isEmpty() ? null
 				: Surveyor.MONEY.sessionMoney().breakdown(sessions, entries, mining);
-		// ids + patterns only, no prices needed
 		PriceRules keys = new PriceRules(id -> null, seen, Surveyor.MONEY.ids(), TextPatterns.defaults());
 		rows = ItemPanel.rows(money, keys::ruleKey, order);
 		if (order.isEmpty()) order = ItemPanel.order(rows);
@@ -264,7 +253,6 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		scroll.offset(offset);
 	}
 
-	// name area first, then chips, reset, switch
 	private FlowLayout row(String key, Rule own, Sell shown, boolean on, boolean ironman) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fixed(inner), Sizing.fixed(ROW));
 		row.verticalAlignment(VerticalAlignment.CENTER);
@@ -288,13 +276,11 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			slot.child(reset);
 		}
 		row.child(slot);
-		// back to following when it matches, so on, off, on leaves no rule
 		boolean follows = own.count() == null ? on : !on;
 		row.child(new Switch(on, false, value -> change(r -> r.withCount(key, value == follows ? null : value))));
 		return row;
 	}
 
-	// fold arrow, icon (one item parts), name + item count
 	private void fillLeft(FlowLayout left, ItemPanel.Row row, boolean on) {
 		List<String> tip = new ArrayList<>(List.of("§f" + row.name(), allTime(row.coins(), on)));
 		if (!row.folds()) row.drops().forEach((item, count) -> tip.add(dropLine(row.part(), item, count, row.drops().size() == 1 && item.equals(row.name()))));
@@ -336,7 +322,6 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		String color = "§" + ShaftNames.defaults().minedColor(item.name());
 		hit.child(label((on ? color : "§8") + ScreenParts.clip(font, item.name(), nameRoom)));
 		List<String> tip = new ArrayList<>(List.of(color + item.name(), allTime(item.coins(), item.counted())));
-		// "Dropped" only when the name says what it is, gems show their tier
 		boolean one = item.drops().size() == 1 && item.drops().containsKey(item.name());
 		item.drops().forEach((name, count) -> tip.add(dropLine(part, name, count, one)));
 		ScreenParts.tip(hit, tip);
@@ -353,7 +338,7 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return one ? "§7Dropped §f" + n : "§7" + item + " §f" + n;
 	}
 
-	// title screen cant make item stacks, an empty slot then
+	// title screen can't make stacks
 	private UIComponent icon(String name, Insets margins) {
 		UIComponent icon;
 		if (minecraft.level == null) icon = UIContainers.horizontalFlow(Sizing.fixed(ItemSprite.SIZE), Sizing.fixed(ItemSprite.SIZE));
@@ -376,7 +361,6 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		fill();
 	}
 
-	// 4 joined chips. own pick yellow, followed white, off grey
 	private final class SellChips extends BaseUIComponent {
 		private static final int FILL = 0x12FFFFFF;
 		private static final int FILL_HOVER = 0x26FFFFFF;
@@ -408,7 +392,7 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 		@Override
 		public boolean onMouseDown(MouseButtonEvent click, boolean doubled) {
-			if (click.button() != 0) return super.onMouseDown(click, doubled);
+			if (click.button() != InputConstants.MOUSE_BUTTON_LEFT) return super.onMouseDown(click, doubled);
 			int i = at(click.x());
 			UISounds.playButtonSound();
 			pick.accept(i);
@@ -429,7 +413,6 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				graphics.fill(cx + 1, y + 1, cx + chipWidth - 1, y + height - 1, i == hover ? FILL_HOVER : FILL);
 				outline(graphics, cx, EDGE);
 			}
-			// marked edge drawn last, over its neighbours
 			int mark = picked >= 0 ? picked : followed;
 			if (mark >= 0) outline(graphics, x + mark * (chipWidth - 1), !on ? EDGE_OFF : picked >= 0 ? EDGE_PICKED : EDGE_FOLLOWED);
 			for (int i = 0; i < SELLS.size(); i++) {

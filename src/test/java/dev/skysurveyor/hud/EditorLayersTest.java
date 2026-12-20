@@ -23,7 +23,6 @@ class EditorLayersTest {
 		return boxes.stream().map(b -> b.id).toList();
 	}
 
-	// default spawn + shaft box share one spot
 	@Test
 	void shownHereOnTop() {
 		List<Box> boxes = HudLayout.defaults().boxes;
@@ -32,7 +31,6 @@ class EditorLayersTest {
 		assertTrue(ids(mines).indexOf("spawn") > ids(mines).indexOf("shaft"), "mines: spawn over shaft " + ids(mines));
 		List<Box> shaft = EditorLayers.order(boxes, b -> b.visible(false, true));
 		assertTrue(ids(shaft).indexOf("shaft") > ids(shaft).indexOf("spawn"), "shaft: shaft box over spawn " + ids(shaft));
-		// hub: neither shows, the mines one wins
 		List<Box> hub = EditorLayers.order(boxes, b -> b.visible(false, false));
 		assertTrue(ids(hub).indexOf("spawn") > ids(hub).indexOf("shaft"), "elsewhere: spawn over shaft " + ids(hub));
 		assertEquals(saved, ids(boxes), "saved order untouched");
@@ -55,7 +53,6 @@ class EditorLayersTest {
 			List<Box> order = EditorLayers.order(boxes, b -> b.visible(!inShaft, inShaft));
 			Box hit = EditorLayers.hit(order, b -> at.get(b.id).contains(10, 60));
 			assertEquals(inShaft ? "shaft" : "spawn", hit.id);
-			// order is also the draw order, so the picked one is the one u see
 			assertEquals(hit, order.stream().filter(b -> at.get(b.id).contains(10, 60)).reduce((a, b) -> b).orElseThrow());
 		}
 		assertEquals("shaft", EditorLayers.hit(EditorLayers.order(boxes, b -> b.visible(true, false)),
@@ -81,7 +78,6 @@ class EditorLayersTest {
 
 	@Test
 	void tagsNeverOverlap() {
-		// spawn + shaft at one spot, session right above: old code put both tags on one spot
 		Bounds session = new Bounds(4, 4, 110, 40);
 		Bounds spawn = new Bounds(4, 58, 80, 30);
 		Bounds shaft = new Bounds(4, 58, 140, 90);
@@ -104,18 +100,15 @@ class EditorLayersTest {
 		Bounds clear = EditorLayers.freeSpot(340, 36, 480, 270, List.of(hotbar));
 		assertEquals(0, clear.overlapArea(hotbar.grown(1)), "over the hotbar");
 		assertEquals(270 - EditorLayers.HOTBAR_HEIGHT - 2 - 36, clear.y());
-		// a box right there pushes it up
 		Bounds box = new Bounds(100, 170, 200, 40);
 		Bounds moved = EditorLayers.freeSpot(340, 36, 480, 270, List.of(hotbar, box));
 		assertEquals(0, moved.overlapArea(box.grown(1)));
 		assertTrue(moved.y() < box.y());
-		// no room anywhere: null, cheapest still gives one
 		Bounds wall = new Bounds(0, 0, 480, 270);
 		assertNull(EditorLayers.freeSpot(340, 36, 480, 270, List.of(wall)));
 		assertNotNull(EditorLayers.cheapestSpot(340, 36, 480, 270, List.of(wall)));
 	}
 
-	// 2nd click on the same spot goes down, then back to the top
 	@Test
 	void secondClickPicksTheBoxUnder() {
 		List<String> backToFront = List.of("a", "b", "c", "d");

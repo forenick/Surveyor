@@ -14,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// journal-edit-design.md, "The layout in config.json"
 class JournalLayoutTest {
 	private static JournalLayout read(String json) {
 		return JournalLayout.read(JsonParser.parseString(json));

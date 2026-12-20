@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -39,6 +40,7 @@ import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Guard;
 
@@ -47,9 +49,7 @@ import static dev.skysurveyor.screen.ScreenParts.clickable;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
-// every sum behind a calculator cell (calculator-design.md "Math screen", mockups/calculator-math-v2.html)
 public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
-	// display choices, not game numbers
 	private static final int PADDING = 8;
 	private static final int SMALL = 14;
 	private static final int INDEX_MIN = 132;
@@ -59,7 +59,6 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	private static final int RESULT_MIN = 52;
 	private static final int FORMULA_MIN = 40;
 	private static final int GEM_NAME = 56;
-	// narrower = no section list (scale 3), no formula column (scale 4)
 	private static final int INDEX_FROM = 800;
 	private static final int FORMULA_FROM = 560;
 	private static final int RULE = 0x1CFFFFFF;
@@ -68,25 +67,21 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	private static final int PICKED = 0x14FFFFFF;
 
 	private final Screen parent;
-	// null = the first row, picked on build
 	private MathSheet.Pick pick;
 	private String current = "gain";
 	private int shown = -1;
+	private int shownChecks = -1;
 	private FlowLayout root;
 	private KeptScroll scroll;
 	private FlowLayout column;
-	// null = no section list (narrow)
 	private FlowLayout indexList;
-	// what the sections were built w/, for a live swap
 	private int inner;
 	private int builtWidth;
 	private int builtHeight;
 	private boolean formula;
 	private LabelComponent copied;
-	// till another cell is picked, rebuilds keep it
 	private boolean copyShown;
 	private MathSheet.Sheet sheet;
-	// in a shaft of the picked gem
 	private boolean live;
 	private int ticks;
 	private final Map<String, UIComponent> sections = new HashMap<>();
@@ -116,16 +111,14 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		minecraft.gui.setScreen(parent);
 	}
 
-	// built off thread, a newer guide redraws
 	@Override
 	public void tick() {
 		super.tick();
 		Guard.run("math screen tick", () -> {
 			Surveyor.GUIDE.refresh();
-			// in a shaft the freeze clock + mining left move, entering or leaving one redraws
 			boolean inPick = pick != null && pick.code().equals(shaftGem(Surveyor.TRACKER.currentShaft(), Surveyor.GUIDE.cachedGuide()));
 			if (root == null) return;
-			if (Surveyor.GUIDE.version() != shown || inPick != live) rebuild();
+			if (Surveyor.GUIDE.version() != shown || Surveyor.GUIDE.checksVersion() != shownChecks || inPick != live) rebuild();
 			else if (live && ++ticks % LIVE_TICKS == 0) refreshLive(moment(Surveyor.TRACKER.currentShaft()));
 		});
 	}
@@ -139,7 +132,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		fill();
 	}
 
-	// owo calls build() once, a resize or f11 fills again
+	// owo builds once, refill here
 	@Override
 	protected void init() {
 		super.init();
@@ -156,6 +149,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		builtWidth = width;
 		builtHeight = height;
 		shown = Surveyor.GUIDE.version();
+		shownChecks = Surveyor.GUIDE.checksVersion();
 		root.clearChildren();
 		sections.clear();
 		indexItems.clear();
@@ -170,12 +164,13 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 			if (pick == null) pick = gem != null ? livePick(guide, shaft) : MathSheet.first(guide);
 			MathSheet.Moment moment = pick.code().equals(gem) ? moment(shaft) : null;
 			live = moment != null;
-			sheet = MathSheet.build(guide, numbers, GameData.defaults(), ShaftNames.defaults(), pick, prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope());
+			sheet = MathSheet.build(guide, Surveyor.GUIDE.verdictGuide(), numbers, GameData.defaults(), ShaftNames.defaults(), pick, prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope(),
+					Surveyor.GUIDE.unsure(), System.currentTimeMillis());
 			if (sheet != null) pick = sheet.pick();
 		}
 		root.child(bar(guide));
 		if (sheet == null) {
-			String text = numbers == null ? "§7Working out your numbers" : "§7Waiting for Bazaar prices";
+			String text = Surveyor.GUIDE.failed() ? GuidePanel.FAILED : numbers == null ? "§7Working out your numbers" : "§7Waiting for Bazaar prices";
 			FlowLayout wait = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
 			wait.surface(PANEL);
 			wait.padding(Insets.of(6));
@@ -184,6 +179,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 			root.child(footer());
 			return;
 		}
+		if (Surveyor.GUIDE.failed()) root.child(GuidePanel.failedRow());
 		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
 		body.gap(4);
 		boolean index = width >= INDEX_FROM;
@@ -209,16 +205,14 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		root.child(footer());
 	}
 
-	// in a shaft only section 10 moves: swap it + its list entry in place, the rest stays
 	private void refreshLive(MathSheet.Moment moment) {
 		ShaftModel.Guide guide = Surveyor.GUIDE.cachedGuide();
 		YourNumbers numbers = Surveyor.GUIDE.cachedNumbers();
 		MathSheet.Sheet next = sheet == null || guide == null || numbers == null ? null
-				: MathSheet.withLive(sheet, guide, numbers, GameData.defaults(), ShaftNames.defaults(), prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope());
+				: MathSheet.withLive(sheet, guide, Surveyor.GUIDE.verdictGuide(), numbers, GameData.defaults(), ShaftNames.defaults(), prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope());
 		MathSheet.Section section = next == null ? null : next.section("live");
 		UIComponent old = sections.get("live");
 		IndexItem item = indexItems.get("live");
-		// a wider result widens the list, all moves then
 		if (section == null || old == null || indexList != null && (item == null || indexWidth(next) != indexWidth(sheet))) {
 			rebuild();
 			return;
@@ -237,16 +231,15 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	}
 
 	private static MathSheet.Scope scope() {
-		return new MathSheet.Scope(LiveGuide.range().displayName(), Surveyor.SETTINGS.get().calculator().minedShafts().count());
+		CalculatorSettings settings = Surveyor.SETTINGS.get().calculator();
+		return new MathSheet.Scope(LiveGuide.range().displayName(), settings.minedShafts().count(), settings.averageSpawn());
 	}
 
-	// gem of the shaft u are in, null = none or not in the guide
 	private static String shaftGem(Shaft shaft, ShaftModel.Guide guide) {
 		ShaftId id = shaft == null ? null : shaft.id();
 		return id == null || id.type() == null || guide == null || guide.row(id.type()) == null ? null : id.type();
 	}
 
-	// opened from the chip in a shaft: that shaft
 	private static MathSheet.Pick livePick(ShaftModel.Guide guide, Shaft shaft) {
 		String type = shaft.id().type();
 		List<GameData.Layout> layouts = MathSheet.layouts(guide, GameData.defaults(), type);
@@ -258,14 +251,15 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	}
 
 	private static MathSheet.Moment moment(Shaft shaft) {
+		long now = System.currentTimeMillis();
 		List<String> keys = new ArrayList<>();
 		Map<String, JournalStats.CorpseCount> counts = CorpseCounts.of(shaft);
 		for (CorpseType type : CorpseType.KEY_LOOT) {
 			JournalStats.CorpseCount count = counts.get(type.label());
 			if (count != null && count.looted() < count.total()) keys.add(type.label());
 		}
-		return new MathSheet.Moment(shaft.id(), List.copyOf(shaft.corpses()), System.currentTimeMillis() - shaft.enteredAt(), List.copyOf(shaft.coldSteps()),
-				shaft.campfiresPlaced().size(), keys);
+		return new MathSheet.Moment(shaft.id(), List.copyOf(shaft.corpses()), now - shaft.enteredAt(), List.copyOf(shaft.coldSteps()),
+				shaft.campfiresPlaced().size(), keys, Surveyor.JOURNAL.efficiency(now) != null);
 	}
 
 	private static MathSheet.Prices prices() {
@@ -273,7 +267,6 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		return new MathSheet.Prices(settings.gemTierUsed() == MoneySettings.GemTier.FINE ? "Fine" : "Flawless", CoinBreakdown.sellName(settings, ShaftValue.Part.MINED));
 	}
 
-	// ---- top bar ----
 	private FlowLayout bar(ShaftModel.Guide guide) {
 		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		bar.surface(PANEL);
@@ -281,10 +274,8 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		bar.gap(4);
 		bar.verticalAlignment(VerticalAlignment.CENTER);
 		boolean words = width >= FORMULA_FROM;
-		// narrow: shorter title, then none, so Close stays on screen
 		int room = width - 2 * PADDING - 8 - controlsWidth(guide, words);
 		String full = "§fSurveyor §bCalculator math";
-		// calculator tab's emerald before it, like settings' command block
 		int icon = ItemSprite.SIZE + 3;
 		String text = font.width(full) + icon + 8 + 4 <= room ? full : font.width("§bMath") + icon + 8 + 4 <= room ? "§bMath" : null;
 		if (text != null) {
@@ -325,7 +316,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		bar.child(copied);
 		if (sheet != null) {
 			bar.child(button("Copy", b -> Guard.run("math copy", () -> {
-				minecraft.keyboardHandler.setClipboard(sheet.plain());
+				minecraft.keyboardHandler.setClipboard(sheet.plain(Surveyor.GUIDE.failed() ? GuidePanel.FAILED : null));
 				copyShown = true;
 				copied.text(Component.literal("§aCopied"));
 			})));
@@ -334,7 +325,6 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		return bar;
 	}
 
-	// all of the bar but the title, gaps in
 	private int controlsWidth(ShaftModel.Guide guide, boolean words) {
 		int w = 2 * (font.width("Copy") + 20 + 4) + font.width("Copied") + 4;
 		if (sheet == null || guide == null) return w;
@@ -347,7 +337,6 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		return w;
 	}
 
-	// widest item, title + result
 	private int indexWidth(MathSheet.Sheet of) {
 		int widest = 0;
 		for (MathSheet.Section section : of.sections()) {
@@ -382,8 +371,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	}
 
 	private static FlowLayout chip(String text, boolean on, List<String> tip, Runnable click) {
-		// same look as the range bar (review 12-03)
-		return RangeBar.chip(text, on, tip, () -> Guard.run("math chip", click));
+		return ChipButton.of(text, on, tip, () -> Guard.run("math chip", click));
 	}
 
 	private static ButtonComponent button(String text, Consumer<ButtonComponent> onPress) {
@@ -397,7 +385,6 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		return button;
 	}
 
-	// ---- section list ----
 	private FlowLayout index() {
 		FlowLayout list = UIContainers.verticalFlow(Sizing.fixed(indexWidth(sheet)), Sizing.fill(100));
 		list.surface(PANEL);
@@ -425,14 +412,13 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		item.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 		item.child(label(colourOr(section.result().text(), "§f")));
 		item.mouseDown().subscribe((event, doubleClick) -> {
-			if (event.button() != 0) return false;
+			if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 			Guard.run("math jump", () -> jump(section.id()));
 			return true;
 		});
 		return item;
 	}
 
-	// restyles the list in place, the sheet stays
 	private void jump(String id) {
 		pickIndex(current, false);
 		current = id;
@@ -455,7 +441,6 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		return line;
 	}
 
-	// ---- sections ----
 	private FlowLayout section(MathSheet.Section section, int inner, boolean formulaColumn) {
 		FlowLayout box = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(LINE));
@@ -468,7 +453,6 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		head.child(label(colourOr(section.result().text(), "§f")));
 		box.child(head);
 		box.child(rule());
-		// columns per section, like a grid
 		int nameWidth = 0;
 		int formulaWidth = 0;
 		int numbersWidth = 0;
@@ -534,14 +518,12 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 			result.child(label("§f= "));
 			parts(result, List.of(sum.result()), "§f");
 		}
-		// line over a total, like a sum on paper
 		if (sum.total()) result.surface((graphics, c) -> graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + 1, CHIP_EDGE));
 		row.child(result);
 		return row;
 	}
 
 	private UIComponent sayRow(List<Part> parts, int inner) {
-		// plain text wraps, else it runs off at scale 4
 		if (parts.size() == 1 && parts.getFirst().mark() == null && parts.getFirst().jump() == null) {
 			LabelComponent label = label(colourOr(parts.getFirst().text(), "§7"));
 			label.horizontalSizing(Sizing.fixed(inner));
@@ -592,7 +574,6 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		return w;
 	}
 
-	// a label per part, so each has its own hover + click
 	private void parts(FlowLayout into, List<Part> parts, String plain) {
 		for (Part part : parts) {
 			String colour = part.jump() != null ? "§6" : part.mark() != null ? part.mark().numberColour() : plain;
@@ -628,12 +609,10 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		return cell;
 	}
 
-	// white unless the text has its own colour
 	private static String colourOr(String text, String colour) {
 		return text.startsWith("§") ? text : colour + text;
 	}
 
-	// ---- footer ----
 	private FlowLayout footer() {
 		FlowLayout footer = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		footer.gap(10);

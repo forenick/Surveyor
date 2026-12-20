@@ -37,15 +37,18 @@ class UnusedSettingsTest {
 	}
 
 	@Test
-	void defaultsUseEverything() {
-		assertEquals(List.of(), unused(Settings.DEFAULTS));
-		assertEquals(List.of(), unused(show(Show.BOTH)));
+	void defaultsUseEverythingElse() {
+		assertEquals(List.of("Leap arc", "Log screens"), unused(Settings.DEFAULTS));
+		assertEquals(List.of("Leap arc", "Log screens"), unused(show(Show.BOTH)));
+		assertEquals(List.of("Leap arc"), unused(Settings.DEFAULTS.withDev(DevSettings.DEFAULTS.withFullLog(true))));
+		assertEquals(List.of("Log screens"), unused(Settings.DEFAULTS.withWaypoints(WaypointSettings.DEFAULTS.withLeap(true))));
+		assertEquals("Not used while Leap landing is off", setting("Leap arc").unused(Settings.DEFAULTS));
 	}
 
 	@Test
 	void ironmanDimsSellingGemsAndMetal() {
-		assertEquals(List.of("Sell price", "Bazaar tax", "Gem tier", "Gemstone Crystals", "Metal tier", "Keys, campfires and consumables"),
-				unused(IRONMAN));
+		assertEquals(List.of("Sell price", "Bazaar tax", "Gem tier", "Gemstone Crystals", "Metal tier", "Keys", "Campfires", "Consumables",
+				"Leap arc", "Log screens"), unused(IRONMAN));
 		assertEquals("Not used while Ironman is on", setting("Gem tier").unused(IRONMAN));
 		assertNull(setting("Prices for old shafts").unused(IRONMAN), "ironman still picks saved or todays npc prices");
 		assertNull(setting("Ironman").unused(IRONMAN));
@@ -54,12 +57,11 @@ class UnusedSettingsTest {
 	@Test
 	void noToastDimsToastSettings() {
 		for (Show show : List.of(Show.CHAT, Show.OFF)) {
-			assertEquals(List.of("Toast style", "Toast position", "Toast time"), unused(show(show)), show.name());
+			assertEquals(List.of("Leap arc", "Toast style", "Toast position", "Toast time", "Log screens"), unused(show(show)), show.name());
 		}
 		assertEquals("Not used while the toast is off", setting("Toast time").unused(show(Show.OFF)));
 	}
 
-	// made up round prices, a few npc ones so ironman has something to value
 	private static final Map<String, ItemPrice> PRICES = Map.ofEntries(
 			Map.entry("FLAWLESS_JADE_GEM", new ItemPrice(2_400_000.0, 2_600_000.0, null)),
 			Map.entry("FINE_JADE_GEM", new ItemPrice(28_000.0, 30_000.0, null, 19_200.0)),
@@ -98,11 +100,11 @@ class UnusedSettingsTest {
 			for (ShaftValue.Part part : ShaftValue.Part.values()) {
 				out.add(PriceRules.free(settings.money(), part));
 			}
+			out.add(PriceRules.dontCount(settings.money()));
 		}
 		return out;
 	}
 
-	// dimmed setting = same coins for every value
 	@Test
 	void dimmedMoneySettingsChangeNothing() {
 		List<Object> base = values(IRONMAN);
@@ -112,13 +114,11 @@ class UnusedSettingsTest {
 		}
 	}
 
-	// w/o ironman they do change coins, so the fixture can tell
 	@Test
 	void fixtureSeesTheSettingsWithoutIronman() {
 		for (Setting setting : SettingsList.CATEGORIES.getFirst().settings()) {
 			if (setting.unused(IRONMAN) == null) continue;
 			List<Settings> variants = variants(setting, Settings.DEFAULTS);
-			// some choice moves a number. insta-sell or npc only differs where an npc pays more
 			List<?> first = values(variants.getFirst());
 			assertTrue(variants.stream().anyMatch(v -> !values(v).equals(first)), setting.name());
 		}
