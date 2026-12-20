@@ -204,4 +204,15 @@ trade.menu                  ^You {2,}(?<name>[A-Za-z0-9_]{1,16})$
 trade.menu_coins            ^(?<amount>\d[\d,]*(?:\.\d+)?[kKmMbB]?) coins$
 trade.menu_exact            ^\((?<coins>\d[\d,]*)\)$
 
+sell.gem_sack               ^Gemstones Sack$
+sell.gem_sack_gem           ^(?<gem>.+) Gemstones$
+sell.gem_sack_tier          ^ (?<tier>[A-Z][a-z]+): (?<count>[\d,]+) \([\d,]+\)$
+sell.sell_sacks             ^Sell Sacks Now$
+sell.sell_sacks_other       ^ (?<count>[\d,]+)x Other items for (?<coins>[\d,]+(?:\.\d+)?) coins$
+sell.sell_sacks_line        ^ (?<count>[\d,]+)x (?<item>.+) for (?<coins>[\d,]+(?:\.\d+)?) coins$
+sell.sell_sacks_earn        ^You earn: (?<coins>[\d,]+(?:\.\d+)?) coins$
+sell.ignore                 ^Instasell Ignore$
+sell.ignore_state           ^Bulk Instasell: (?<state>Allowed|Ignored)!$
+sell.product                ^(?:Buy Instantly|Sell Instantly|Create Buy Order|Create Sell Offer)$
+
 log.keep                    ^ [A-Z][A-Za-z ]+: \p{Co}[\d,.]+$

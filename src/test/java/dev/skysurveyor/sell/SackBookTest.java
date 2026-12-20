@@ -1,0 +1,174 @@
+package dev.skysurveyor.sell;
+
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+
+import dev.skysurveyor.detection.ChatParser;
+import dev.skysurveyor.detection.ShaftEvent.SacksChanged;
+import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.sell.SackBook.Count;
+import dev.skysurveyor.sell.SackBook.Source;
+import dev.skysurveyor.sell.SackText.SellSacks;
+import dev.skysurveyor.sell.SackText.Slot;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class SackBookTest {
+	private static final List<Slot> GEM_SACK = List.of(new Slot("§aJade Gemstones", List.of("§8Gemstones", "", "§r §fRough: §e568,486 §8(568,486)", "§r §aFlawed: §e72,423 §8(5,793,840)", "§r §9Fine: §e188 §8(1,203,200)", "", "§7Stored: §e7,565,526§7/23.2M", "", "§bRight-Click to pick up a stack.", "§eClick to pickup!")),
+			new Slot("§8Onyx Gemstones", List.of("§8Gemstones", "", "§r §fRough: §e62 §8(62)", "§r §aFlawed: §e49 §8(3,920)", "§r §9Fine: §e3,863 §8(24,723,200)", "", "§7Stored: §e24,727,182§7/23.2M", "", "§bRight-Click to pick up a stack.", "§eClick to pickup!")),
+			new Slot("§cRuby Gemstones", List.of("§8Gemstones", "", "§r §fRough: §e0 §8(0)", "§r §aFlawed: §e0 §8(0)", "§r §9Fine: §e0 §8(0)", "", "§7Stored: §80§7/23.2M", "", "§bRight-Click to pick up a stack.", "§eClick to pickup!")),
+			new Slot("§aFilter", List.of("", "§a▶ None", "§7  Rough", "§7  Flawed", "§7  Fine", "", "§eClick to switch filter!", "§bRight-Click to go backwards!")));
+
+	private static final List<Slot> LORE_12_09 = List.of(new Slot("§bSell Sacks Now", List.of("§7Instantly sell everything in your", "§7sacks on the Bazaar.", "", "§r §a129§7x §5Glossy Gemstone §7for §6180,970,196 coins", "§r §a3,863§7x §9\ue007 Fine Onyx Gemstone §7for §6141,003,898 coins", "§r §a934§7x §9\ue00d Fine Jasper Gemstone §7for §634,001,130 coins", "§r §a71,680§7x §a\ue00d Flawed Jasper Gemstone §7for §633,081,088 coins", "§r §a71,680§7x §a\ue00c Flawed Aquamarine Gemstone §7for §631,825,920 coins", "§r §a71,680§7x §a\ue01c Flawed Topaz Gemstone §7for §626,521,600 coins", "§r §a71,680§7x §a\ue053 Flawed Jade Gemstone §7for §621,813,512 coins", "§r §a613§7x §9\ue01c Fine Topaz Gemstone §7for §618,557,962 coins", "§r §a36,115§7x §a\ue054 Flawed Citrine Gemstone §7for §616,035,060 coins", "§r §a41,802§7x §a\ue015 Flawed Amber Gemstone §7for §614,864,791 coins", "§r §e597,718§7x §fOther items §7for §632,610,737 coins", "", "§7You earn: §6545,083,928 coins", "§cSome items can't be sold!", "§7(Not enough orders)", "", "§eClick to sell!")));
+
+	private static final List<Slot> LORE_12_18 = List.of(new Slot("§bSell Sacks Now", List.of("§7Instantly sell everything in your", "§7sacks on the Bazaar.", "", "§r §a57§7x §5Glossy Gemstone §7for §669,540,028 coins", "§r §a71,680§7x §a\ue007 Flawed Onyx Gemstone §7for §630,545,551 coins", "§r §a831§7x §9\ue051 Fine Peridot Gemstone §7for §630,379,781 coins", "§r §a71,680§7x §a\ue053 Flawed Jade Gemstone §7for §623,711,744 coins", "§r §a597§7x §9\ue007 Fine Onyx Gemstone §7for §621,671,456 coins", "§r §a53,992§7x §a\ue015 Flawed Amber Gemstone §7for §618,902,086 coins", "§r §a37,561§7x §a\ue00c Flawed Aquamarine Gemstone §7for §616,079,864 coins", "§r §a42,736§7x §a\ue01c Flawed Topaz Gemstone §7for §615,517,442 coins", "§r §a31,921§7x §a\ue051 Flawed Peridot Gemstone §7for §613,623,883 coins", "§r §a28,694§7x §a\ue003 Flawed Sapphire Gemstone §7for §69,842,042 coins", "§r §e584,866§7x §fOther items §7for §624,303,928 coins", "", "§7You earn: §6271,033,979 coins", "§cSome items can't be sold!", "§7(Not enough orders)", "", "§eClick to sell!")));
+
+	private static final List<Slot> LORE_NOTHING = List.of(new Slot("§bSell Sacks Now", List.of("§7Instantly sell everything in your", "§7sacks on the Bazaar.", "", "§r §c0§7x §fRedstone Dust §7for §60.0 coins", "", "§7You earn: §60.0 coins", "§cSome items can't be sold!", "§7(Not enough orders)", "", "§cNo items could be matched to buyers!")));
+
+	private static final List<Slot> KEY_PAGE = List.of(new Slot("§aBuy Instantly", List.of("§8Tungsten Key", "", "§7Price per unit: §63,055,349 coins", "§7Stack price: §6195,542,356 coins", "", "§eClick to pick amount!")),
+			new Slot("§aInstasell Ignore", List.of("§7Toggle whether this product is", "§7ignored when bulk instaselling from", "§7your inventory or sacks.", "", "§7Bulk Instasell: §cIgnored!", "", "§eClick to toggle!")));
+
+	private static final List<Slot> JADE_PAGE = List.of(new Slot("§6Sell Instantly", List.of("§8\ue053 Flawless Jade Gemstone", "", "§7Inventory: §cNone!", "", "§7Price per unit: §62,620,085 coins", "", "§8None to sell in your inventory!")),
+			new Slot("§aInstasell Ignore", List.of("§7Toggle whether this product is", "§7ignored when bulk instaselling from", "§7your inventory or sacks.", "", "§7Bulk Instasell: §aAllowed!", "", "§eClick to toggle!")));
+
+	private static final String SACKS_TEXT = "§6[Sacks] §a+1,246§e items§e, §c-99,680§e items§e.§8 (Last 7s.)";
+
+	private static final List<String> SACKS_HOVERS = List.of("§aAdded items:\n§a  +240 §e\ue007 Fine Onyx Gemstone§8 (Gemstones Sack)§a\n§a  +1,006 §e\ue007 Flawed Onyx Gemstone§8 (Gemstones Sack)§a\n\n§8This message can be disabled in the settings.", "§cRemoved items:\n§c  -19,200 §e\ue007 Flawed Onyx Gemstone§8 (Gemstones Sack)§c\n§c  -80,480 §e\ue007 Rough Onyx Gemstone§8 (Gemstones Sack)§c\n\n§8This message can be disabled in the settings.");
+
+	private static final List<Slot> LOADING = List.of(new Slot("§bSell Sacks Now",
+			List.of("§7Instantly sell everything in your", "§7sacks on the Bazaar.", "", "§8Loading...")));
+
+	private final SackText text = new SackText(TextPatterns.defaults());
+
+	@Test
+	void gemSackGivesEveryTier() {
+		assertTrue(text.gemSack("§rGemstones Sack"));
+		assertFalse(text.gemSack("§rSack of Sacks"));
+		SackBook book = new SackBook();
+		book.gemSack(text.gemSack(GEM_SACK), 100);
+		assertEquals(new Count(568_486, false, Source.GEM_SACK, 100), book.sack("Rough Jade Gemstone"));
+		assertEquals(72_423, book.sack("Flawed Jade Gemstone").count());
+		assertEquals(188, book.sack("Fine Jade Gemstone").count());
+		assertEquals(62, book.sack("Rough Onyx Gemstone").count());
+		assertEquals(3_863, book.sack("Fine Onyx Gemstone").count());
+		assertEquals(0, book.sack("Fine Ruby Gemstone").count());
+		assertEquals(9, book.sacks().size());
+	}
+
+	@Test
+	void sellSacksLore() {
+		SellSacks lore = text.sellSacks(LORE_12_18);
+		assertEquals(10, lore.lines().size());
+		assertEquals(new SackText.SellLine("Flawed Onyx Gemstone", 71_680, 30_545_551), lore.lines().get(1));
+		assertEquals(new SackText.SellLine("Fine Peridot Gemstone", 831, 30_379_781), lore.lines().get(2));
+		assertEquals(584_866, lore.otherCount());
+		assertEquals(24_303_928, lore.otherCoins());
+		assertEquals(271_033_979, lore.earn());
+		assertEquals(0.98875, lore.tax(), 1e-8);
+		assertNull(text.sellSacks(LOADING));
+	}
+
+	@Test
+	void nothingToSell() {
+		SellSacks lore = text.sellSacks(LORE_NOTHING);
+		assertNull(lore.tax());
+		SackBook book = new SackBook();
+		book.sellSacks(lore, 100);
+		assertTrue(book.sacks().isEmpty());
+	}
+
+	@Test
+	void loreFillsWhatTheSackScreenHasNotShown() {
+		SackBook book = new SackBook();
+		book.sellSacks(text.sellSacks(LORE_12_18), 100);
+		assertEquals(new Count(71_680, true, Source.SELL_SACKS, 100), book.sack("Flawed Onyx Gemstone"));
+		assertEquals(new Count(53_992, false, Source.SELL_SACKS, 100), book.sack("Flawed Amber Gemstone"));
+		assertEquals(57, book.sack("Glossy Gemstone").count());
+		assertEquals(0.98875, book.tax(), 1e-8);
+	}
+
+	@Test
+	void loreNeverLowersTheSackScreen() {
+		SackBook book = new SackBook();
+		book.gemSack(text.gemSack(GEM_SACK), 100);
+		book.sellSacks(text.sellSacks(LORE_12_09), 200);
+		assertEquals(new Count(72_423, false, Source.GEM_SACK, 100), book.sack("Flawed Jade Gemstone"));
+		assertEquals(new Count(3_863, false, Source.GEM_SACK, 100), book.sack("Fine Onyx Gemstone"));
+		assertEquals(new Count(71_680, true, Source.SELL_SACKS, 200), book.sack("Flawed Topaz Gemstone"));
+		assertEquals(36_115, book.sack("Flawed Citrine Gemstone").count());
+	}
+
+	@Test
+	void newerLoreReplacesOlderLore() {
+		SackBook book = new SackBook();
+		book.sellSacks(text.sellSacks(LORE_12_09), 100);
+		book.sellSacks(text.sellSacks(LORE_12_18), 200);
+		assertEquals(new Count(53_992, false, Source.SELL_SACKS, 200), book.sack("Flawed Amber Gemstone"));
+		assertEquals(new Count(597, false, Source.SELL_SACKS, 200), book.sack("Fine Onyx Gemstone"));
+	}
+
+	@Test
+	void sacksMessageReadInsideItsWindowIsSkipped() {
+		SacksChanged sacks = (SacksChanged) new ChatParser(TextPatterns.defaults()).parse(SACKS_TEXT, SACKS_HOVERS);
+		SackBook book = new SackBook();
+		book.gemSack(text.gemSack(GEM_SACK), 4_193_247);
+		book.sacksMessage(sacks.windowSeconds(), sacks.added(), sacks.removed(), 4_195_085);
+		assertEquals(3_863, book.sack("Fine Onyx Gemstone").count());
+		assertEquals(62, book.sack("Rough Onyx Gemstone").count());
+	}
+
+	@Test
+	void sacksMessageAddsOnTopOfAnOlderRead() {
+		SacksChanged sacks = (SacksChanged) new ChatParser(TextPatterns.defaults()).parse(SACKS_TEXT, SACKS_HOVERS);
+		SackBook book = new SackBook();
+		book.gemSack(text.gemSack(GEM_SACK), 1_000);
+		book.sacksMessage(sacks.windowSeconds(), sacks.added(), sacks.removed(), 60_000);
+		assertEquals(new Count(4_103, false, Source.GEM_SACK, 1_000), book.sack("Fine Onyx Gemstone"));
+		assertEquals(0, book.sack("Rough Onyx Gemstone").count());
+		assertEquals(0, book.sack("Flawed Onyx Gemstone").count());
+		assertNull(book.sack("Hard Stone"));
+	}
+
+	@Test
+	void sacksMessageKeepsAFloor() {
+		SacksChanged sacks = (SacksChanged) new ChatParser(TextPatterns.defaults()).parse(SACKS_TEXT, SACKS_HOVERS);
+		SackBook book = new SackBook();
+		book.sellSacks(text.sellSacks(LORE_12_18), 1_000);
+		book.sacksMessage(sacks.windowSeconds(), sacks.added(), sacks.removed(), 60_000);
+		assertEquals(new Count(71_680 + 1_006 - 19_200, true, Source.SELL_SACKS, 1_000), book.sack("Flawed Onyx Gemstone"));
+		book.sellSacks(text.sellSacks(LORE_12_18), 70_000);
+		assertEquals(new Count(71_680, true, Source.SELL_SACKS, 70_000), book.sack("Flawed Onyx Gemstone"));
+	}
+
+	@Test
+	void instasellIgnore() {
+		assertEquals(new SackText.Ignore("Tungsten Key", true), text.ignore(KEY_PAGE));
+		assertEquals(new SackText.Ignore("Flawless Jade Gemstone", false), text.ignore(JADE_PAGE));
+		assertNull(text.ignore(GEM_SACK));
+		SackBook book = new SackBook();
+		book.ignored("Tungsten Key", true);
+		assertEquals(true, book.ignored("Tungsten Key"));
+		assertNull(book.ignored("Flawless Jade Gemstone"));
+	}
+
+	@Test
+	void inventoryAddsToHeld() {
+		SackBook book = new SackBook();
+		book.gemSack(text.gemSack(GEM_SACK), 100);
+		book.inventory(Map.of("Fine Onyx Gemstone", 64L, "Flawless Onyx Gemstone", 3L));
+		assertEquals(3_863 + 64, book.held("Fine Onyx Gemstone"));
+		assertEquals(3, book.held("Flawless Onyx Gemstone"));
+		assertEquals(0, book.held("Flawless Jade Gemstone"));
+	}
+
+	@Test
+	void itemNamesDropGemSymbols() {
+		assertEquals("Flawed Onyx Gemstone", SackText.item("§a Flawed Onyx Gemstone"));
+		assertEquals("Flawed Onyx Gemstone", SackText.item("§a Flawed Onyx Gemstone"));
+	}
+}

@@ -1,0 +1,85 @@
+package dev.skysurveyor.sell;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemLore;
+
+import dev.skysurveyor.detection.ShaftEvent;
+import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.util.TextUtil;
+
+public final class LiveSackBook {
+	private static final int SCREEN_TICKS = 10;
+	private static final int INVENTORY_TICKS = 20;
+
+	private final SackBook book = new SackBook();
+	private final SackText text = new SackText(TextPatterns.defaults());
+	private final BooleanSupplier onSkyblock;
+	private int tick;
+
+	public LiveSackBook(BooleanSupplier onSkyblock) {
+		this.onSkyblock = onSkyblock;
+	}
+
+	public SackBook book() {
+		return book;
+	}
+
+	public void onEvent(ShaftEvent event) {
+		if (event instanceof ShaftEvent.SacksChanged sacks) {
+			book.sacksMessage(sacks.windowSeconds(), sacks.added(), sacks.removed(), System.currentTimeMillis());
+		}
+	}
+
+	public void onTick(Minecraft client) {
+		tick++;
+		if (tick % SCREEN_TICKS != 0 || !onSkyblock.getAsBoolean()) return;
+		long now = System.currentTimeMillis();
+		screen(client, now);
+		if (tick % INVENTORY_TICKS == 0) inventory(client);
+	}
+
+	private void screen(Minecraft client, long now) {
+		if (!(client.gui.screen() instanceof AbstractContainerScreen<?> shown) || shown instanceof InventoryScreen
+				|| shown instanceof CreativeModeInventoryScreen) {
+			return;
+		}
+		List<SackText.Slot> slots = new ArrayList<>();
+		for (Slot slot : shown.getMenu().slots) {
+			if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;
+			ItemLore lore = slot.getItem().get(DataComponents.LORE);
+			List<String> lines = lore == null ? List.of() : lore.lines().stream().map(TextUtil::toLegacy).toList();
+			slots.add(new SackText.Slot(TextUtil.toLegacy(slot.getItem().getHoverName()), lines));
+		}
+		if (text.gemSack(TextUtil.toLegacy(shown.getTitle()))) {
+			book.gemSack(text.gemSack(slots), now);
+			return;
+		}
+		SackText.SellSacks lore = text.sellSacks(slots);
+		if (lore != null) book.sellSacks(lore, now);
+		SackText.Ignore ignore = text.ignore(slots);
+		if (ignore != null) book.ignored(ignore.item(), ignore.ignored());
+	}
+
+	private void inventory(Minecraft client) {
+		if (client.player == null) return;
+		Map<String, Long> counts = new HashMap<>();
+		for (ItemStack stack : client.player.getInventory().getNonEquipmentItems()) {
+			if (stack.isEmpty()) continue;
+			counts.merge(SackText.item(TextUtil.toLegacy(stack.getHoverName())), (long) stack.getCount(), Long::sum);
+		}
+		book.inventory(counts);
+	}
+}
