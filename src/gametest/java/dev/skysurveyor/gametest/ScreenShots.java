@@ -3409,6 +3409,7 @@ public class ScreenShots implements FabricClientGameTest {
 				List.of("&9{corpses:lapis} Lapis &6{corpses:umber} Umber &7{corpses:tungsten} Tungsten &b{corpses:vanguard} Vanguard",
 						"&eEvent: &f{event}", "&7Mayhem: &f{mayhem}", "&7Dry: &f{dry}"),
 				"{corpses:vanguard} >= 1 &a");
+		EntryTemplate corpseLine = new EntryTemplate("{shaft_name}", List.of("{corpse_list}", "&7Mayhem: &f{mayhem}", "{event}", "{verdict}"), "");
 		for (int scale : new int[] {2, 4}) {
 			setScale(context, scale);
 			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withEntryTitle(s.entryTitle().withTemplate(EntryTemplate.DEFAULT))));
@@ -3421,6 +3422,11 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(10);
 			parkCursor(context);
 			shot(context, "entry-title-own-scale" + scale);
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withEntryTitle(s.entryTitle().withTemplate(corpseLine))));
+			context.setScreen(() -> new EntryTitleScreen(null));
+			context.waitTicks(10);
+			parkCursor(context);
+			shot(context, "entry-title-corpses-scale" + scale);
 		}
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withEntryTitle(EntryTitleSettings.DEFAULTS)));
 		context.setScreen(() -> null);

@@ -35,6 +35,12 @@ public final class SessionMoney {
 		return excluded.has(entry) ? null : valuer.net(entry);
 	}
 
+	public Double withSales(JournalEntry entry) {
+		Double net = valuer.net(entry);
+		List<Sale> sold = spend.sales().sales(entry.sessionId()).stream().filter(sale -> sale.shaft() == entry.enteredAt()).toList();
+		return sold.isEmpty() ? net : MoneyStats.plus(net, Sales.coins(sold));
+	}
+
 	public Worth of(SessionSummary session) {
 		return span(session.start(), session.entries(), session.entries(), session.mining(), session.breaks(), session.breakAfter(), session.end(),
 				null).plusSpent(spend.coins(session.id())).plusSold(spend.sales().coins(session.id()));

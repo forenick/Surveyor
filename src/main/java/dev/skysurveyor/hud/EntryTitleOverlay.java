@@ -8,8 +8,11 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.FormattedCharSequence;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.Fiesta;
@@ -111,11 +114,11 @@ public final class EntryTitleOverlay {
 	public static void draw(GuiGraphicsExtractor graphics, Font font, EntryTitle.Text text, float centerX, float centerY, float room,
 			float size) {
 		int color = ARGB.white(text.alpha());
-		float scale = fit(font.width(text.title()), room, TITLE_SCALE * size);
+		float scale = fit(width(font, text.title()), room, TITLE_SCALE * size);
 		drawLine(graphics, font, text.title(), centerX, centerY - (font.lineHeight + 1) * scale, scale, color);
 		float y = centerY + 5 * size;
 		for (String line : text.lines()) {
-			float lineScale = fit(font.width(line), room, LINE_SCALE * size);
+			float lineScale = fit(width(font, line), room, LINE_SCALE * size);
 			drawLine(graphics, font, line, centerX, y, lineScale, color);
 			y += (font.lineHeight + 2) * lineScale;
 		}
@@ -153,10 +156,10 @@ public final class EntryTitleOverlay {
 	}
 
 	private static float width(Font font, EntryTitle.Text text, float room, float size) {
-		int titleWidth = font.width(text.title());
+		int titleWidth = width(font, text.title());
 		float widest = titleWidth * fit(titleWidth, room, TITLE_SCALE * size);
 		for (String line : text.lines()) {
-			int lineWidth = font.width(line);
+			int lineWidth = width(font, line);
 			widest = Math.max(widest, lineWidth * fit(lineWidth, room, LINE_SCALE * size));
 		}
 		return widest;
@@ -165,13 +168,13 @@ public final class EntryTitleOverlay {
 	private static float textHeight(Font font, EntryTitle.Text text, float room, float size) {
 		float rise = titleRise(font, size);
 		if (text.lines().isEmpty()) {
-			float scale = fit(font.width(text.title()), room, TITLE_SCALE * size);
+			float scale = fit(width(font, text.title()), room, TITLE_SCALE * size);
 			return rise - scale;
 		}
 		float y = 5 * size;
 		float bottom = y;
 		for (String line : text.lines()) {
-			float lineScale = fit(font.width(line), room, LINE_SCALE * size);
+			float lineScale = fit(width(font, line), room, LINE_SCALE * size);
 			bottom = y + font.lineHeight * lineScale;
 			y += (font.lineHeight + 2) * lineScale;
 		}
@@ -191,9 +194,18 @@ public final class EntryTitleOverlay {
 		try {
 			graphics.pose().translate(centerX, y);
 			graphics.pose().scale(scale, scale);
-			graphics.text(font, line, -font.width(line) / 2, 0, color, true);
+			FormattedCharSequence shown = sequence(line);
+			graphics.text(font, shown, -font.width(shown) / 2, 0, color, true);
 		} finally {
 			graphics.pose().popMatrix();
 		}
+	}
+
+	private static FormattedCharSequence sequence(String line) {
+		return Language.getInstance().getVisualOrder(FormattedText.of(line));
+	}
+
+	private static int width(Font font, String line) {
+		return font.width(sequence(line));
 	}
 }

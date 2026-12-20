@@ -2,6 +2,7 @@ package dev.skysurveyor.money;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 
 import dev.skysurveyor.data.CorpseType;
@@ -75,6 +76,10 @@ public final class VanguardSales {
 	}
 
 	public Sale onChat(String legacy, long at, int minutes) {
+		return onChat(legacy, at, minutes, item -> null);
+	}
+
+	public Sale onChat(String legacy, long at, int minutes, Function<String, Double> price) {
 		String text = TextPatterns.clean(legacy);
 		Matcher done = patterns.match("trade.done", text);
 		if (done != null) {
@@ -86,9 +91,17 @@ public final class VanguardSales {
 		if (trade == null || at - trade.at() > LINES_MILLIS) return null;
 		Matcher in = patterns.match("trade.coins_in", text);
 		Matcher out = in == null ? patterns.match("trade.coins_out", text) : null;
-		if (in == null && out == null) return null;
+		Matcher items = in == null && out == null ? patterns.match("trade.items_in", text) : null;
+		if (in == null && out == null && items == null) return null;
 		Window open = window;
 		if (minutes <= 0 || open == null || trade.at() < open.left() || trade.at() - open.left() > minutes * 60_000L) return null;
+		if (items != null) {
+			String name = items.group("item").replaceFirst("^[^A-Za-z]+", "").strip();
+			Double each = name.isEmpty() ? null : price.apply(name);
+			if (each == null || each <= 0) return null;
+			double coins = each * TextPatterns.number(items.group("count"));
+			return new Sale(at, open.shaft(), coins, open.session());
+		}
 		String shown = (in != null ? in : out).group("amount");
 		Double chat = amount(shown);
 		if (chat == null) return null;

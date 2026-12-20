@@ -366,7 +366,7 @@ final class GuideTable {
 			int right = c.x() + c.width() - OLD_INSET;
 			int bottom = c.y() + c.height() - 1;
 			graphics.fill(left, c.y(), right, bottom, colour);
-			if (edged) graphics.drawRectOutline(left, c.y(), right - left, bottom - c.y(), OUTLINE);
+			if (edged) graphics.drawRectOutline(left - 1, c.y() - 1, right - left + 2, bottom - c.y() + 2, OUTLINE);
 		};
 	}
 

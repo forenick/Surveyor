@@ -2,6 +2,15 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
+## Unreleased
+
+### 0.30.0-alpha.141
+- Vanguard shafts show what you sold them for, in the journal and on the card (reported by pyr3__ on Discord).
+- Vanguard sales count items you get in the trade, like a gemstone (reported by pyr3__ on Discord).
+- Archive session shows on your running session too, greyed out until you end it (reported by lionix__ on Discord).
+- Fixed entry title lines sometimes sitting off-centre (reported by lionix__ on Discord).
+- More room inside the picked cell's border with legacy cells (reported by definetlynotray on Discord).
+
 ## 0.30.0-beta.4 (2026-12-20)
 
 ### Features

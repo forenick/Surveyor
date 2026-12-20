@@ -910,7 +910,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		long slowest = slowestSpawn(session.entries());
 		int detailWidth = Math.clamp(width * (side ? 25 : 30) / 100, 140, 230);
 		if (pickedShafts.size() >= 2) detailWidth = Math.max(detailWidth, Math.min(200, width / 2 - PADDING));
-		List<Double> shaftCoins = session.entries().stream().map(Surveyor.MONEY.valuer()::net).toList();
+		SessionMoney withSales = Surveyor.MONEY.sessionMoney();
+		List<Double> shaftCoins = session.entries().stream().map(withSales::withSales).toList();
 		boolean editing = layout.editing();
 		List<String> defaults = JournalLayout.SHAFTS;
 		List<Column> chosen = TableColumns.picked(TableColumns.SHAFTS, journalLayout().shaftList(), defaults);
@@ -1326,13 +1327,16 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		sideScroll = scroll;
 		panel.child(scroll);
 		SessionSummary open = sessions.get(sessionIndex);
-		if (!archived(open) && !Objects.equals(activeId(), open.id())) {
+		if (!archived(open)) {
+			boolean running = Objects.equals(activeId(), open.id());
 			ButtonComponent archive = PackButton.button(Component.literal(ARCHIVE), b -> {
 				back();
 				archive(Surveyor.JOURNAL.archived().with(List.of(open.id())), List.of(open.id()));
 			});
 			archive.horizontalSizing(Sizing.fill(100));
-			archive.tooltip(Component.literal("§7Leaves the list, Stats, personal bests and the HUD. Nothing is deleted"));
+			archive.active(!running);
+			archive.tooltip(Component.literal(running ? "§7End the session first: /sv session end"
+					: "§7Leaves the list, Stats, personal bests and the HUD. Nothing is deleted"));
 			panel.child(archive);
 		}
 		return panel;
@@ -1561,7 +1565,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<SessionSummary> all = StatsRange.ALL_TIME.sessions(visible(), System.currentTimeMillis());
 		List<JournalEntry> allEntries = showArchived ? StatsRange.flat(all, SessionSummary::entries) : entries;
 		Double perHour = money.perHour(all, allEntries, StatsRange.flat(all, SessionSummary::mining));
-		return ShareCard.of(session, money.of(session), prices::net, new ShareCard.Journal(all.size(), perHour, allTimeSpawn, Surveyor.MONEY.settings().metalTierUsed().tier()));
+		return ShareCard.of(session, money.of(session), money::withSales, new ShareCard.Journal(all.size(), perHour, allTimeSpawn, Surveyor.MONEY.settings().metalTierUsed().tier()));
 	}
 
 	private void cardNumber(CardNumber number, String value, Card card) {

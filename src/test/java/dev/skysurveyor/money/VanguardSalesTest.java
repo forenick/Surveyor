@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -51,6 +52,7 @@ class VanguardSalesTest {
 	private static final String DONE_187 = "§6Trade completed with §b[MVP§6+§b] Player187§6!";
 	private static final String OUT_HIDE = "§r §c§l- §848x §9Enchanted Rabbit Hide";
 	private static final String IN_BOOK = "§r §a§l+ §81x §fEnchanted Book";
+	private static final String IN_ONYX = " + 1x  Flawless Onyx Gemstone";
 
 	private final Map<JournalEntry, Double> nets = new HashMap<>();
 
@@ -139,6 +141,20 @@ class VanguardSalesTest {
 		assertNull(sales.onChat(DONE_187, at, 3));
 		assertNull(sales.onChat(OUT_HIDE, at + 4, 3));
 		assertNull(sales.onChat(IN_BOOK, at + 5, 3));
+	}
+
+	@Test
+	void receivedItemsCountAtTheirPrice() {
+		VanguardSales sales = new VanguardSales(PATTERNS);
+		JournalEntry vanguard = shaft(START, START, "Vanguard");
+		sales.onShaftLeft(vanguard);
+		long at = vanguard.endedAt() + MIN;
+		Function<String, Double> price = item -> item.equals("Flawless Onyx Gemstone") ? 3_072_000.0 : null;
+		assertNull(sales.onChat(DONE_187, at, 3, price));
+		assertEquals(new Sale(at + 16, START, 3_072_000, START), sales.onChat(IN_ONYX, at + 16, 3, price));
+		assertNull(sales.onChat(DONE_187, at + 100, 3, price));
+		assertNull(sales.onChat(IN_BOOK, at + 105, 3, price), "no price");
+		assertNull(sales.onChat(OUT_HIDE, at + 106, 3, price), "given away");
 	}
 
 	@Test
@@ -268,6 +284,18 @@ class VanguardSalesTest {
 		assertEquals(0, stats.costs(), 1e-6);
 		assertEquals(worth.coins(), money.breakdown(List.of(session), session.entries(), session.mining()).total(), 1e-6);
 		assertEquals(0, MoneyStats.tax(stats, new SessionMoney(valuer(), Excluded.NONE).breakdown(session.entries(), session.mining())), 1e-6);
+	}
+
+	@Test
+	void eachShaftShowsItsOwnSale() {
+		SessionSummary session = session();
+		JournalEntry vanguard = session.entries().get(0);
+		JournalEntry lapis = session.entries().get(1);
+		Spend spend = sold(ON, new Sale(START + 17 * MIN, START + 5 * MIN, 4_000_000, START), new Sale(START + 18 * MIN, START + 5 * MIN, 3_000_000, START));
+		SessionMoney money = new SessionMoney(valuer(), Excluded.NONE, spend);
+		assertEquals(27_000_000, money.withSales(vanguard), 1e-6);
+		assertEquals(10_000_000, money.withSales(lapis), 1e-6);
+		assertEquals(20_000_000, new SessionMoney(valuer(), Excluded.NONE, sold(MoneySettings.DEFAULTS, new Sale(START + 17 * MIN, START + 5 * MIN, 4_000_000, START))).withSales(vanguard), 1e-6);
 	}
 
 	@Test
