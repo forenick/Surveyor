@@ -39,6 +39,7 @@ import dev.skysurveyor.sell.SellPlan.Market;
 import dev.skysurveyor.sell.SellPlan.Plan;
 import dev.skysurveyor.sell.SellPlan.Row;
 import dev.skysurveyor.settings.MoneySettings;
+import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.TextUtil;
 
@@ -54,11 +55,11 @@ public final class SellPanel {
 	private static final SackText TEXT = new SackText(PATTERNS);
 	private static final SellAdvice ADVICE = new SellAdvice(PATTERNS);
 	private static final SellPlan PLAN = new SellPlan(PATTERNS);
-	private static final ItemStack REST = new ItemStack(Items.CAULDRON);
 
 	public static volatile Supplier<Market> market;
 
 	private static ItemIcons icons;
+	private static ItemStack rest;
 	private static Shown shown;
 	private static Screen checked;
 	private static long checkedAt;
@@ -85,7 +86,8 @@ public final class SellPanel {
 					|| screen instanceof CreativeModeInventoryScreen) {
 				return;
 			}
-			ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> {
+			// under the deferred tooltip
+			ScreenEvents.afterBackground(screen).register((s, graphics, mouseX, mouseY, delta) -> {
 				shown = null;
 				Guard.run("sell panel", () -> draw(container, graphics, mouseX, mouseY));
 			});
@@ -216,9 +218,19 @@ public final class SellPanel {
 		int gainRight = layout.panel().x() + layout.panel().w() - layout.pad() - 1;
 		double more = 0;
 		for (int i = gems; i < rows.size(); i++) more += rows.get(i).gain();
-		int gainColumn = font.width(Coins.signed(more));
-		for (int i = 0; i < gems; i++) gainColumn = Math.max(gainColumn, font.width(Coins.signed(rows.get(i).gain())));
-		int wayRight = gainRight - gainColumn - (layout.narrow() ? 3 : 6);
+		double biggest = more;
+		for (Row row : rows) biggest = Math.max(biggest, row.gain());
+		boolean millions = biggest >= 999_950;
+		int gainColumn = font.width(gain(more, millions));
+		int wayColumn = 0;
+		for (int i = 0; i < gems; i++) {
+			gainColumn = Math.max(gainColumn, font.width(gain(rows.get(i).gain(), millions)));
+			wayColumn = Math.max(wayColumn, font.width(way(rows.get(i).best().way())));
+		}
+		int gap = layout.narrow() ? 3 : 6;
+		int wayRight = gainRight - gainColumn - gap;
+		int nameX = left + 20;
+		int nameRoom = wayRight - wayColumn - gap - nameX;
 		int y = layout.rowsY();
 		for (int i = 0; i < gems; i++, y += PanelLayout.ROW) {
 			Row row = rows.get(i);
@@ -227,21 +239,21 @@ public final class SellPanel {
 			g.itemDecorations(font, stack, left, y + 1, Coins.whole(row.best().count()));
 			String way = way(row.best().way());
 			g.text(font, way, wayRight - font.width(way), y + 5, WHITE, true);
-			String gain = Coins.signed(row.gain());
+			String gain = gain(row.gain(), millions);
 			g.text(font, gain, gainRight - font.width(gain), y + 5, 0xFF55FF55, true);
-			int nameX = left + 20;
-			g.text(font, fit(font, name(row.best().item(), layout.narrow()), wayRight - 4 - nameX), nameX, y + 5, WHITE, true);
+			g.text(font, fit(font, name(row.best().item(), layout.narrow()), nameRoom), nameX, y + 5, WHITE, true);
 		}
 		if (gems < rows.size() && room >= 2) {
-			g.text(font, "§7" + (rows.size() - gems) + " more", left + 20, y + 5, WHITE, true);
-			String gain = Coins.signed(more);
+			g.text(font, "§7" + (rows.size() - gems) + " more", nameX, y + 5, WHITE, true);
+			String gain = gain(more, millions);
 			g.text(font, gain, gainRight - font.width(gain), y + 5, 0xFF55FF55, true);
 			y += PanelLayout.ROW;
 		}
-		g.item(REST, left, y + 1);
+		if (rest == null) rest = new ItemStack(Items.CAULDRON);
+		g.item(rest, left, y + 1);
 		g.text(font, "§7Sell Sacks Now", left + 20, y + 5, WHITE, true);
-		String rest = Coins.format(plan.sacksAfter());
-		g.text(font, rest, gainRight - font.width(rest), y + 5, 0xFFAAAAAA, true);
+		String sacks = Coins.format(plan.sacksAfter());
+		g.text(font, sacks, gainRight - font.width(sacks), y + 5, 0xFFAAAAAA, true);
 	}
 
 	private static void foot(GuiGraphicsExtractor g, Font font, PanelLayout layout, SellAdvice.Step next) {
@@ -260,6 +272,10 @@ public final class SellPanel {
 		if (!narrow) return SellAdvice.shortName(names.styled(item));
 		int space = plain.indexOf(' ');
 		return "§" + names.color(item) + (space < 0 ? plain : plain.substring(space + 1));
+	}
+
+	static String gain(double coins, boolean millions) {
+		return millions ? "+" + Format.decimal(coins / 1e6) + "M" : Coins.signed(coins);
 	}
 
 	private static String way(SellPlan.Way way) {
