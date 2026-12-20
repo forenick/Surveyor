@@ -1,6 +1,8 @@
 package dev.skysurveyor.money;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.google.gson.JsonArray;
@@ -11,16 +13,18 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 
 public final class PriceBook {
-	public static final PriceBook EMPTY = new PriceBook(Map.of(), 0, Map.of(), 0, Map.of());
+	public static final PriceBook EMPTY = new PriceBook(Map.of(), Map.of(), 0, Map.of(), 0, Map.of());
 
 	private final Map<String, ItemPrice> bazaar;
+	private final Map<String, OrderBook> depth;
 	private final long bazaarAt;
 	private final Map<String, Double> bins;
 	private final long binsAt;
 	private final Map<String, Double> npc;
 
-	PriceBook(Map<String, ItemPrice> bazaar, long bazaarAt, Map<String, Double> bins, long binsAt, Map<String, Double> npc) {
+	PriceBook(Map<String, ItemPrice> bazaar, Map<String, OrderBook> depth, long bazaarAt, Map<String, Double> bins, long binsAt, Map<String, Double> npc) {
 		this.bazaar = bazaar;
+		this.depth = depth;
 		this.bazaarAt = bazaarAt;
 		this.bins = bins;
 		this.binsAt = binsAt;
@@ -33,6 +37,15 @@ public final class PriceBook {
 		Double npcSell = npc.get(id);
 		if (bz == null && bin == null && npcSell == null) return null;
 		return new ItemPrice(bz == null ? null : bz.buyOrder(), bz == null ? null : bz.sellOffer(), bin, npcSell);
+	}
+
+	public OrderBook orders(String id) {
+		OrderBook book = depth.get(id);
+		return book != null ? book : OrderBook.top(bazaar.get(id));
+	}
+
+	public Double npc(String id) {
+		return npc.get(id);
 	}
 
 	public boolean isEmpty() {
@@ -52,15 +65,19 @@ public final class PriceBook {
 	}
 
 	public PriceBook withBazaar(Map<String, ItemPrice> prices, long at) {
-		return new PriceBook(Map.copyOf(prices), at, bins, binsAt, npc);
+		return withBazaar(prices, Map.of(), at);
+	}
+
+	public PriceBook withBazaar(Map<String, ItemPrice> prices, Map<String, OrderBook> orders, long at) {
+		return new PriceBook(Map.copyOf(prices), Map.copyOf(orders), at, bins, binsAt, npc);
 	}
 
 	public PriceBook withBins(Map<String, Double> prices, long at) {
-		return new PriceBook(bazaar, bazaarAt, Map.copyOf(prices), at, npc);
+		return new PriceBook(bazaar, depth, bazaarAt, Map.copyOf(prices), at, npc);
 	}
 
 	public PriceBook withNpc(Map<String, Double> prices) {
-		return new PriceBook(bazaar, bazaarAt, bins, binsAt, Map.copyOf(prices));
+		return new PriceBook(bazaar, depth, bazaarAt, bins, binsAt, Map.copyOf(prices));
 	}
 
 	// hypixel swaps buy and sell names
@@ -73,6 +90,26 @@ public final class PriceBook {
 			if (price.onBazaar()) prices.put(product.getKey(), price);
 		}
 		return prices;
+	}
+
+	// hypixel swaps buy and sell names
+	public static Map<String, OrderBook> parseDepth(JsonObject json) {
+		Map<String, OrderBook> books = new HashMap<>();
+		for (Map.Entry<String, JsonElement> product : json.getAsJsonObject("products").entrySet()) {
+			JsonObject p = product.getValue().getAsJsonObject();
+			JsonArray summary = p.has("sell_summary") ? p.getAsJsonArray("sell_summary") : new JsonArray();
+			List<OrderBook.Order> orders = new ArrayList<>();
+			for (JsonElement element : summary) {
+				if (orders.size() == OrderBook.DEPTH) break;
+				JsonObject order = element.getAsJsonObject();
+				if (!order.has("pricePerUnit") || !order.has("amount")) break;
+				double price = order.get("pricePerUnit").getAsDouble();
+				long amount = order.get("amount").getAsLong();
+				if (price > 0 && amount > 0) orders.add(new OrderBook.Order(amount, price));
+			}
+			if (!orders.isEmpty()) books.put(product.getKey(), new OrderBook(orders, top(p, "buy_summary")));
+		}
+		return books;
 	}
 
 	private static Double top(JsonObject product, String side) {
@@ -122,7 +159,7 @@ public final class PriceBook {
 		Map<String, Double> bins = json.has("bins") ? parseBins(json.getAsJsonObject("bins")) : Map.of();
 		long bazaarAt = json.has("bazaarAt") ? json.get("bazaarAt").getAsLong() : 0;
 		long binsAt = json.has("binsAt") ? json.get("binsAt").getAsLong() : 0;
-		return new PriceBook(Map.copyOf(bazaar), bazaarAt, Map.copyOf(bins), binsAt, Map.of());
+		return new PriceBook(Map.copyOf(bazaar), Map.of(), bazaarAt, Map.copyOf(bins), binsAt, Map.of());
 	}
 
 	private static Double number(JsonElement element) {

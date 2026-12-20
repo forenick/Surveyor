@@ -76,6 +76,12 @@ public final class SackBook {
 		return inventory.getOrDefault(item, 0L);
 	}
 
+	public Map<String, Long> held() {
+		Map<String, Long> all = new HashMap<>(inventory);
+		sacks.forEach((item, count) -> all.merge(item, count.count(), Long::sum));
+		return Map.copyOf(all);
+	}
+
 	public long held(String item) {
 		Count sack = sacks.get(item);
 		return (sack == null ? 0 : sack.count()) + inventory(item);
