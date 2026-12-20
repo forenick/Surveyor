@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.142
+- A Vanguard shaft's details show its sale.
+- A trade where you give items away doesn't count as a Vanguard sale.
+
 ### 0.30.0-alpha.141
 - Vanguard shafts show what you sold them for, in the journal and on the card (reported by pyr3__ on Discord).
 - Vanguard sales count items you get in the trade, like a gemstone (reported by pyr3__ on Discord).

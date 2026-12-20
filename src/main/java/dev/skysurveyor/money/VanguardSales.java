@@ -23,7 +23,7 @@ public final class VanguardSales {
 	private record Window(long shaft, long session, long left) {
 	}
 
-	private record Trade(long at, String name, Menu menu) {
+	private record Trade(long at, String name, Menu menu, boolean gave) {
 	}
 
 	private final TextPatterns patterns;
@@ -84,14 +84,18 @@ public final class VanguardSales {
 		Matcher done = patterns.match("trade.done", text);
 		if (done != null) {
 			String name = done.group("name");
-			trade = new Trade(at, name, menu != null && menu.name().equalsIgnoreCase(name) ? menu : null);
+			trade = new Trade(at, name, menu != null && menu.name().equalsIgnoreCase(name) ? menu : null, false);
 			menu = null;
 			return null;
 		}
 		if (trade == null || at - trade.at() > LINES_MILLIS) return null;
 		Matcher in = patterns.match("trade.coins_in", text);
 		Matcher out = in == null ? patterns.match("trade.coins_out", text) : null;
-		Matcher items = in == null && out == null ? patterns.match("trade.items_in", text) : null;
+		if (in == null && out == null && patterns.matches("trade.items_out", text)) {
+			trade = new Trade(trade.at(), trade.name(), trade.menu(), true);
+			return null;
+		}
+		Matcher items = in == null && out == null && !trade.gave() ? patterns.match("trade.items_in", text) : null;
 		if (in == null && out == null && items == null) return null;
 		Window open = window;
 		if (minutes <= 0 || open == null || trade.at() < open.left() || trade.at() - open.left() > minutes * 60_000L) return null;

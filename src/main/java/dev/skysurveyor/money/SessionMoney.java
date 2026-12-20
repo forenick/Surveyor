@@ -36,9 +36,12 @@ public final class SessionMoney {
 	}
 
 	public Double withSales(JournalEntry entry) {
-		Double net = valuer.net(entry);
-		List<Sale> sold = spend.sales().sales(entry.sessionId()).stream().filter(sale -> sale.shaft() == entry.enteredAt()).toList();
-		return sold.isEmpty() ? net : MoneyStats.plus(net, Sales.coins(sold));
+		Double sold = sold(entry);
+		return sold == null ? valuer.net(entry) : MoneyStats.plus(valuer.net(entry), sold);
+	}
+
+	public Double sold(JournalEntry entry) {
+		return Sales.coins(spend.sales().sales(entry.sessionId()).stream().filter(sale -> sale.shaft() == entry.enteredAt()).toList());
 	}
 
 	public Worth of(SessionSummary session) {

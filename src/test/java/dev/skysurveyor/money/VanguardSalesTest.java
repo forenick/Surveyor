@@ -155,6 +155,9 @@ class VanguardSalesTest {
 		assertNull(sales.onChat(DONE_187, at + 100, 3, price));
 		assertNull(sales.onChat(IN_BOOK, at + 105, 3, price), "no price");
 		assertNull(sales.onChat(OUT_HIDE, at + 106, 3, price), "given away");
+		assertNull(sales.onChat(DONE_187, at + 200, 3, price));
+		assertNull(sales.onChat(OUT_HIDE, at + 204, 3, price));
+		assertNull(sales.onChat(IN_ONYX, at + 205, 3, price), "a swap");
 	}
 
 	@Test

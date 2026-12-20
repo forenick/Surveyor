@@ -199,6 +199,7 @@ trade.done                  ^Trade completed with (?:\[[^\]]+\] )?(?<name>[A-Za-
 trade.coins_in              ^ \+ (?<amount>\d[\d,]*(?:\.\d+)?[kKmMbB]?) coins$
 trade.coins_out             ^ - (?<amount>\d[\d,]*(?:\.\d+)?[kKmMbB]?) coins$
 trade.items_in              ^ \+ (?<count>\d[\d,]*)x (?<item>.+)$
+trade.items_out             ^ - (?<count>\d[\d,]*)x (?<item>.+)$
 trade.menu                  ^You {2,}(?<name>[A-Za-z0-9_]{1,16})$
 trade.menu_coins            ^(?<amount>\d[\d,]*(?:\.\d+)?[kKmMbB]?) coins$
 trade.menu_exact            ^\((?<coins>\d[\d,]*)\)$

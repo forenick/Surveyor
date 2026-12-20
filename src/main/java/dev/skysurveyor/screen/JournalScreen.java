@@ -1676,15 +1676,18 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private void coinsSection(JournalEntry entry, ShaftValue value) {
 		boolean worth = value != null && !value.lines().isEmpty();
-		FlowLayout heading = section("Coins" + (worth ? " " + CoinBreakdown.coins(value.net()) : ""));
+		Double sold = Surveyor.MONEY.sessionMoney().sold(entry);
+		Double shown = MoneyStats.plus(worth ? value.net() : null, sold);
+		FlowLayout heading = section("Coins" + (shown != null ? " " + CoinBreakdown.coins(shown) : ""));
 		detail.child(heading);
 		if (Surveyor.MONEY.excluded().has(entry)) detail.child(wrapped("§8Not in the money totals"));
+		if (sold != null) detail.child(cardRow(CoinBreakdown.SALES, coinText(sold)));
 		if (value == null) {
-			detail.child(wrapped("§8No prices yet."));
+			if (sold == null) detail.child(wrapped("§8No prices yet."));
 			return;
 		}
 		if (value.lines().isEmpty()) {
-			detail.child(wrapped("§8Nothing worth coins"));
+			if (sold == null) detail.child(wrapped("§8Nothing worth coins"));
 			return;
 		}
 		MoneySettings settings = Surveyor.MONEY.settings();
