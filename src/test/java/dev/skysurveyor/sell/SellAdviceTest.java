@@ -55,6 +55,38 @@ class SellAdviceTest {
 	}
 
 	@Test
+	void ignoredProductGetsItsOwnStep() {
+		Plan p = plan();
+		Map<String, Long> held = Map.of("Flawless Jade Gemstone", 1L);
+		assertEquals(Kind.SELL_INVENTORY, SellAdvice.next(p, item -> held.getOrDefault(item, 0L), 0, true).kind());
+		Step step = SellAdvice.next(p, item -> held.getOrDefault(item, 0L), 0, true, Map.of(), item -> item.equals("Flawless Jade Gemstone"));
+		assertEquals(new Step(Kind.SELL_INSTANTLY, 1, 0, "Flawless Jade Gemstone"), step);
+		assertEquals("Sell 1 Flawless Jade with Sell Instantly", step.text());
+		assertEquals("Sell 1 Jade with Sell Instantly", step.shortText());
+	}
+
+	@Test
+	void shortSupercraftDropsTheTier() {
+		assertEquals("Supercraft 36 of 67", new Step(Kind.SUPERCRAFT, 36, 67, null).shortText());
+		assertEquals("Supercraft 67", new Step(Kind.SUPERCRAFT, 67, 67, null).shortText());
+	}
+
+	@Test
+	void itemRulesDecideShopEdgesAndWarnings() {
+		Ways npcOn = new Ways(true, false, 24, 100_000);
+		Ways npcOff = new Ways(false, false, 24, 100_000);
+		ItemRules rules = ItemRules.NONE.withSell(ItemRules.gem("Onyx"), ItemRules.Sell.INSTA_SELL).withSell(ItemRules.gem("Jade"), ItemRules.Sell.NPC);
+		assertTrue(advice.shop("Flawless Onyx Gemstone", 1, 0.98875, market, npcOn).sell());
+		assertNull(advice.shop("Flawless Onyx Gemstone", 1, 0.98875, market, advice.ways("Flawless Onyx Gemstone", npcOn, rules, market)));
+		assertFalse(advice.shop("Flawless Jade Gemstone", 1, 0.98875, market, npcOff).sell());
+		assertTrue(advice.shop("Flawless Jade Gemstone", 1, 0.98875, market, advice.ways("Flawless Jade Gemstone", npcOff, rules, market)).sell());
+		SackText.SellSacks onyx = text.sellLore(List.of("§7Instantly sell any items in your", "§7inventory that can be sold on the", "§7Bazaar.", "",
+				"§r §a1§7x §5 Flawless Onyx Gemstone §7for §62,976,683 coins", "", "§7You earn: §62,943,195 coins", "", "§eClick to sell!"));
+		assertTrue(advice.inventoryLoss(onyx, 0.98875, market.npc()) > 0);
+		assertEquals(0, advice.inventoryLoss(onyx, 0.98875, market.npc(), item -> advice.ways(item, npcOn, rules, market).npc()));
+	}
+
+	@Test
 	void cappedLoreAsksForTheSack() {
 		SackBook sacks = new SackBook();
 		sacks.sellSacks(lore, 1);
@@ -95,7 +127,7 @@ class SellAdviceTest {
 		assertNull(SellAdvice.sacksLine(crafted, sell, item -> 0L));
 		SellAdvice.Line last = SellAdvice.sacksLine(crafted, SellAdvice.next(crafted, item -> 0L, 30, true), item -> 0L);
 		assertEquals(new SellAdvice.Line("last step", true), last);
-		assertNull(SellAdvice.sacksLine(new Plan(List.of(), List.of(), 100), new Step(Kind.SELL_SACKS, 0, 0, null), item -> 0L));
+		assertNull(SellAdvice.sacksLine(new Plan(List.of(), List.of(), 100, 0), new Step(Kind.SELL_SACKS, 0, 0, null), item -> 0L));
 	}
 
 	@Test

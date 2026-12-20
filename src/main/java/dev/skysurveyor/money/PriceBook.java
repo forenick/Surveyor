@@ -118,7 +118,7 @@ public final class PriceBook {
 				long amount = order.get("amount").getAsLong();
 				if (price > 0 && amount > 0) orders.add(new OrderBook.Order(amount, price));
 			}
-			if (!orders.isEmpty()) books.put(product.getKey(), new OrderBook(orders, top(p, "buy_summary")));
+			if (!orders.isEmpty()) books.put(product.getKey(), new OrderBook(orders, top(p, "buy_summary"), summary.size() < OrderBook.DEPTH));
 		}
 		return books;
 	}

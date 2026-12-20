@@ -114,7 +114,9 @@ final class ConfigFile {
 	}
 
 	private static <T> T read(ConfigSection<T> section, JsonObject json) {
-		return json.has(section.key()) ? section.read().apply(json.get(section.key())) : null;
+		if (json.has(section.key())) return section.read().apply(json.get(section.key()));
+		// old files had other defaults
+		return section == ConfigSection.MONEY ? section.read().apply(new JsonObject()) : null;
 	}
 
 	void reloadIfChanged() {

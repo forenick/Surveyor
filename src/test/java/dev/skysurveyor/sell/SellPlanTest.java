@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -245,6 +246,85 @@ class SellPlanTest {
 		assertEquals(445.7 * 71_680, onyx.walk(71_680), 0.01);
 		assertEquals(12, book.orders("FLAWED_ONYX_GEM").orders().size());
 		assertEquals(546.3, book.orders("FLAWED_ONYX_GEM").offer());
+	}
+
+	@Test
+	void loreGoesStaleAfterASupercraft() {
+		SellSacks onyx = lore("§r §a160§7x §9 Fine Onyx Gemstone §7for §65,912,256 coins", "", "§7You earn: §65,845,743 coins");
+		double tax = SellPlan.tax(onyx, SETTING_TAX);
+		SackBook sacks = new SackBook();
+		sacks.sellSacks(onyx, 1);
+		sacks.crafted((SackText.Crafted) new SackText(patterns).chat("§eYou Supercrafted §5\ue007 Flawless Onyx Gemstone§e!"), 2);
+		Plan p = plan.plan(sacks.sackCounts(), sacks.inventory(), onyx, true, market, tax, DEFAULT, ItemRules.NONE);
+		Row row = row(p, "Onyx");
+		assertEquals(Way.NPC, row.best().way());
+		assertEquals(2, row.best().count());
+		assertEquals(1, row.toCraft());
+		OrderBook fine = book.orders("FINE_ONYX_GEM");
+		double inSacks = (5_912_256 - fine.walk(160) + fine.walk(80)) * tax;
+		double inInventory = book.orders("FLAWLESS_ONYX_GEM").walk(1) * tax;
+		assertEquals(inSacks + inInventory, row.baseline(), 0.01);
+		assertEquals(inInventory, row.inInventory(), 0.01);
+		assertEquals(inSacks, p.sacks(), 0.01);
+		assertEquals(2 * 3_072_000, p.total(), 0.01);
+	}
+
+	@Test
+	void inventoryGemsAreNotInSellSacksNow() {
+		SellSacks nothing = lore("§r §c0§7x §fRedstone Dust §7for §60.0 coins", "", "§7You earn: §60.0 coins");
+		Plan p = plan.plan(Map.of(), Map.of("Flawless Onyx Gemstone", 5L), nothing, false, market, SETTING_TAX, DEFAULT, ItemRules.NONE);
+		assertEquals(0, p.sacks(), 0.01);
+		assertEquals(5 * 3_072_000, p.total(), 0.01);
+		assertEquals(0, p.sacksAfter(), 0.01);
+		assertEquals(Way.NPC, row(p, "Onyx").best().way());
+	}
+
+	@Test
+	void craftedFlawlessStillNeedsItsSale() {
+		SackBook sacks = new SackBook();
+		sacks.gemSack(List.of(new SackText.Tier("Fine Jade Gemstone", 80)), 1);
+		Plan before = plan.plan(sacks.sackCounts(), sacks.inventory(), null, false, market, SETTING_TAX, DEFAULT, ItemRules.NONE);
+		assertEquals("Supercraft 1 Flawless", SellAdvice.next(before, sacks::inventory, 33, sacks.counted()).text());
+		sacks.crafted((SackText.Crafted) new SackText(patterns).chat("§eYou Supercrafted §a\ue053 Flawless Jade Gemstone§e!"), 2);
+		Plan after = plan.plan(sacks.sackCounts(), sacks.inventory(), null, false, market, SETTING_TAX, DEFAULT, ItemRules.NONE);
+		assertEquals(List.of(), after.rows());
+		assertEquals(SellAdvice.Kind.SELL_INVENTORY, SellAdvice.next(after, sacks::inventory, 33, sacks.counted()).kind());
+		assertEquals(before.total(), after.total(), 0.01);
+	}
+
+	@Test
+	void noBuyersPastTheEndOfTheBook() {
+		OrderBook one = new OrderBook(List.of(new OrderBook.Order(1, 2_700_000)), null, true);
+		Market thin = new Market(id -> id.equals("FLAWLESS_JADE_GEM") ? one : book.orders(id), book::npc, id -> null, market.ids());
+		Plan p = plan.plan(Map.of("Fine Jade Gemstone", 800L), null, false, thin, SETTING_TAX, NO_NPC, ItemRules.NONE);
+		Row jade = row(p, "Jade");
+		assertEquals(Way.SACKS, jade.best().way());
+		assertEquals(2_700_000 * SETTING_TAX, jade.options().stream().filter(o -> o.way() == Way.INSTA && o.tier() == SellPlan.FLAWLESS).findFirst().orElseThrow().coins(), 0.01);
+		OrderBook kept = new OrderBook(List.of(new OrderBook.Order(1, 2_700_000)), null, false);
+		assertEquals(10 * 2_700_000, kept.walk(10), 0.01);
+		assertEquals(2_700_000, one.walk(10), 0.01);
+	}
+
+	@Test
+	void npcRuleNeverInstaSells() {
+		ItemRules rules = ItemRules.NONE.withSell(ItemRules.gem("Jade"), Sell.NPC);
+		Plan p = plan.plan(Map.of("Fine Jade Gemstone", 80L), null, false, market, SETTING_TAX, DEFAULT, rules);
+		assertTrue(row(p, "Jade").options().stream().noneMatch(o -> o.way() == Way.INSTA));
+		assertTrue(p.rows().stream().noneMatch(row -> row.best().way() == Way.INSTA));
+	}
+
+	@Test
+	void emptyLoreLineNeedsNoPrice() {
+		SellSacks onyx = lore("§r §a160§7x §9 Fine Onyx Gemstone §7for §65,912,256 coins", "§r §c0§7x §f Rough Onyx Gemstone §7for §60.0 coins", "",
+				"§7You earn: §65,845,743 coins");
+		Plan p = plan.plan(Map.of("Fine Onyx Gemstone", 160L), onyx, false, market, SETTING_TAX, DEFAULT, ItemRules.NONE);
+		assertEquals(Way.NPC, row(p, "Onyx").best().way());
+	}
+
+	private SellSacks lore(String... lines) {
+		List<String> all = new ArrayList<>(List.of("§7Instantly sell everything in your", "§7sacks on the Bazaar.", ""));
+		all.addAll(List.of(lines));
+		return new SackText(patterns).sellLore(all);
 	}
 
 	private Plan run(Ways ways) {

@@ -141,6 +141,31 @@ class OldConfigTest {
 	}
 
 	@Test
+	void fileWithoutMoneyKeepsTheOldSellPrice(@TempDir Path tmp) throws Exception {
+		for (String text : List.of("{\"journal\": {}}", "{}")) {
+			Files.writeString(tmp.resolve("config.json"), text);
+			ConfigFile config = new ConfigFile(tmp);
+			config.reloadIfChanged();
+			assertEquals(MoneySettings.SellPrice.INSTA_SELL, config.get().money().sellPrice(), text);
+			assertEquals(MoneySettings.GemTier.FLAWLESS, config.get().money().gemTier(), text);
+			MoneySettings parsed = ConfigFile.parse(JsonParser.parseString(text).getAsJsonObject()).money();
+			assertEquals(MoneySettings.SellPrice.INSTA_SELL, parsed.sellPrice(), text);
+			assertEquals(MoneySettings.GemTier.FLAWLESS, parsed.gemTier(), text);
+		}
+	}
+
+	@Test
+	void newFileGetsTheNewSellPrice(@TempDir Path tmp) {
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		assertEquals(MoneySettings.DEFAULTS.sellPrice(), config.get().money().sellPrice());
+		assertEquals(MoneySettings.DEFAULTS.gemTier(), config.get().money().gemTier());
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertEquals(MoneySettings.DEFAULTS.sellPrice(), reloaded.get().money().sellPrice());
+	}
+
+	@Test
 	void savingMoneyKeepsUnknownKeys(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
 		Files.writeString(file, "{\"money\": {\"gemTier\": \"fine\", \"later\": 5}, \"other\": {\"x\": 1}}");

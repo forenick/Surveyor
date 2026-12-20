@@ -2,7 +2,7 @@ package dev.skysurveyor.money;
 
 import java.util.List;
 
-public record OrderBook(List<Order> orders, Double offer) {
+public record OrderBook(List<Order> orders, Double offer, boolean ends) {
 	public static final int DEPTH = 12;
 
 	public record Order(long amount, double price) {
@@ -10,6 +10,10 @@ public record OrderBook(List<Order> orders, Double offer) {
 
 	public OrderBook {
 		orders = List.copyOf(orders);
+	}
+
+	public OrderBook(List<Order> orders, Double offer) {
+		this(orders, offer, false);
 	}
 
 	public static OrderBook top(ItemPrice price) {
@@ -31,6 +35,6 @@ public record OrderBook(List<Order> orders, Double offer) {
 			left -= take;
 			if (left == 0) return coins;
 		}
-		return coins + left * orders.getLast().price();
+		return ends ? coins : coins + left * orders.getLast().price();
 	}
 }

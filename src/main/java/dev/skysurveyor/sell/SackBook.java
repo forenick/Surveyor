@@ -1,8 +1,11 @@
 package dev.skysurveyor.sell;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.sell.SackText.SellSacks;
@@ -10,6 +13,7 @@ import dev.skysurveyor.sell.SackText.Tier;
 
 public final class SackBook {
 	public static final long SELL_SACKS_CAP = 71_680;
+	static final long WINDOW_SLACK = 1_000;
 
 	public enum Source {
 		GEM_SACK, SELL_SACKS
@@ -18,8 +22,13 @@ public final class SackBook {
 	public record Count(long count, boolean atLeast, Source source, long at) {
 	}
 
+	private record Pending(String item, long delta, long at) {
+	}
+
 	private final Map<String, Count> sacks = new HashMap<>();
 	private final Map<String, Boolean> ignored = new HashMap<>();
+	private final Set<String> gemSackItems = new HashSet<>();
+	private final List<Pending> pending = new ArrayList<>();
 	private Map<String, Long> inventory = Map.of();
 	private Map<String, Long> offers = Map.of();
 	private SellSacks sellSacks;
@@ -29,7 +38,10 @@ public final class SackBook {
 	private int changes;
 
 	public void gemSack(List<Tier> tiers, long now) {
-		for (Tier tier : tiers) sacks.put(tier.item(), new Count(tier.count(), false, Source.GEM_SACK, now));
+		for (Tier tier : tiers) {
+			sacks.put(tier.item(), new Count(tier.count(), false, Source.GEM_SACK, now));
+			gemSackItems.add(tier.item());
+		}
 		changes++;
 	}
 
@@ -52,7 +64,8 @@ public final class SackBook {
 	}
 
 	public void sacksMessage(int windowSeconds, List<ItemCount> added, List<ItemCount> removed, long now) {
-		long since = now - windowSeconds * 1000L;
+		long since = now - windowSeconds * 1000L - WINDOW_SLACK;
+		pending.removeIf(p -> p.at() < since);
 		for (ItemCount item : added) change(item, item.count(), since);
 		for (ItemCount item : removed) change(item, -item.count(), since);
 	}
@@ -60,20 +73,39 @@ public final class SackBook {
 	private void change(ItemCount item, long delta, long since) {
 		String key = SackText.item(item.item());
 		Count known = sacks.get(key);
+		long left = unexplained(key, delta);
 		// else counts twice
-		if (known == null || known.at() > since) return;
-		sacks.put(key, new Count(Math.max(0, known.count() + delta), known.atLeast(), known.source(), known.at()));
+		if (known == null || known.at() >= since || left == 0) return;
+		sacks.put(key, new Count(Math.max(0, known.count() + left), known.atLeast(), known.source(), known.at()));
 		changes++;
+	}
+
+	private long unexplained(String item, long delta) {
+		long left = delta;
+		for (int i = 0; i < pending.size() && left != 0; i++) {
+			Pending p = pending.get(i);
+			if (!p.item().equals(item) || Long.signum(p.delta()) != Long.signum(left)) continue;
+			long take = Math.abs(p.delta()) < Math.abs(left) ? p.delta() : left;
+			left -= take;
+			pending.set(i, new Pending(item, p.delta() - take, p.at()));
+		}
+		pending.removeIf(p -> p.delta() == 0);
+		return left;
 	}
 
 	public void crafted(SackText.Crafted craft, long now) {
 		if (craft.from() == null) return;
 		Count from = sacks.get(craft.from());
 		if (from == null) return;
-		sacks.put(craft.from(), new Count(Math.max(0, from.count() - craft.count() * craft.per()), from.atLeast(), from.source(), now));
+		long used = craft.count() * craft.per();
+		sacks.put(craft.from(), new Count(Math.max(0, from.count() - used), from.atLeast(), from.source(), from.at()));
+		pending.add(new Pending(craft.from(), -used, now));
 		Count into = sacks.get(craft.item());
 		if (craft.toInventory()) inventory = plus(inventory, craft.item(), craft.count());
-		else if (into != null) sacks.put(craft.item(), new Count(into.count() + craft.count(), into.atLeast(), into.source(), now));
+		else if (into != null) {
+			sacks.put(craft.item(), new Count(into.count() + craft.count(), into.atLeast(), into.source(), into.at()));
+			pending.add(new Pending(craft.item(), craft.count(), now));
+		}
 		changes++;
 	}
 
@@ -90,7 +122,8 @@ public final class SackBook {
 			npcSold(item, count);
 			return;
 		}
-		sacks.put(item, new Count(Math.max(0, sack.count() - count), sack.atLeast(), sack.source(), now));
+		sacks.put(item, new Count(Math.max(0, sack.count() - count), sack.atLeast(), sack.source(), sack.at()));
+		pending.add(new Pending(item, -count, now));
 		if (sellSacks != null) soldFrom = sellSacks;
 		changes++;
 	}
@@ -130,6 +163,8 @@ public final class SackBook {
 	public void clear() {
 		sacks.clear();
 		ignored.clear();
+		gemSackItems.clear();
+		pending.clear();
 		inventory = Map.of();
 		offers = Map.of();
 		sellSacks = null;
@@ -162,9 +197,9 @@ public final class SackBook {
 
 	public boolean counted() {
 		boolean sackSeen = false;
-		for (Count count : sacks.values()) {
-			if (count.atLeast()) return false;
-			sackSeen |= count.source() == Source.GEM_SACK;
+		for (Map.Entry<String, Count> count : sacks.entrySet()) {
+			if (count.getValue().atLeast() && gemSackItems.contains(count.getKey())) return false;
+			sackSeen |= count.getValue().source() == Source.GEM_SACK;
 		}
 		return sackSeen;
 	}
@@ -175,6 +210,16 @@ public final class SackBook {
 
 	public Map<String, Count> sacks() {
 		return Map.copyOf(sacks);
+	}
+
+	public Map<String, Long> inventory() {
+		return inventory;
+	}
+
+	public Map<String, Long> sackCounts() {
+		Map<String, Long> all = new HashMap<>();
+		sacks.forEach((item, count) -> all.put(item, count.count()));
+		return Map.copyOf(all);
 	}
 
 	public long inventory(String item) {

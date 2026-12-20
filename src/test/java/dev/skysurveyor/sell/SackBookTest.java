@@ -6,6 +6,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.detection.ChatParser;
+import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.ShaftEvent.SacksChanged;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.sell.SackBook.Count;
@@ -264,6 +265,38 @@ class SackBookTest {
 		book.sellSacks(text.sellSacks(LORE_NOTHING), 5_000);
 		book.sellSacks(lore, 6_000);
 		assertEquals(53_992, book.sack("Flawed Amber Gemstone").count());
+	}
+
+	@Test
+	void sacksMessageAfterABazaarSaleIsNotCountedTwice() {
+		for (long at : new long[] {9_999, 10_000, 11_000}) {
+			SackBook book = new SackBook();
+			book.gemSack(text.gemSack(GEM_SACK), 1_000);
+			book.bazaarSold("Flawed Jade Gemstone", 71_680, 3_000);
+			book.sacksMessage(7, List.of(), List.of(new ItemCount("Flawed Jade Gemstone", 71_680)), at);
+			assertEquals(72_423 - 71_680, book.sack("Flawed Jade Gemstone").count(), "at " + at);
+		}
+		SackBook book = new SackBook();
+		book.gemSack(text.gemSack(GEM_SACK), 1_000);
+		book.bazaarSold("Flawed Jade Gemstone", 71_680, 30_000);
+		book.sacksMessage(7, List.of(new ItemCount("Flawed Jade Gemstone", 500)), List.of(new ItemCount("Flawed Jade Gemstone", 72_000)), 33_000);
+		assertEquals(72_423 - 71_680 + 500 - 320, book.sack("Flawed Jade Gemstone").count());
+		book.sacksMessage(7, List.of(), List.of(new ItemCount("Flawed Jade Gemstone", 100)), 60_000);
+		assertEquals(72_423 - 71_680 + 500 - 320 - 100, book.sack("Flawed Jade Gemstone").count());
+	}
+
+	@Test
+	void cappedOtherItemDoesNotAskForTheSack() {
+		SackBook book = new SackBook();
+		book.sellSacks(text.sellSacks(LORE_12_18), 1_000);
+		book.sellSacks(text.sellLore(List.of("§7Instantly sell everything in your", "§7sacks on the Bazaar.", "", "§r §a71,680§7x §fHard Stone §7for §6100,000 coins",
+				"", "§7You earn: §698,875 coins")), 2_000);
+		assertFalse(book.counted());
+		book.gemSack(text.gemSack(GEM_SACK), 3_000);
+		assertTrue(book.sack("Hard Stone").atLeast());
+		assertTrue(book.counted());
+		book.sellSacks(text.sellSacks(LORE_12_18), 4_000);
+		assertFalse(book.counted());
 	}
 
 	@Test

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 
 import dev.skysurveyor.data.ItemNames;
@@ -14,6 +15,7 @@ import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.money.Coins;
+import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.OrderBook;
 import dev.skysurveyor.sell.SackText.SellLine;
 import dev.skysurveyor.sell.SackText.SellSacks;
@@ -23,11 +25,12 @@ import dev.skysurveyor.sell.SellPlan.Option;
 import dev.skysurveyor.sell.SellPlan.Plan;
 import dev.skysurveyor.sell.SellPlan.Row;
 import dev.skysurveyor.sell.SellPlan.Way;
+import dev.skysurveyor.sell.SellPlan.Ways;
 import dev.skysurveyor.util.Format;
 
 public final class SellAdvice {
 	public enum Kind {
-		OPEN_SACK, SUPERCRAFT, FREE_SLOTS, SELL_NPC, SELL_HERE, SELL_INVENTORY, SELL_OFFER, CRAFT_IN_SACKS, SELL_SACKS, CLAIM
+		OPEN_SACK, SUPERCRAFT, FREE_SLOTS, SELL_NPC, SELL_HERE, SELL_INVENTORY, SELL_OFFER, CRAFT_IN_SACKS, SELL_SACKS, CLAIM, SELL_INSTANTLY
 	}
 
 	public record Step(Kind kind, long count, long of, String item) {
@@ -47,11 +50,16 @@ public final class SellAdvice {
 				case CRAFT_IN_SACKS -> "Supercraft " + Coins.whole(count) + " " + shortName(item);
 				case SELL_SACKS -> "Sell Sacks Now";
 				case CLAIM -> item == null ? "Claim " + count + " sell offers" : "Claim the " + shortName(item) + " offer";
+				case SELL_INSTANTLY -> "Sell " + Format.number(count) + " " + shortName(item) + " with Sell Instantly";
 			};
 		}
 
 		public String shortText() {
-			return kind == Kind.SELL_OFFER || kind == Kind.CLAIM ? text().replace("Flawless ", "") : text();
+			return switch (kind) {
+				case SELL_OFFER, CLAIM, SELL_INSTANTLY -> text().replace("Flawless ", "");
+				case SUPERCRAFT -> text().replace(" Flawless", "");
+				default -> text();
+			};
 		}
 	}
 
@@ -82,11 +90,16 @@ public final class SellAdvice {
 	}
 
 	public static Step next(Plan plan, Function<String, Long> inventory, int freeSlots, boolean counted, Map<String, Long> offers) {
+		return next(plan, inventory, freeSlots, counted, offers, item -> false);
+	}
+
+	public static Step next(Plan plan, Function<String, Long> inventory, int freeSlots, boolean counted, Map<String, Long> offers, Predicate<String> ignored) {
 		if (!counted) return new Step(Kind.OPEN_SACK, 0, 0, null);
 		long toCraft = 0;
 		long npc = 0;
 		long insta = 0;
 		Step offer = null;
+		Step instantly = null;
 		for (Row row : plan.rows()) {
 			if (!row.tiered() && row.best().way() == Way.NPC) npc += Math.min(inventory.apply(row.gem()), row.best().count());
 			if (!row.flawless()) continue;
@@ -94,7 +107,10 @@ public final class SellAdvice {
 			long held = Math.min(inventory.apply(row.best().item()), row.best().count());
 			switch (row.best().way()) {
 				case NPC -> npc += held;
-				case INSTA -> insta += held;
+				case INSTA -> {
+					if (!ignored.test(row.best().item())) insta += held;
+					else if (instantly == null && held > 0) instantly = new Step(Kind.SELL_INSTANTLY, held, 0, row.best().item());
+				}
 				case OFFER -> {
 					if (offer == null && held > 0) offer = new Step(Kind.SELL_OFFER, held, 0, row.best().item());
 				}
@@ -102,11 +118,20 @@ public final class SellAdvice {
 				}
 			}
 		}
+		for (Row row : plan.all()) {
+			if (!row.tiered() || plan.rows().contains(row)) continue;
+			for (String item : row.held().keySet()) {
+				long held = inventory.apply(item);
+				if (!ignored.test(item)) insta += held;
+				else if (instantly == null && held > 0) instantly = new Step(Kind.SELL_INSTANTLY, held, 0, item);
+			}
+		}
 		if (toCraft > 0 && freeSlots > 0) return new Step(Kind.SUPERCRAFT, Math.min((long) freeSlots * SellPlan.FLAWLESS_PER_SLOT, toCraft), toCraft, null);
 		if (npc > 0) return new Step(Kind.SELL_NPC, npc, 0, null);
 		// before sell inventory now
 		if (offer != null) return offer;
 		if (insta > 0) return new Step(Kind.SELL_INVENTORY, insta, 0, null);
+		if (instantly != null) return instantly;
 		if (toCraft > 0) return new Step(Kind.FREE_SLOTS, toCraft, 0, null);
 		for (Row row : plan.rows()) {
 			if (row.flawless() || row.best().crafts().isEmpty()) continue;
@@ -145,12 +170,16 @@ public final class SellAdvice {
 	}
 
 	public double inventoryLoss(SellSacks lore, double settingTax, Function<String, Double> npc) {
+		return inventoryLoss(lore, settingTax, npc, item -> true);
+	}
+
+	public double inventoryLoss(SellSacks lore, double settingTax, Function<String, Double> npc, Predicate<String> npcFor) {
 		if (lore == null) return 0;
 		double tax = SellPlan.tax(lore, settingTax);
 		double lost = 0;
 		for (SellLine line : lore.lines()) {
 			String id = flawlessId(line.item());
-			Double each = id == null ? null : npc.apply(id);
+			Double each = id == null || !npcFor.test(line.item()) ? null : npc.apply(id);
 			if (each == null || line.count() == 0) continue;
 			lost += Math.max(0, line.count() * each - line.coins() * tax);
 		}
@@ -158,7 +187,11 @@ public final class SellAdvice {
 	}
 
 	public double instantlyLoss(SackText.Instantly page, double tax, Function<String, OrderBook> orders, Function<String, Double> npc) {
-		if (page == null || page.count() <= 0) return 0;
+		return instantlyLoss(page, tax, orders, npc, item -> true);
+	}
+
+	public double instantlyLoss(SackText.Instantly page, double tax, Function<String, OrderBook> orders, Function<String, Double> npc, Predicate<String> npcFor) {
+		if (page == null || page.count() <= 0 || !npcFor.test(page.item())) return 0;
 		String id = flawlessId(page.item());
 		if (id == null) return 0;
 		Double each = npc.apply(id);
@@ -200,17 +233,29 @@ public final class SellAdvice {
 	}
 
 	public Shop shop(String item, long count, double tax, Market market, boolean npcOn, boolean bazaar) {
+		return shop(item, count, tax, market, bazaar ? new Ways(npcOn, false, 0, 0) : Ways.ironman(0));
+	}
+
+	public Shop shop(String item, long count, double tax, Market market, Ways ways) {
 		if (count <= 0) return null;
 		String id = market.ids().apply(item);
 		if (id == null) id = gemId(item);
 		Double npc = id == null ? null : market.npc().apply(id);
-		if (!bazaar) return npc == null ? null : new Shop(true, count * npc);
+		if (!ways.bazaar()) return npc == null ? null : new Shop(true, count * npc);
+		if (!ways.insta()) return npc == null ? null : new Shop(true, 0);
 		OrderBook book = id == null ? null : market.orders().apply(id);
 		Double walk = book == null ? null : book.walk(count);
 		if (npc == null || walk == null) return null;
 		double more = walk * tax - count * npc;
 		if (Math.round(more) > 0) return new Shop(false, more);
-		return npcOn ? new Shop(true, -more) : null;
+		return ways.npc() ? new Shop(true, -more) : null;
+	}
+
+	public Ways ways(String item, Ways base, ItemRules rules, Market market) {
+		if (rules == null) return base;
+		Matcher m = patterns.match("gem.any_tier", item);
+		String key = m != null ? ItemRules.gem(m.group("gem")) : market.ids().apply(item);
+		return key == null ? base : base.with(rules.sell(null, key));
 	}
 
 	public static List<Tip> rowTip(Row row) {

@@ -145,6 +145,16 @@ final class SellShots {
 			for (int i = 9; i < 32; i++) mc.player.getInventory().setItem(i, ItemStack.EMPTY);
 		});
 		offerShots(context, scales);
+		context.runOnClient(mc -> SellPanel.market = () -> null);
+		context.setScreen(SellShots::bazaar);
+		for (int scale : scales) {
+			scale(context, scale);
+			park(context);
+			context.waitTicks(5);
+			context.takeScreenshot("sell-no-prices-scale" + scale);
+		}
+		scale(context, 2);
+		context.setScreen(() -> null);
 		context.runOnClient(mc -> {
 			Surveyor.SACKS.book().clear();
 			SellPanel.market = null;
