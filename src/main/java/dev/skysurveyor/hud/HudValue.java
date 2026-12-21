@@ -573,7 +573,7 @@ public enum HudValue {
 			case SHAFT_EVENT -> "The event running in this shaft, like Fortunate Freezing. Empty when there's none.";
 			case FIESTA -> "Fiesta or Fiesta + flask while Mining Fiesta is on. Empty when it's off.";
 			case FOSSIL -> "Fossil when this shaft's layout has a fossil. Empty when it doesn't.";
-			case GEM_PRICE -> "Price of one gem of this shaft, or the last one, at your Gem tier. Empty in a shaft without gems.";
+			case GEM_PRICE -> "Price of one gem of this shaft at your Gem tier.";
 			case VERDICT -> "Mine, Skip or Your call with the gain over leaving, like the Calculator tab. Empty outside a gem shaft "
 					+ "and until the corpses show.";
 			case GOAL -> "Coins made for your Progression goal, against its price.";
