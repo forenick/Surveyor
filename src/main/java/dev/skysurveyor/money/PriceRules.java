@@ -70,6 +70,13 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 		return gemPerFine(gem, pick(part, key));
 	}
 
+	public Double gemEach(String gem) {
+		if (!counts(Part.MINED, ItemRules.gem(gem))) return null;
+		Double perFine = gemPerFine(Part.MINED, gem);
+		if (perFine == null) return null;
+		return settings.gemTierUsed() == GemTier.FINE ? perFine : perFine * GemYield.RECIPE;
+	}
+
 	private Double gemPerFine(String gem, Sell pick) {
 		if (settings.gemTierUsed() == GemTier.FINE) return sell(gemId("FINE", gem), pick);
 		Double flawless = sell(gemId("FLAWLESS", gem), pick);

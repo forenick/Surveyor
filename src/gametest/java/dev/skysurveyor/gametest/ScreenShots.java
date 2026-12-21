@@ -141,7 +141,7 @@ import dev.skysurveyor.util.Guard;
 
 public class ScreenShots implements FabricClientGameTest {
 	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls",
-			"looks", "portal", "progression", "cooldown", "xp", "leap", "card");
+			"looks", "portal", "progression", "cooldown", "xp", "gemprice", "leap", "card");
 	private static final Set<String> SHOTS = groups();
 	private static final int[] SCALES = scales();
 	private static final String STARTING = "Starting values until…";
@@ -265,6 +265,7 @@ public class ScreenShots implements FabricClientGameTest {
 				if (wants("hud")) editorExtras(context);
 				if (wants("cooldown")) cooldownShots(context);
 				if (wants("xp")) xpShots(context);
+				if (wants("gemprice")) gemPriceShots(context);
 				if (wants("overlays")) overlays(context);
 				if (wants("badges")) badgeShots(context);
 			}
@@ -3675,6 +3676,26 @@ public class ScreenShots implements FabricClientGameTest {
 		context.runOnClient(mc -> Surveyor.ENTRY_COOLDOWN.onEntered(Long.MIN_VALUE / 2));
 		context.setScreen(() -> null);
 		context.runOnClient(mc -> mc.player.containerMenu = mc.player.inventoryMenu);
+	}
+
+	private static void gemPriceShots(ClientGameTestContext context) {
+		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+		context.waitTicks(10);
+		clickButton(context, "+ New box");
+		context.waitTicks(10);
+		parkCursor(context);
+		context.getInput().typeChars("gem");
+		context.waitTicks(5);
+		context.takeScreenshot("hud-gem-price-search-scale2");
+		click(context, label("Gem price"), "Gem price");
+		context.waitTicks(10);
+		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.waitTicks(10);
+		context.takeScreenshot("hud-gem-price-box-scale2");
+		hover(context, sibling(button("+ New box"), -2), "undo");
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(5);
+		context.setScreen(() -> null);
 	}
 
 	private static void xpShots(ClientGameTestContext context) {

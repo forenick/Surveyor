@@ -369,6 +369,7 @@ public final class LiveHud {
 		SessionTotals withBreaks = totals.withBreaks(breaks, breakAfter);
 		data = HudData.live(withBreaks, allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(),
 				metalTier)
+				.gemPrices(money.rules())
 				.lastShaft(lastEntry, ShaftNames.defaults())
 				.money(HudData.Money.live(money.sessionMoney(), session == null ? null : session.id(), sessionEntries, sessionMining, breaks,
 						breakAfter, now, shaft != null ? shaftCoins : null, live == null ? null : live.rare(), shaftCoins, coins.worth(), coins.withShaft()))

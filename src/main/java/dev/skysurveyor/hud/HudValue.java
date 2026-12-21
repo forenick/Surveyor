@@ -76,7 +76,8 @@ public enum HudValue {
 	MINING_LEVEL("mining_level", "Mining level", Group.SKILLS, Kind.LEVEL, "Mining level: "),
 	NEXT_LEVEL("next_level", "Next level in", Group.SKILLS, Kind.TIME, "Next level: "),
 	ABILITY_NAME("ability_name", "Ability name", Group.OTHER, Kind.TEXT, ""),
-	ABILITY_TIME("ability_time", "Ability time", Group.OTHER, Kind.TEXT, "");
+	ABILITY_TIME("ability_time", "Ability time", Group.OTHER, Kind.TEXT, ""),
+	GEM_PRICE("gem_price", "Gem price", Group.SHAFT, Kind.COINS, "Gem price: ");
 
 	public enum Group {
 		SPAWN("Spawn"),
@@ -182,7 +183,7 @@ public enum HudValue {
 		static final List<String> CORPSES = CorpseType.ORDER.stream().map(HudValue::targetTag).toList();
 		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, PICKAXE_ABILITY, ABILITY_NAME, ABILITY_TIME, SINCE_LAST_SHAFT, DRYSTREAK, PITY, PORTAL_LEFT, SHAFT_COOLDOWN, SESSION_SHAFTS,
 				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_NAME, SHAFT_TYPE,
-				SHAFT_TIME, SHAFT_CORPSES, CORPSES_LEFT, CORPSE_COUNT, CORPSE_LIST, MAYHEM, SHAFT_EVENT, FIESTA, FOSSIL, SHAFT_COLD, SHAFT_CAMPFIRES,
+				SHAFT_TIME, SHAFT_CORPSES, CORPSES_LEFT, CORPSE_COUNT, CORPSE_LIST, MAYHEM, SHAFT_EVENT, FIESTA, FOSSIL, GEM_PRICE, SHAFT_COLD, SHAFT_CAMPFIRES,
 				FREEZE_IN, SHAFT_GAIN, VERDICT, CAMPFIRE_GAIN, KEY_CORPSES, CLOSE_CALL, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, GOAL, GOAL_LEFT, GOAL_TIME, PRISTINE_POTATO, FILET_O_FORTUNE,
 				COLD_RESISTANCE, FIESTA_FLASK, DEPLOYABLE, MINING_XP, MINING_LEVEL, NEXT_LEVEL, SESSION_TIME,
 				PERSONAL_BEST, FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION, GAP);
@@ -372,7 +373,7 @@ public enum HudValue {
 			}
 		}
 		return switch (this) {
-			case COINS, COINS_PER_SHAFT, OUTSIDE_COINS, SHAFT_CAMPFIRES, GOAL, GOAL_LEFT -> "6";
+			case COINS, COINS_PER_SHAFT, OUTSIDE_COINS, SHAFT_CAMPFIRES, GOAL, GOAL_LEFT, GEM_PRICE -> "6";
 			case SESSION_POWDER, SHAFT_COLD, FREEZE_IN -> "b";
 			case SESSION_CORPSE_FINE -> "9";
 			case FOSSIL_ESSENCE -> "d";
@@ -572,6 +573,7 @@ public enum HudValue {
 			case SHAFT_EVENT -> "The event running in this shaft, like Fortunate Freezing. Empty when there's none.";
 			case FIESTA -> "Fiesta or Fiesta + flask while Mining Fiesta is on. Empty when it's off.";
 			case FOSSIL -> "Fossil when this shaft's layout has a fossil. Empty when it doesn't.";
+			case GEM_PRICE -> "Price of one gem of this shaft, or the last one, at your Gem tier. Empty in a shaft without gems.";
 			case VERDICT -> "Mine, Skip or Your call with the gain over leaving, like the Calculator tab. Empty outside a gem shaft "
 					+ "and until the corpses show.";
 			case GOAL -> "Coins made for your Progression goal, against its price.";

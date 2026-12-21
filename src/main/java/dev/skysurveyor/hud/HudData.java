@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 
 import dev.skysurveyor.ability.AbilityTimer;
+import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.FossilSpots;
 import dev.skysurveyor.data.ItemNames;
@@ -37,6 +38,7 @@ import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.DropList;
+import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.RareDrops;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Worth;
@@ -72,6 +74,7 @@ public final class HudData {
 	private boolean pbRead;
 	private HudData readFor;
 	private Long rateMillis;
+	private Map<String, Double> gemPrices = Map.of();
 
 	public long now() {
 		return now;
@@ -133,6 +136,7 @@ public final class HudData {
 		copy.recentSpawns = recentSpawns;
 		copy.efficiencyTrack = efficiencyTrack;
 		copy.usualEfficiency = usualEfficiency;
+		copy.gemPrices = gemPrices;
 		copy.inShaft = true;
 		copy.readFor = this;
 		return copy.shaft(shaft, names);
@@ -146,7 +150,7 @@ public final class HudData {
 
 	public HudData shaft(EntryShaft shaft, ShaftNames names) {
 		for (HudValue value : List.of(HudValue.CORPSE_COUNT, HudValue.CORPSE_LIST, HudValue.MAYHEM, HudValue.SHAFT_EVENT, HudValue.FIESTA,
-				HudValue.FOSSIL, HudValue.VERDICT)) {
+				HudValue.FOSSIL, HudValue.GEM_PRICE, HudValue.VERDICT)) {
 			values.remove(key(value, null, null));
 		}
 		for (String type : CorpseType.ORDER) {
@@ -161,6 +165,7 @@ public final class HudData {
 		put(HudValue.SHAFT_EVENT, shaft.event());
 		put(HudValue.FIESTA, shaft.fiesta());
 		put(HudValue.FOSSIL, shaft.fossil() ? "Fossil" : null);
+		put(HudValue.GEM_PRICE, shaft.type() == null ? null : gemPrices.get(shaft.type()));
 		return put(HudValue.VERDICT, paintCodes(shaft.verdict()));
 	}
 
@@ -460,6 +465,18 @@ public final class HudData {
 		return put(HudValue.SHAFTS_TODAY, extra.shaftsToday());
 	}
 
+	public HudData gemPrices(PriceRules rules) {
+		Map<String, Double> prices = new HashMap<>();
+		if (rules != null) {
+			for (GameData.Gem gem : GameData.defaults().gems()) {
+				Double each = rules.gemEach(gem.name());
+				if (each != null) prices.put(gem.code(), each);
+			}
+		}
+		gemPrices = Map.copyOf(prices);
+		return this;
+	}
+
 	public HudData keyCorpses(String text) {
 		return put(HudValue.KEY_CORPSES, text);
 	}
@@ -642,6 +659,7 @@ public final class HudData {
 	private static HudData example() {
 		HudData example = new HudData();
 		example.inShaft = true;
+		example.gemPrices = Map.of("JADE", 160_000.0, "ONYX", 168_000.0);
 		return example
 				.put(HudValue.SESSION_SHAFTS, 6L)
 				.put(HudValue.PICKAXE_ABILITY, "Mining Speed Boost: 23s")

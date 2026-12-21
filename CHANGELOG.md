@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.147
+- Gem price for the HUD and entry title: the shaft's gem at your Gem tier (suggested by pyr3__ on Discord).
+
 ### 0.30.0-alpha.146
 - Click a column on Progression to sort by it (suggested by gpotato458 on Discord).
 
