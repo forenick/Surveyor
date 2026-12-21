@@ -25,8 +25,7 @@ public final class SackBook {
 	private record Pending(String item, long delta, long at) {
 	}
 
-	public record Saved(String profile, Map<String, Count> sacks, Set<String> gemSack, Map<String, Boolean> ignored, Map<String, Long> offers, SellSacks sellSacks,
-			long sellSacksAt) {
+	public record Saved(String profile, Map<String, Count> sacks, Set<String> gemSack, Map<String, Boolean> ignored, Map<String, Long> offers) {
 	}
 
 	private final Map<String, Count> sacks = new HashMap<>();
@@ -169,7 +168,7 @@ public final class SackBook {
 	}
 
 	public Saved saved() {
-		return new Saved(profile, Map.copyOf(sacks), Set.copyOf(gemSackItems), Map.copyOf(ignored), offers, sellSacks, sellSacksAt);
+		return new Saved(profile, Map.copyOf(sacks), Set.copyOf(gemSackItems), Map.copyOf(ignored), offers);
 	}
 
 	public void restore(Saved saved) {
@@ -179,8 +178,6 @@ public final class SackBook {
 		gemSackItems.addAll(saved.gemSack());
 		ignored.putAll(saved.ignored());
 		offers = Map.copyOf(saved.offers());
-		sellSacks = saved.sellSacks();
-		sellSacksAt = saved.sellSacksAt();
 	}
 
 	public void clear() {

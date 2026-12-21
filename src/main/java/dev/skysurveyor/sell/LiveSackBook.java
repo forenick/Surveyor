@@ -1,11 +1,11 @@
 package dev.skysurveyor.sell;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -18,28 +18,28 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.SafeWrite;
 import dev.skysurveyor.util.SmallFile;
 import dev.skysurveyor.util.TextUtil;
 
 public final class LiveSackBook {
+	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 	private static final int SCREEN_TICKS = 10;
 	private static final int INVENTORY_TICKS = 20;
-	private static final long SAVE_MS = 15_000;
 
 	private final SackBook book = new SackBook();
+	private final SackKeeper keeper = new SackKeeper(book);
 	private final SackText text = new SackText(TextPatterns.defaults());
 	private final BooleanSupplier onSkyblock;
 	private int tick;
 	private Path file;
 	private Consumer<Runnable> io;
-	private boolean loaded;
-	private SackFile saved = SackFile.NONE;
-	private int savedChanges;
-	private long savedAt;
 
 	public LiveSackBook(BooleanSupplier onSkyblock) {
 		this.onSkyblock = onSkyblock;
@@ -57,31 +57,25 @@ public final class LiveSackBook {
 	}
 
 	private void load(SackFile read) {
-		saved = read;
-		SackBook.Saved mine = book.profile() == null ? read.lastSaved() : read.get(book.profile());
-		if (mine != null && book.sacks().isEmpty()) book.restore(mine);
-		loaded = true;
-		savedChanges = book.changes();
+		keeper.load(read);
 	}
 
 	private void profile(String id) {
-		SackBook.Saved before = book.saved();
-		if (!book.profile(id)) return;
-		saved = saved.with(before);
-		SackBook.Saved mine = saved.get(id);
-		if (mine != null) book.restore(mine);
+		keeper.profile(id);
 	}
 
 	private void save(long now, boolean force) {
-		if (!loaded || book.changes() == savedChanges || !force && now - savedAt < SAVE_MS) return;
-		savedChanges = book.changes();
-		SackBook.Saved mine = book.saved();
-		if (mine.equals(saved.get(mine.profile())) && Objects.equals(mine.profile(), saved.last())) return;
-		saved = saved.with(mine);
-		savedAt = now;
-		SackFile out = saved;
+		SackFile out = keeper.toSave(now, force);
+		if (out == null) return;
 		Path target = file;
-		io.accept(() -> SmallFile.write(target, out.toJson()));
+		io.accept(() -> {
+			try {
+				SafeWrite.write(target, out.toJson());
+			} catch (IOException e) {
+				LOGGER.warn("Could not save {}: {}", target, e.toString());
+				keeper.failed();
+			}
+		});
 	}
 
 	public void close() {

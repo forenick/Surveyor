@@ -225,17 +225,21 @@ public final class SellPanel {
 		View view = view(money);
 		SellGo.Go go = view.priced() ? GO.go(view.plan(), view.next(), at.where(), at.recipe()) : null;
 		Look look = new Look(null, false, view.next(), null, go);
-		SellGo.Mark mark = SellGo.mark(view.next(), at.where());
+		SellGo.Mark mark = view.priced() ? SellGo.mark(view.next(), at.where()) : null;
 		if (mark != null) {
+			boolean found = false;
 			for (Slot slot : screen.getMenu().slots) {
-				if (!(slot.container instanceof Inventory) && !slot.getItem().isEmpty() && marked(mark, TextUtil.toLegacy(slot.getItem().getHoverName()))) edge(graphics, a, slot, true);
+				if (slot.container instanceof Inventory || slot.getItem().isEmpty() || !marked(mark, TextUtil.toLegacy(slot.getItem().getHoverName()))) continue;
+				edge(graphics, a, slot, true);
+				found = true;
 			}
-			if (mark == SellGo.Mark.GEM_SACK) look = new Look(null, false, view.next(), "Right-click a Gemstone Sack", go);
+			if (!found) go = GO.go(view.plan(), view.next(), null, null);
+			look = new Look(null, false, view.next(), mark == SellGo.Mark.GEM_SACK && found ? "Right-click a Gemstone Sack" : null, go);
 		}
 		if (at.recipe() != null) {
 			SellAdvice.Recipe recipe = ADVICE.recipe(view.plan(), at.recipe(), freeSlots());
 			if (recipe != null) {
-				look = new Look(recipe.row(), false, view.next(), recipe.text(), go);
+				look = new Look(recipe.row(), false, view.next(), crafting(view.next()) ? recipe.text() : null, go);
 				if (recipe.edge()) for (Slot slot : screen.getMenu().slots) {
 					if (!(slot.container instanceof Inventory) && TEXT.supercraft(TextUtil.toLegacy(slot.getItem().getHoverName()))) edge(graphics, a, slot, true);
 				}
@@ -257,6 +261,13 @@ public final class SellPanel {
 		PanelLayout.Box button = layout.go(buttonWidth(font, OPEN));
 		boolean open = paint(graphics, font, layout, view, money, look, button, mouseX, mouseY);
 		shown = new Shown(screen, layout, button, open ? look.go() : null);
+	}
+
+	private static boolean crafting(SellAdvice.Step step) {
+		return switch (step.kind()) {
+			case SUPERCRAFT, CRAFT_IN_SACKS, FREE_SLOTS -> true;
+			default -> false;
+		};
 	}
 
 	private static boolean marked(SellGo.Mark mark, String name) {

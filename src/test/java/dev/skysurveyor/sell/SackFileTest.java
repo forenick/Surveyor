@@ -15,6 +15,7 @@ import dev.skysurveyor.util.SmallFile;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -38,13 +39,13 @@ class SackFileTest {
 		SackFile read = SackFile.fromJson(json);
 		assertEquals(json, read.toJson());
 		SackBook after = new SackBook();
-		after.restore(read.lastSaved());
+		after.restore(read.get(read.last()));
 		assertEquals(before.saved(), after.saved());
 		assertEquals(before.counted(), after.counted());
 		assertEquals(72_423, after.held("Flawed Jade Gemstone"));
 		assertEquals(Boolean.TRUE, after.ignored("Flawless Jade Gemstone"));
 		assertEquals(Map.of("Flawless Onyx Gemstone", 3L), after.offers());
-		assertEquals(before.sellSacks(), after.sellSacks());
+		assertNull(after.sellSacks());
 		assertEquals("a1", after.profile());
 	}
 
@@ -56,20 +57,9 @@ class SackFileTest {
 		other.gemSack(List.of(new SackText.Tier("Fine Ruby Gemstone", 5)), 300);
 		file = SackFile.fromJson(file.with(other.saved()).toJson());
 		assertEquals("b2", file.last());
-		assertEquals(5, file.lastSaved().sacks().get("Fine Ruby Gemstone").count());
+		assertEquals(5, file.get(file.last()).sacks().get("Fine Ruby Gemstone").count());
 		assertEquals(188, file.get("a1").sacks().get("Fine Jade Gemstone").count());
 		assertNull(file.get("c3"));
-	}
-
-	@Test
-	void noProfileEntryDropsOnceKnown() {
-		SackBook early = new SackBook();
-		early.gemSack(List.of(new SackText.Tier("Fine Ruby Gemstone", 5)), 300);
-		SackFile file = SackFile.NONE.with(early.saved());
-		assertEquals(1, file.profiles().size());
-		early.profile("a1");
-		file = file.with(early.saved());
-		assertEquals(Map.of("a1", early.saved()), file.profiles());
 	}
 
 	@Test
@@ -91,5 +81,59 @@ class SackFileTest {
 		try (var files = Files.list(dir)) {
 			assertTrue(files.anyMatch(p -> p.getFileName().toString().endsWith(".bad")));
 		}
+	}
+
+	@Test
+	void restoresOnlyTheConfirmedProfile() {
+		SackFile file = SackFile.NONE.with(filled("a1").saved());
+		SackBook book = new SackBook();
+		SackKeeper keeper = new SackKeeper(book);
+		keeper.load(file);
+		assertTrue(book.sacks().isEmpty());
+		keeper.profile("b2");
+		assertTrue(book.sacks().isEmpty());
+		book.gemSack(List.of(new SackText.Tier("Fine Ruby Gemstone", 5)), 300);
+		SackFile out = keeper.toSave(1_000_000, true);
+		assertEquals(188, out.get("a1").sacks().get("Fine Jade Gemstone").count());
+		assertEquals(5, out.get("b2").sacks().get("Fine Ruby Gemstone").count());
+		keeper.profile("a1");
+		assertEquals(188, book.held("Fine Jade Gemstone"));
+		assertEquals(0, book.held("Fine Ruby Gemstone"));
+		keeper.profile("b2");
+		assertEquals(5, book.held("Fine Ruby Gemstone"));
+	}
+
+	@Test
+	void profileBeforeLoadStillRestores() {
+		SackBook book = new SackBook();
+		SackKeeper keeper = new SackKeeper(book);
+		keeper.profile("a1");
+		assertNull(keeper.toSave(1_000_000, true));
+		keeper.load(SackFile.NONE.with(filled("a1").saved()));
+		assertEquals(188, book.held("Fine Jade Gemstone"));
+	}
+
+	@Test
+	void nothingSavedWithoutAProfile() {
+		SackBook book = new SackBook();
+		SackKeeper keeper = new SackKeeper(book);
+		keeper.load(SackFile.NONE);
+		book.gemSack(List.of(new SackText.Tier("Fine Ruby Gemstone", 5)), 300);
+		assertNull(keeper.toSave(1_000_000, true));
+	}
+
+	@Test
+	void failedWriteTriedAgain() {
+		SackBook book = new SackBook();
+		SackKeeper keeper = new SackKeeper(book);
+		keeper.load(SackFile.NONE);
+		keeper.profile("a1");
+		book.gemSack(List.of(new SackText.Tier("Fine Ruby Gemstone", 5)), 300);
+		assertNotNull(keeper.toSave(1_000_000, false));
+		assertNull(keeper.toSave(1_000_001, true));
+		keeper.failed();
+		assertNotNull(keeper.toSave(1_000_002, false));
+		book.inventory(java.util.Map.of("Dirt", 1L));
+		assertNull(keeper.toSave(2_000_000, true));
 	}
 }

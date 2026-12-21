@@ -1,9 +1,7 @@
 package dev.skysurveyor.sell;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -19,34 +17,21 @@ import com.google.gson.JsonParser;
 import dev.skysurveyor.sell.SackBook.Count;
 import dev.skysurveyor.sell.SackBook.Saved;
 import dev.skysurveyor.sell.SackBook.Source;
-import dev.skysurveyor.sell.SackText.SellLine;
-import dev.skysurveyor.sell.SackText.SellSacks;
 
 // saved names, never rename
 public record SackFile(String last, Map<String, Saved> profiles) {
 	public static final String FILE = "sacks.json";
 	public static final SackFile NONE = new SackFile(null, Map.of());
-	private static final String NO_PROFILE = "";
 	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
 
 	public SackFile with(Saved saved) {
 		Map<String, Saved> all = new HashMap<>(profiles);
-		String key = key(saved.profile());
-		if (!key.equals(NO_PROFILE)) all.remove(NO_PROFILE);
-		all.put(key, saved);
+		all.put(saved.profile(), saved);
 		return new SackFile(saved.profile(), Map.copyOf(all));
 	}
 
-	public Saved lastSaved() {
-		return profiles.get(key(last));
-	}
-
 	public Saved get(String profile) {
-		return profiles.get(key(profile));
-	}
-
-	private static String key(String profile) {
-		return profile == null ? NO_PROFILE : profile;
+		return profile == null ? null : profiles.get(profile);
 	}
 
 	public String toJson() {
@@ -80,24 +65,6 @@ public record SackFile(String last, Map<String, Saved> profiles) {
 		JsonObject offers = new JsonObject();
 		for (Map.Entry<String, Long> entry : new TreeMap<>(saved.offers()).entrySet()) offers.addProperty(entry.getKey(), entry.getValue());
 		out.add("offers", offers);
-		SellSacks lore = saved.sellSacks();
-		if (lore != null) {
-			JsonObject l = new JsonObject();
-			JsonArray lines = new JsonArray();
-			for (SellLine line : lore.lines()) {
-				JsonObject one = new JsonObject();
-				one.addProperty("item", line.item());
-				one.addProperty("count", line.count());
-				one.addProperty("coins", line.coins());
-				lines.add(one);
-			}
-			l.add("lines", lines);
-			l.addProperty("otherCount", lore.otherCount());
-			l.addProperty("otherCoins", lore.otherCoins());
-			l.addProperty("earn", lore.earn());
-			out.add("sellSacks", l);
-			out.addProperty("sellSacksAt", saved.sellSacksAt());
-		}
 		return out;
 	}
 
@@ -108,8 +75,7 @@ public record SackFile(String last, Map<String, Saved> profiles) {
 		JsonObject all = root.getAsJsonObject("profiles");
 		if (all != null) {
 			for (Map.Entry<String, JsonElement> entry : all.entrySet()) {
-				String profile = entry.getKey().equals(NO_PROFILE) ? null : entry.getKey();
-				profiles.put(entry.getKey(), saved(profile, entry.getValue().getAsJsonObject()));
+				profiles.put(entry.getKey(), saved(entry.getKey(), entry.getValue().getAsJsonObject()));
 			}
 		}
 		return new SackFile(last, Map.copyOf(profiles));
@@ -128,19 +94,7 @@ public record SackFile(String last, Map<String, Saved> profiles) {
 		for (Map.Entry<String, JsonElement> entry : object(in, "ignored").entrySet()) ignored.put(entry.getKey(), entry.getValue().getAsBoolean());
 		Map<String, Long> offers = new HashMap<>();
 		for (Map.Entry<String, JsonElement> entry : object(in, "offers").entrySet()) offers.put(entry.getKey(), entry.getValue().getAsLong());
-		SellSacks lore = null;
-		long loreAt = 0;
-		if (in.has("sellSacks")) {
-			JsonObject l = in.getAsJsonObject("sellSacks");
-			List<SellLine> lines = new ArrayList<>();
-			for (JsonElement e : l.getAsJsonArray("lines")) {
-				JsonObject one = e.getAsJsonObject();
-				lines.add(new SellLine(one.get("item").getAsString(), one.get("count").getAsLong(), one.get("coins").getAsDouble()));
-			}
-			lore = new SellSacks(List.copyOf(lines), l.get("otherCount").getAsLong(), l.get("otherCoins").getAsDouble(), l.get("earn").getAsDouble());
-			loreAt = in.get("sellSacksAt").getAsLong();
-		}
-		return new Saved(profile, Map.copyOf(sacks), Set.copyOf(gemSack), Map.copyOf(ignored), Map.copyOf(offers), lore, loreAt);
+		return new Saved(profile, Map.copyOf(sacks), Set.copyOf(gemSack), Map.copyOf(ignored), Map.copyOf(offers));
 	}
 
 	private static JsonObject object(JsonObject in, String key) {

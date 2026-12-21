@@ -80,6 +80,7 @@ class SellGoTest {
 			assertEquals("bazaar", go.go(p, step(kind), Where.SHOP, null).command());
 			assertNull(go.go(p, step(kind), Where.BAZAAR, null));
 		}
+		assertEquals("bazaar", go.go(p, step(Kind.SELL_INVENTORY), null, null).command());
 		assertNull(go.go(p, step(Kind.FREE_SLOTS), Where.BAZAAR, null));
 		assertNull(go.go(p, step(Kind.SELL_HERE), Where.SHOP, null));
 	}
