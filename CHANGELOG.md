@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.146
+- Click a column on Progression to sort by it (suggested by gpotato458 on Discord).
+
 ### 0.30.0-alpha.145
 - The leap landing ring shows where your slide ends, not where you first touch the ground.
 - The leap landing ring stops at a ledge while you sneak, like you do (reported by pimentoenjoyer on Discord).

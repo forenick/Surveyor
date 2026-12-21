@@ -404,6 +404,15 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		parkCursor(context);
 		context.takeScreenshot("progression-all-scale" + scale);
+		click(context, label("Price"), "price header");
+		context.waitTicks(5);
+		context.takeScreenshot("progression-sort-price-scale" + scale);
+		click(context, label("Price ▲"), "price header again");
+		context.waitTicks(5);
+		context.takeScreenshot("progression-sort-price-down-scale" + scale);
+		click(context, label("Pays back"), "pays back header");
+		context.waitTicks(5);
+		if (!has(context, label("Pays back ▲"))) throw new AssertionError("Pays back sort not back at scale " + scale);
 		bundleShots(context, scale);
 		if (has(context, label("Blue Cheese Goblin Omelette…"))) {
 			click(context, label("Blue Cheese Goblin Omelette…"), "forged row");
