@@ -3311,6 +3311,18 @@ public class ScreenShots implements FabricClientGameTest {
 		close(held, land(context), "forward held");
 		context.getInput().releaseKey(options -> options.keyUp);
 
+		server.runCommand("fill -12 199 10 12 199 30 minecraft:air");
+		server.runCommand("tp @a 0.5 200 0.8 0 " + TEST_PITCH);
+		context.waitTicks(15);
+		context.getInput().holdKey(options -> options.keyShift);
+		context.waitTicks(3);
+		LeapPath.Point edge = predicted(context, "sneak at an edge");
+		if (edge.y() < 200 || edge.z() > 10.31) throw new AssertionError("The sneak ring went over the edge: " + edge);
+		leap(context, server);
+		close(edge, land(context), "sneak at an edge");
+		context.getInput().releaseKey(options -> options.keyShift);
+		server.runCommand("fill -12 199 10 12 199 30 minecraft:smooth_stone");
+
 		leapStart(context, server, TEST_PITCH);
 		leap(context, server);
 		context.waitFor(mc -> Surveyor.LEAP.landing() != null, 40);
@@ -3393,6 +3405,13 @@ public class ScreenShots implements FabricClientGameTest {
 	private static LeapPath.Point land(ClientGameTestContext context) {
 		context.waitFor(mc -> !mc.player.onGround(), 40);
 		context.waitFor(mc -> mc.player.onGround(), 200);
+		double last = Double.NaN;
+		for (int tick = 0; tick < 100; tick++) {
+			double speed = context.computeOnClient(mc -> mc.player.getDeltaMovement().horizontalDistance());
+			if (speed * speed < 9.0E-6 || Math.abs(speed - last) < 0.005) break;
+			last = speed;
+			context.waitTicks(1);
+		}
 		LeapPath.Point at = context.computeOnClient(mc -> new LeapPath.Point(mc.player.getX(), mc.player.getY(), mc.player.getZ()));
 		context.waitTicks(10);
 		return at;

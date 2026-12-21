@@ -192,8 +192,82 @@ class LeapPathTest {
 		Path still = LeapPath.simulate(from(0, 0.6, 1, true, STONE), VANILLA, Push.NONE, room(0, 100, 100), LeapPath.MAX_TICKS);
 		Path held = LeapPath.simulate(from(0, 0.6, 1, true, STONE), VANILLA, Push.of(0, 0.98F, 0, true, 0.13F, STONE), room(0, 100, 100),
 				LeapPath.MAX_TICKS);
-		assertEquals(still.points().size(), held.points().size());
+		assertEquals(touch(still), touch(held));
 		assertEquals(1 + (double) 0.98F * (0.13F * (0.21600002F / (STONE * STONE * STONE))), held.points().get(1).z(), 1e-12);
 		assertTrue(held.end().z() > still.end().z() + 1);
+	}
+
+	private static int touch(Path path) {
+		List<Point> points = path.points();
+		for (int i = 1; i < points.size(); i++) {
+			if (points.get(i).y() == 0) return i;
+		}
+		return -1;
+	}
+
+	@Test
+	void slidesAfterLanding() {
+		Path path = LeapPath.simulate(from(0, 0.6, 1, false, STONE), VANILLA, Push.NONE, room(0, 100, 100), LeapPath.MAX_TICKS);
+		assertTrue(path.landed());
+		int touch = touch(path);
+		assertTrue(path.points().size() - 1 > touch);
+		double atTouch = path.points().get(touch).z();
+		assertTrue(path.end().z() > atTouch + 0.05);
+		List<Point> points = path.points();
+		assertEquals(points.get(points.size() - 2).z(), path.end().z(), 0.02);
+	}
+
+	@Test
+	void iceSlidesFurther() {
+		LeapPath.World stone = room(0, 100, 100);
+		LeapPath.World ice = new LeapPath.World() {
+			@Override
+			public double[] move(double x, double y, double z, double dx, double dy, double dz) {
+				return stone.move(x, y, z, dx, dy, dz);
+			}
+
+			@Override
+			public boolean fluid(double x, double y, double z) {
+				return false;
+			}
+
+			@Override
+			public float friction(double x, double y, double z, float fallback) {
+				return ICE;
+			}
+		};
+		Path onStone = LeapPath.simulate(from(0, 0.6, 1, false, STONE), VANILLA, Push.NONE, stone, LeapPath.MAX_TICKS);
+		Path onIce = LeapPath.simulate(from(0, 0.6, 1, false, STONE), VANILLA, Push.NONE, ice, LeapPath.MAX_TICKS);
+		assertTrue(onIce.end().z() > onStone.end().z() + 1);
+	}
+
+	@Test
+	void heldKeysSettleOnTheGround() {
+		Path path = LeapPath.simulate(from(0, 0.6, 1, false, STONE), VANILLA, Push.of(0, 0.98F, 0, false, 0.1F, STONE), room(0, 100, 100),
+				LeapPath.MAX_TICKS);
+		assertTrue(path.landed());
+		assertTrue(path.points().size() < LeapPath.MAX_TICKS / 2);
+	}
+
+	@Test
+	void sneakStopsAtTheEdge() {
+		LeapPath.World ledge = new LeapPath.World() {
+			@Override
+			public double[] move(double x, double y, double z, double dx, double dy, double dz) {
+				return new double[] {dx, Math.max(0, y + dy) - y, dz};
+			}
+
+			@Override
+			public boolean fluid(double x, double y, double z) {
+				return false;
+			}
+
+			@Override
+			public double[] backOff(double x, double y, double z, double dx, double dz) {
+				return new double[] {dx, Math.min(dz, 2 - z)};
+			}
+		};
+		Path path = LeapPath.simulate(from(0, 0.6, 1, false, STONE), VANILLA, Push.NONE, ledge, LeapPath.MAX_TICKS);
+		assertTrue(path.end().z() <= 2 + 1e-9);
 	}
 }

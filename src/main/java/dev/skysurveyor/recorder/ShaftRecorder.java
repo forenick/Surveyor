@@ -334,6 +334,7 @@ public final class ShaftRecorder {
 		json.addProperty("vz", leap.vz());
 		json.addProperty("delay", leap.delay());
 		json.addProperty("clean", leap.clean());
+		json.addProperty("sneak", leap.use().sneaking());
 		write(json);
 	}
 

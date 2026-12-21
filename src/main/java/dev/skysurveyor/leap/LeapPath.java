@@ -12,6 +12,7 @@ public final class LeapPath {
 	static final double STILL_FLAT_SQR = 9.0E-6;
 	static final double STILL_UP = 0.003;
 	static final double SAME = 1.0E-5F;
+	static final double SETTLED = 0.005;
 	private static final float GROUND_SPEED = 0.21600002F;
 	private static final float SLIPPERY = 0.6F;
 
@@ -19,6 +20,14 @@ public final class LeapPath {
 		double[] move(double x, double y, double z, double dx, double dy, double dz);
 
 		boolean fluid(double x, double y, double z);
+
+		default float friction(double x, double y, double z, float fallback) {
+			return fallback;
+		}
+
+		default double[] backOff(double x, double y, double z, double dx, double dz) {
+			return new double[] {dx, dz};
+		}
 	}
 
 	public record Point(double x, double y, double z) {
@@ -37,7 +46,7 @@ public final class LeapPath {
 		public static final Push NONE = new Push(0, 0, 0, 0);
 
 		public static Push of(float sideways, float forward, float yaw, boolean sprinting, float walkSpeed, float groundFriction) {
-			float ground = groundFriction > SLIPPERY ? walkSpeed * (GROUND_SPEED / (groundFriction * groundFriction * groundFriction)) : walkSpeed;
+			float ground = walkSpeed * groundFactor(groundFriction);
 			double[] air = input(sideways, forward, yaw, sprinting ? SPRINT_AIR_SPEED : AIR_SPEED);
 			double[] walk = input(sideways, forward, yaw, ground);
 			return new Push(air[0], air[1], walk[0], walk[1]);
@@ -48,6 +57,10 @@ public final class LeapPath {
 		public Point end() {
 			return points.get(points.size() - 1);
 		}
+	}
+
+	private static float groundFactor(float friction) {
+		return friction > SLIPPERY ? GROUND_SPEED / (friction * friction * friction) : 1;
 	}
 
 	private LeapPath() {
@@ -79,32 +92,57 @@ public final class LeapPath {
 		double vy = start.vy();
 		double vz = start.vz();
 		boolean ground = start.onGround();
+		boolean landed = false;
+		double lastSpeed = Double.NaN;
+		boolean pushed = push.groundX() != 0 || push.groundZ() != 0;
 		for (int tick = 0; tick < maxTicks; tick++) {
 			if (vx * vx + vz * vz < STILL_FLAT_SQR) {
 				vx = 0;
 				vz = 0;
 			}
 			if (Math.abs(vy) < STILL_UP) vy = 0;
-			float friction = ground ? start.groundFriction() * body.airDrag() : body.airDrag();
-			vx += ground ? push.groundX() : push.airX();
-			vz += ground ? push.groundZ() : push.airZ();
-			double[] moved = world.move(x, y, z, vx, vy, vz);
-			if (moved == null) return new Path(points, false);
+			float groundFriction = ground && tick > 0 ? world.friction(x, y, z, start.groundFriction()) : start.groundFriction();
+			float friction = ground ? groundFriction * body.airDrag() : body.airDrag();
+			if (ground) {
+				double scale = groundFactor(groundFriction) / groundFactor(start.groundFriction());
+				vx += push.groundX() * scale;
+				vz += push.groundZ() * scale;
+			} else {
+				vx += push.airX();
+				vz += push.airZ();
+			}
+			double dx = vx;
+			double dz = vz;
+			if (ground && vy <= 0) {
+				double[] kept = world.backOff(x, y, z, dx, dz);
+				dx = kept[0];
+				dz = kept[1];
+			}
+			double[] moved = world.move(x, y, z, dx, vy, dz);
+			if (moved == null) return new Path(points, landed);
 			x += moved[0];
 			y += moved[1];
 			z += moved[2];
 			points.add(new Point(x, y, z));
+			if (world.fluid(x, y, z)) return new Path(points, true);
 			boolean hitY = moved[1] != vy;
-			if (hitY && vy < 0 || world.fluid(x, y, z)) return new Path(points, true);
-			ground = false;
-			if (Math.abs(moved[0] - vx) >= SAME) vx = 0;
-			if (Math.abs(moved[2] - vz) >= SAME) vz = 0;
+			ground = hitY && vy < 0;
+			if (Math.abs(moved[0] - dx) >= SAME) vx = 0;
+			if (Math.abs(moved[2] - dz) >= SAME) vz = 0;
 			if (hitY) vy = 0;
 			vy -= body.gravity();
 			vx *= friction;
 			vy *= body.verticalDrag();
 			vz *= friction;
+			if (!ground) {
+				lastSpeed = Double.NaN;
+				continue;
+			}
+			landed = true;
+			double speed = Math.sqrt(vx * vx + vz * vz);
+			if (!pushed && speed * speed < STILL_FLAT_SQR || Math.abs(speed - lastSpeed) < SETTLED) return new Path(points, true);
+			lastSpeed = speed;
 		}
-		return new Path(points, false);
+		return new Path(points, landed);
 	}
 }

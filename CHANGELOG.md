@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.145
+- The leap landing ring shows where your slide ends, not where you first touch the ground.
+- The leap landing ring stops at a ledge while you sneak, like you do (reported by pimentoenjoyer on Discord).
+
 ### 0.30.0-alpha.142
 - A Vanguard shaft's details show its sale.
 - A trade where you give items away doesn't count as a Vanguard sale.

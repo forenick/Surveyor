@@ -37,6 +37,7 @@ public final class LiveLeap {
 	private static final double RING_ABOVE = 0.02;
 	private static final int LIFT_OFF_TICKS = 2;
 	private static final double HAND_SIDE = 0.35;
+	private static final double EDGE_STEP = 0.05;
 
 	private final Supplier<WaypointSettings> settings;
 	private final Consumer<LeapWatch.Leap> log;
@@ -108,7 +109,8 @@ public final class LiveLeap {
 		if (hand != InteractionHand.MAIN_HAND) return;
 		String sword = sword(player.getMainHandItem());
 		if (sword == null) return;
-		watch.onUse(new LeapWatch.Use(sword, player.getYRot(), player.getXRot(), player.onGround(), System.currentTimeMillis()));
+		watch.onUse(new LeapWatch.Use(sword, player.getYRot(), player.getXRot(), player.onGround(), player.isShiftKeyDown(),
+				System.currentTimeMillis()));
 	}
 
 	public void onMotion(int entity, Vec3 movement) {
@@ -225,6 +227,9 @@ public final class LiveLeap {
 
 	private static LeapPath.World world(LocalPlayer player, Level level) {
 		var size = player.getDimensions(player.getPose());
+		float frictionModifier = (float) player.getAttributeValue(Attributes.FRICTION_MODIFIER);
+		boolean sneaking = player.isShiftKeyDown();
+		double maxDownStep = player.maxUpStep();
 		return new LeapPath.World() {
 			@Override
 			public double[] move(double x, double y, double z, double dx, double dy, double dz) {
@@ -238,6 +243,45 @@ public final class LiveLeap {
 			@Override
 			public boolean fluid(double x, double y, double z) {
 				return !level.getFluidState(BlockPos.containing(x, y, z)).isEmpty();
+			}
+
+			@Override
+			public float friction(double x, double y, double z, float fallback) {
+				BlockPos below = BlockPos.containing(x, y - 0.500001, z);
+				if (!level.isLoaded(below)) return fallback;
+				return LeapPath.modified(level.getBlockState(below).getBlock().getFriction(), frictionModifier);
+			}
+
+			@Override
+			public double[] backOff(double x, double y, double z, double dx, double dz) {
+				if (!sneaking) return new double[] {dx, dz};
+				AABB box = size.makeBoundingBox(x, y, z);
+				double stepX = Math.signum(dx) * EDGE_STEP;
+				double stepZ = Math.signum(dz) * EDGE_STEP;
+				while (dx != 0 && canFall(box, dx, 0)) {
+					if (Math.abs(dx) <= EDGE_STEP) {
+						dx = 0;
+						break;
+					}
+					dx -= stepX;
+				}
+				while (dz != 0 && canFall(box, 0, dz)) {
+					if (Math.abs(dz) <= EDGE_STEP) {
+						dz = 0;
+						break;
+					}
+					dz -= stepZ;
+				}
+				while (dx != 0 && dz != 0 && canFall(box, dx, dz)) {
+					dx = Math.abs(dx) <= EDGE_STEP ? 0 : dx - stepX;
+					dz = Math.abs(dz) <= EDGE_STEP ? 0 : dz - stepZ;
+				}
+				return new double[] {dx, dz};
+			}
+
+			private boolean canFall(AABB box, double dx, double dz) {
+				return level.noCollision(player, new AABB(box.minX + 1.0E-7 + dx, box.minY - maxDownStep - 1.0E-7, box.minZ + 1.0E-7 + dz,
+						box.maxX - 1.0E-7 + dx, box.minY, box.maxZ - 1.0E-7 + dz));
 			}
 		};
 	}

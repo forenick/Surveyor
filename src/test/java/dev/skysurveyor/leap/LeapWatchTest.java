@@ -15,7 +15,7 @@ class LeapWatchTest {
 	private static final String SWORD = "LEAPING_SWORD";
 
 	private static Use use(String sword, double yaw, double pitch, long at) {
-		return new Use(sword, yaw, pitch, true, at);
+		return new Use(sword, yaw, pitch, true, false, at);
 	}
 
 	@Test
