@@ -204,6 +204,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private List<JournalEntry> entries;
 	private Long allTimeSpawn;
+	private Map<String, Double> usualEfficiency;
 	private List<MiningEntry> mining;
 	private List<BreakEntry> breaks;
 	private List<SessionSummary> sessions;
@@ -302,6 +303,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		boolean all = showArchived && !journal.archived().isEmpty();
 		entries = all ? journal.allEntries() : journal.entries();
 		allTimeSpawn = JournalStats.averageSearch(all ? journal.entries() : entries);
+		usualEfficiency = EfficiencyStats.usual(journal.entries());
 		mining = all ? journal.allMining() : journal.mining(0);
 		breaks = all ? journal.allBreaks() : journal.breaks();
 		sessions = JournalStats.sessions(entries, mining, breaks, seenBreakAfter, journal.sessionBook());
@@ -1039,6 +1041,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			row.child(switch (column.key()) {
 				case "spawn" -> barCell(column, entry.searchMillis(), slowest, allTimeSpawn);
 				case "mined" -> minedCell(column, entry);
+				case "eff" -> efficiencyCell(column, entry);
 				case "shaft" -> inFold ? indented(column, shaftCell(entry)) : cell(column, shaftCell(entry));
 				default -> cell(column, shaftText(column.key(), entry, i, shaftCoins.get(i)));
 			});
@@ -1067,6 +1070,17 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			return true;
 		});
 		return row;
+	}
+
+	private LabelComponent efficiencyCell(Column column, JournalEntry entry) {
+		Double usual = usualEfficiency.get(entry.shaftType());
+		LabelComponent cell = cell(column, efficiency(entry, usual));
+		if (EfficiencyStats.slow(Efficiency.shown(entry.mining()), usual)) cell.tooltip(usualLine(entry, usual));
+		return cell;
+	}
+
+	private Component usualLine(JournalEntry entry, double usual) {
+		return Component.literal("§7Usual for " + shaftNames.name(entry.shaftType()) + ": §f" + Format.percent(usual));
 	}
 
 	private static boolean timeOrder(int[] order) {
@@ -1194,7 +1208,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return texts;
 	}
 
-	private static String shaftText(String key, JournalEntry entry, int index, Double coins) {
+	private String shaftText(String key, JournalEntry entry, int index, Double coins) {
 		return switch (key) {
 			case "number" -> "§8" + (index + 1);
 			case "shaft" -> shaftCell(entry);
@@ -1204,7 +1218,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			case "corpses" -> corpses(entry);
 			case "powder" -> "§f" + Format.number(JournalStats.powder(entry));
 			case "mined" -> minedText(entry);
-			case "eff" -> efficiency(entry);
+			case "eff" -> efficiency(entry, usualEfficiency.get(entry.shaftType()));
 			case "coins" -> coinText(coins);
 			case "campfire" -> campfireCell(entry);
 			case "exit" -> JournalText.exit(entry);
@@ -1489,7 +1503,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			boolean fits = font.width("Efficiency") + KEY_GAP + font.width("§f" + mining.value() + aside) <= detailInner;
 			List<Component> tooltip = new ArrayList<>();
 			for (String line : mining.tooltip()) tooltip.add(Component.literal(line));
-			FlowLayout row = keyValue("Efficiency", "§f" + mining.value() + (fits ? aside : ""));
+			Double usual = usualEfficiency.get(entry.shaftType());
+			boolean slow = EfficiencyStats.slow(Efficiency.shown(entry.mining()), usual);
+			if (slow) tooltip.add(1, usualLine(entry, usual));
+			FlowLayout row = keyValue("Efficiency", (slow ? "§c" : "§f") + mining.value() + (fits ? aside : ""));
 			applyTooltip(row, tooltip);
 			detail.child(row);
 			if (!fits && mining.withSetup() != null) {

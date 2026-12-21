@@ -469,9 +469,7 @@ public final class LiveHud {
 
 	private Map<String, Double> usualEfficiency() {
 		if (journal.entryCount() != usualCount || journal.firstEntry() != usualFirst) {
-			Map<String, Double> map = new HashMap<>();
-			for (EfficiencyStats.Type type : EfficiencyStats.of(journal.entries()).types()) map.put(type.type(), type.all().median());
-			usual = map;
+			usual = EfficiencyStats.usual(journal.entries());
 			usualCount = journal.entryCount();
 			usualFirst = journal.firstEntry();
 		}

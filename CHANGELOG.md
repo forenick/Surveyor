@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.149
+- A shaft's efficiency shows red when it's 15% or more under your usual (suggested by gpotato458 on Discord).
+
 ### 0.30.0-alpha.147
 - Gem price for the HUD and entry title: the shaft's gem at your Gem tier (suggested by pyr3__ on Discord).
 
