@@ -59,6 +59,7 @@ public final class SellPanel {
 	private static final int YELLOW = 0xFFFFFF55;
 	private static final int FOCUS = 0x26FFFFFF;
 	private static final int DIM = 0xA6131313;
+	private static final int GREEN = 0xFF55FF55;
 	private static final int TIP_GAP = 12;
 	private static final long RECHECK_MS = 250;
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
@@ -286,7 +287,7 @@ public final class SellPanel {
 		int x = a.skysurveyor$getLeftPos() + slot.x;
 		int y = a.skysurveyor$getTopPos() + slot.y;
 		g.fill(x, y, x + 16, y + 16, good ? 0x3355FF55 : 0x33FF5555);
-		g.outline(x - 1, y - 1, 18, 18, good ? 0xFF55FF55 : 0xFFFF5555);
+		g.outline(x - 1, y - 1, 18, 18, good ? GREEN : 0xFFFF5555);
 	}
 
 	private static Map<String, SellAdvice.Shop> shopEdges(AbstractContainerScreen<?> screen, View view, MoneySettings money) {
@@ -298,9 +299,9 @@ public final class SellPanel {
 		Map<String, SellAdvice.Shop> edges = new HashMap<>();
 		Map<String, SackBook.Count> sacks = Surveyor.SACKS.book().sacks();
 		counts.forEach((item, count) -> {
-			if (ADVICE.gemId(item) == null && !sacks.containsKey(item)) return;
+			boolean planned = ADVICE.gemId(item) != null || sacks.containsKey(item);
 			SellAdvice.Shop shop = ADVICE.shop(item, count, view.tax(), view.market(), ADVICE.ways(item, SellPlan.Ways.of(money), money.rules(), view.market()));
-			if (shop != null) edges.put(item, shop);
+			if (shop != null && (planned || shop.sell() && !money.isIronman())) edges.put(item, shop);
 		});
 		return edges;
 	}
@@ -416,7 +417,10 @@ public final class SellPanel {
 		int width = layout.panel().w() - 2 * layout.pad();
 		g.fill(x, layout.footY(), x + width, layout.footY() + 1, HOVER);
 		PanelLayout.Box big = layout.go();
-		if (look.go() != null && big != null) button(g, font, big, label(font, look.go(), big.w() - 8), false, mouseX, mouseY);
+		if (look.go() != null && big != null) {
+			button(g, font, big, label(font, look.go(), big.w() - 8), false, mouseX, mouseY);
+			g.outline(big.x() - 1, big.y() - 1, big.w() + 2, big.h() + 2, GREEN);
+		}
 		SellAdvice.Step next = look.step();
 		String step = look.foot() != null ? "§e" + look.foot()
 				: next.kind() == SellAdvice.Kind.SELL_HERE ? "§eSell the §a" + next.count() + " green§e here" : "§e" + next.text();

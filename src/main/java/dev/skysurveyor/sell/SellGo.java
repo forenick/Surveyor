@@ -43,7 +43,7 @@ public final class SellGo {
 			return switch (menu) {
 				case SACKS -> "Sacks";
 				case BAZAAR -> "Bazaar";
-				case BOOSTER_COOKIE -> "Booster Cookie";
+				case BOOSTER_COOKIE -> "NPC sell menu";
 				case RECIPE -> gem() + " recipe";
 			};
 		}

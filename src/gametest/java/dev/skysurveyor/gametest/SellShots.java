@@ -31,6 +31,7 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.mixin.AbstractContainerScreenAccessor;
 import dev.skysurveyor.money.ItemRules;
+import dev.skysurveyor.money.OrderBook;
 import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.screen.PerItemScreen;
 import dev.skysurveyor.screen.SellPanel;
@@ -128,7 +129,9 @@ final class SellShots {
 			for (int i = 0; i < 18; i++) Surveyor.TRACKER.onGameMessage(Component.literal("§eYou Supercrafted §5\ue007 Flawless Onyx Gemstone§e!"), false);
 			for (int i = 0; i < 18; i++) mc.player.getInventory().setItem(9 + i, gem(Items.AMETHYST_SHARD, "§5\ue007 Flawless Onyx Gemstone"));
 			for (int i = 0; i < 5; i++) mc.player.getInventory().setItem(27 + i, gem(Items.EMERALD, "§5\ue053 Flawless Jade Gemstone"));
-			Surveyor.SACKS.book().inventory(Map.of("Flawless Onyx Gemstone", 18L, "Flawless Jade Gemstone", 5L));
+			for (int i = 0; i < 3; i++) mc.player.getInventory().setItem(33 + i, gem(Items.PRISMARINE_CRYSTALS, "§9Glacite Jewel"));
+			Surveyor.SACKS.book().inventory(Map.of("Flawless Onyx Gemstone", 18L, "Flawless Jade Gemstone", 5L, "Glacite Jewel", 3L));
+			SellPanel.market = () -> withJewel(market);
 		});
 		context.setScreen(SellShots::shop);
 		for (int scale : scales) {
@@ -423,6 +426,12 @@ final class SellShots {
 		} catch (IOException e) {
 			throw new IllegalStateException(e);
 		}
+	}
+
+	private static Market withJewel(Market market) {
+		OrderBook jewel = new OrderBook(List.of(new OrderBook.Order(1_000, 40_000)), null, false);
+		return new Market(id -> id.equals("GLACITE_JEWEL") ? jewel : market.orders().apply(id), id -> id.equals("GLACITE_JEWEL") ? 50_000.0 : market.npc().apply(id),
+				market.weekly(), market.ids());
 	}
 
 	private static Map<String, Double> numbers(JsonObject prices, String key) {

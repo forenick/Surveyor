@@ -11,8 +11,9 @@
 - Sack items like Enchanted Glacite get a Sell plan row when an NPC pays more
 - Sell plan picks sell offers for Flawless that fill within your Sell offers within time, then says when to claim them
 - Ironman: shops get a green edge on what the NPC buys
-- Sell plan Open button: opens the menu for the next step (sacks, recipe, Booster Cookie, Bazaar)
+- Sell plan Open button: opens the menu for the next step (sacks, recipe, NPC sell menu, Bazaar)
 - Click a Sell plan row to open that gem's recipe
 - Sell plan shows on the sacks list and the Gemstones Sack, with a green edge on what to click
 - Sell plan remembers your sack contents between restarts, per profile
 - Sell plan stays in a shop after you sell something there
+- In a shop, the Sell plan also marks anything else the NPC pays more for

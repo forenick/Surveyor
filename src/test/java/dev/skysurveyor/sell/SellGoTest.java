@@ -79,7 +79,7 @@ class SellGoTest {
 		assertEquals("Fine Onyx recipe", new Go(Menu.RECIPE, "FINE_ONYX_GEM").place());
 		assertEquals("Flawless Aquamarine", new Go(Menu.RECIPE, "FLAWLESS_AQUAMARINE_GEM").gem());
 		assertEquals("Sacks", Go.of(Menu.SACKS, null).place());
-		assertEquals("Booster Cookie", Go.of(Menu.BOOSTER_COOKIE, null).place());
+		assertEquals("NPC sell menu", Go.of(Menu.BOOSTER_COOKIE, null).place());
 	}
 
 	@Test
