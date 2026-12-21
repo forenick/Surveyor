@@ -244,4 +244,6 @@ Ideas go in a [feature idea](../../issues/new/choose).
 ### Credits
 Made by [forenick](https://github.com/forenick).
 
+Glossy Gemstone chance fix by [NotWilcode](https://github.com/NotWilcode).
+
 It's coded with help from AI (Claude); I decide what goes in and test every build in-game.
