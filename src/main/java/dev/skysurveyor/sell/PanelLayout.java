@@ -53,6 +53,10 @@ public record PanelLayout(Box panel, boolean narrow, boolean folded, int pad, Bo
 		return new PanelLayout(new Box(x, chestY, w, h), narrow, folded, pad, title, npc, offer, subY, rowsY, rows, footY);
 	}
 
+	public Box go(int w) {
+		return new Box(panel.x() + panel.w() - pad - w, footY + 1, w, BUTTON);
+	}
+
 	public boolean contains(double mx, double my) {
 		return panel.contains(mx, my);
 	}

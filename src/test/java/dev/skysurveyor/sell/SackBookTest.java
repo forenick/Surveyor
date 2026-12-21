@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SackBookTest {
-	private static final List<Slot> GEM_SACK = List.of(new Slot("§aJade Gemstones", List.of("§8Gemstones", "", "§r §fRough: §e568,486 §8(568,486)", "§r §aFlawed: §e72,423 §8(5,793,840)", "§r §9Fine: §e188 §8(1,203,200)", "", "§7Stored: §e7,565,526§7/23.2M", "", "§bRight-Click to pick up a stack.", "§eClick to pickup!")),
+	static final List<Slot> GEM_SACK = List.of(new Slot("§aJade Gemstones", List.of("§8Gemstones", "", "§r §fRough: §e568,486 §8(568,486)", "§r §aFlawed: §e72,423 §8(5,793,840)", "§r §9Fine: §e188 §8(1,203,200)", "", "§7Stored: §e7,565,526§7/23.2M", "", "§bRight-Click to pick up a stack.", "§eClick to pickup!")),
 			new Slot("§8Onyx Gemstones", List.of("§8Gemstones", "", "§r §fRough: §e62 §8(62)", "§r §aFlawed: §e49 §8(3,920)", "§r §9Fine: §e3,863 §8(24,723,200)", "", "§7Stored: §e24,727,182§7/23.2M", "", "§bRight-Click to pick up a stack.", "§eClick to pickup!")),
 			new Slot("§cRuby Gemstones", List.of("§8Gemstones", "", "§r §fRough: §e0 §8(0)", "§r §aFlawed: §e0 §8(0)", "§r §9Fine: §e0 §8(0)", "", "§7Stored: §80§7/23.2M", "", "§bRight-Click to pick up a stack.", "§eClick to pickup!")),
 			new Slot("§aFilter", List.of("", "§a▶ None", "§7  Rough", "§7  Flawed", "§7  Fine", "", "§eClick to switch filter!", "§bRight-Click to go backwards!")));

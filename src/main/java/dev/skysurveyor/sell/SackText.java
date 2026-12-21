@@ -167,6 +167,14 @@ public final class SackText {
 		return null;
 	}
 
+	public boolean sackItem(String name) {
+		return patterns.matches("sell.sack_item", item(name));
+	}
+
+	public boolean manageOrders(String name) {
+		return patterns.matches("sell.bazaar", item(name));
+	}
+
 	public boolean supercraft(String name) {
 		return patterns.matches("sell.recipe_supercraft", item(name));
 	}

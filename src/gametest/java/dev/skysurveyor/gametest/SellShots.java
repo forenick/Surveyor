@@ -81,6 +81,11 @@ final class SellShots {
 			context.takeScreenshot("sell-panel-scale" + scale);
 		}
 		scale(context, 2);
+		context.setScreen(SellShots::sacks);
+		park(context);
+		context.waitTicks(5);
+		context.takeScreenshot("sell-sacks-scale2");
+		context.setScreen(SellShots::bazaar);
 		context.runOnClient(mc -> Surveyor.SACKS.book().gemSack(List.of(new SackText.Tier("Flawed Onyx Gemstone", 71_680),
 				new SackText.Tier("Flawed Jade Gemstone", 71_680)), System.currentTimeMillis()));
 		park(context);
@@ -276,6 +281,17 @@ final class SellShots {
 		box.setItem(48, lore(named(new ItemStack(Items.ARROW), "§aGo Back"), List.of("§7To \"onyx\" Recipes")));
 		box.setItem(49, named(new ItemStack(Items.BARRIER), "§cClose"));
 		return chest(box, title, 6);
+	}
+
+	private static Screen sacks() {
+		SimpleContainer box = new SimpleContainer(54);
+		ItemStack pane = named(new ItemStack(Items.STAINED_GLASS_PANE.black()), " ");
+		for (int i = 36; i < 54; i++) box.setItem(i, pane.copy());
+		box.setItem(0, named(new ItemStack(Items.PLAYER_HEAD), "§5Large Enchanted Mining Sack"));
+		for (int i = 1; i < 4; i++) box.setItem(i, lore(named(new ItemStack(Items.PLAYER_HEAD), "§5Large Gemstone Sack"), List.of("§eRight Click to open!")));
+		box.setItem(4, named(new ItemStack(Items.PLAYER_HEAD), "§5Large Mining Sack"));
+		box.setItem(49, named(new ItemStack(Items.BARRIER), "§cClose"));
+		return chest(box, "Sack of Sacks", 6);
 	}
 
 	private static Screen shop() {

@@ -215,6 +215,7 @@ sell.ignore                 ^Instasell Ignore$
 sell.ignore_state           ^Bulk Instasell: (?<state>Allowed|Ignored)!$
 sell.product                ^(?:Buy Instantly|Sell Instantly|Create Buy Order|Create Sell Offer)$
 sell.bazaar                 ^Manage Orders$
+sell.sack_item              ^(?:(?:Small|Medium|Large) Gemstone Sack|Gemstones Sack)$
 sell.sell_inventory         ^Sell Inventory Now$
 sell.sell_instantly         ^Sell Instantly$
 sell.instantly_count        ^Inventory: (?<count>[\d,]+) items?$

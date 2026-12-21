@@ -69,6 +69,7 @@ class SellAdviceTest {
 	void shortSupercraftDropsTheTier() {
 		assertEquals("Supercraft 36 of 67", new Step(Kind.SUPERCRAFT, 36, 67, null).shortText());
 		assertEquals("Supercraft 67", new Step(Kind.SUPERCRAFT, 67, 67, null).shortText());
+		assertEquals("Gemstones Sack", Step.of(Kind.OPEN_SACK).shortText());
 	}
 
 	@Test

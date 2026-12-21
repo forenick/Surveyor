@@ -35,10 +35,12 @@ import dev.skysurveyor.mixin.AbstractContainerScreenAccessor;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.PriceBook;
+import dev.skysurveyor.progression.MenuCommands;
 import dev.skysurveyor.sell.PanelLayout;
 import dev.skysurveyor.sell.SackBook;
 import dev.skysurveyor.sell.SackText;
 import dev.skysurveyor.sell.SellAdvice;
+import dev.skysurveyor.sell.SellGo;
 import dev.skysurveyor.sell.SellPlan;
 import dev.skysurveyor.sell.SellPlan.Market;
 import dev.skysurveyor.sell.SellPlan.Plan;
@@ -48,7 +50,7 @@ import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.TextUtil;
 
-// draws only, never sends; clicks inside it stay with it
+// only the open button sends
 public final class SellPanel {
 	private static final int BACKGROUND = 0xF0131313;
 	private static final int BORDER = 0xFF3B3B3B;
@@ -63,6 +65,8 @@ public final class SellPanel {
 	private static final SackText TEXT = new SackText(PATTERNS);
 	private static final SellAdvice ADVICE = new SellAdvice(PATTERNS);
 	private static final SellPlan PLAN = new SellPlan(PATTERNS);
+	private static final SellGo GO = new SellGo(ADVICE);
+	private static final String OPEN = "Open";
 
 	public static volatile Supplier<Market> market;
 
@@ -77,13 +81,20 @@ public final class SellPanel {
 	private static View cached;
 	private static List<SellAdvice.Tip> tip;
 
-	private record Shown(Screen screen, PanelLayout layout) {
+	private record Shown(Screen screen, PanelLayout layout, PanelLayout.Box button, SellGo.Go go) {
 	}
 
-	private record Place(boolean bazaar, String recipe, boolean shop) {
+	private record Place(SellGo.Where where, String recipe) {
+		boolean shop() {
+			return where == SellGo.Where.SHOP;
+		}
+
+		boolean bazaar() {
+			return where == SellGo.Where.BAZAAR;
+		}
 	}
 
-	private record Look(Row focus, boolean shop, SellAdvice.Step step, String foot) {
+	private record Look(Row focus, boolean shop, SellAdvice.Step step, String foot, SellGo.Go go) {
 	}
 
 	private record Key(int sacks, int prices, MoneySettings money, int free, Supplier<Market> market) {
@@ -124,7 +135,12 @@ public final class SellPanel {
 
 	private static boolean click(Screen screen, double x, double y, int button) {
 		if (!inside(screen, x, y)) return true;
-		String hit = shown.layout().hit(x, y);
+		Shown now = shown;
+		if (button == 0 && now.go() != null && now.button().contains(x, y)) {
+			MenuCommands.open(now.go());
+			return false;
+		}
+		String hit = now.layout().hit(x, y);
 		if (button != 0 || hit == null || hit.isEmpty()) return false;
 		Surveyor.SETTINGS.change(s -> {
 			MoneySettings money = s.money();
@@ -148,10 +164,15 @@ public final class SellPanel {
 		}
 		checked = screen;
 		checkedAt = now;
-		boolean bazaar = TEXT.bazaar(slots);
-		String recipe = bazaar ? null : TEXT.recipe(TextUtil.toLegacy(screen.getTitle()), slots);
-		boolean shop = !bazaar && recipe == null && TEXT.shop(slots);
-		place = bazaar || recipe != null || shop ? new Place(bazaar, recipe, shop) : null;
+		String title = TextUtil.toLegacy(screen.getTitle());
+		String recipe = null;
+		SellGo.Where where = null;
+		if (TEXT.bazaar(slots)) where = SellGo.Where.BAZAAR;
+		else if ((recipe = TEXT.recipe(title, slots)) != null) where = SellGo.Where.RECIPE;
+		else if (TEXT.shop(slots)) where = SellGo.Where.SHOP;
+		else if (TEXT.gemSack(title)) where = SellGo.Where.GEM_SACK;
+		else if (slots.stream().anyMatch(slot -> TEXT.sackItem(slot.name()))) where = SellGo.Where.SACKS;
+		place = where == null ? null : new Place(where, recipe);
 		return place;
 	}
 
@@ -202,11 +223,19 @@ public final class SellPanel {
 		PanelLayout layout = PanelLayout.of(a.skysurveyor$getLeftPos(), a.skysurveyor$getTopPos(), a.skysurveyor$getImageWidth(),
 				a.skysurveyor$getImageHeight(), screen.width, money.isSellPlanFolded(), buttonWidth(font, "NPC"), buttonWidth(font, "Offer"));
 		View view = view(money);
-		Look look = new Look(null, false, view.next(), null);
+		SellGo.Go go = view.priced() ? GO.go(view.plan(), view.next(), at.where(), at.recipe()) : null;
+		Look look = new Look(null, false, view.next(), null, go);
+		SellGo.Mark mark = SellGo.mark(view.next(), at.where());
+		if (mark != null) {
+			for (Slot slot : screen.getMenu().slots) {
+				if (!(slot.container instanceof Inventory) && !slot.getItem().isEmpty() && marked(mark, TextUtil.toLegacy(slot.getItem().getHoverName()))) edge(graphics, a, slot, true);
+			}
+			if (mark == SellGo.Mark.GEM_SACK) look = new Look(null, false, view.next(), "Right-click a Gemstone Sack", go);
+		}
 		if (at.recipe() != null) {
 			SellAdvice.Recipe recipe = ADVICE.recipe(view.plan(), at.recipe(), freeSlots());
 			if (recipe != null) {
-				look = new Look(recipe.row(), false, view.next(), recipe.text());
+				look = new Look(recipe.row(), false, view.next(), recipe.text(), go);
 				if (recipe.edge()) for (Slot slot : screen.getMenu().slots) {
 					if (!(slot.container instanceof Inventory) && TEXT.supercraft(TextUtil.toLegacy(slot.getItem().getHoverName()))) edge(graphics, a, slot, true);
 				}
@@ -222,11 +251,21 @@ public final class SellPanel {
 				if (edge.sell()) green += slot.getItem().getCount();
 			}
 			if (money.isIronman()) return;
-			look = new Look(null, true, green > 0 ? SellAdvice.shopStep(green) : view.next(), null);
+			look = new Look(null, true, green > 0 ? SellAdvice.shopStep(green) : view.next(), null, green > 0 ? null : go);
 		}
 		if (layout == null) return;
-		paint(graphics, font, layout, view, money, look, mouseX, mouseY);
-		shown = new Shown(screen, layout);
+		PanelLayout.Box button = layout.go(buttonWidth(font, OPEN));
+		boolean open = paint(graphics, font, layout, view, money, look, button, mouseX, mouseY);
+		shown = new Shown(screen, layout, button, open ? look.go() : null);
+	}
+
+	private static boolean marked(SellGo.Mark mark, String name) {
+		return switch (mark) {
+			case GEM_SACK -> TEXT.sackItem(name);
+			case SELL_INVENTORY -> TEXT.button(name) == SackText.Button.SELL_INVENTORY;
+			case SELL_SACKS -> TEXT.button(name) == SackText.Button.SELL_SACKS;
+			case MANAGE_ORDERS -> TEXT.manageOrders(name);
+		};
 	}
 
 	private static void edge(GuiGraphicsExtractor g, AbstractContainerScreenAccessor a, Slot slot, boolean good) {
@@ -256,7 +295,8 @@ public final class SellPanel {
 		return font.width(text) + 8;
 	}
 
-	private static void paint(GuiGraphicsExtractor g, Font font, PanelLayout layout, View view, MoneySettings money, Look look, int mouseX, int mouseY) {
+	private static boolean paint(GuiGraphicsExtractor g, Font font, PanelLayout layout, View view, MoneySettings money, Look look, PanelLayout.Box button, int mouseX,
+			int mouseY) {
 		PanelLayout.Box box = layout.panel();
 		int x = box.x();
 		int right = box.x() + box.w() - layout.pad();
@@ -270,7 +310,7 @@ public final class SellPanel {
 		String total = plan.total() > 0 ? Coins.format(plan.total()) : "";
 		g.text(font, total, right - font.width(total), headY + 4, 0xFFFFAA00, true);
 		g.text(font, layout.narrow() ? "Plan" : "Sell plan", x + layout.pad() + 20, headY + 4, WHITE, true);
-		if (layout.folded()) return;
+		if (layout.folded()) return false;
 		if (Math.round(plan.gain()) > 0) {
 			String sub = "§a" + Coins.signed(plan.gain()) + (layout.narrow() ? "" : " §7over Sell Sacks Now");
 			g.text(font, sub, x + layout.pad(), layout.subY(), WHITE, true);
@@ -279,10 +319,11 @@ public final class SellPanel {
 		button(g, font, layout.offer(), "Offer", money.offerOn(), mouseX, mouseY);
 		if (!view.priced()) {
 			g.text(font, fit(font, "§7No Bazaar prices yet", box.w() - 2 * layout.pad()), x + layout.pad(), layout.rowsY() + 5, WHITE, true);
-			return;
+			return false;
 		}
 		rows(g, font, layout, plan, look, mouseX, mouseY);
-		foot(g, font, layout, look);
+		foot(g, font, layout, look, button, mouseX, mouseY);
+		return look.go() != null;
 	}
 
 	private static void button(GuiGraphicsExtractor g, Font font, PanelLayout.Box b, String text, boolean on, int mouseX, int mouseY) {
@@ -348,17 +389,21 @@ public final class SellPanel {
 		g.text(font, sacks, gainRight - font.width(sacks), y + 5, 0xFFAAAAAA, true);
 	}
 
-	private static void foot(GuiGraphicsExtractor g, Font font, PanelLayout layout, Look look) {
+	private static void foot(GuiGraphicsExtractor g, Font font, PanelLayout layout, Look look, PanelLayout.Box button, int mouseX, int mouseY) {
 		int x = layout.panel().x() + layout.pad();
 		int width = layout.panel().w() - 2 * layout.pad();
 		g.fill(x, layout.footY(), x + width, layout.footY() + 1, HOVER);
+		if (look.go() != null) {
+			button(g, font, button, OPEN, false, mouseX, mouseY);
+			width = button.x() - 4 - x;
+		}
 		SellAdvice.Step next = look.step();
 		String step = look.foot() != null ? "§e" + look.foot()
 				: next.kind() == SellAdvice.Kind.SELL_HERE ? "§eSell the §a" + next.count() + " green§e here" : "§e" + next.text();
 		String line = "§7Next: " + step;
 		if (font.width(line) > width) line = step;
 		if (font.width(line) > width && look.foot() == null) line = "§e" + next.shortText();
-		g.text(font, fit(font, line, width), x, layout.footY() + 3, WHITE, true);
+		g.text(font, fit(font, line, width), x, layout.footY() + 4, WHITE, true);
 	}
 
 	private static void rowTip(Screen screen, GuiGraphicsExtractor g, int mouseX, int mouseY) {

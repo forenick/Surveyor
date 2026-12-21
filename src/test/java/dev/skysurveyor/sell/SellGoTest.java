@@ -1,0 +1,113 @@
+package dev.skysurveyor.sell;
+
+import java.util.Map;
+
+import com.google.gson.JsonObject;
+import org.junit.jupiter.api.Test;
+
+import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.money.ItemRules;
+import dev.skysurveyor.money.PriceBook;
+import dev.skysurveyor.sell.SellAdvice.Kind;
+import dev.skysurveyor.sell.SellAdvice.Step;
+import dev.skysurveyor.sell.SellGo.Go;
+import dev.skysurveyor.sell.SellGo.Mark;
+import dev.skysurveyor.sell.SellGo.Menu;
+import dev.skysurveyor.sell.SellGo.Where;
+import dev.skysurveyor.sell.SellPlan.Market;
+import dev.skysurveyor.sell.SellPlan.Plan;
+import dev.skysurveyor.sell.SellPlan.Ways;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class SellGoTest {
+	private final TextPatterns patterns = TextPatterns.defaults();
+	private final SackText text = new SackText(patterns);
+	private final SellGo go = new SellGo(new SellAdvice(patterns));
+	private final JsonObject prices = SellPlanTest.load();
+	private final PriceBook book = SellPlanTest.book(prices, true);
+	private final Market market = Market.of(book, SellPlanTest.weekly(prices));
+	private final SackText.SellSacks lore = text.sellSacks(SackBookTest.LORE_12_18);
+	private final Ways ways = new Ways(true, false, 24, 100_000);
+
+	private Plan plan() {
+		SackBook sacks = new SackBook();
+		sacks.sellSacks(lore, 1);
+		return new SellPlan(patterns).plan(sacks.held(), lore, false, market, SellPlan.tax(lore, 0.98875), ways, ItemRules.NONE);
+	}
+
+	private Plan crafted() {
+		return new SellPlan(patterns).plan(Map.of("Fine Onyx Gemstone", 1_493L), null, false, market, 0.98875, ways, ItemRules.NONE);
+	}
+
+	private static Step step(Kind kind) {
+		return Step.of(kind);
+	}
+
+	@Test
+	void supercraftOpensTheFirstRecipe() {
+		Plan p = plan();
+		Go open = go.go(p, step(Kind.SUPERCRAFT), Where.BAZAAR, null);
+		assertEquals(new Go(Menu.RECIPE, "FINE_ONYX_GEM"), open);
+		assertEquals("viewrecipe FINE_ONYX_GEM", open.command());
+	}
+
+	@Test
+	void noButtonOnThePageItOpens() {
+		assertNull(go.go(plan(), step(Kind.SUPERCRAFT), Where.RECIPE, "Fine Onyx Gemstone"));
+		assertEquals(new Go(Menu.RECIPE, "FLAWLESS_ONYX_GEM"), go.go(crafted(), step(Kind.SUPERCRAFT), Where.RECIPE, "Fine Onyx Gemstone"));
+		assertNull(go.go(crafted(), step(Kind.SUPERCRAFT), Where.RECIPE, "Flawless Onyx Gemstone"));
+	}
+
+	@Test
+	void recipePageKeepsItsOwnGemFirst() {
+		Go open = go.go(plan(), step(Kind.SUPERCRAFT), Where.RECIPE, "Flawless Jade Gemstone");
+		assertEquals(new Go(Menu.RECIPE, "FINE_JADE_GEM"), open);
+	}
+
+	@Test
+	void eachStepOpensItsMenu() {
+		Plan p = plan();
+		assertEquals("sacks", go.go(p, step(Kind.OPEN_SACK), Where.BAZAAR, null).command());
+		assertNull(go.go(p, step(Kind.OPEN_SACK), Where.SACKS, null));
+		assertNull(go.go(p, step(Kind.OPEN_SACK), Where.GEM_SACK, null));
+		assertEquals("boostercookie", go.go(p, step(Kind.SELL_NPC), Where.RECIPE, null).command());
+		assertNull(go.go(p, step(Kind.SELL_NPC), Where.SHOP, null));
+		for (Kind kind : new Kind[] { Kind.SELL_INVENTORY, Kind.SELL_SACKS, Kind.SELL_OFFER, Kind.CLAIM, Kind.SELL_INSTANTLY }) {
+			assertEquals("bazaar", go.go(p, step(kind), Where.SHOP, null).command());
+			assertNull(go.go(p, step(kind), Where.BAZAAR, null));
+		}
+		assertNull(go.go(p, step(Kind.FREE_SLOTS), Where.BAZAAR, null));
+		assertNull(go.go(p, step(Kind.SELL_HERE), Where.SHOP, null));
+	}
+
+	@Test
+	void recipeOnlyForGemIds() {
+		assertNull(Go.of(Menu.RECIPE, "BOOSTER_COOKIE"));
+		assertNull(Go.of(Menu.RECIPE, "FINE_ONYX_GEM; /pay"));
+		assertNull(Go.of(Menu.RECIPE, null));
+		assertEquals("viewrecipe PERFECT_JADE_GEM", Go.of(Menu.RECIPE, "PERFECT_JADE_GEM").command());
+	}
+
+	@Test
+	void marksWhatToClick() {
+		assertEquals(Mark.GEM_SACK, SellGo.mark(step(Kind.OPEN_SACK), Where.SACKS));
+		assertNull(SellGo.mark(step(Kind.SUPERCRAFT), Where.SACKS));
+		assertEquals(Mark.SELL_INVENTORY, SellGo.mark(step(Kind.SELL_INVENTORY), Where.BAZAAR));
+		assertEquals(Mark.SELL_SACKS, SellGo.mark(step(Kind.SELL_SACKS), Where.BAZAAR));
+		assertEquals(Mark.MANAGE_ORDERS, SellGo.mark(step(Kind.CLAIM), Where.BAZAAR));
+		assertNull(SellGo.mark(step(Kind.SELL_INVENTORY), Where.SHOP));
+	}
+
+	@Test
+	void sackItemsFromTheSackOfSacks() {
+		assertTrue(text.sackItem("§5Large Gemstone Sack"));
+		assertTrue(text.sackItem("§aSmall Gemstone Sack"));
+		assertTrue(text.sackItem("§aGemstones Sack"));
+		assertFalse(text.sackItem("§5Large Mining Sack"));
+		assertFalse(text.sackItem("§5Large Enchanted Mining Sack"));
+	}
+}

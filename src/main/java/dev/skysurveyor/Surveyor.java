@@ -277,6 +277,7 @@ public class Surveyor implements ClientModInitializer {
 			EFFECTS.start(folder, MONEY::run);
 			LEAP.start(folder, MONEY::run);
 			PROGRESSION.start(folder, MONEY::run);
+			SACKS.start(folder, MONEY::run);
 			// must run after start
 			UpgradeFeed.start(folder, Objects.requireNonNullElse(modVersion(), "dev"),
 					() -> client.execute(() -> Guard.run("upgrade data", PROGRESSION::upgradesChanged)));
@@ -373,6 +374,7 @@ public class Surveyor implements ClientModInitializer {
 			// before io thread closes
 			Guard.run("effects close", EFFECTS::close);
 			Guard.run("progression close", PROGRESSION::close);
+			Guard.run("sack book close", SACKS::close);
 			Guard.run("money close", MONEY::close);
 		});
 		LIVE_JOURNAL.onToast(HUD::showToast);

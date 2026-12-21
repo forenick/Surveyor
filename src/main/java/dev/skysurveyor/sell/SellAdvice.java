@@ -58,6 +58,7 @@ public final class SellAdvice {
 			return switch (kind) {
 				case SELL_OFFER, CLAIM, SELL_INSTANTLY -> text().replace("Flawless ", "");
 				case SUPERCRAFT -> text().replace(" Flawless", "");
+				case OPEN_SACK -> "Gemstones Sack";
 				default -> text();
 			};
 		}
