@@ -181,6 +181,7 @@ public final class SackText {
 
 	public boolean shop(List<Slot> slots) {
 		for (Slot slot : slots) {
+			if (!slot.lore().isEmpty() && patterns.matches("sell.shop_buyback", TextPatterns.clean(slot.lore().getLast()))) return true;
 			if (!patterns.matches("sell.shop_sell", item(slot.name()))) continue;
 			StringBuilder lore = new StringBuilder();
 			for (String line : slot.lore()) lore.append(lore.isEmpty() ? "" : " ").append(TextPatterns.clean(line));

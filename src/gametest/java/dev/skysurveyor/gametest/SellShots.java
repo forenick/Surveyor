@@ -142,6 +142,11 @@ final class SellShots {
 		context.takeScreenshot("sell-shop-tooltip-red-scale2");
 		hover(context, 54);
 		context.takeScreenshot("sell-shop-tooltip-green-scale2");
+		context.setScreen(() -> shop(lore(named(new ItemStack(Items.PAPER), "§5\ue007 Flawless Onyx Gemstone"), List.of("§8Collection Item", "", "§5§lEPIC GEMSTONE", "", "§7Cost", "§63,072,000 Coins", "", "§eClick to buyback!"))));
+		park(context);
+		context.waitTicks(5);
+		context.takeScreenshot("sell-shop-buyback-scale2");
+		context.setScreen(SellShots::shop);
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withIronman(true))));
 		park(context);
 		context.waitTicks(5);
@@ -303,6 +308,10 @@ final class SellShots {
 	}
 
 	private static Screen shop() {
+		return shop(lore(named(new ItemStack(Items.HOPPER), "§aSell Item"), List.of("§7Click items in your inventory to sell", "§7them to this Shop!")));
+	}
+
+	private static Screen shop(ItemStack sell) {
 		SimpleContainer box = new SimpleContainer(54);
 		ItemStack pane = named(new ItemStack(Items.STAINED_GLASS_PANE.black()), " ");
 		for (int i = 0; i < 54; i++) if (i < 9 || i >= 45 || i % 9 == 0 || i % 9 == 8) box.setItem(i, pane.copy());
@@ -310,7 +319,7 @@ final class SellShots {
 		box.setItem(11, named(new ItemStack(Items.COOKED_COD), "§9Filet O' Fortune"));
 		box.setItem(12, named(new ItemStack(Items.BAKED_POTATO), "§5Chilled Pristine Potato"));
 		box.setItem(13, named(new ItemStack(Items.PLAYER_HEAD), "§6Fiesta Flask"));
-		box.setItem(49, lore(named(new ItemStack(Items.HOPPER), "§aSell Item"), List.of("§7Click items in your inventory to sell", "§7them to this Shop!")));
+		box.setItem(49, sell);
 		box.setItem(50, named(new ItemStack(Items.DYE.gray()), "§aShop Confirmations"));
 		return chest(box, "Brynmor's Shop", 6);
 	}

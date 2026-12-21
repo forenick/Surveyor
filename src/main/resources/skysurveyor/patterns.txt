@@ -224,6 +224,7 @@ sell.recipe_supercraft      ^Supercraft(?: \([\d,]+x crafts?\))?$
 sell.recipe_table           ^Crafting Table$
 sell.shop_sell              ^Sell Item$
 sell.shop_lore              ^Click items in your inventory to sell them to this Shop!$
+sell.shop_buyback           ^Click to buyback!$
 sell.crafted                ^You Supercrafted (?:\p{Co} )?(?<item>.+?)(?: x(?<count>[\d,]+))?!$
 sell.npc_sold               ^You sold (?:\p{Co} )?(?<item>.+?) x(?<count>[\d,]+) for (?<coins>[\d,]+(?:\.\d+)?) Coins!$
 sell.bazaar_sold            ^\[Bazaar\] Sold (?<count>[\d,]+)x (?:\p{Co} )?(?<item>.+) for (?<coins>[\d,]+(?:\.\d+)?) coins!$

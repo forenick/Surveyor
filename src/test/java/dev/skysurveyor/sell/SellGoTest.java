@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.PriceBook;
+import dev.skysurveyor.sell.SackText.Slot;
 import dev.skysurveyor.sell.SellAdvice.Kind;
 import dev.skysurveyor.sell.SellAdvice.Step;
 import dev.skysurveyor.sell.SellGo.Go;
@@ -91,6 +92,15 @@ class SellGoTest {
 		assertFalse(text.supercraft("§aSupercrafted"));
 		assertEquals("Flawed Peridot Gemstone", text.recipe(title, List.of(table)));
 		assertNull(text.recipe("§rSkyBlock Menu", List.of(table)));
+	}
+
+	@Test
+	void shopAfterASale() {
+		Slot hopper = new Slot("§aSell Item", List.of("§7Click items in your inventory to sell", "§7them to this Shop!"));
+		Slot buyback = new Slot("§5\ue051 Flawless Peridot Gemstone", List.of("§8Collection Item", "", "§5§lEPIC GEMSTONE", "", "§7Cost", "§63,072,000 Coins", "", "§eClick to buyback!"));
+		assertTrue(text.shop(List.of(hopper)));
+		assertTrue(text.shop(List.of(buyback)));
+		assertFalse(text.shop(List.of(new Slot("§aSell Item", List.of()))));
 	}
 
 	@Test

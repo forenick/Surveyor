@@ -15,3 +15,4 @@
 - Click a Sell plan row to open that gem's recipe
 - Sell plan shows on the sacks list and the Gemstones Sack, with a green edge on what to click
 - Sell plan remembers your sack contents between restarts, per profile
+- Sell plan stays in a shop after you sell something there
