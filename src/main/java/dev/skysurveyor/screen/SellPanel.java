@@ -50,7 +50,7 @@ import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.TextUtil;
 
-// only the open button sends
+// only open and row clicks send
 public final class SellPanel {
 	private static final int BACKGROUND = 0xF0131313;
 	private static final int BORDER = 0xFF3B3B3B;
@@ -66,7 +66,6 @@ public final class SellPanel {
 	private static final SellAdvice ADVICE = new SellAdvice(PATTERNS);
 	private static final SellPlan PLAN = new SellPlan(PATTERNS);
 	private static final SellGo GO = new SellGo(ADVICE);
-	private static final String OPEN = "Open";
 
 	public static volatile Supplier<Market> market;
 
@@ -80,8 +79,9 @@ public final class SellPanel {
 	private static Key cachedKey;
 	private static View cached;
 	private static List<SellAdvice.Tip> tip;
+	private static List<SellGo.Go> links = List.of();
 
-	private record Shown(Screen screen, PanelLayout layout, PanelLayout.Box button, SellGo.Go go) {
+	private record Shown(Screen screen, PanelLayout layout, SellGo.Go go, List<SellGo.Go> links) {
 	}
 
 	private record Place(SellGo.Where where, String recipe) {
@@ -136,12 +136,15 @@ public final class SellPanel {
 	private static boolean click(Screen screen, double x, double y, int button) {
 		if (!inside(screen, x, y)) return true;
 		Shown now = shown;
-		if (button == 0 && now.go() != null && now.button().contains(x, y)) {
-			MenuCommands.open(now.go());
+		if (button != 0) return false;
+		String hit = now.layout().hit(x, y);
+		int row = now.layout().row(x, y);
+		SellGo.Go go = "go".equals(hit) ? now.go() : row >= 0 && row < now.links().size() ? now.links().get(row) : null;
+		if (go != null) {
+			MenuCommands.open(go);
 			return false;
 		}
-		String hit = now.layout().hit(x, y);
-		if (button != 0 || hit == null || hit.isEmpty()) return false;
+		if (hit == null || hit.isEmpty()) return false;
 		Surveyor.SETTINGS.change(s -> {
 			MoneySettings money = s.money();
 			return s.withMoney(switch (hit) {
@@ -220,8 +223,6 @@ public final class SellPanel {
 		}
 		AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) screen;
 		Font font = Minecraft.getInstance().font;
-		PanelLayout layout = PanelLayout.of(a.skysurveyor$getLeftPos(), a.skysurveyor$getTopPos(), a.skysurveyor$getImageWidth(),
-				a.skysurveyor$getImageHeight(), screen.width, money.isSellPlanFolded(), buttonWidth(font, "NPC"), buttonWidth(font, "Offer"));
 		View view = view(money);
 		SellGo.Go go = view.priced() ? GO.go(view.plan(), view.next(), at.where(), at.recipe()) : null;
 		Look look = new Look(null, false, view.next(), null, go);
@@ -257,10 +258,12 @@ public final class SellPanel {
 			if (money.isIronman()) return;
 			look = new Look(null, true, green > 0 ? SellAdvice.shopStep(green) : view.next(), null, green > 0 ? null : go);
 		}
+		PanelLayout layout = PanelLayout.of(a.skysurveyor$getLeftPos(), a.skysurveyor$getTopPos(), a.skysurveyor$getImageWidth(),
+				a.skysurveyor$getImageHeight(), screen.width, money.isSellPlanFolded(), buttonWidth(font, "NPC"), buttonWidth(font, "Offer"), look.go() != null);
 		if (layout == null) return;
-		PanelLayout.Box button = layout.go(buttonWidth(font, OPEN));
-		boolean open = paint(graphics, font, layout, view, money, look, button, mouseX, mouseY);
-		shown = new Shown(screen, layout, button, open ? look.go() : null);
+		links = List.of();
+		paint(graphics, font, layout, view, money, look, mouseX, mouseY);
+		shown = new Shown(screen, layout, look.go(), links);
 	}
 
 	private static boolean crafting(SellAdvice.Step step) {
@@ -306,8 +309,7 @@ public final class SellPanel {
 		return font.width(text) + 8;
 	}
 
-	private static boolean paint(GuiGraphicsExtractor g, Font font, PanelLayout layout, View view, MoneySettings money, Look look, PanelLayout.Box button, int mouseX,
-			int mouseY) {
+	private static void paint(GuiGraphicsExtractor g, Font font, PanelLayout layout, View view, MoneySettings money, Look look, int mouseX, int mouseY) {
 		PanelLayout.Box box = layout.panel();
 		int x = box.x();
 		int right = box.x() + box.w() - layout.pad();
@@ -321,7 +323,7 @@ public final class SellPanel {
 		String total = plan.total() > 0 ? Coins.format(plan.total()) : "";
 		g.text(font, total, right - font.width(total), headY + 4, 0xFFFFAA00, true);
 		g.text(font, layout.narrow() ? "Plan" : "Sell plan", x + layout.pad() + 20, headY + 4, WHITE, true);
-		if (layout.folded()) return false;
+		if (layout.folded()) return;
 		if (Math.round(plan.gain()) > 0) {
 			String sub = "§a" + Coins.signed(plan.gain()) + (layout.narrow() ? "" : " §7over Sell Sacks Now");
 			g.text(font, sub, x + layout.pad(), layout.subY(), WHITE, true);
@@ -330,11 +332,10 @@ public final class SellPanel {
 		button(g, font, layout.offer(), "Offer", money.offerOn(), mouseX, mouseY);
 		if (!view.priced()) {
 			g.text(font, fit(font, "§7No Bazaar prices yet", box.w() - 2 * layout.pad()), x + layout.pad(), layout.rowsY() + 5, WHITE, true);
-			return false;
+			return;
 		}
 		rows(g, font, layout, plan, look, mouseX, mouseY);
-		foot(g, font, layout, look, button, mouseX, mouseY);
-		return look.go() != null;
+		foot(g, font, layout, look, mouseX, mouseY);
 	}
 
 	private static void button(GuiGraphicsExtractor g, Font font, PanelLayout.Box b, String text, boolean on, int mouseX, int mouseY) {
@@ -368,11 +369,20 @@ public final class SellPanel {
 		int nameX = left + 20;
 		int nameRoom = wayRight - wayColumn - gap - nameX;
 		int y = layout.rowsY();
+		List<SellGo.Go> rowLinks = new ArrayList<>();
 		for (int i = 0; i < gems; i++, y += PanelLayout.ROW) {
 			Row row = rows.get(i);
+			SellGo.Go link = look.shop() ? null : GO.row(row);
+			rowLinks.add(link);
 			boolean over = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + PanelLayout.ROW;
 			if (row == look.focus() || over) g.fill(x + 1, y, x + w - 1, y + PanelLayout.ROW, row == look.focus() ? FOCUS : HOVER);
-			if (over) tip = SellAdvice.rowTip(row);
+			if (over) {
+				tip = new ArrayList<>(SellAdvice.rowTip(row));
+				if (link != null) {
+					tip.add(SellAdvice.Tip.GAP);
+					tip.add(new SellAdvice.Tip("§eClick to view recipe!", null));
+				}
+			}
 			ItemStack stack = icons.stack(row.best().item());
 			g.item(stack, left, y + 1);
 			g.itemDecorations(font, stack, left, y + 1, Coins.whole(row.best().count()));
@@ -393,6 +403,7 @@ public final class SellPanel {
 			g.text(font, gain, gainRight - font.width(gain), y + 5, 0xFF55FF55, true);
 			y += PanelLayout.ROW;
 		}
+		links = rowLinks;
 		if (rest == null) rest = new ItemStack(Items.CAULDRON);
 		g.item(rest, left, y + 1);
 		g.text(font, "§7Sell Sacks Now", left + 20, y + 5, WHITE, true);
@@ -400,14 +411,12 @@ public final class SellPanel {
 		g.text(font, sacks, gainRight - font.width(sacks), y + 5, 0xFFAAAAAA, true);
 	}
 
-	private static void foot(GuiGraphicsExtractor g, Font font, PanelLayout layout, Look look, PanelLayout.Box button, int mouseX, int mouseY) {
+	private static void foot(GuiGraphicsExtractor g, Font font, PanelLayout layout, Look look, int mouseX, int mouseY) {
 		int x = layout.panel().x() + layout.pad();
 		int width = layout.panel().w() - 2 * layout.pad();
 		g.fill(x, layout.footY(), x + width, layout.footY() + 1, HOVER);
-		if (look.go() != null) {
-			button(g, font, button, OPEN, false, mouseX, mouseY);
-			width = button.x() - 4 - x;
-		}
+		PanelLayout.Box big = layout.go();
+		if (look.go() != null && big != null) button(g, font, big, label(font, look.go(), big.w() - 8), false, mouseX, mouseY);
 		SellAdvice.Step next = look.step();
 		String step = look.foot() != null ? "§e" + look.foot()
 				: next.kind() == SellAdvice.Kind.SELL_HERE ? "§eSell the §a" + next.count() + " green§e here" : "§e" + next.text();
@@ -415,6 +424,13 @@ public final class SellPanel {
 		if (font.width(line) > width) line = step;
 		if (font.width(line) > width && look.foot() == null) line = "§e" + next.shortText();
 		g.text(font, fit(font, line, width), x, layout.footY() + 4, WHITE, true);
+	}
+
+	private static String label(Font font, SellGo.Go go, int width) {
+		for (String text : List.of("Open " + go.place(), go.place(), go.gem())) {
+			if (!text.isEmpty() && font.width(text) <= width) return text;
+		}
+		return fit(font, go.place(), width);
 	}
 
 	private static void rowTip(Screen screen, GuiGraphicsExtractor g, int mouseX, int mouseY) {

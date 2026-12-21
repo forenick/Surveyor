@@ -56,6 +56,22 @@ class PanelLayoutTest {
 	}
 
 	@Test
+	void openIsAFullWidthButtonUnderTheRows() {
+		PanelLayout plain = at(960, 540, false);
+		PanelLayout layout = PanelLayout.of(392, 159, CHEST_W, CHEST_H, 960, false, 26, 34, true);
+		PanelLayout.Box go = layout.go();
+		assertNull(plain.go());
+		assertEquals(new PanelLayout.Box(571 + 5, 159 + 222 - 4 - 20, 216 - 10, 20), go);
+		assertTrue(layout.footY() + PanelLayout.FOOT <= go.y());
+		assertEquals("go", layout.hit(go.x() + 1, go.y() + 1));
+		assertEquals(7, layout.rows());
+		assertEquals(0, layout.row(go.x(), layout.rowsY()));
+		assertEquals(6, layout.row(go.x(), layout.rowsY() + 7 * PanelLayout.ROW - 1));
+		assertEquals(-1, layout.row(go.x(), layout.rowsY() + 7 * PanelLayout.ROW));
+		assertEquals(-1, layout.row(go.x(), layout.rowsY() - 1));
+	}
+
+	@Test
 	void foldedIsOneLine() {
 		PanelLayout layout = at(960, 540, true);
 		assertEquals(24, layout.panel().h());

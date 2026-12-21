@@ -1,5 +1,6 @@
 package dev.skysurveyor.sell;
 
+import java.util.List;
 import java.util.Map;
 
 import com.google.gson.JsonObject;
@@ -60,6 +61,36 @@ class SellGoTest {
 		assertNull(go.go(plan(), step(Kind.SUPERCRAFT), Where.RECIPE, "Fine Onyx Gemstone"));
 		assertEquals(new Go(Menu.RECIPE, "FLAWLESS_ONYX_GEM"), go.go(crafted(), step(Kind.SUPERCRAFT), Where.RECIPE, "Fine Onyx Gemstone"));
 		assertNull(go.go(crafted(), step(Kind.SUPERCRAFT), Where.RECIPE, "Flawless Onyx Gemstone"));
+	}
+
+	@Test
+	void rowsOpenTheirFirstCraft() {
+		Plan p = plan();
+		SellPlan.Row onyx = p.rows().stream().filter(row -> row.gem().equals("Onyx")).findFirst().orElseThrow();
+		assertEquals(new Go(Menu.RECIPE, "FINE_ONYX_GEM"), go.row(onyx));
+		SellPlan.Row done = crafted().rows().stream().filter(row -> row.gem().equals("Onyx")).findFirst().orElseThrow();
+		assertEquals(new Go(Menu.RECIPE, "FLAWLESS_ONYX_GEM"), go.row(done));
+		assertEquals(new Go(Menu.RECIPE, "FINE_PERIDOT_GEM"), go.row(p.rows().get(1)));
+	}
+
+	@Test
+	void labelsNameThePlace() {
+		assertEquals("Fine Onyx recipe", new Go(Menu.RECIPE, "FINE_ONYX_GEM").place());
+		assertEquals("Flawless Aquamarine", new Go(Menu.RECIPE, "FLAWLESS_AQUAMARINE_GEM").gem());
+		assertEquals("Sacks", Go.of(Menu.SACKS, null).place());
+		assertEquals("Booster Cookie", Go.of(Menu.BOOSTER_COOKIE, null).place());
+	}
+
+	@Test
+	void recipePageAfterMaxOrMidCraft() {
+		String title = "§rFlawed Peridot Gemstone";
+		SackText.Slot table = new SackText.Slot("§aCrafting Table", List.of("§7Craft this recipe by using a crafting", "§7table or Supercraft."));
+		assertEquals("Flawed Peridot Gemstone", text.recipe(title, List.of(table, new SackText.Slot("§aSupercraft §b(5,401x crafts)", List.of()))));
+		assertTrue(text.supercraft("§aSupercraft §b(5,401x crafts)"));
+		assertTrue(text.supercraft("§aSupercraft"));
+		assertFalse(text.supercraft("§aSupercrafted"));
+		assertEquals("Flawed Peridot Gemstone", text.recipe(title, List.of(table)));
+		assertNull(text.recipe("§rSkyBlock Menu", List.of(table)));
 	}
 
 	@Test

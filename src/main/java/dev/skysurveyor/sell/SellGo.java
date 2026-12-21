@@ -1,5 +1,6 @@
 package dev.skysurveyor.sell;
 
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 import dev.skysurveyor.sell.SellAdvice.Kind;
@@ -37,6 +38,24 @@ public final class SellGo {
 		public String command() {
 			return id == null ? menu.command : menu.command + " " + id;
 		}
+
+		public String place() {
+			return switch (menu) {
+				case SACKS -> "Sacks";
+				case BAZAAR -> "Bazaar";
+				case BOOSTER_COOKIE -> "Booster Cookie";
+				case RECIPE -> gem() + " recipe";
+			};
+		}
+
+		public String gem() {
+			if (id == null) return "";
+			StringBuilder name = new StringBuilder();
+			for (String part : id.substring(0, id.length() - "_GEM".length()).split("_")) {
+				name.append(name.isEmpty() ? "" : " ").append(part.charAt(0)).append(part.substring(1).toLowerCase(Locale.ROOT));
+			}
+			return name.toString();
+		}
 	}
 
 	private final SellAdvice advice;
@@ -57,6 +76,13 @@ public final class SellGo {
 			case SELL_INVENTORY, SELL_SACKS, SELL_OFFER, CLAIM, SELL_INSTANTLY -> here == Where.BAZAAR ? null : Go.of(Menu.BAZAAR, null);
 			case FREE_SLOTS, SELL_HERE -> null;
 		};
+	}
+
+	public Go row(Row row) {
+		if (!row.tiered()) return null;
+		boolean done = row.best().crafts().isEmpty() || row.flawless() && row.toCraft() <= 0;
+		String item = done ? row.best().item() : row.best().crafts().getFirst().item();
+		return Go.of(Menu.RECIPE, advice.gemId(item));
 	}
 
 	public static Mark mark(Step step, Where here) {

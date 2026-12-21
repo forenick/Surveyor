@@ -1,6 +1,6 @@
 package dev.skysurveyor.sell;
 
-public record PanelLayout(Box panel, boolean narrow, boolean folded, int pad, Box title, Box npc, Box offer, int subY, int rowsY, int rows, int footY) {
+public record PanelLayout(Box panel, boolean narrow, boolean folded, int pad, Box title, Box npc, Box offer, int subY, int rowsY, int rows, int footY, Box go) {
 	public static final int WIDE = 216;
 	public static final int NARROW = 144;
 	public static final int MIN = 100;
@@ -12,6 +12,7 @@ public record PanelLayout(Box panel, boolean narrow, boolean folded, int pad, Bo
 	public static final int BUTTON = 14;
 	public static final int ROW = 18;
 	public static final int FOOT = 12;
+	public static final int BIG = 20;
 
 	public record Box(int x, int y, int w, int h) {
 		public boolean contains(double mx, double my) {
@@ -20,6 +21,10 @@ public record PanelLayout(Box panel, boolean narrow, boolean folded, int pad, Bo
 	}
 
 	public static PanelLayout of(int chestX, int chestY, int chestW, int chestH, int screenW, boolean folded, int npcW, int offerW) {
+		return of(chestX, chestY, chestW, chestH, screenW, folded, npcW, offerW, false);
+	}
+
+	public static PanelLayout of(int chestX, int chestY, int chestW, int chestH, int screenW, boolean folded, int npcW, int offerW, boolean open) {
 		int right = screenW - (chestX + chestW) - GAP - EDGE;
 		int left = chestX - GAP - EDGE;
 		int w;
@@ -48,13 +53,10 @@ public record PanelLayout(Box panel, boolean narrow, boolean folded, int pad, Bo
 		Box npc = new Box(x + pad, buttonY, npcW, BUTTON);
 		Box offer = new Box(npc.x() + npcW + 2, buttonY, offerW, BUTTON);
 		int rowsY = buttonY + BUTTON + 4;
-		int footY = chestY + h - PAD_Y - FOOT;
+		Box go = open && !folded ? new Box(x + pad, chestY + h - PAD_Y - BIG, w - 2 * pad, BIG) : null;
+		int footY = (go == null ? chestY + h - PAD_Y : go.y() - 2) - FOOT;
 		int rows = folded ? 0 : Math.max(0, (footY - rowsY) / ROW);
-		return new PanelLayout(new Box(x, chestY, w, h), narrow, folded, pad, title, npc, offer, subY, rowsY, rows, footY);
-	}
-
-	public Box go(int w) {
-		return new Box(panel.x() + panel.w() - pad - w, footY + 1, w, BUTTON);
+		return new PanelLayout(new Box(x, chestY, w, h), narrow, folded, pad, title, npc, offer, subY, rowsY, rows, footY, go);
 	}
 
 	public boolean contains(double mx, double my) {
@@ -67,6 +69,13 @@ public record PanelLayout(Box panel, boolean narrow, boolean folded, int pad, Bo
 		if (folded) return "";
 		if (npc.contains(mx, my)) return "npc";
 		if (offer.contains(mx, my)) return "offer";
+		if (go != null && go.contains(mx, my)) return "go";
 		return "";
+	}
+
+	public int row(double mx, double my) {
+		if (folded || !contains(mx, my) || my < rowsY) return -1;
+		int i = (int) Math.floor((my - rowsY) / ROW);
+		return i < rows ? i : -1;
 	}
 }

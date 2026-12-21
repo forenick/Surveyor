@@ -115,6 +115,10 @@ final class SellShots {
 			context.takeScreenshot("sell-recipe-scale" + scale);
 		}
 		scale(context, 2);
+		context.setScreen(() -> recipe("Fine Onyx Gemstone", "§9 Fine Onyx Gemstone", "§a Flawed Onyx Gemstone", SUPERCRAFT_FINE, "§aSupercraft §b(896x crafts)"));
+		park(context);
+		context.waitTicks(5);
+		context.takeScreenshot("sell-recipe-maxed-scale2");
 		context.runOnClient(mc -> Surveyor.TRACKER.onGameMessage(Component.literal("§eYou Supercrafted §9\ue007 Fine Onyx Gemstone §8x896§e!"), false));
 		context.setScreen(() -> recipe("Flawless Onyx Gemstone", "§5 Flawless Onyx Gemstone", "§9 Fine Onyx Gemstone", SUPERCRAFT_FLAWLESS));
 		park(context);
@@ -266,6 +270,10 @@ final class SellShots {
 	}
 
 	private static Screen recipe(String title, String result, String input, List<String> supercraft) {
+		return recipe(title, result, input, supercraft, "§aSupercraft");
+	}
+
+	private static Screen recipe(String title, String result, String input, List<String> supercraft, String name) {
 		SimpleContainer box = new SimpleContainer(54);
 		ItemStack pane = named(new ItemStack(Items.STAINED_GLASS_PANE.black()), " ");
 		for (int i = 0; i < 54; i++) box.setItem(i, pane.copy());
@@ -277,7 +285,7 @@ final class SellShots {
 		}
 		box.setItem(23, lore(named(new ItemStack(Items.CRAFTING_TABLE), "§aCrafting Table"), List.of("§7Craft this recipe by using a crafting", "§7table or Supercraft.")));
 		box.setItem(25, named(new ItemStack(Items.PAPER), result));
-		box.setItem(32, lore(named(new ItemStack(Items.GOLDEN_PICKAXE), "§aSupercraft"), supercraft));
+		box.setItem(32, lore(named(new ItemStack(Items.GOLDEN_PICKAXE), name), supercraft));
 		box.setItem(48, lore(named(new ItemStack(Items.ARROW), "§aGo Back"), List.of("§7To \"onyx\" Recipes")));
 		box.setItem(49, named(new ItemStack(Items.BARRIER), "§cClose"));
 		return chest(box, title, 6);

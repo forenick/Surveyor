@@ -163,7 +163,7 @@ public final class SackText {
 	public String recipe(String title, List<Slot> slots) {
 		String item = item(title);
 		if (!patterns.matches("gem.any_tier", item)) return null;
-		for (Slot slot : slots) if (supercraft(slot.name())) return item;
+		for (Slot slot : slots) if (supercraft(slot.name()) || patterns.matches("sell.recipe_table", item(slot.name()))) return item;
 		return null;
 	}
 
