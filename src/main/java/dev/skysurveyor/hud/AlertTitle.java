@@ -1,11 +1,11 @@
 package dev.skysurveyor.hud;
 
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
-import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.settings.TitleSettings;
 import dev.skysurveyor.sound.AlertSound;
 
@@ -14,6 +14,7 @@ public final class AlertTitle {
 	private static final long FADE_MILLIS = 500;
 
 	private final Supplier<TitleSettings> titles;
+	private final BiConsumer<Minecraft, AlertSound> sounds;
 	private AlertText alert;
 	private EntryTitle.Text text;
 	private long shownAt = Long.MIN_VALUE;
@@ -21,8 +22,9 @@ public final class AlertTitle {
 	private TitleSettings exampleFor;
 	private EntryTitle.Text example;
 
-	public AlertTitle(Supplier<TitleSettings> titles) {
+	public AlertTitle(Supplier<TitleSettings> titles, BiConsumer<Minecraft, AlertSound> sounds) {
 		this.titles = titles;
+		this.sounds = sounds;
 	}
 
 	public TitleSettings titles() {
@@ -49,20 +51,19 @@ public final class AlertTitle {
 	}
 
 	public void sound(Minecraft client, AlertSound alert) {
-		Surveyor.SOUNDS.play(client, alert);
+		sounds.accept(client, alert);
 	}
 
 	public void clear() {
 		shownAt = Long.MIN_VALUE;
 	}
 
-	public void render(GuiGraphicsExtractor graphics) {
+	public void render(GuiGraphicsExtractor graphics, HudLayout.Box spot) {
 		Minecraft client = Minecraft.getInstance();
 		long left = shownAt == Long.MIN_VALUE || text == null ? 0 : showFor - (System.currentTimeMillis() - shownAt);
 		if (left <= 0 || client.gui.hud.isHidden() || LiveHud.modScreenOpen()) return;
 		float alpha = Math.min(1, left / (float) FADE_MILLIS);
 		EntryTitle.Text faded = new EntryTitle.Text(text.title(), text.lines(), alpha);
-		HudLayout.Box spot = Surveyor.HUD.layout().alerts;
 		if (spot == null) {
 			EntryTitleOverlay.draw(graphics, client.font, faded, graphics.guiWidth() / 2f, graphics.guiHeight() / 2f, graphics.guiWidth() - 20, 1);
 			return;

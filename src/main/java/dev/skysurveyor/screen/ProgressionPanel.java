@@ -41,7 +41,6 @@ import dev.skysurveyor.progression.ColumnSort;
 import dev.skysurveyor.progression.Gear;
 import dev.skysurveyor.progression.Goal;
 import dev.skysurveyor.progression.Menu;
-import dev.skysurveyor.progression.MenuCommands;
 import dev.skysurveyor.progression.MenuList;
 import dev.skysurveyor.progression.Owned;
 import dev.skysurveyor.progression.PowderList.PerkRow;
@@ -912,9 +911,9 @@ final class ProgressionPanel {
 	private static ButtonComponent menuButton(MenuList.Row r, String text, long now) {
 		Menu menu = r.menu();
 		ButtonComponent button = PackButton.clickOnly(text, BUTTON_PAD, b -> Guard.run("menu open", () -> {
-			if (MenuCommands.open(menu)) MenuGuideOverlay.started(menu);
+			if (Surveyor.MENU_COMMANDS.open(menu)) MenuGuideOverlay.started(menu);
 		}));
-		button.active(MenuCommands.canOpen(menu));
+		button.active(Surveyor.MENU_COMMANDS.canOpen(menu));
 		boolean nothing = r.state() != MenuList.State.READ && MenuGuideOverlay.passed(menu);
 		if (r.state() != MenuList.State.READ && !nothing) button.renderer(PackButton.ALERT);
 		tip(button, List.of(nothing ? "§7Nothing to read" : readText(r, now)));

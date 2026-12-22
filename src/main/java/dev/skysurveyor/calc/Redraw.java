@@ -72,6 +72,6 @@ public final class Redraw {
 	}
 
 	ShaftModel.Guide guide(YourNumbers numbers) {
-		return LiveGuide.run(numbers, rules);
+		return GuideRun.guide(numbers, rules);
 	}
 }

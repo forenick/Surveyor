@@ -25,7 +25,6 @@ import net.minecraft.network.chat.Component;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.GuideText;
-import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.Mark;
 import dev.skysurveyor.calc.MathSheet;
 import dev.skysurveyor.calc.MathSheet.Part;
@@ -232,7 +231,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 
 	private static MathSheet.Scope scope() {
 		CalculatorSettings settings = Surveyor.SETTINGS.get().calculator();
-		return new MathSheet.Scope(LiveGuide.range().displayName(), settings.minedShafts().count(), settings.averageSpawn());
+		return new MathSheet.Scope(settings.range().displayName(), settings.minedShafts().count(), settings.averageSpawn());
 	}
 
 	private static String shaftGem(Shaft shaft, ShaftModel.Guide guide) {

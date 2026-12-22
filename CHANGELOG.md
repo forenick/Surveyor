@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.165
+- Removed /sv pause, /sv bug report and /sv debug info. /sv session pause and /sv report do the same.
+
 ### 0.30.0-alpha.164
 - No changes in game.
 

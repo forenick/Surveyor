@@ -105,9 +105,7 @@ class PackageRulesTest {
 						&& to("screen", "hud", "text", "card", "report", "debug", "recorder", "quick", "mixin", ROOT, GAME, OWO).test(use),
 				"journal/SessionBook -> hud",
 				"mining/BlockWatch -> Minecraft",
-				"progression/MenuCommands -> Minecraft",
-				"progression/MenuCommands -> Surveyor",
-				"progression/ProgressionRows -> Surveyor");
+				"progression/MenuCommands -> Minecraft");
 	}
 
 	@Test
@@ -161,13 +159,7 @@ class PackageRulesTest {
 	@Test
 	void onlyLiveClassesReachForSurveyor() {
 		onlyTheseBreak(to(ROOT).and(from("mixin").negate()).and(use -> !use.live()),
-				"debug/DebugOverlay -> Surveyor",
-				"hud/AlertTitle -> Surveyor",
 				"hud/EditHudScreen -> Surveyor",
-				"hud/EntryTitleOverlay -> Surveyor",
-				"progression/MenuCommands -> Surveyor",
-				"progression/ProgressionRows -> Surveyor",
-				"recorder/ShaftRecorder -> Surveyor",
 				"screen/CardScreen -> Surveyor",
 				"screen/EntryTitleScreen -> Surveyor",
 				"screen/GroupPopup -> Surveyor",

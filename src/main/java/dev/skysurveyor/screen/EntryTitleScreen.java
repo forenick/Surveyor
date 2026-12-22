@@ -191,9 +191,10 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 		EntryTitleSettings settings = Surveyor.SETTINGS.get().entryTitle();
 		Shaft live = Surveyor.TRACKER.currentShaft();
 		if (live != null && live.id() != null) {
-			String verdict = live.corpses().isEmpty() ? null : EntryTitleOverlay.verdict(live, settings);
+			String verdict = live.corpses().isEmpty() ? null : EntryTitleOverlay.verdict(Surveyor.GUIDE, live, settings);
 			examples.add(new Example("This shaft", "The shaft you're in",
-					EntryShaft.atEntry(live, FossilSpots.defaults()::has, Surveyor.SHAFT_EVENTS.current(), EntryTitleOverlay.fiesta(), verdict)));
+					EntryShaft.atEntry(live, FossilSpots.defaults()::has, Surveyor.SHAFT_EVENTS.current(),
+							EntryTitleOverlay.fiesta(Surveyor.fiestaState()), verdict)));
 		}
 		List<JournalEntry> saved = Surveyor.JOURNAL.entries();
 		for (int i = saved.size() - 1; i >= 0 && examples.size() < SAVED_EXAMPLES; i--) {

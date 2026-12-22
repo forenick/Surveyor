@@ -50,7 +50,7 @@ class MadePerHourTest {
 				List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks, breakAfter, ends);
 				for (Excluded excluded : List.of(Excluded.NONE, Excluded.NONE.toggle(out))) {
 					SessionMoney stats = new SessionMoney(VALUES, excluded);
-					SessionMoney guide = new SessionMoney(LiveGuide.valuer(VALUES::value, VALUES::total), excluded);
+					SessionMoney guide = new SessionMoney(GuideRun.valuer(VALUES::value, VALUES::total), excluded);
 					for (StatsRange range : StatsRange.values()) {
 						String what = range + " " + breakAfter + " " + (excluded == Excluded.NONE) + " " + ends.ends();
 						List<SessionSummary> in = range.sessions(sessions, now);
@@ -58,21 +58,21 @@ class MadePerHourTest {
 						MoneyStats shown = stats.breakdown(in, StatsRange.flat(in, SessionSummary::entries), StatsRange.flat(in, SessionSummary::mining));
 						Worth worth = stats.of(in);
 						double total = shown.total() + (worth.rare() == null ? 0 : worth.rare().shift());
-						Double made = LiveGuide.made(entries, mining, breaks, breakAfter, ends, range, now, guide);
+						Double made = GuideRun.made(entries, mining, breaks, breakAfter, ends, range, now, guide);
 						assertNotNull(made, what);
 						assertEquals(JournalStats.perHour(total, worth.moneyMillis()), made, 1e-3, what);
 					}
 				}
 			}
 		}
-		SessionMoney money = new SessionMoney(LiveGuide.valuer(VALUES::value, VALUES::total), Excluded.NONE);
-		assertTrue(LiveGuide.made(entries, mining, breaks, 120_000, ended, StatsRange.LAST_5_SESSIONS, now, money) < LiveGuide.made(entries, mining, breaks,
+		SessionMoney money = new SessionMoney(GuideRun.valuer(VALUES::value, VALUES::total), Excluded.NONE);
+		assertTrue(GuideRun.made(entries, mining, breaks, 120_000, ended, StatsRange.LAST_5_SESSIONS, now, money) < GuideRun.made(entries, mining, breaks,
 				120_000, SessionBook.NONE, StatsRange.LAST_5_SESSIONS, now, money), "an hour more on the newest session");
 	}
 
 	@Test
 	void noSessionsNoNumber() {
 		SessionMoney money = new SessionMoney(VALUES, Excluded.NONE);
-		assertNull(LiveGuide.made(List.of(), List.of(), List.of(), 120_000, SessionBook.NONE, StatsRange.ALL_TIME, 0, money));
+		assertNull(GuideRun.made(List.of(), List.of(), List.of(), 120_000, SessionBook.NONE, StatsRange.ALL_TIME, 0, money));
 	}
 }

@@ -150,8 +150,8 @@ class ProgressionPinTest {
 		YourNumbers player = r19().withNum(NumberId.SETUP, new Num(72, Source.TRACKED, 72.0, 5, "shafts"));
 		TunnelNumbers logs = new TunnelNumbers(41.80530592734225, 5.124259292512121, 102.8246073298429, 0.27010582607882283, MiningMeter.BOOST, 55, 159,
 				27845, Map.of(), List.of());
-		StatMap.Context before = ProgressionRows.tracked(GAME.start(), TunnelNumbers.NONE, null);
-		StatMap.Context after = ProgressionRows.tracked(GAME.start(), logs, null);
+		StatMap.Context before = RowsBuild.tracked(GAME.start(), TunnelNumbers.NONE, null);
+		StatMap.Context after = RowsBuild.tracked(GAME.start(), logs, null);
 		assertEquals(GAME.start(), before);
 		assertEquals(41.80530592734225, after.coldShaft());
 		assertEquals(5.124259292512121, after.coldTunnel());
@@ -176,10 +176,10 @@ class ProgressionPinTest {
 		assertEquals(1673391.0022767112, now.gain(Map.of("mining_fortune", 100.0)), 0.5);
 		assertEquals(227515.48650632054, was.gain(Map.of("mining_speed", 100.0)), 0.5);
 		assertEquals(219843.9932923913, now.gain(Map.of("mining_speed", 100.0)), 0.5);
-		StatMap.Context thrower = ProgressionRows.tracked(GAME.start(), TunnelNumbers.NONE, "Pickobulus");
+		StatMap.Context thrower = RowsBuild.tracked(GAME.start(), TunnelNumbers.NONE, "Pickobulus");
 		assertEquals(0.0, thrower.boostTunnel());
 		assertEquals(1.0, thrower.handShare());
-		assertEquals(GAME.start(), ProgressionRows.tracked(GAME.start(), TunnelNumbers.NONE, MiningMeter.BOOST));
+		assertEquals(GAME.start(), RowsBuild.tracked(GAME.start(), TunnelNumbers.NONE, MiningMeter.BOOST));
 	}
 
 	@Test

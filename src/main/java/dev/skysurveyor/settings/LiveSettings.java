@@ -10,6 +10,8 @@ import java.util.function.UnaryOperator;
 
 import com.google.gson.JsonObject;
 
+import dev.skysurveyor.util.Guard;
+
 public final class LiveSettings {
 	private final List<BiConsumer<Settings, Settings>> listeners = new CopyOnWriteArrayList<>();
 	private volatile ConfigFile config;
@@ -53,6 +55,10 @@ public final class LiveSettings {
 
 	public void onChange(BiConsumer<Settings, Settings> listener) {
 		listeners.add(listener);
+	}
+
+	public void onChange(String step, BiConsumer<Settings, Settings> listener) {
+		listeners.add((before, after) -> Guard.run(step, () -> listener.accept(before, after)));
 	}
 
 	public static JsonObject toJson(Settings settings) {

@@ -29,7 +29,7 @@ import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.progression.Gear;
 import dev.skysurveyor.progression.Goal;
 import dev.skysurveyor.progression.ProgressionList;
-import dev.skysurveyor.progression.ProgressionRows;
+import dev.skysurveyor.progression.RowsBuild;
 import dev.skysurveyor.progression.Valued;
 import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.LiveSettings;
@@ -62,12 +62,12 @@ public final class ProgressionDump {
 		static final Live NONE = new Live(null, Set.of(), null, null);
 	}
 
-	private record Built(CalculatorSettings calc, GuideRun.Result run, dev.skysurveyor.calc.TunnelNumbers tunnel, ProgressionRows.Snapshot snapshot,
+	private record Built(CalculatorSettings calc, GuideRun.Result run, dev.skysurveyor.calc.TunnelNumbers tunnel, RowsBuild.Snapshot snapshot,
 			List<dev.skysurveyor.money.ConsumableUse> uses) {
 	}
 
 	static ProgressionList.Result result(Path dir, Live live) throws IOException {
-		return ProgressionRows.build(read(dir, Map.of(), live).snapshot());
+		return RowsBuild.build(read(dir, Map.of(), live).snapshot());
 	}
 
 	private static Built read(Path dir, Map<String, Integer> marks, Live live) throws IOException {
@@ -98,7 +98,7 @@ public final class ProgressionDump {
 		marks.forEach((id, tier) -> gear.mark(id, tier, now));
 		Map<String, String> names = new HashMap<>(fetched);
 		names.putAll(SkyblockItems.defaults().ids());
-		ProgressionRows.Snapshot s = ProgressionRows.snapshot(gear, run.numbers(), tunnel, live.ability(), ProgressionRows.gemPrices(rules),
+		RowsBuild.Snapshot s = RowsBuild.snapshot(gear, run.numbers(), tunnel, live.ability(), RowsBuild.gemPrices(rules),
 				settings.money().upgradePrices(), live.goal(), live.running(), book, names, tiers, uses, now);
 		return new Built(calc, run, tunnel, s, uses);
 	}
@@ -108,14 +108,14 @@ public final class ProgressionDump {
 		CalculatorSettings calc = b.calc();
 		GuideRun.Result run = b.run();
 		dev.skysurveyor.calc.TunnelNumbers tunnel = b.tunnel();
-		ProgressionRows.Snapshot s = b.snapshot();
+		RowsBuild.Snapshot s = b.snapshot();
 		StringBuilder out = new StringBuilder();
 		for (String line : dev.skysurveyor.report.CalcView.lines(run.numbers(), run.guide(), calc)) out.append("calc  ").append(line).append('\n');
 		out.append("tunnel  ").append(tunnel).append('\n');
-		dev.skysurveyor.progression.Rules.State steps = ProgressionRows.rules(s.all(), s.shaft(), tunnel, run.numbers());
+		dev.skysurveyor.progression.Rules.State steps = RowsBuild.rules(s.all(), s.shaft(), tunnel, run.numbers());
 		out.append("rules  totals ").append(steps.totals()).append(" levels ").append(steps.levels()).append(" guessed ").append(steps.guessed()).append("\n\n");
-		ProgressionList.Result built = ProgressionRows.build(s);
-		out.insert(out.length() - 1, "used  " + new java.util.TreeMap<>(ProgressionRows.shares(s.all(), tunnel, b.uses())) + "\n");
+		ProgressionList.Result built = RowsBuild.build(s);
+		out.insert(out.length() - 1, "used  " + new java.util.TreeMap<>(RowsBuild.shares(s.all(), tunnel, b.uses())) + "\n");
 		return out + text(built);
 	}
 
