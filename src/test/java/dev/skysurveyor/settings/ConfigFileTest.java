@@ -77,6 +77,21 @@ class ConfigFileTest {
 	}
 
 	@Test
+	void droppedKeyStaysInAnOldFile(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\"mining\": {\"readySound\": false, \"readyTitle\": false, \"pityAlert\": false}}");
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		assertTrue(config.readCleanly());
+		assertFalse(config.get().mining().isReadyAlert());
+		config.save(ConfigSection.MINING, config.get().mining(), config.get().mining().withPityAlert(true).withReadyAlert(true));
+		JsonObject mining = JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonObject("mining");
+		assertFalse(mining.get("readyTitle").getAsBoolean());
+		assertTrue(mining.get("readySound").getAsBoolean());
+		assertTrue(mining.get("pityAlert").getAsBoolean());
+	}
+
+	@Test
 	void firstSaveKeepsMemorySettings(@TempDir Path tmp) throws Exception {
 		ConfigFile config = new ConfigFile(tmp);
 		config.set(ConfigSection.MONEY, MoneySettings.DEFAULTS.withCrystals(MoneySettings.Crystals.ZERO));
