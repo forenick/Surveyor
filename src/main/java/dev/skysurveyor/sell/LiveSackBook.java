@@ -52,16 +52,8 @@ public final class LiveSackBook {
 			SackFile read = SmallFile.read(file, SackFile::fromJson, SackFile::toJson, SackFile.NONE, "sack contents");
 			// broken file, never save over
 			if (read == null) return;
-			Minecraft.getInstance().execute(() -> Guard.run("sack book load", () -> load(read)));
+			Minecraft.getInstance().execute(() -> Guard.run("sack book load", () -> keeper.load(read)));
 		});
-	}
-
-	private void load(SackFile read) {
-		keeper.load(read);
-	}
-
-	private void profile(String id) {
-		keeper.profile(id);
 	}
 
 	private void save(long now, boolean force) {
@@ -98,7 +90,7 @@ public final class LiveSackBook {
 			case SackText.Crafted craft -> book.crafted(craft, now);
 			case SackText.NpcSold sold -> book.npcSold(sold.item(), sold.count());
 			case SackText.BazaarSold sold -> book.bazaarSold(sold.item(), sold.count(), now);
-			case SackText.Profile profile -> profile(profile.id());
+			case SackText.Profile profile -> keeper.profile(profile.id());
 			case SackText.Offer offer -> book.offer(offer);
 			case null -> {
 			}
@@ -120,13 +112,7 @@ public final class LiveSackBook {
 				|| shown instanceof CreativeModeInventoryScreen) {
 			return;
 		}
-		List<SackText.Slot> slots = new ArrayList<>();
-		for (Slot slot : shown.getMenu().slots) {
-			if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;
-			ItemLore lore = slot.getItem().get(DataComponents.LORE);
-			List<String> lines = lore == null ? List.of() : lore.lines().stream().map(TextUtil::toLegacy).toList();
-			slots.add(new SackText.Slot(TextUtil.toLegacy(slot.getItem().getHoverName()), lines));
-		}
+		List<SackText.Slot> slots = slots(shown);
 		if (text.gemSack(TextUtil.toLegacy(shown.getTitle()))) {
 			book.gemSack(text.gemSack(slots), now);
 			return;
@@ -139,6 +125,20 @@ public final class LiveSackBook {
 		if (lore != null) book.sellSacks(lore, now);
 		SackText.Ignore ignore = text.ignore(slots);
 		if (ignore != null) book.ignored(ignore.item(), ignore.ignored());
+	}
+
+	public static List<SackText.Slot> slots(AbstractContainerScreen<?> screen) {
+		List<SackText.Slot> slots = new ArrayList<>();
+		for (Slot slot : screen.getMenu().slots) {
+			if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;
+			slots.add(new SackText.Slot(TextUtil.toLegacy(slot.getItem().getHoverName()), lore(slot.getItem())));
+		}
+		return slots;
+	}
+
+	public static List<String> lore(ItemStack stack) {
+		ItemLore lore = stack.get(DataComponents.LORE);
+		return lore == null ? List.of() : lore.lines().stream().map(TextUtil::toLegacy).toList();
 	}
 
 	private void inventory(Minecraft client) {

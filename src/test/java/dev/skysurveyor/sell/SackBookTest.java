@@ -91,7 +91,7 @@ class SackBookTest {
 		assertEquals(new Count(71_680, true, Source.SELL_SACKS, 100), book.sack("Flawed Onyx Gemstone"));
 		assertEquals(new Count(53_992, false, Source.SELL_SACKS, 100), book.sack("Flawed Amber Gemstone"));
 		assertEquals(57, book.sack("Glossy Gemstone").count());
-		assertEquals(0.98875, book.tax(), 1e-8);
+		assertEquals(0.98875, book.sellSacks().tax(), 1e-8);
 	}
 
 	@Test
@@ -380,6 +380,19 @@ class SackBookTest {
 		assertEquals(Round.CRAFTING, book.round());
 		book.npcSold("Flawless Onyx Gemstone", 1);
 		assertEquals(Round.SELLING, book.round());
+	}
+
+	@Test
+	void buttonStaysIgnoredAfterTheSacksMessage() {
+		SackBook book = new SackBook();
+		book.gemSack(List.of(new SackText.Tier("Fine Onyx Gemstone", 160)), 1_000);
+		book.crafted((SackText.Crafted) text.chat("§eYou Supercrafted §5\ue007 Flawless Onyx Gemstone§e!"), 20_000);
+		book.inventory(Map.of());
+		book.sacksMessage(5, List.of(), List.of(new ItemCount("Fine Onyx Gemstone", 80)), 20_300);
+		book.ingredient(new SackText.Tier("Fine Onyx Gemstone", 160), 20_400);
+		assertEquals(80, book.sack("Fine Onyx Gemstone").count());
+		book.ingredient(new SackText.Tier("Fine Onyx Gemstone", 79), 21_500);
+		assertEquals(79, book.sack("Fine Onyx Gemstone").count());
 	}
 
 	private static List<Slot> orders(String... lore) {

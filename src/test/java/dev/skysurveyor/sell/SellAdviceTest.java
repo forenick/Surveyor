@@ -41,6 +41,9 @@ class SellAdviceTest {
 			"§aManage Orders", "§aView Graphs", "§aInstasell Ignore");
 	private static final List<String> HEX_GEMS = List.of("§f Rough Amber Gemstone", "§a Flawed Amber Gemstone", "§aGo Back", "§cClose");
 
+	private static final Ways NPC = new Ways(true, false, 24, 100_000);
+	private static final Ways NO_NPC = new Ways(false, false, 24, 100_000);
+
 	private final TextPatterns patterns = TextPatterns.defaults();
 	private final SackText text = new SackText(patterns);
 	private final SellAdvice advice = new SellAdvice(patterns);
@@ -59,8 +62,8 @@ class SellAdviceTest {
 	void ignoredProductGetsItsOwnStep() {
 		Plan p = plan();
 		Map<String, Long> held = Map.of("Flawless Jade Gemstone", 1L);
-		assertEquals(Kind.SELL_INVENTORY, SellAdvice.next(p, item -> held.getOrDefault(item, 0L), 0, true).kind());
-		Step step = SellAdvice.next(p, item -> held.getOrDefault(item, 0L), 0, true, Map.of(), item -> item.equals("Flawless Jade Gemstone"));
+		assertEquals(Kind.SELL_INVENTORY, next(p, held, 0, Round.NONE).kind());
+		Step step = SellAdvice.next(p, item -> held.getOrDefault(item, 0L), 0, true, Map.of(), item -> item.equals("Flawless Jade Gemstone"), Round.NONE);
 		assertEquals(new Step(Kind.SELL_INSTANTLY, 1, 0, "Flawless Jade Gemstone"), step);
 		assertEquals("Sell 1 Flawless Jade with Sell Instantly", step.text());
 		assertEquals("Sell 1 Jade with Sell Instantly", step.shortText());
@@ -84,7 +87,7 @@ class SellAdviceTest {
 		assertTrue(advice.shop("Flawless Jade Gemstone", 1, 0.98875, market, advice.ways("Flawless Jade Gemstone", npcOff, rules, market)).sell());
 		SackText.SellSacks onyx = text.sellLore(List.of("§7Instantly sell any items in your", "§7inventory that can be sold on the", "§7Bazaar.", "",
 				"§r §a1§7x §5 Flawless Onyx Gemstone §7for §62,976,683 coins", "", "§7You earn: §62,943,195 coins", "", "§eClick to sell!"));
-		assertTrue(advice.inventoryLoss(onyx, 0.98875, market.npc()) > 0);
+		assertTrue(advice.inventoryLoss(onyx, 0.98875, market.npc(), item -> true) > 0);
 		assertEquals(0, advice.inventoryLoss(onyx, 0.98875, market.npc(), item -> advice.ways(item, npcOn, rules, market).npc()));
 	}
 
@@ -93,20 +96,20 @@ class SellAdviceTest {
 		SackBook sacks = new SackBook();
 		sacks.sellSacks(lore, 1);
 		assertFalse(sacks.counted());
-		Step step = SellAdvice.next(plan(), item -> 0L, 33, sacks.counted());
+		Step step = SellAdvice.next(plan(), item -> 0L, 33, sacks.counted(), Map.of(), item -> false, Round.NONE);
 		assertEquals("Open your Gemstones Sack", step.text());
 	}
 
 	@Test
 	void roundsFollowTheFreeSlots() {
 		Plan p = plan();
-		assertEquals("Supercraft 33 of 67 Flawless", SellAdvice.next(p, item -> 0L, 33, true).text());
-		assertEquals("Supercraft 67 Flawless", SellAdvice.next(p, item -> 0L, 80, true).text());
+		assertEquals("Supercraft 33 of 67 Flawless", next(p, Map.of(), 33, Round.NONE).text());
+		assertEquals("Supercraft 67 Flawless", next(p, Map.of(), 80, Round.NONE).text());
 		Map<String, Long> crafted = Map.of("Flawless Onyx Gemstone", 18L, "Flawless Peridot Gemstone", 15L);
-		Step sell = SellAdvice.next(p, item -> crafted.getOrDefault(item, 0L), 0, true);
+		Step sell = next(p, crafted, 0, Round.NONE);
 		assertEquals(new Step(Kind.SELL_NPC, 33, 0, null), sell);
 		assertEquals("Sell 33 to an NPC", sell.text());
-		assertEquals("Free inventory slots", SellAdvice.next(p, item -> 0L, 0, true).text());
+		assertEquals("Free inventory slots", next(p, Map.of(), 0, Round.NONE).text());
 	}
 
 	@Test
@@ -122,7 +125,26 @@ class SellAdviceTest {
 		assertEquals("Sell 22 to an NPC", next(p, held, 0, Round.CRAFTING).text());
 	}
 
-	private static Step next(Plan p, Map<String, Long> held, int free, Round round) {
+	@Test
+	void hiddenGemsSellBeforeTheNextRound() {
+		Map<String, Long> held = Map.of("Flawless Jade Gemstone", 10L);
+		Plan p = new SellPlan(patterns).plan(Map.of("Fine Onyx Gemstone", 800L), held, null, Map.of(), false, market, 0.98875, NPC, ItemRules.NONE);
+		assertTrue(p.rows().stream().noneMatch(row -> row.gem().equals("Jade")));
+		assertEquals(Kind.SELL_INVENTORY, next(p, held, 1, Round.SELLING).kind());
+		assertEquals(Kind.SELL_INVENTORY, next(p, held, 5, Round.NONE).kind());
+		assertEquals(Kind.SUPERCRAFT, next(p, Map.of(), 11, Round.SELLING).kind());
+	}
+
+	@Test
+	void npcOnlyGemNeverGoesToSellInventoryNow() {
+		ItemRules rules = ItemRules.NONE.withSell(ItemRules.gem("Jade"), ItemRules.Sell.NPC);
+		Map<String, Long> held = Map.of("Flawless Jade Gemstone", 1L);
+		Plan p = new SellPlan(patterns).plan(Map.of(), held, null, Map.of(), false, market, 0.98875, NPC, rules);
+		assertEquals(List.of(), p.rows());
+		assertEquals(new Step(Kind.SELL_NPC, 1, 0, null), next(p, held, 30, Round.NONE));
+	}
+
+	static Step next(Plan p, Map<String, Long> held, int free, Round round) {
 		return SellAdvice.next(p, item -> held.getOrDefault(item, 0L), free, true, Map.of(), item -> false, round);
 	}
 
@@ -139,7 +161,7 @@ class SellAdviceTest {
 	void sacksLineCountsGemsNotCrafted() {
 		Plan p = plan();
 		assertEquals(p.gain(), SellAdvice.sacksLoss(p, item -> 0L), 1);
-		SellAdvice.Line line = SellAdvice.sacksLine(p, SellAdvice.next(p, item -> 0L, 33, true), item -> 0L);
+		SellAdvice.Line line = SellAdvice.sacksLine(p, next(p, Map.of(), 33, Round.NONE), item -> 0L);
 		assertEquals("16.2M less if you click now", line.text());
 		assertFalse(line.good());
 	}
@@ -150,20 +172,20 @@ class SellAdviceTest {
 				ItemRules.NONE);
 		assertEquals(1, crafted.rows().size());
 		assertEquals(0, SellAdvice.sacksLoss(crafted, item -> 0L));
-		Step sell = SellAdvice.next(crafted, item -> 5L, 30, true);
+		Step sell = next(crafted, Map.of("Flawless Onyx Gemstone", 5L), 30, Round.NONE);
 		assertEquals(Kind.SELL_NPC, sell.kind());
 		assertNull(SellAdvice.sacksLine(crafted, sell, item -> 0L));
-		SellAdvice.Line last = SellAdvice.sacksLine(crafted, SellAdvice.next(crafted, item -> 0L, 30, true), item -> 0L);
+		SellAdvice.Line last = SellAdvice.sacksLine(crafted, next(crafted, Map.of(), 30, Round.NONE), item -> 0L);
 		assertEquals(new SellAdvice.Line("last step", true), last);
 		assertNull(SellAdvice.sacksLine(new Plan(List.of(), List.of(), 100, 0), new Step(Kind.SELL_SACKS, 0, 0, null), item -> 0L));
 	}
 
 	@Test
 	void sellInventoryWarnsOnlyWhenTheNpcPaysMore() {
-		assertEquals(0, advice.inventoryLoss(text.sellLore(INVENTORY_AMBER), 0.98875, book::npc));
-		assertEquals(0, advice.inventoryLoss(text.sellLore(INVENTORY_EGGS), 0.98875, book::npc));
+		assertEquals(0, advice.inventoryLoss(text.sellLore(INVENTORY_AMBER), 0.98875, book::npc, item -> true));
+		assertEquals(0, advice.inventoryLoss(text.sellLore(INVENTORY_EGGS), 0.98875, book::npc, item -> true));
 		List<String> onyx = List.of("§r §a7§7x §5 Flawless Onyx Gemstone §7for §620,536,818 coins", "", "§7You earn: §620,305,778.8 coins");
-		double lost = advice.inventoryLoss(text.sellLore(onyx), 0.98875, book::npc);
+		double lost = advice.inventoryLoss(text.sellLore(onyx), 0.98875, book::npc, item -> true);
 		assertEquals(7 * 3_072_000 - 20_305_778.8, lost, 1);
 		assertEquals("NPC pays 1.2M more", SellAdvice.npcLine(lost).text());
 		assertNull(SellAdvice.npcLine(0));
@@ -173,14 +195,14 @@ class SellAdviceTest {
 	void sellInstantlyUsesTheGamesTotal() {
 		SackText.Instantly page = text.instantly(ONYX_PAGE);
 		assertEquals(new SackText.Instantly("Flawless Onyx Gemstone", 18, 52_214_895.0), page);
-		double lost = advice.instantlyLoss(page, 0.98875, book::orders, book::npc);
+		double lost = advice.instantlyLoss(page, 0.98875, book::orders, book::npc, item -> true);
 		assertEquals(18 * 3_072_000 - 52_214_895, lost, 0.01);
 		assertEquals("NPC pays 3.1M more", SellAdvice.npcLine(lost).text());
 		SackText.Instantly loading = text.instantly(ONYX_LOADING);
 		assertEquals(1, loading.count());
 		assertNull(loading.total());
-		assertTrue(advice.instantlyLoss(loading, 0.98875, book::orders, book::npc) > 0);
-		assertEquals(0, advice.instantlyLoss(text.instantly(JADE_NONE), 0.98875, book::orders, book::npc));
+		assertTrue(advice.instantlyLoss(loading, 0.98875, book::orders, book::npc, item -> true) > 0);
+		assertEquals(0, advice.instantlyLoss(text.instantly(JADE_NONE), 0.98875, book::orders, book::npc, item -> true));
 	}
 
 	@Test
@@ -229,15 +251,15 @@ class SellAdviceTest {
 	@Test
 	void shopEdges() {
 		double tax = SellPlan.tax(lore, 0.98875);
-		SellAdvice.Shop onyx = advice.shop("Flawless Onyx Gemstone", 18, tax, market, true);
+		SellAdvice.Shop onyx = advice.shop("Flawless Onyx Gemstone", 18, tax, market, NPC);
 		assertTrue(onyx.sell());
 		assertEquals(new SellAdvice.Line("sell here", true), onyx.line());
-		SellAdvice.Shop jade = advice.shop("Flawless Jade Gemstone", 11, tax, market, true);
+		SellAdvice.Shop jade = advice.shop("Flawless Jade Gemstone", 11, tax, market, NPC);
 		assertFalse(jade.sell());
 		assertTrue(jade.line().text().matches("Bazaar pays [\\d.]+[kM]? more"), jade.line().text());
-		assertNull(advice.shop("Flawless Onyx Gemstone", 18, tax, market, false));
-		assertFalse(advice.shop("Flawless Jade Gemstone", 11, tax, market, false).sell());
-		assertNull(advice.shop("Sword of Bad Health", 1, tax, market, true));
+		assertNull(advice.shop("Flawless Onyx Gemstone", 18, tax, market, NO_NPC));
+		assertFalse(advice.shop("Flawless Jade Gemstone", 11, tax, market, NO_NPC).sell());
+		assertNull(advice.shop("Sword of Bad Health", 1, tax, market, NPC));
 		assertEquals("Sell the 33 green here", SellAdvice.shopStep(33).text());
 	}
 
@@ -269,20 +291,20 @@ class SellAdviceTest {
 	void sellOfferStepThenClaim() {
 		Map<String, Long> held = Map.of("Flawless Onyx Gemstone", 18L, "Flawless Amber Gemstone", 8L, "Flawless Jade Gemstone", 11L);
 		Plan all = offers(held);
-		assertEquals(Kind.SELL_NPC, SellAdvice.next(all, item -> held.getOrDefault(item, 0L), 30, true).kind());
+		assertEquals(Kind.SELL_NPC, next(all, held, 30, Round.NONE).kind());
 		Map<String, Long> noOnyx = Map.of("Flawless Amber Gemstone", 8L, "Flawless Jade Gemstone", 11L);
-		Step amber = SellAdvice.next(offers(noOnyx), item -> noOnyx.getOrDefault(item, 0L), 30, true);
+		Step amber = next(offers(noOnyx), noOnyx, 30, Round.NONE);
 		assertEquals("Sell offer 8 Flawless Amber", amber.text());
 		assertEquals("Sell offer 8 Amber", amber.shortText());
 		Map<String, Long> jade = Map.of("Flawless Jade Gemstone", 11L);
-		assertEquals("Sell offer 11 Flawless Jade", SellAdvice.next(offers(jade), item -> jade.getOrDefault(item, 0L), 30, true).text());
+		assertEquals("Sell offer 11 Flawless Jade", next(offers(jade), jade, 30, Round.NONE).text());
 		Plan done = offers(Map.of());
 		assertEquals("Claim the Flawless Amber offer",
-				SellAdvice.next(done, item -> 0L, 30, true, Map.of("Flawless Amber Gemstone", 8L)).text());
+				SellAdvice.next(done, item -> 0L, 30, true, Map.of("Flawless Amber Gemstone", 8L), item -> false, Round.NONE).text());
 		assertEquals("Claim your sell offers",
-				SellAdvice.next(done, item -> 0L, 30, true, Map.of("Flawless Amber Gemstone", 8L, "Flawless Jade Gemstone", 11L)).text());
-		assertEquals(Kind.SELL_SACKS, SellAdvice.next(done, item -> 0L, 30, true).kind());
-		assertEquals(Kind.SELL_SACKS, SellAdvice.next(offers(jade), item -> 0L, 30, true, Map.of("Flawless Amber Gemstone", 8L)).kind());
+				SellAdvice.next(done, item -> 0L, 30, true, Map.of("Flawless Amber Gemstone", 8L, "Flawless Jade Gemstone", 11L), item -> false, Round.NONE).text());
+		assertEquals(Kind.SELL_SACKS, next(done, Map.of(), 30, Round.NONE).kind());
+		assertEquals(Kind.SELL_SACKS, SellAdvice.next(offers(jade), item -> 0L, 30, true, Map.of("Flawless Amber Gemstone", 8L), item -> false, Round.NONE).kind());
 	}
 
 	@Test
@@ -310,9 +332,9 @@ class SellAdviceTest {
 
 	@Test
 	void ironmanShopsOnlyAskTheNpc() {
-		SellAdvice.Shop jade = advice.shop("Flawless Jade Gemstone", 11, 0.98875, market, false, false);
+		SellAdvice.Shop jade = advice.shop("Flawless Jade Gemstone", 11, 0.98875, market, Ways.ironman(100_000));
 		assertTrue(jade.sell());
 		assertEquals(11 * 4.0 * 512_000, jade.more(), 1e-6);
-		assertNull(advice.shop("Sword of Bad Health", 1, 0.98875, market, true, false));
+		assertNull(advice.shop("Sword of Bad Health", 1, 0.98875, market, Ways.ironman(100_000)));
 	}
 }

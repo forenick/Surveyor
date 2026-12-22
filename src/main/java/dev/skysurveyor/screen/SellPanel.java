@@ -20,13 +20,11 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.ItemLore;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.ItemNames;
@@ -36,6 +34,7 @@ import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.progression.MenuCommands;
+import dev.skysurveyor.sell.LiveSackBook;
 import dev.skysurveyor.sell.PanelLayout;
 import dev.skysurveyor.sell.SackBook;
 import dev.skysurveyor.sell.SackText;
@@ -101,7 +100,7 @@ public final class SellPanel {
 	private record Key(int sacks, int prices, MoneySettings money, int free, Supplier<Market> market) {
 	}
 
-	public record View(Plan plan, SellAdvice.Step next, Market market, double tax, boolean priced) {
+	private record View(Plan plan, SellAdvice.Step next, Market market, double tax, boolean priced) {
 	}
 
 	private SellPanel() {
@@ -129,7 +128,7 @@ public final class SellPanel {
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> Guard.run("sell tooltip", () -> tooltip(stack, lines)));
 	}
 
-	static boolean inside(Screen screen, double x, double y) {
+	private static boolean inside(Screen screen, double x, double y) {
 		Shown now = shown;
 		return now != null && now.screen() == screen && now.layout().contains(x, y);
 	}
@@ -161,11 +160,7 @@ public final class SellPanel {
 	private static Place place(AbstractContainerScreen<?> screen) {
 		long now = System.currentTimeMillis();
 		if (screen == checked && now - checkedAt < RECHECK_MS) return place;
-		List<SackText.Slot> slots = new ArrayList<>();
-		for (Slot slot : screen.getMenu().slots) {
-			if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;
-			slots.add(new SackText.Slot(TextUtil.toLegacy(slot.getItem().getHoverName()), lore(slot.getItem())));
-		}
+		List<SackText.Slot> slots = LiveSackBook.slots(screen);
 		checked = screen;
 		checkedAt = now;
 		String title = TextUtil.toLegacy(screen.getTitle());
@@ -180,11 +175,6 @@ public final class SellPanel {
 		return place;
 	}
 
-	private static List<String> lore(ItemStack stack) {
-		ItemLore lore = stack.get(DataComponents.LORE);
-		return lore == null ? List.of() : lore.lines().stream().map(TextUtil::toLegacy).toList();
-	}
-
 	private static int freeSlots() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return 0;
@@ -193,7 +183,7 @@ public final class SellPanel {
 		return free;
 	}
 
-	static View view(MoneySettings money) {
+	private static View view(MoneySettings money) {
 		SackBook book = Surveyor.SACKS.book();
 		Supplier<Market> fixed = market;
 		Key key = new Key(book.changes(), Surveyor.MONEY.priceChanges(), money, freeSlots(), fixed);
@@ -204,7 +194,7 @@ public final class SellPanel {
 		if (now == null) now = new Market(id -> null, id -> null, id -> null, id -> null);
 		double tax = SellPlan.tax(book.sellSacks(), money.taxFactor());
 		boolean fresh = fixed == null && SellPlan.fresh(book.sellSacksAt(), prices.bazaarAt());
-		Plan plan = PLAN.plan(book.sackCounts(), book.inventory(), book.sellSacks(), fresh, now, tax, SellPlan.Ways.of(money), money.rules());
+		Plan plan = PLAN.plan(book.sackCounts(), book.inventory(), book.sellSacks(), book.atLore(), fresh, now, tax, SellPlan.Ways.of(money), money.rules());
 		Map<String, Long> offers = book.toClaim() ? new HashMap<>(book.offers()) : new HashMap<>();
 		offers.keySet().removeIf(item -> ADVICE.flawlessId(item) == null);
 		SellAdvice.Step next = SellAdvice.next(plan, book::inventory, key.free(), book.counted(), offers, item -> Boolean.TRUE.equals(book.ignored(item)),
@@ -302,6 +292,7 @@ public final class SellPanel {
 		counts.forEach((item, count) -> {
 			boolean planned = ADVICE.gemId(item) != null || sacks.containsKey(item);
 			SellAdvice.Shop shop = ADVICE.shop(item, count, view.tax(), view.market(), ADVICE.ways(item, SellPlan.Ways.of(money), money.rules(), view.market()));
+			if (shop != null && shop.sell() && view.plan().soldElsewhere(item)) return;
 			if (shop != null && (planned || shop.sell() && !money.isIronman())) edges.put(item, shop);
 		});
 		return edges;
@@ -391,7 +382,7 @@ public final class SellPanel {
 			String way = way(row.best().way());
 			g.text(font, way, wayRight - font.width(way), y + 5, WHITE, true);
 			String gain = gain(row.gain(), millions);
-			g.text(font, gain, gainRight - font.width(gain), y + 5, 0xFF55FF55, true);
+			g.text(font, gain, gainRight - font.width(gain), y + 5, GREEN, true);
 			g.text(font, fit(font, name(row, layout.narrow()), nameRoom), nameX, y + 5, WHITE, true);
 			if (look.shop() && row.best().way() != SellPlan.Way.NPC) g.fill(x + 1, y, x + w - 1, y + PanelLayout.ROW, DIM);
 		}
@@ -402,7 +393,7 @@ public final class SellPanel {
 			}
 			g.text(font, "§7" + (rows.size() - gems) + " more", nameX, y + 5, WHITE, true);
 			String gain = gain(more, millions);
-			g.text(font, gain, gainRight - font.width(gain), y + 5, 0xFF55FF55, true);
+			g.text(font, gain, gainRight - font.width(gain), y + 5, GREEN, true);
 			y += PanelLayout.ROW;
 		}
 		links = rowLinks;
@@ -427,7 +418,7 @@ public final class SellPanel {
 				: next.kind() == SellAdvice.Kind.SELL_HERE ? "§eSell the §a" + next.count() + " green§e here" : "§e" + next.text();
 		String line = "§7Next: " + step;
 		if (font.width(line) > width) line = step;
-		if (font.width(line) > width && look.foot() == null) line = "§e" + next.shortText();
+		if (font.width(line) > width) line = "§e" + (look.foot() == null ? next.shortText() : look.foot().split(", then ")[0]);
 		g.text(font, fit(font, line, width), x, layout.footY() + 4, WHITE, true);
 	}
 
@@ -475,19 +466,17 @@ public final class SellPanel {
 		}
 	}
 
-	static String name(Row row, boolean narrow) {
-		return row.tiered() ? name(row.best().item(), narrow) : ItemNames.current().styled(row.gem());
-	}
-
-	static String name(String item, boolean narrow) {
+	private static String name(Row row, boolean narrow) {
 		ItemNames names = ItemNames.current();
+		if (!row.tiered()) return names.styled(row.gem());
+		String item = row.best().item();
 		String plain = SellAdvice.shortName(item);
 		if (!narrow) return SellAdvice.shortName(names.styled(item));
 		int space = plain.indexOf(' ');
 		return "§" + names.color(item) + (space < 0 ? plain : plain.substring(space + 1));
 	}
 
-	static String gain(double coins, boolean millions) {
+	private static String gain(double coins, boolean millions) {
 		return millions ? "+" + Format.decimal(coins / 1e6) + "M" : Coins.signed(coins);
 	}
 
@@ -533,7 +522,7 @@ public final class SellPanel {
 		if (!own || !at.bazaar() || money.isIronman()) return;
 		SackText.Button button = TEXT.button(TextUtil.toLegacy(stack.getHoverName()));
 		if (button == null) return;
-		List<String> lore = lore(stack);
+		List<String> lore = LiveSackBook.lore(stack);
 		View view = view(money);
 		SellPlan.Ways ways = SellPlan.Ways.of(money);
 		Predicate<String> npcFor = item -> ADVICE.ways(item, ways, money.rules(), view.market()).npc();

@@ -120,6 +120,20 @@ class SackFileTest {
 	}
 
 	@Test
+	void loreShortOfOrdersKeepsTheSavedCount() {
+		SackBook saved = new SackBook();
+		saved.profile("a1");
+		saved.gemSack(List.of(new SackText.Tier("Fine Onyx Gemstone", 1_245)), 100);
+		SackBook book = new SackBook();
+		SackKeeper keeper = new SackKeeper(book);
+		keeper.load(SackFile.NONE.with(saved.saved()));
+		book.sellSacks(text.sellLore(List.of("§r §a1,165§7x §9\ue007 Fine Onyx Gemstone §7for §643,105,350 coins", "", "§7You earn: §642,620,414 coins", "",
+				"§cSome items can't be sold!", "§7(Not enough orders)")), 500);
+		keeper.profile("a1");
+		assertEquals(1_245, book.held("Fine Onyx Gemstone"));
+	}
+
+	@Test
 	void profileBeforeLoadStillRestores() {
 		SackBook book = new SackBook();
 		SackKeeper keeper = new SackKeeper(book);

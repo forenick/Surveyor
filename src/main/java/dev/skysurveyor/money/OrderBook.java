@@ -21,12 +21,7 @@ public record OrderBook(List<Order> orders, Double offer, boolean ends) {
 		return new OrderBook(price.buyOrder() == null ? List.of() : List.of(new Order(Long.MAX_VALUE, price.buyOrder())), price.sellOffer());
 	}
 
-	public Double top() {
-		return orders.isEmpty() ? null : orders.getFirst().price();
-	}
-
-	public Double walk(long count) {
-		if (orders.isEmpty()) return null;
+	public double walk(long count) {
 		double coins = 0;
 		long left = count;
 		for (Order order : orders) {
@@ -35,6 +30,6 @@ public record OrderBook(List<Order> orders, Double offer, boolean ends) {
 			left -= take;
 			if (left == 0) return coins;
 		}
-		return ends ? coins : coins + left * orders.getLast().price();
+		return ends || orders.isEmpty() ? coins : coins + left * orders.getLast().price();
 	}
 }

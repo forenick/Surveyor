@@ -35,6 +35,7 @@ public final class SackBook {
 	}
 
 	private final Map<String, Count> sacks = new HashMap<>();
+	private final Map<String, Long> atLore = new HashMap<>();
 	private final Map<String, Boolean> ignored = new HashMap<>();
 	private final Set<String> gemSackItems = new HashSet<>();
 	private final List<Pending> pending = new ArrayList<>();
@@ -50,7 +51,7 @@ public final class SackBook {
 
 	public void gemSack(List<Tier> tiers, long now) {
 		for (Tier tier : tiers) {
-			sacks.put(tier.item(), new Count(tier.count(), false, Source.GEM_SACK, now));
+			read(tier.item(), new Count(tier.count(), false, Source.GEM_SACK, now));
 			gemSackItems.add(tier.item());
 		}
 		changes++;
@@ -73,6 +74,8 @@ public final class SackBook {
 			if (fromSack && known.count() == line.count() || justChanged(line.item(), now)) continue;
 			sacks.put(line.item(), new Count(line.count(), capped, fromSack ? Source.GEM_SACK : Source.SELL_SACKS, now));
 		}
+		atLore.clear();
+		atLore.putAll(sackCounts());
 	}
 
 	public void ingredient(Tier shown, long now) {
@@ -80,8 +83,13 @@ public final class SackBook {
 		Count known = sacks.get(item);
 		if (inventory(item) > 0 || justChanged(item, now)) return;
 		if (known != null && known.count() == shown.count() && !known.atLeast()) return;
-		sacks.put(item, new Count(shown.count(), false, known == null ? Source.SELL_SACKS : known.source(), now));
+		read(item, new Count(shown.count(), false, known == null ? Source.SELL_SACKS : known.source(), now));
 		changes++;
+	}
+
+	private void read(String item, Count count) {
+		Count old = sacks.put(item, count);
+		atLore.put(item, old == null ? count.count() : atLore.getOrDefault(item, old.count()) + count.count() - old.count());
 	}
 
 	private boolean justChanged(String item, long now) {
@@ -114,7 +122,6 @@ public final class SackBook {
 			left -= take;
 			pending.set(i, new Pending(item, p.delta() - take, p.at()));
 		}
-		pending.removeIf(p -> p.delta() == 0);
 		return left;
 	}
 
@@ -224,7 +231,13 @@ public final class SackBook {
 	}
 
 	public void fill(Saved saved) {
-		saved.sacks().forEach((item, old) -> sacks.merge(item, old, (now, was) -> now.atLeast() && was.count() > now.count() ? was : now));
+		boolean shortOfOrders = sellSacks != null && sellSacks.shortOfOrders();
+		saved.sacks().forEach((item, old) -> sacks.merge(item, old, (now, was) -> {
+			boolean floor = now.atLeast() || shortOfOrders && now.source() == Source.SELL_SACKS && was.source() == Source.GEM_SACK;
+			return floor && was.count() > now.count() ? was : now;
+		}));
+		atLore.clear();
+		atLore.putAll(sackCounts());
 		gemSackItems.addAll(saved.gemSack());
 		saved.ignored().forEach(ignored::putIfAbsent);
 		if (offers.isEmpty()) offers = Map.copyOf(saved.offers());
@@ -236,6 +249,7 @@ public final class SackBook {
 		ignored.clear();
 		gemSackItems.clear();
 		pending.clear();
+		atLore.clear();
 		inventory = Map.of();
 		offers = Map.of();
 		sellSacks = null;
@@ -322,7 +336,7 @@ public final class SackBook {
 		return sellSacksAt;
 	}
 
-	public Double tax() {
-		return sellSacks == null ? null : sellSacks.tax();
+	public Map<String, Long> atLore() {
+		return Map.copyOf(atLore);
 	}
 }
