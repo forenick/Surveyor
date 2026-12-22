@@ -142,12 +142,16 @@ public final class PortalScreen extends OwoScreen {
 	@Override
 	protected void onTick() {
 		ticks++;
-		// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
+		readText();
+		if (unsaved && ticks - changedAt >= SAVE_DELAY) save();
+	}
+
+	// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
+	private void readText() {
 		if (text != null && !text.getValue().equals(lastText)) {
 			lastText = text.getValue();
 			edit(e -> e.labelText = lastText, false);
 		}
-		if (unsaved && ticks - changedAt >= SAVE_DELAY) save();
 	}
 
 	@Override
@@ -158,12 +162,12 @@ public final class PortalScreen extends OwoScreen {
 
 	@Override
 	public void onClose() {
-		save();
 		minecraft.gui.setScreen(parent);
 	}
 
 	@Override
 	protected void onRemoved() {
+		readText();
 		save();
 		Surveyor.PORTAL.preview(null);
 	}

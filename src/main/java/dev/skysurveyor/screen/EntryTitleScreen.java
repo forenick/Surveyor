@@ -470,7 +470,16 @@ public final class EntryTitleScreen extends OwoScreen {
 	@Override
 	protected void onTick() {
 		ticks++;
-		// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
+		readFields();
+		UIComponent focused = root.focusHandler().focused();
+		if (focused != null && fields().contains(focused)) typingIn = focused;
+		if (search != null && !search.getValue().equals(shownSearch)) fillList(search.getValue());
+		refreshPreview();
+		if (unsaved && ticks - changedAt >= SAVE_DELAY) save();
+	}
+
+	// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
+	private void readFields() {
 		EntryTemplate next = current;
 		if (titleField != null && !titleField.getValue().equals(next.title())) next = next.withTitle(titleField.getValue());
 		List<String> lines = new ArrayList<>(next.lines());
@@ -492,11 +501,6 @@ public final class EntryTitleScreen extends OwoScreen {
 			edited(next);
 			if (wasPreset || current.preset() != null) fillPresets();
 		}
-		UIComponent focused = root.focusHandler().focused();
-		if (focused != null && fields().contains(focused)) typingIn = focused;
-		if (search != null && !search.getValue().equals(shownSearch)) fillList(search.getValue());
-		refreshPreview();
-		if (unsaved && ticks - changedAt >= SAVE_DELAY) save();
 	}
 
 	private List<UIComponent> fields() {
@@ -611,12 +615,12 @@ public final class EntryTitleScreen extends OwoScreen {
 
 	@Override
 	public void onClose() {
-		save();
 		minecraft.gui.setScreen(parent);
 	}
 
 	@Override
 	protected void onRemoved() {
+		readFields();
 		save();
 	}
 }
