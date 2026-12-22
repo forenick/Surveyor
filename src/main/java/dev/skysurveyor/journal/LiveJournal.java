@@ -1,7 +1,6 @@
 package dev.skysurveyor.journal;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +27,7 @@ import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.Listeners;
 import dev.skysurveyor.util.SmallFile;
 
 public final class LiveJournal {
@@ -49,7 +49,7 @@ public final class LiveJournal {
 	private final Saved<BreakEntry> savedBreaks = new Saved<>();
 	private Consumer<ToastText> toasts = text -> {
 	};
-	private final List<Consumer<JournalEntry>> entryListeners = new ArrayList<>();
+	private final Listeners<JournalEntry> entryListeners = new Listeners<>("entry listener");
 	private Path archivedFile;
 	private volatile boolean canSaveArchived = true;
 	private Path sessionsFile;
@@ -165,6 +165,10 @@ public final class LiveJournal {
 
 	public void addEntryListener(Consumer<JournalEntry> listener) {
 		entryListeners.add(listener);
+	}
+
+	public void addEntryListener(String step, Consumer<JournalEntry> listener) {
+		entryListeners.add(step, listener);
 	}
 
 	public void start(Minecraft client) {
@@ -310,7 +314,7 @@ public final class LiveJournal {
 
 	private void onEntry(JournalEntry entry) {
 		saved.append(entry);
-		Guard.each("entry listener", entryListeners, entry);
+		entryListeners.each(entry);
 		SummarySettings.Show show = settings.get().summary().show();
 		if (show.chat()) {
 			Guard.run("chat summary", () -> {
