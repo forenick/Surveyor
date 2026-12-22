@@ -23,16 +23,6 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		this(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, UpgradePrice.INSTA_BUY, null, null, null, null, null, null);
 	}
 
-	public MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarTax, OldShafts oldShafts, Crystals crystals, Boolean ironman,
-			MetalTier metalTier, OwnMetal ownMetal, ItemRules itemRules) {
-		this(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, UpgradePrice.INSTA_BUY, itemRules, null, null, null, null, null);
-	}
-
-	public MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarTax, OldShafts oldShafts, Crystals crystals, Boolean ironman,
-			MetalTier metalTier, OwnMetal ownMetal, ItemRules itemRules, RareDrops rareDrops) {
-		this(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, UpgradePrice.INSTA_BUY, itemRules, rareDrops, null, null, null, null);
-	}
-
 	public enum SellPrice {
 		@SerializedName("insta_sell")
 		INSTA_SELL,

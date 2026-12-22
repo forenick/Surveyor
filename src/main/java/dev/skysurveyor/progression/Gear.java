@@ -51,10 +51,6 @@ public final class Gear {
 		public int bought() {
 			return next > 0 ? next - 1 : level;
 		}
-
-		public Perk(long at, int level, int max, boolean enabled) {
-			this(at, level, max, enabled, 0);
-		}
 	}
 
 	public record Tree(long shaft, long outside, Map<String, Perk> perks, long top, long bottom, Map<String, Perk> singles, Bar bar) {

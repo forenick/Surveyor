@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.McCompat;
 
 // after the thread check, not head
 @Mixin(value = ClientPacketListener.class, priority = 500)
@@ -67,8 +68,7 @@ public abstract class ClientPacketListenerMixin {
 
 	@Inject(method = "handleParticleEvent", require = 0, at = @At(value = "INVOKE", target = ENSURE_THREAD, shift = At.Shift.AFTER))
 	private void skysurveyor$onParticle(ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
-		Guard.run("recorder particle", () -> Surveyor.RECORDER.onParticle(packet.getParticle(), packet.getX(), packet.getY(), packet.getZ(),
-				packet.getCount(), packet.getXDist(), packet.getYDist(), packet.getZDist(), packet.getMaxSpeed()));
+		Guard.run("recorder particle", () -> McCompat.particle(packet, Surveyor.RECORDER::onParticle));
 	}
 
 	@Inject(method = "handleSetEntityMotion", require = 0, at = @At(value = "INVOKE", target = ENSURE_THREAD, shift = At.Shift.AFTER))

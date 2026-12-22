@@ -40,20 +40,20 @@ class CorpseMapTest {
 		Shaft shaft = enter("JASP_1");
 		tracker.onTabList(0, THREE);
 		assertEquals(FIXED, map.candidates(shaft, FIXED));
-		assertTrue(map.boxes(shaft, FIXED, List.of()).isEmpty(), "no pings, no box");
+		assertTrue(map.boxes(shaft, List.of()).isEmpty(), "no pings, no box");
 	}
 
 	@Test
 	void provenSpotIsPlainUntilSeen() {
 		Shaft shaft = enter("JASP_1");
 		tracker.onTabList(0, THREE);
-		assertEquals(List.of(new CorpseMap.Box(A, null, -1)), map.boxes(shaft, FIXED, List.of(A)));
-		assertEquals("Corpse 3m", CorpseMap.label(map.boxes(shaft, FIXED, List.of(A)).getFirst(), 3.2));
+		assertEquals(List.of(new CorpseMap.Box(A, null, -1)), map.boxes(shaft, List.of(A)));
+		assertEquals("Corpse 3m", CorpseMap.label(map.boxes(shaft, List.of(A)).getFirst(), 3.2));
 		map.onSeen(shaft, FIXED, 7, CorpseType.LAPIS, LAPIS_DYE, A.x() + 0.3, A.y(), A.z());
-		CorpseMap.Box seen = map.boxes(shaft, FIXED, List.of(A)).getFirst();
+		CorpseMap.Box seen = map.boxes(shaft, List.of(A)).getFirst();
 		assertEquals(new CorpseMap.Box(new Spot(A.x() + 0.3, A.y(), A.z()), CorpseType.LAPIS, LAPIS_DYE), seen);
 		assertEquals("Lapis 3m", CorpseMap.label(seen, 3.2));
-		assertEquals(1, map.boxes(shaft, FIXED, List.of(A)).size(), "seen + proven = one box");
+		assertEquals(1, map.boxes(shaft, List.of(A)).size(), "seen + proven = one box");
 	}
 
 	@Test
@@ -61,11 +61,11 @@ class CorpseMapTest {
 		Shaft shaft = enter("JASP_1");
 		tracker.onTabList(0, List.of("§b§lFrozen Corpses:", "§r §9Lapis§f: §a§lLOOTED", "§r §6Umber§f: §c§lNOT LOOTED",
 				"§r §6Umber§f: §c§lNOT LOOTED", ""));
-		CorpseMap.Box box = map.boxes(shaft, FIXED, List.of(A)).getFirst();
+		CorpseMap.Box box = map.boxes(shaft, List.of(A)).getFirst();
 		assertEquals(new CorpseMap.Box(A, CorpseType.UMBER, CorpseType.UMBER.argb() & 0xFFFFFF), box);
 		assertEquals("Umber 3m", CorpseMap.label(box, 3.2));
 		tracker.onTabList(1, List.of("§b§lFrozen Corpses:", "§r §9Lapis§f: §c§lNOT LOOTED", "§r §6Umber§f: §c§lNOT LOOTED", ""));
-		assertEquals(new CorpseMap.Box(A, null, -1), map.boxes(shaft, FIXED, List.of(A)).getFirst());
+		assertEquals(new CorpseMap.Box(A, null, -1), map.boxes(shaft, List.of(A)).getFirst());
 	}
 
 	@Test
@@ -73,11 +73,11 @@ class CorpseMapTest {
 		Shaft shaft = enter("JASP_1");
 		tracker.onTabList(0, THREE);
 		map.onSeen(shaft, FIXED, 8, CorpseType.TUNGSTEN, -1, B.x(), B.y(), B.z());
-		assertEquals(List.of(new CorpseMap.Box(B, CorpseType.TUNGSTEN, CorpseType.TUNGSTEN.argb() & 0xFFFFFF)), map.boxes(shaft, FIXED, List.of()));
+		assertEquals(List.of(new CorpseMap.Box(B, CorpseType.TUNGSTEN, CorpseType.TUNGSTEN.argb() & 0xFFFFFF)), map.boxes(shaft, List.of()));
 		map.onSeen(shaft, FIXED, 9, CorpseType.UMBER, -1, 0, 0, 0);
-		assertEquals(2, map.boxes(shaft, FIXED, List.of()).size());
+		assertEquals(2, map.boxes(shaft, List.of()).size());
 		map.onLoot(shaft, FIXED, 1, 0, 0);
-		assertEquals(1, map.boxes(shaft, FIXED, List.of()).size());
+		assertEquals(1, map.boxes(shaft, List.of()).size());
 		assertTrue(map.seen(9));
 	}
 
@@ -86,11 +86,11 @@ class CorpseMapTest {
 		Shaft shaft = enter("JASP_1");
 		tracker.onTabList(0, TWO);
 		map.onLoot(shaft, FIXED, B.x() + 1, B.y(), B.z());
-		assertTrue(map.boxes(shaft, FIXED, List.of(B)).isEmpty());
+		assertTrue(map.boxes(shaft, List.of(B)).isEmpty());
 		assertEquals(FIXED.size() - 1, map.candidates(shaft, FIXED).size(), "looted is no candidate");
-		assertEquals(1, map.boxes(shaft, FIXED, List.of(A, B)).size());
+		assertEquals(1, map.boxes(shaft, List.of(A, B)).size());
 		tracker.onTabList(1, DONE);
-		assertTrue(map.boxes(shaft, FIXED, List.of(A)).isEmpty(), "tab list says all looted");
+		assertTrue(map.boxes(shaft, List.of(A)).isEmpty(), "tab list says all looted");
 		assertTrue(map.candidates(shaft, FIXED).isEmpty());
 	}
 
@@ -100,9 +100,9 @@ class CorpseMapTest {
 		map.onSeen(first, FIXED, 1, CorpseType.LAPIS, -1, A.x(), A.y(), A.z());
 		map.onLoot(first, FIXED, B.x(), B.y(), B.z());
 		Shaft second = enter("JASP_1");
-		assertEquals(List.of(new CorpseMap.Box(A, null, -1)), map.boxes(second, FIXED, List.of(A)));
+		assertEquals(List.of(new CorpseMap.Box(A, null, -1)), map.boxes(second, List.of(A)));
 		assertEquals(FIXED, map.candidates(second, FIXED));
-		assertTrue(map.boxes(null, FIXED, List.of(A)).isEmpty());
+		assertTrue(map.boxes(null, List.of(A)).isEmpty());
 	}
 
 	@Test

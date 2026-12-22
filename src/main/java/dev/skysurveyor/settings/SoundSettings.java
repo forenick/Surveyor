@@ -13,19 +13,6 @@ public record SoundSettings(String ready, Integer readyVolume, String hold, Inte
 			AlertSound.COOLDOWN.fallback().id(), AlertSound.DEFAULT_VOLUME, AlertSound.LEVEL_UP.fallback().id(), AlertSound.DEFAULT_VOLUME,
 			AlertSound.COUNTDOWN.fallback().id(), AlertSound.DEFAULT_VOLUME);
 
-	public SoundSettings(String ready, Integer readyVolume, String hold, Integer holdVolume, String pity, Integer pityVolume, String effect,
-			Integer effectVolume, String deployable, Integer deployableVolume, String swapDrill, Integer swapDrillVolume, String goal, Integer goalVolume,
-			String cooldown, Integer cooldownVolume, String levelUp, Integer levelUpVolume) {
-		this(ready, readyVolume, hold, holdVolume, pity, pityVolume, effect, effectVolume, deployable, deployableVolume, swapDrill, swapDrillVolume, goal,
-				goalVolume, cooldown, cooldownVolume, levelUp, levelUpVolume, null, null);
-	}
-
-	public SoundSettings(String ready, Integer readyVolume, String hold, Integer holdVolume, String pity, Integer pityVolume, String effect,
-			Integer effectVolume, String deployable, Integer deployableVolume, String swapDrill, Integer swapDrillVolume) {
-		this(ready, readyVolume, hold, holdVolume, pity, pityVolume, effect, effectVolume, deployable, deployableVolume, swapDrill, swapDrillVolume, null,
-				null, null, null, null, null);
-	}
-
 	public SoundSettings repaired() {
 		SoundSettings d = DEFAULTS;
 		return new SoundSettings(ready == null ? d.ready : ready, readyVolume == null ? d.readyVolume : readyVolume, hold == null ? d.hold : hold,

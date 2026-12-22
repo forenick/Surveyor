@@ -93,7 +93,7 @@ public final class ShaftRecorder {
 	private Near particlesNear;
 	private long particleSecond = -1;
 	private int particlesThisSecond;
-	private static boolean skipProfiles;
+	private boolean skipProfiles;
 	private long startMillis;
 	private int tick;
 
@@ -604,7 +604,7 @@ public final class ShaftRecorder {
 		});
 	}
 
-	private static JsonObject describeArmorStand(ArmorStand stand) {
+	private JsonObject describeArmorStand(ArmorStand stand) {
 		JsonObject description = new JsonObject();
 		description.addProperty("id", stand.getId());
 		if (stand.hasCustomName()) {
@@ -623,7 +623,7 @@ public final class ShaftRecorder {
 		return description;
 	}
 
-	private static JsonObject describeItem(ItemStack stack) {
+	private JsonObject describeItem(ItemStack stack) {
 		if (stack.isEmpty()) return null;
 		JsonObject item = new JsonObject();
 		item.addProperty("item", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());

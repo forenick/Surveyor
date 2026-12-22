@@ -292,7 +292,7 @@ public final class RecordingReplay {
 			case "chat" -> tracker.onChat(t, record.get("legacy").getAsString(), strings(record.getAsJsonArray("hover")));
 			case "scoreboard" -> tracker.onScoreboard(t, strings(record.getAsJsonArray("lines")));
 			case "tablist" -> tracker.onTabList(t, strings(record.getAsJsonArray("lines")));
-			case "actionbar" -> tracker.onActionBar(t, record.get("legacy").getAsString());
+			case "actionbar" -> tracker.onActionBar(record.get("legacy").getAsString());
 			case "block_break" -> tracker.onBlockBreak(record.get("block").getAsString(),
 					record.has("gone") ? strings(record.getAsJsonArray("gone")) : List.of());
 			case "block_hit" -> {

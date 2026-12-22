@@ -24,7 +24,6 @@ import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.debug.Checks;
@@ -37,6 +36,7 @@ import dev.skysurveyor.report.ReportText;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.McCompat;
 
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
@@ -568,21 +568,21 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		closeArmed = false;
 		fill();
 		saveZip(() -> {
-			if (!GAMETEST) Util.getPlatform().openPath(LiveReport.folder(minecraft.gameDirectory.toPath()));
+			if (!GAMETEST) McCompat.openPath(LiveReport.folder(minecraft.gameDirectory.toPath()));
 		});
 	}
 
 	private void openFolder() {
 		Path folder = LiveReport.folder(minecraft.gameDirectory.toPath());
 		if (ready()) {
-			saveZip(() -> Util.getPlatform().openPath(folder));
+			saveZip(() -> McCompat.openPath(folder));
 			return;
 		}
 		try {
 			Files.createDirectories(folder);
 		} catch (java.io.IOException e) {
 		}
-		Util.getPlatform().openPath(folder);
+		McCompat.openPath(folder);
 	}
 
 	private void saveZip(Runnable then) {

@@ -12,8 +12,6 @@ import dev.skysurveyor.progression.Upgrades.Tier;
 import dev.skysurveyor.progression.Upgrades.Upgrade;
 
 public record UpgradePrices(Map<String, Double> prices, Set<String> from) {
-	public static final UpgradePrices NONE = new UpgradePrices(Map.of(), Set.of());
-
 	public enum Side {
 		INSTA_BUY,
 		BUY_ORDER

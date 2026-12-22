@@ -71,6 +71,7 @@ import dev.skysurveyor.sound.SoundFiles;
 import dev.skysurveyor.sound.SoundPick;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Format;
+import dev.skysurveyor.util.McCompat;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.wrapped;
@@ -1038,7 +1039,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		return Dropdown.buttonWidth(font, choice.options().stream().map(Option::label).toList(), DROP_PAD);
 	}
 
-	private void runAction(Action action, Row row) {
+	private void runAction(Action action) {
 		switch (action.id()) {
 			case SettingsList.PER_ITEM -> {
 				flushTyped();
@@ -1054,7 +1055,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					Files.createDirectories(logs);
 				} catch (IOException e) {
 				}
-				Util.getPlatform().openPath(logs);
+				McCompat.openPath(logs);
 			}
 			default -> {
 			}
@@ -1083,7 +1084,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		private final FlowLayout nameRow;
 		private final LabelComponent line;
 		private String lineText;
-		private String noteText;
 		private final FlowLayout extra;
 		private final IconButton reset;
 		private ButtonComponent dropButton;
@@ -1291,9 +1291,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				}
 				case Action action -> {
 					ButtonComponent button;
-					if (actionPad(action) == EDIT_PAD) button = PackButton.sized(action.button(), EDIT_PAD, b -> runAction(action, this));
+					if (actionPad(action) == EDIT_PAD) button = PackButton.sized(action.button(), EDIT_PAD, b -> runAction(action));
 					else {
-						button = PackButton.button(Component.literal(action.button()), b -> runAction(action, this));
+						button = PackButton.button(Component.literal(action.button()), b -> runAction(action));
 						button.horizontalSizing(Sizing.fixed(font.width(action.button()) + actionPad(action)));
 						button.verticalSizing(Sizing.fixed(BUTTON));
 					}
@@ -1461,7 +1461,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			Util.nonCriticalIoPool().execute(() -> {
 				try {
 					Files.createDirectories(folder);
-					Util.getPlatform().openPath(folder);
+					McCompat.openPath(folder);
 				} catch (IOException e) {
 					Surveyor.EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR, "Could not open the sounds folder: " + e.getMessage());
 				}
@@ -1504,11 +1504,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			int rgb = pendingColor;
 			pendingColor = null;
 			apply(s -> t.swatch().set().apply(s, rgb));
-		}
-
-		void note(String text) {
-			noteText = text;
-			refresh();
 		}
 
 		// caxton cancels onValueChange, poll
@@ -1569,7 +1564,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			nameRow.clearChildren();
 			nameRow.child(label((unused == null ? "§f" : "§8") + setting.name()));
 			if (changed) nameRow.child(reset);
-			String text = noteText != null ? noteText : (unused != null ? "§8" : "§7") + setting.line(settings);
+			String text = (unused != null ? "§8" : "§7") + setting.line(settings);
 			if (!text.equals(lineText)) line.text(Component.literal(lineText = text));
 			extra.clearChildren();
 			boolean active = unused == null;

@@ -115,17 +115,8 @@ import dev.skysurveyor.skills.LiveSkills;
 import dev.skysurveyor.sound.LiveSounds;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.McCompat;
 import dev.skysurveyor.util.TextUtil;
-
-/**
- This is my first real Java project i'll make public. The code is probably ass in some places.
- Author is @forenick
-
- Yes, i did use AI to help me out in some places. (go to README.MD)
-
- Fun Fact: Lobsters pee out of their faces. From right under their eyes. :o
-
- **/
 
 public class Surveyor implements ClientModInitializer {
 	public static final String MOD_ID = "skysurveyor";
@@ -199,11 +190,11 @@ public class Surveyor implements ClientModInitializer {
 	});
 
 	// options.txt saves this name
-	private static final KeyMapping JOURNAL_KEY = new KeyMapping("key.shaftjournal.journal", InputConstants.Type.KEYSYM,
+	private static final KeyMapping JOURNAL_KEY = new KeyMapping("key.shaftjournal.journal", McCompat.KEYBOARD,
 			InputConstants.UNKNOWN.getValue(), KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main")));
 
 	private static KeyMapping markKey;
-	private static final KeyMapping CALC_KEY = new KeyMapping("key.skysurveyor.calculator", InputConstants.Type.KEYSYM,
+	private static final KeyMapping CALC_KEY = new KeyMapping("key.skysurveyor.calculator", McCompat.KEYBOARD,
 			InputConstants.UNKNOWN.getValue(), JOURNAL_KEY.getCategory());
 
 	private Supplier<Screen> openNext;
@@ -532,7 +523,7 @@ public class Surveyor implements ClientModInitializer {
 	private static void registerMarkKey() {
 		Path gameDir = FabricLoader.getInstance().getGameDir();
 		if (!MarkKey.inControls(gameDir, DataFolder.in(gameDir))) return;
-		markKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(MarkKey.NAME, InputConstants.Type.KEYSYM,
+		markKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(MarkKey.NAME, McCompat.KEYBOARD,
 				InputConstants.UNKNOWN.getValue(), JOURNAL_KEY.getCategory()));
 	}
 
