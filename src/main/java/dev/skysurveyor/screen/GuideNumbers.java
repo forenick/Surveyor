@@ -39,6 +39,7 @@ import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.util.Format;
 
+import static dev.skysurveyor.screen.ScreenParts.PADDING;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
@@ -193,7 +194,7 @@ final class GuideNumbers {
 
 	private UIComponent under(FlowLayout list, int count, int width, UIComponent button) {
 		Dropdown.Anchor left = new Dropdown.Anchor(button.x(), button.y(), width + 4, button.height());
-		return Dropdown.under(list, count, width, left, screen.height, JournalScreen.PADDING);
+		return Dropdown.under(list, count, width, left, screen.height, PADDING);
 	}
 
 	private ButtonComponent rowButton(String list, String text, Function<UIComponent, UIComponent> open) {

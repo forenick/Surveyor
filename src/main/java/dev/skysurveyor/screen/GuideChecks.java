@@ -15,7 +15,6 @@ import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.CheckText;
@@ -249,10 +248,7 @@ final class GuideChecks {
 	}
 
 	private static ButtonComponent button(String text, Runnable click) {
-		ButtonComponent button = PackButton.button(Component.literal(text), b -> click.run());
-		button.horizontalSizing(Sizing.fixed(font().width(text) + BUTTON_PAD));
-		button.verticalSizing(Sizing.fixed(BUTTON));
-		return button;
+		return PackButton.sized(text, BUTTON_PAD, BUTTON, b -> click.run());
 	}
 
 	private static Font font() {

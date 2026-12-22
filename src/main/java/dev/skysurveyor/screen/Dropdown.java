@@ -13,6 +13,8 @@ import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.gui.Font;
 
+import static dev.skysurveyor.screen.ScreenParts.OVERLAY;
+
 final class Dropdown {
 	static final int ITEM = 12;
 	static final String ARROW = " §7▾";
@@ -164,7 +166,7 @@ final class Dropdown {
 
 	static FlowLayout panel(UIComponent list) {
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
-		panel.surface(JournalScreen.OVERLAY);
+		panel.surface(OVERLAY);
 		panel.padding(Insets.of(2));
 		panel.child(list);
 		return panel;

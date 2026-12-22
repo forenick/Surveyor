@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.166
+- A Surveyor screen that hits an error closes and no longer crashes the game.
+
 ### 0.30.0-alpha.165
 - Removed /sv pause, /sv bug report and /sv debug info. /sv session pause and /sv report do the same.
 

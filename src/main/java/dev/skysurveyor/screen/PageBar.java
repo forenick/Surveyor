@@ -164,6 +164,6 @@ final class PageBar {
 			row.child(label(line));
 			list.child(row);
 		}
-		return Dropdown.under(list, lines.size(), widest + 2 * CARD_PAD, anchor, screenHeight, JournalScreen.PADDING);
+		return Dropdown.under(list, lines.size(), widest + 2 * CARD_PAD, anchor, screenHeight, ScreenParts.PADDING);
 	}
 }

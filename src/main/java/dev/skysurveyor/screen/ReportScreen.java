@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -16,7 +15,6 @@ import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
@@ -38,11 +36,13 @@ import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.McCompat;
 
+import static dev.skysurveyor.screen.JournalText.clock;
+import static dev.skysurveyor.screen.JournalText.day;
+import static dev.skysurveyor.screen.ScreenParts.PADDING;
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
-	private static final int PADDING = 8;
+public final class ReportScreen extends OwoScreen {
 	private static final int BUTTON = 16;
 	private static final int SESSIONS = 5;
 	private static final int NOTE_WAIT = 10;
@@ -106,16 +106,6 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	}
 
 	@Override
-	protected OwoUIAdapter<FlowLayout> createAdapter() {
-		return OwoUIAdapter.create(this, UIContainers::verticalFlow);
-	}
-
-	@Override
-	public boolean isPauseScreen() {
-		return false;
-	}
-
-	@Override
 	public void onClose() {
 		leave(parent);
 	}
@@ -139,16 +129,13 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		rebuildReport();
 	}
 
-	// owo builds once, refill here
 	@Override
-	protected void init() {
-		super.init();
-		if (root != null && left != null) fill();
+	protected void refill(boolean resized) {
+		fill();
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
+	protected void onTick() {
 		ticks++;
 		if (noteToEnd && noteBox != null && noteBox.width() > 0) {
 			noteToEnd = false;
@@ -235,7 +222,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		bar.padding(Insets.of(4));
 		bar.gap(4);
 		bar.verticalAlignment(VerticalAlignment.CENTER);
-		if (parent != null) bar.child(button(narrow() ? "◀" : parent instanceof SettingsScreen ? "◀ Bug reports" : "◀ Progression", b -> onClose()));
+		if (parent != null) bar.child(PackButton.sized(narrow() ? "◀" : parent instanceof SettingsScreen ? "◀ Bug reports" : "◀ Progression", b -> onClose()));
 		FlowLayout title = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		title.gap(3);
 		title.verticalAlignment(VerticalAlignment.CENTER);
@@ -244,7 +231,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		title.child(label("§fReport" + (narrow() ? "" : " §7" + id)));
 		bar.child(title);
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-		ButtonComponent close = button(closeArmed ? "§cNot sent, close?" : "Close", b -> leave(parent instanceof SettingsScreen ? null : parent));
+		ButtonComponent close = PackButton.sized(closeArmed ? "§cNot sent, close?" : "Close", b -> leave(parent instanceof SettingsScreen ? null : parent));
 		if (closeArmed) ScreenParts.tip(close, List.of("§fNot sent yet", "§7Save it and send the file to @forenick first.", "§7Click again to close anyway"));
 		bar.child(close);
 		return bar;
@@ -320,7 +307,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	}
 
 	private static String when(long start) {
-		return JournalScreen.day(start) + " " + JournalScreen.clock(start);
+		return day(start) + " " + clock(start);
 	}
 
 	private FlowLayout switchRow(String name, String what, boolean on, Consumer<Boolean> changed) {
@@ -400,7 +387,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		zipText.child(line(written ? "§f" + zip.getFileName() : "§7Saving the file..."));
 		if (written) zipText.child(line("§7" + size(zipBytes) + ", in skysurveyor/reports"));
 		zipRow.child(zipText);
-		zipRow.child(button("Open folder", b -> Guard.run("report folder", this::openFolder)));
+		zipRow.child(PackButton.sized("Open folder", b -> Guard.run("report folder", this::openFolder)));
 		steps.child(zipRow);
 		send.child(steps);
 		send.child(rule());
@@ -452,8 +439,8 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		info = label("");
 		FlowLayout infoBox = UIContainers.horizontalFlow(Sizing.expand(), Sizing.content());
 		infoBox.child(info);
-		copy = button("Copy text", b -> Guard.run("report copy", this::copyReport));
-		save = button("Save report", b -> Guard.run("report save", this::saveReport));
+		copy = PackButton.sized("Copy text", b -> Guard.run("report copy", this::copyReport));
+		save = PackButton.sized("Save report", b -> Guard.run("report save", this::saveReport));
 		if (!narrow()) {
 			bar.child(meter);
 			bar.child(size);
@@ -626,10 +613,6 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 				updateBottom();
 			}));
 		});
-	}
-
-	private static ButtonComponent button(String text, Consumer<ButtonComponent> onPress) {
-		return PackButton.sized(text, 20, onPress);
 	}
 
 	private static FlowLayout rule() {

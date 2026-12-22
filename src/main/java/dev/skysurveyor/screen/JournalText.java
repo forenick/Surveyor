@@ -1,5 +1,6 @@
 package dev.skysurveyor.screen;
 
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -8,6 +9,7 @@ import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.journal.CorpseCounts;
+import dev.skysurveyor.journal.DayText;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
@@ -26,7 +28,17 @@ public final class JournalText {
 		}
 	}
 
+	private static final ZoneId ZONE = ZoneId.systemDefault();
+
 	private JournalText() {
+	}
+
+	public static String clock(long millis) {
+		return DayText.clock(millis, ZONE);
+	}
+
+	public static String day(long millis) {
+		return DayText.day(millis, ZONE, System.currentTimeMillis());
 	}
 
 	public static String cardValue(String id, Card card) {
