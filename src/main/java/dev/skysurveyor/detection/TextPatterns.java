@@ -39,10 +39,6 @@ public final class TextPatterns {
 		return builtIn;
 	}
 
-	static TextPatterns parse(List<String> lines) {
-		return new TextPatterns(read(lines));
-	}
-
 	private static Map<String, List<Pattern>> read(List<String> lines) {
 		Map<String, List<Pattern>> patterns = new HashMap<>();
 		for (String line : lines) {

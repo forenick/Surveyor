@@ -82,10 +82,6 @@ public final class Guard {
 		SHARED.attemptEach(what, listeners, value);
 	}
 
-	public static void each(String what, List<? extends Runnable> tasks) {
-		for (Runnable task : tasks) SHARED.attempt(what, task);
-	}
-
 	boolean attempt(String what, Runnable task) {
 		try {
 			task.run();

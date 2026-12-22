@@ -114,7 +114,7 @@ public final class DeployableTimers {
 			if (stand == null) {
 				stand = start(now, s, read);
 			} else {
-				see(now, stand, s, read.seconds());
+				see(now, stand, read.seconds());
 			}
 			stand.x = s.x();
 			stand.y = s.y();
@@ -143,7 +143,7 @@ public final class DeployableTimers {
 		return stand;
 	}
 
-	private void see(long now, Stand stand, Seen s, int seconds) {
+	private void see(long now, Stand stand, int seconds) {
 		if (stand.ended != null) return;
 		if (!stand.inView) {
 			long counted = stand.left(now);

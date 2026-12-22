@@ -17,7 +17,7 @@ import dev.skysurveyor.detection.RecordingReplay.LiveCheck;
 import dev.skysurveyor.effects.EffectText;
 import dev.skysurveyor.recorder.RecordingFiles;
 import dev.skysurveyor.recorder.SlimLog;
-import dev.skysurveyor.report.Gear;
+import dev.skysurveyor.report.GearView;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -63,7 +63,7 @@ class SlimReplayTest {
 			switch (type) {
 				case "tablist", "scoreboard" -> {
 					assertEquals(read(patterns, type, lines(line)), read(patterns, type, lines(kept.get(type))), at);
-					assertTrue(Gear.widgets(lines(kept.get(type)), patterns).containsAll(stats(Gear.widgets(lines(line), patterns))), at);
+					assertTrue(GearView.widgets(lines(kept.get(type)), patterns).containsAll(stats(GearView.widgets(lines(line), patterns))), at);
 				}
 				case "tab_header_footer" -> {
 					EffectText text = new EffectText(patterns);

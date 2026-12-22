@@ -15,10 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EditorLayersTest {
-	private static Box box(List<Box> boxes, String id) {
-		return boxes.stream().filter(b -> b.id.equals(id)).findFirst().orElseThrow();
-	}
-
 	private static List<String> ids(List<Box> boxes) {
 		return boxes.stream().map(b -> b.id).toList();
 	}

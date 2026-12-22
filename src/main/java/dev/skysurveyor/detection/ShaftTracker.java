@@ -71,7 +71,7 @@ public final class ShaftTracker {
 		listener.accept(event);
 	}
 
-	public void onActionBar(long now, String legacy) {
+	public void onActionBar(String legacy) {
 		boolean same = legacy.equals(lastBar);
 		// first bar beats block break
 		if (same && (shaft == null || !shaft.essencePending())) return;

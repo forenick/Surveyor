@@ -68,7 +68,7 @@ public final class CorpseMap {
 		return counted.stream().filter(spot -> !looted.contains(spot) && !ruledOut.contains(spot)).toList();
 	}
 
-	public List<Box> boxes(Shaft shaft, List<Spot> fixed, List<Spot> confirmed) {
+	public List<Box> boxes(Shaft shaft, List<Spot> confirmed) {
 		forShaft(shaft);
 		if (shaft == null || shaft.id() == null || allLooted(shaft.corpses())) return List.of();
 		List<Box> out = new ArrayList<>();

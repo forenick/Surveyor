@@ -28,12 +28,6 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 	}
 
 	public MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effectAlert, Boolean deployableAlert, Boolean holdBoostAlert,
-			Boolean readyTitle, Boolean swapDrillAlert, Integer swapDrillCold, Boolean goalAlert) {
-		this(readySound, pityAlert, effectAlert, deployableAlert, holdBoostAlert, readyTitle, swapDrillAlert, swapDrillCold, goalAlert, null, null,
-				null, null);
-	}
-
-	public MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effectAlert, Boolean deployableAlert, Boolean holdBoostAlert,
 			Boolean readyTitle, Boolean swapDrillAlert, Integer swapDrillCold, Boolean cooldownAlert, Integer cooldownSeconds, Boolean blockEarlyEntry) {
 		this(readySound, pityAlert, effectAlert, deployableAlert, holdBoostAlert, readyTitle, swapDrillAlert, swapDrillCold, null, cooldownAlert,
 				cooldownSeconds, blockEarlyEntry, null);

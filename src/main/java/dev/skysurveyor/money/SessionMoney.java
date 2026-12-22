@@ -171,10 +171,6 @@ public final class SessionMoney {
 		return spend.sales().coins(sessions);
 	}
 
-	public Double spent(Collection<Long> sessions) {
-		return spend.coins(sessions);
-	}
-
 	public static Set<Long> withShaft(List<JournalEntry> shafts) {
 		Set<Long> sessions = new HashSet<>();
 		for (JournalEntry entry : shafts) sessions.add(entry.sessionId());

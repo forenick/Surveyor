@@ -47,9 +47,6 @@ public final class Gear {
 	}
 
 	public record Perk(long at, int level, int max, boolean enabled, int next) {
-		public Perk(long at, int level, int max, boolean enabled) {
-			this(at, level, max, enabled, 0);
-		}
 	}
 
 	public record Tree(long shaft, long outside, Map<String, Perk> perks, long top, long bottom) {

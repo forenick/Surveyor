@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.160
+- No changes in game.
+
+### 0.30.0-alpha.159
+- No changes in game.
+
 ### 0.30.0-alpha.155
 - Fixed the leap arc and landing ring being off when you sneak, and after sneaking leaps.
 

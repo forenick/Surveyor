@@ -77,7 +77,7 @@ public final class LiveTracker {
 		String legacy = Guard.get("chat", () -> TextUtil.toLegacy(message), () -> null);
 		if (legacy == null) return;
 		if (overlay) {
-			Guard.run("action bar", () -> tracker.onActionBar(System.currentTimeMillis(), legacy));
+			Guard.run("action bar", () -> tracker.onActionBar(legacy));
 			Guard.each("action bar listener", actionBarListeners, legacy);
 			return;
 		}
