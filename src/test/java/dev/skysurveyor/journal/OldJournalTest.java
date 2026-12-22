@@ -130,11 +130,11 @@ class OldJournalTest {
 			double coins = ShaftValue.of(entry, ShaftValue.layered(entry.prices(), id -> null), settings, ids, patterns).net();
 			total += coins;
 			String metal = entry.metal() == null ? "" : " metal=" + entry.metal();
-			shafts.append(String.format(Locale.ROOT, "%d %s %s powder=%d corpses=%s gems=%s%s coins=%.1f%n", entry.enteredAt(),
+			shafts.append(String.format(Locale.ROOT, "%d %s %s powder=%d corpses=%s gems=%s%s coins=%.1f\n", entry.enteredAt(),
 					entry.shaftId(), entry.exit(), JournalStats.powder(entry), CorpseCounts.of(entry),
 					entry.gems(), metal, coins));
 		}
-		out.append(String.format(Locale.ROOT, "coins %.1f%n", total));
+		out.append(String.format(Locale.ROOT, "coins %.1f\n", total));
 		return out.append(shafts).toString();
 	}
 }
