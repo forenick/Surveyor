@@ -62,11 +62,12 @@ import dev.skysurveyor.util.IoThread;
 public class Surveyor implements ClientModInitializer {
 	public static final String MOD_ID = "skysurveyor";
 
+	static final String VERSION = modVersion();
 	public static final IoThread IO = new IoThread("Surveyor IO");
-	public static final ShaftRecorder RECORDER = new ShaftRecorder();
 	public static final LiveTracker TRACKER = new LiveTracker();
 	public static final ShaftEventWatch SHAFT_EVENTS = new ShaftEventWatch(TextPatterns.defaults());
 	public static final LiveSettings SETTINGS = new LiveSettings();
+	public static final ShaftRecorder RECORDER = new ShaftRecorder(SETTINGS::get, TRACKER, VERSION);
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS, IO);
 	static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, MONEY, SETTINGS);
 	public static final JournalRun JOURNAL = LIVE_JOURNAL.run();
@@ -98,15 +99,16 @@ public class Surveyor implements ClientModInitializer {
 	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal(), ENTRY_COOLDOWN::left);
 	public static final LiveCorpses CORPSES = new LiveCorpses(TRACKER::currentShaft, () -> SETTINGS.get().waypoints());
 	public static final LiveLeap LEAP = new LiveLeap(() -> SETTINGS.get().waypoints(), RECORDER::onLeap);
-	public static final LiveChecks CHECKS = new LiveChecks();
+	public static volatile CrashPickup.Crash lastCrash;
+	public static final LiveChecks CHECKS = new LiveChecks(EFFECTS::onSkyblock, MONEY, GUIDE, EVENT_LOG, JOURNAL, LIVE_JOURNAL::skippedLines, SETTINGS,
+			() -> lastCrash);
 	public static final LiveGear GEAR = new LiveGear();
 	public static final LiveProgression PROGRESSION = new LiveProgression(Surveyor::gearPlace, EFFECTS::onSkyblock, RECORDER::onGearSeen);
 	public static final ProgressionRows PROGRESSION_ROWS = new ProgressionRows(task -> Minecraft.getInstance().execute(task));
 	public static final LiveGoalAlert GOAL_ALERT = new LiveGoalAlert(HUD::goal, LiveHud::modScreenOpen, () -> SETTINGS.get().mining().isGoalAlert(),
 			ALERT_TITLE);
 	public static final ErrorNotice ERROR_NOTICE = new ErrorNotice();
-	public static volatile CrashPickup.Crash lastCrash;
-	static final DebugOverlay DEBUG_OVERLAY = new DebugOverlay(EVENT_LOG);
+	static final DebugOverlay DEBUG_OVERLAY = new DebugOverlay(EVENT_LOG, SETTINGS, TRACKER, JOURNAL, MONEY, HUD, RECORDER, VERSION);
 	static final AutoRecorder AUTO_RECORD = new AutoRecorder(RECORDER, SETTINGS, JOURNAL::activeSession, Surveyor::inMines);
 	static final LiveOwnRank OWN_RANK = new LiveOwnRank(SETTINGS);
 	static final LiveTradeMenu TRADE_MENU = new LiveTradeMenu(MONEY);

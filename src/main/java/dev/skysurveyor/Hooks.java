@@ -320,7 +320,7 @@ final class Hooks {
 	}
 
 	private static String version() {
-		return Objects.requireNonNullElse(modVersion(), "dev");
+		return Objects.requireNonNullElse(VERSION, "dev");
 	}
 
 	private static Long runningSession(long now) {
