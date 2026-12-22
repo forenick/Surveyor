@@ -11,10 +11,11 @@ import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.JournalStats;
-import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.skills.MiningXp;
 import dev.skysurveyor.skills.SkillLevels;
 import dev.skysurveyor.util.Format;
+
+import static dev.skysurveyor.journal.SessionBuilder.session;
 
 final class XpReplay {
 	private final Consumer<String> out;
@@ -66,7 +67,7 @@ final class XpReplay {
 			Long gained = xp.session(session.id());
 			List<JournalEntry> entries = run.sessionEntries(session);
 			long rate = entries.isEmpty() ? end - session.id()
-					: new SessionSummary(session.id(), entries, run.sessionMining(session), run.sessionBreaks(session, end)).rateMillis(end);
+					: session(session.id(), entries).mining(run.sessionMining(session)).breaks(run.sessionBreaks(session, end)).build().rateMillis(end);
 			Double perHour = gained == null ? null : JournalStats.perHour(gained, rate);
 			System.out.println("  session " + session.id() + ": " + (gained == null ? "none" : Format.number(gained)) + " XP in " + Format.duration(rate)
 					+ (perHour == null ? "" : ", " + Format.number(Math.round(perHour)) + " XP / h")

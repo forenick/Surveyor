@@ -24,7 +24,6 @@ import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
 import dev.skysurveyor.settings.MoneySettings.MetalTier;
-import dev.skysurveyor.settings.MoneySettings.OldShafts;
 import dev.skysurveyor.settings.MoneySettings.SellPrice;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -119,13 +118,11 @@ class ShaftValueTest {
 		assertEquals(280_000 * TAX, value(fine).total(Part.MINED), 1e-6);
 		assertTrue(value(fine).unpriced().stream().anyMatch(l -> l.item().equals("Flawed Onyx Gemstone")), "no fine onyx price");
 
-		MoneySettings offer = new MoneySettings(SellPrice.SELL_OFFER, GemTier.FLAWLESS, 1.125, OldShafts.THAT_DAY,
-				Crystals.PERFECT_MINUS_FLAWLESS, false, MetalTier.ENCHANTED, MoneySettings.OwnMetal.INSTA_BUY);
+		MoneySettings offer = MoneySettings.DEFAULTS.withSellPrice(SellPrice.SELL_OFFER);
 		assertEquals(325_000 * TAX, value(offer).total(Part.MINED), 1e-6);
 		assertEquals(-2_800_000, value(offer).total(Part.KEYS), 1e-6, "keys stay insta-buy");
 
-		MoneySettings noTax = new MoneySettings(SellPrice.INSTA_SELL, GemTier.FLAWLESS, 0.0, OldShafts.THAT_DAY,
-				Crystals.ZERO, false, MetalTier.ENCHANTED, MoneySettings.OwnMetal.INSTA_BUY);
+		MoneySettings noTax = MoneySettings.DEFAULTS.withBazaarTax(0.0).withCrystals(Crystals.ZERO);
 		assertEquals(300_000, value(noTax).total(Part.MINED), 1e-6);
 		assertEquals(0, value(noTax).total(Part.CRYSTALS), 1e-6);
 		assertFalse(value(noTax).unpriced().stream().anyMatch(l -> l.part() == Part.CRYSTALS));
@@ -139,8 +136,7 @@ class ShaftValueTest {
 				.crystals(List.of()).otherDrops(drops).build();
 		ShaftValue value = ShaftValue.of(withDrops, PRICES::get, MoneySettings.DEFAULTS, IDS, PATTERNS);
 		assertEquals(100 + 10, value.total(Part.OTHER), 1e-6);
-		MoneySettings offer = new MoneySettings(SellPrice.SELL_OFFER, GemTier.FLAWLESS, 1.125, OldShafts.THAT_DAY,
-				Crystals.ZERO, false, MetalTier.ENCHANTED, MoneySettings.OwnMetal.INSTA_BUY);
+		MoneySettings offer = MoneySettings.DEFAULTS.withSellPrice(SellPrice.SELL_OFFER).withCrystals(Crystals.ZERO);
 		assertEquals(400 * TAX + 10, ShaftValue.of(withDrops, PRICES::get, offer, IDS, PATTERNS).total(Part.OTHER), 1e-6);
 	}
 
@@ -350,7 +346,7 @@ class ShaftValueTest {
 		MoneySettings campfiresOnly = MoneySettings.DEFAULTS.withOwnMetal(MoneySettings.OwnMetal.DONT_COUNT);
 		assertEquals(0, value(campfiresOnly).total(Part.KEYS), 1e-6);
 		assertEquals(-(2_500_000 + 16 * 900), value(campfiresOnly).total(Part.CAMPFIRES), 1e-6);
-		MoneySettings old = new MoneySettings(null, null, null, null, null, null, null, MoneySettings.OwnMetal.DONT_COUNT).repaired();
+		MoneySettings old = new Gson().fromJson("{\"ownMetal\": \"dont_count\"}", MoneySettings.class);
 		assertEquals(0, value(old).total(Part.CAMPFIRES), 1e-6, "old don't count still covers campfires");
 	}
 

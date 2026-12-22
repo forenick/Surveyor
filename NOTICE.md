@@ -36,4 +36,4 @@ SOFTWARE.
 
 ## SkyHanni
 
-Mining levels past 60 follow the overflow rule in SkyHanni's `SkillUtil.calculateSkillLevel` ([hannibal002/SkyHanni](https://github.com/hannibal002/SkyHanni), LGPL-2.1). No SkyHanni code is included.
+Mining levels past 60 follow the overflow rule in SkyHanni's `SkillUtil.calculateSkillLevel` ([hannibal002/SkyHanni](https://github.com/hannibal002/SkyHanni), LGPL-2.1). In `src/main/resources/skysurveyor/`, some of the shaft type names in `shaft_types.txt` and the chat pattern for island ranks in `patterns.txt` also come from SkyHanni. No other SkyHanni code is included.

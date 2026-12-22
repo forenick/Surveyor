@@ -78,10 +78,6 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 		}
 	}
 
-	public ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
-		this(lines, corpses, null);
-	}
-
 	public double total(Part part) {
 		return lines.stream().filter(l -> l.part == part && l.coins != null).mapToDouble(Line::coins).sum();
 	}

@@ -7,7 +7,6 @@ import java.nio.file.Path;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,10 +34,8 @@ import dev.skysurveyor.report.SessionView;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
-import dev.skysurveyor.settings.MoneySettings.MetalTier;
-import dev.skysurveyor.settings.MoneySettings.OldShafts;
-import dev.skysurveyor.settings.MoneySettings.SellPrice;
 
+import static dev.skysurveyor.journal.SessionBuilder.session;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -54,27 +51,18 @@ class SessionMoneyTest {
 			"GLOSSY_GEMSTONE", new ItemPrice(50_000.0, 55_000.0, null),
 			"GLACITE", new ItemPrice(8.0, 9.0, null));
 	private static final ItemIds IDS = ItemIds.bundled(Map.of("Glossy Gemstone", "GLOSSY_GEMSTONE", "Glacite", "GLACITE"));
-	private static final MoneySettings FINE = new MoneySettings(SellPrice.INSTA_SELL, GemTier.FINE, 1.125, OldShafts.THAT_DAY, Crystals.ZERO,
-			false, MetalTier.ENCHANTED, MoneySettings.OwnMetal.INSTA_BUY);
+	private static final MoneySettings FINE = MoneySettings.DEFAULTS.withGemTier(GemTier.FINE).withCrystals(Crystals.ZERO);
 
 	private static final long START = 1_794_754_944_000L;
 	private static final long LAST_EXIT = START + 68 * 60_000L + 13_000;
 	private static final long RATE = LAST_EXIT - START;
 
-	private final Map<JournalEntry, ShaftValue> shafts = new HashMap<>();
-	private final Map<MiningEntry, Double> outside = new HashMap<>();
-	private final Valuer nets = Valuer.ofNets(e -> MoneyStats.net(shafts.get(e)), outside::get);
+	private final PricedShafts shafts = new PricedShafts();
+	private final Valuer nets = shafts.nets();
 
 	private JournalEntry shaft(long session, String id, long entered, long millis, Double net) {
-		JournalEntry entry = EntryBuilder.entry().sessionId(session).shaftId(id).enteredAt(entered).durationMillis(millis).build();
-		if (net != null) shafts.put(entry, new ShaftValue(List.of(new Line(Part.MINED, "Fine Jasper Gemstone", 1, net)), List.of()));
-		return entry;
-	}
-
-	private MiningEntry outside(long session, long at, double coins) {
-		MiningEntry entry = new MiningEntry(MiningEntry.VERSION, session, at, Map.of("Flawed Jade Gemstone", 1L), false, null);
-		outside.put(entry, coins);
-		return entry;
+		EntryBuilder entry = EntryBuilder.entry().sessionId(session).shaftId(id).enteredAt(entered).durationMillis(millis);
+		return net == null ? entry.build() : shafts.mined(entry, net);
 	}
 
 	private JournalEntry jasper;
@@ -83,7 +71,7 @@ class SessionMoneyTest {
 	private SessionSummary hour(List<BreakEntry> breaks) {
 		jasper = shaft(START, "JASP_1", START + 60_000, 60_000, 30_000_000.0);
 		jade = shaft(START, "JADE_1", LAST_EXIT - 600_000, 600_000, 25_580_000.0);
-		List<MiningEntry> mining = List.of(outside(START, START + 30_000, 24_090_000), outside(START, LAST_EXIT - 600_000, 1_690_000));
+		List<MiningEntry> mining = List.of(shafts.outside(START, START + 30_000, 24_090_000), shafts.outside(START, LAST_EXIT - 600_000, 1_690_000));
 		return JournalStats.sessions(List.of(jasper, jade), mining, breaks).getFirst();
 	}
 
@@ -177,7 +165,7 @@ class SessionMoneyTest {
 	@Test
 	void noRateUnderFiveMinutes() {
 		JournalEntry quick = shaft(START, "JASP_1", START + 180_000, 60_000, 1_000_000.0);
-		SessionSummary session = JournalStats.sessions(List.of(quick), List.of(outside(START, START + 1_000, 500_000)), List.of()).getFirst();
+		SessionSummary session = JournalStats.sessions(List.of(quick), List.of(shafts.outside(START, START + 1_000, 500_000)), List.of()).getFirst();
 		Worth worth = new SessionMoney(nets, Excluded.NONE).of(session);
 		assertEquals(240_000, worth.rateMillis());
 		assertEquals(1_500_000, worth.coins(), 1e-6);
@@ -220,7 +208,7 @@ class SessionMoneyTest {
 	void miningAfterTheLastShaftCounts() {
 		JournalEntry first = shaft(START, "JASP_1", START + 60_000, 60_000, 30_000_000.0);
 		JournalEntry last = shaft(START, "JADE_1", LAST_EXIT - 600_000, 600_000, 25_580_000.0);
-		List<MiningEntry> mining = List.of(outside(START, START + 30_000, 24_090_000), outside(START, LAST_EXIT + 600_000, 2_000_000));
+		List<MiningEntry> mining = List.of(shafts.outside(START, START + 30_000, 24_090_000), shafts.outside(START, LAST_EXIT + 600_000, 2_000_000));
 		Worth worth = new SessionMoney(nets, Excluded.NONE).of(JournalStats.sessions(List.of(first, last), mining, List.of()).getFirst());
 		assertEquals(LAST_EXIT + 600_000 - START, worth.moneyMillis());
 		assertEquals(81_670_000, worth.coins(), 1e-6);
@@ -230,7 +218,7 @@ class SessionMoneyTest {
 	@Test
 	void taxLine() {
 		JournalEntry key = shaft(START, "UMBE_1", START + 60_000, 60_000, null);
-		shafts.put(key, new ShaftValue(List.of(new Line(Part.KEYS, "Umber Key", 1, -3_000_000.0)), List.of()));
+		shafts.add(key, new Line(Part.KEYS, "Umber Key", 1, -3_000_000.0));
 		Map<String, Long> items = new LinkedHashMap<>();
 		items.put("Flawed Jade Gemstone", 800L);
 		items.put("Glossy Gemstone", 2L);
@@ -273,7 +261,7 @@ class SessionMoneyTest {
 		SessionSummary first = hour(List.of());
 		long later = START + 86_400_000L;
 		JournalEntry next = shaft(later, "JASP_1", later + 60_000, 600_000, 12_000_000.0);
-		SessionSummary second = JournalStats.sessions(List.of(next), List.of(outside(later, later + 30_000, 2_000_000)), List.of()).getFirst();
+		SessionSummary second = JournalStats.sessions(List.of(next), List.of(shafts.outside(later, later + 30_000, 2_000_000)), List.of()).getFirst();
 		Excluded excluded = Excluded.of(Set.of(jade.enteredAt()));
 		SessionMoney money = new SessionMoney(nets, excluded);
 		Worth range = money.of(List.of(first, second));
@@ -292,7 +280,7 @@ class SessionMoneyTest {
 	@Test
 	void breakdownTotalIsTheWorthsCoins() {
 		SessionSummary session = hour(List.of());
-		Valuer lined = Valuer.of(shafts::get, e -> List.of(new Line(Part.MINED, "Flawed Jade Gemstone", 1, outside.get(e))));
+		Valuer lined = Valuer.of(shafts::get, e -> List.of(new Line(Part.MINED, "Flawed Jade Gemstone", 1, shafts.coins(e))));
 		for (Excluded excluded : List.of(Excluded.NONE, Excluded.of(Set.of(jade.enteredAt())))) {
 			SessionMoney money = new SessionMoney(lined, excluded);
 			MoneyStats breakdown = money.breakdown(session);
@@ -324,14 +312,14 @@ class SessionMoneyTest {
 	@Test
 	void liveWithAShaft() {
 		JournalEntry first = shaft(START, "JASP_1", START + 60_000, 60_000, 30_000_000.0);
-		List<MiningEntry> mining = List.of(outside(START, START + 30_000, 24_090_000));
+		List<MiningEntry> mining = List.of(shafts.outside(START, START + 30_000, 24_090_000));
 		long now = START + 600_000;
 		SessionMoney money = new SessionMoney(nets, Excluded.NONE);
 		Worth worth = money.live(START, List.of(first), mining, List.of(), Breaks.BREAK_MILLIS, now, null);
 		assertEquals(54_090_000, worth.coins(), 1e-6);
 		assertEquals(600_000, worth.rateMillis());
 		assertEquals(54_090_000 * 6.0, worth.perHour(), 1e-3);
-		SessionSummary saved = new SessionSummary(START, List.of(first), mining, List.of());
+		SessionSummary saved = session(START, List.of(first)).mining(mining).build();
 		assertEquals(saved.rateMillis(now), worth.moneyMillis());
 
 		Worth paused = money.live(START, List.of(first), mining, List.of(pause(START + 300_000, now)), Breaks.BREAK_MILLIS, now, null);
@@ -346,7 +334,7 @@ class SessionMoneyTest {
 
 	@Test
 	void liveWithoutAShaftYet() {
-		List<MiningEntry> mining = List.of(outside(START, START + 30_000, 24_090_000));
+		List<MiningEntry> mining = List.of(shafts.outside(START, START + 30_000, 24_090_000));
 		Worth worth = new SessionMoney(nets, Excluded.NONE).live(START, List.of(), mining, List.of(), Breaks.BREAK_MILLIS, START + 400_000, null);
 		assertNull(worth.shafts());
 		assertEquals(24_090_000, worth.coins(), 1e-6);
@@ -358,7 +346,7 @@ class SessionMoneyTest {
 	@Test
 	void liveInsideAShaft() {
 		JournalEntry first = shaft(START, "JASP_1", START + 60_000, 60_000, 30_000_000.0);
-		List<MiningEntry> mining = List.of(outside(START, START + 30_000, 24_090_000));
+		List<MiningEntry> mining = List.of(shafts.outside(START, START + 30_000, 24_090_000));
 		Worth worth = new SessionMoney(nets, Excluded.NONE).live(START, List.of(first), mining, List.of(), Breaks.BREAK_MILLIS, START + 600_000, 5_000_000.0);
 		assertEquals(30_000_000, worth.shafts(), 1e-6);
 		assertEquals(5_000_000, worth.inside(), 1e-6);
@@ -371,10 +359,10 @@ class SessionMoneyTest {
 	void hudAllTimeIsWhatStatsShows() {
 		SessionSummary session = hour(List.of());
 		long later = START + 10 * 3_600_000L;
-		MiningEntry noShaft = outside(later, later + 60_000, 2_000_000);
+		MiningEntry noShaft = shafts.outside(later, later + 60_000, 2_000_000);
 		List<MiningEntry> mining = List.of(session.mining().get(0), session.mining().get(1), noShaft);
 		SessionMoney money = new SessionMoney(nets, Excluded.of(Set.of(jade.enteredAt())));
-		Worth worth = money.allTime(session.entries(), mining);
+		Worth worth = money.allTime(session.entries(), mining, SessionMoney.withShaft(session.entries()));
 		assertEquals(30_000_000, worth.shafts(), 1e-6);
 		assertEquals(25_780_000, worth.outside(), 1e-6);
 		assertEquals(1, worth.counted());
@@ -391,10 +379,10 @@ class SessionMoneyTest {
 	void hudAllTimeRunningSession() {
 		SessionSummary session = hour(List.of());
 		long later = START + 10 * 3_600_000L;
-		MiningEntry first = outside(later, later + 60_000, 2_000_000);
+		MiningEntry first = shafts.outside(later, later + 60_000, 2_000_000);
 		List<MiningEntry> mining = List.of(session.mining().get(0), session.mining().get(1), first);
 		SessionMoney money = new SessionMoney(nets, Excluded.NONE);
-		Worth saved = money.allTime(session.entries(), mining);
+		Worth saved = money.allTime(session.entries(), mining, SessionMoney.withShaft(session.entries()));
 		assertEquals(25_780_000, saved.outside(), 1e-6);
 
 		Worth live = money.allTime(saved, List.of(), List.of(first), null);
@@ -407,7 +395,7 @@ class SessionMoneyTest {
 
 		JournalEntry shaft = shaft(later, "JADE_1", later + 120_000, 300_000, 4_000_000.0);
 		List<JournalEntry> shafts = List.of(jasper, jade, shaft);
-		Worth after = money.allTime(money.allTime(shafts, mining), List.of(shaft), List.of(first), null);
+		Worth after = money.allTime(money.allTime(shafts, mining, SessionMoney.withShaft(shafts)), List.of(shaft), List.of(first), null);
 		assertEquals(27_780_000, after.outside(), 1e-6);
 		assertEquals(87_360_000, after.coins(), 1e-6);
 		assertEquals(3, after.counted());
@@ -430,7 +418,7 @@ class SessionMoneyTest {
 		assertEquals(2, worth.valued());
 		assertEquals(25_000_000, worth.perShaft(), 1e-6);
 		assertEquals(worth.perShaft(), money.breakdown(session).perShaft(), 1e-6);
-		assertEquals(25_000_000, money.allTime(session.entries(), List.of()).perShaft(), 1e-6);
+		assertEquals(25_000_000, money.allTime(session.entries(), List.of(), SessionMoney.withShaft(session.entries())).perShaft(), 1e-6);
 		assertNull(new SessionMoney(nets, Excluded.of(Set.of(a.enteredAt(), b.enteredAt(), out.enteredAt()))).of(session).perShaft());
 		assertNull(Worth.NONE.perShaft());
 	}

@@ -144,10 +144,6 @@ public final class SessionMoney {
 		return entries.stream().filter(entry -> !excluded.has(entry)).toList();
 	}
 
-	public Worth allTime(List<JournalEntry> shafts, List<MiningEntry> mining) {
-		return allTime(shafts, mining, withShaft(shafts));
-	}
-
 	public Worth allTime(List<JournalEntry> shafts, List<MiningEntry> mining, Set<Long> withShaft) {
 		return coins(shafts, allTimeMining(mining, withShaft), null, 0, 0);
 	}

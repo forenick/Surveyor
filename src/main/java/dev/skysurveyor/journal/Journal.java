@@ -41,10 +41,6 @@ public final class Journal {
 	private long portalFoundAt = -1;
 	private Long timedSearch;
 
-	public Journal(TextPatterns patterns, BooleanSupplier inMiningArea, Consumer<JournalEntry> listener) {
-		this(patterns, inMiningArea, listener, () -> SESSION_GAP_MILLIS);
-	}
-
 	public Journal(TextPatterns patterns, BooleanSupplier inMiningArea, Consumer<JournalEntry> listener, LongSupplier sessionGap) {
 		this.patterns = patterns;
 		this.clock = new MiningClock(MiningClock.Scope.MINES_OR_SHAFT, inMiningArea);

@@ -12,8 +12,8 @@ class WaypointSettingsTest {
 		WaypointSettings green = WaypointSettings.DEFAULTS.withColor(0x55FF55);
 		assertEquals("#55FF55", green.color());
 		assertEquals(0x55FF55, green.colorRgb());
-		assertEquals(WaypointSettings.DEFAULTS, new WaypointSettings(null, "purple", null, "teal", null, "gold", null).repaired());
-		assertEquals("#abcdef", new WaypointSettings(false, "#abcdef", null, null, null, null, null).repaired().color());
+		assertEquals(WaypointSettings.DEFAULTS, read("{\"color\": \"purple\", \"corpseColor\": \"teal\", \"leapColor\": \"gold\"}"));
+		assertEquals("#abcdef", read("{\"fossil\": false, \"color\": \"#abcdef\"}").color());
 		assertTrue(WaypointSettings.DEFAULTS.isFossil());
 	}
 
@@ -34,7 +34,7 @@ class WaypointSettingsTest {
 		assertFalse(changed.isCorpse());
 		assertEquals(0x123456, changed.corpseRgb());
 		assertEquals(WaypointSettings.DEFAULTS.colorRgb(), changed.colorRgb(), "fossil colour stays");
-		WaypointSettings old = new WaypointSettings(true, "#FF55FF", null, null, null, null, null).repaired();
+		WaypointSettings old = read("{\"fossil\": true, \"color\": \"#FF55FF\"}");
 		assertEquals(WaypointSettings.DEFAULTS, old);
 		Setting.Toggle corpse = (Setting.Toggle) SettingsList.CATEGORIES.stream().flatMap(c -> c.settings().stream())
 				.filter(s -> s.name().equals("Corpse waypoints")).findFirst().orElseThrow();
@@ -45,7 +45,7 @@ class WaypointSettingsTest {
 	@Test
 	void leapIsOffUntilTurnedOn() {
 		assertFalse(WaypointSettings.DEFAULTS.isLeap());
-		WaypointSettings old = new WaypointSettings(true, "#FF55FF", true, "#55FFFF", null, null, null).repaired();
+		WaypointSettings old = read("{\"fossil\": true, \"color\": \"#FF55FF\", \"corpse\": true, \"corpseColor\": \"#55FFFF\"}");
 		assertFalse(old.isLeap());
 		assertTrue(old.isLeapArc());
 		assertEquals(0xFFFF55, old.leapRgb());
@@ -55,5 +55,9 @@ class WaypointSettingsTest {
 		assertTrue(on.isLeap());
 		assertEquals(WaypointSettings.DEFAULTS, on.withLeap(false));
 		assertTrue(on.withFossil(false).withColor(1).withCorpse(false).withCorpseColor(2).isLeap());
+	}
+
+	private static WaypointSettings read(String json) {
+		return ConfigFile.GSON.fromJson(json, WaypointSettings.class);
 	}
 }

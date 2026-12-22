@@ -49,14 +49,6 @@ public final class GearText {
 		}
 	}
 
-	public List<String> screen(Gear gear, String title, List<Slot> slots, long now) {
-		return screen(gear, title, slots, null, now);
-	}
-
-	public List<String> screen(Gear gear, String title, List<Slot> slots, Owned.Place place, long now) {
-		return screen(gear, title, slots, place, null, now);
-	}
-
 	public List<String> screen(Gear gear, String title, List<Slot> slots, Owned.Place place, String loadout, long now) {
 		String menu = menu(title);
 		if (menu == null) return List.of();
@@ -325,10 +317,6 @@ public final class GearText {
 			return m == null ? null : new Gear.Pet(now, m.group("name").strip(), Integer.parseInt(m.group("level")));
 		}
 		return null;
-	}
-
-	public List<String> blockHit(Gear gear, String place, Slot held, List<Slot> armor, Gear.Pet pet, long now) {
-		return blockHit(gear, place, held, armor, pet, null, now);
 	}
 
 	public List<String> blockHit(Gear gear, String place, Slot held, List<Slot> armor, Gear.Pet pet, String loadout, long now) {

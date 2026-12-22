@@ -1,0 +1,126 @@
+{
+  "money": {
+    "sellPrice": "insta_sell",
+    "gemTier": "flawless",
+    "bazaarTax": 1.125,
+    "oldShafts": "that_day",
+    "crystals": "perfect_minus_flawless",
+    "ironman": false,
+    "metalTier": "enchanted",
+    "ownMetal": "insta_buy",
+    "upgradePrices": "insta_buy",
+    "rareDrops": "at_avg",
+    "vanguardSales": false,
+    "vanguardMinutes": 3
+  },
+  "journal": {
+    "byDay": false,
+    "spawnChart": "bars",
+    "coinChart": "bars",
+    "statsRange": "all_time",
+    "pauseAtSpawn": true,
+    "groupNotMined": true,
+    "pauseSeconds": 10,
+    "breakSeconds": 120,
+    "sessionMinutes": 15
+  },
+  "summary": {
+    "show": "toast",
+    "style": "vanilla",
+    "position": "top_right",
+    "seconds": 5.0
+  },
+  "dev": {
+    "autoRecord": "mining_areas",
+    "keepRecordings": "7_days",
+    "recordScreens": true,
+    "anonymize": true,
+    "debugOverlay": false,
+    "fullLog": false
+  },
+  "entryTitle": {
+    "show": true,
+    "seconds": 5.0,
+    "verdict": true,
+    "showIn": "title"
+  },
+  "waypoints": {
+    "fossil": true,
+    "color": "#FF55FF",
+    "corpse": true,
+    "corpseColor": "#55FFFF",
+    "leap": false,
+    "leapColor": "#FFFF55",
+    "leapArc": true
+  },
+  "badges": {
+    "placement": "front"
+  },
+  "mining": {
+    "readySound": true,
+    "pityAlert": true,
+    "effectAlert": true,
+    "deployableAlert": true,
+    "holdBoostAlert": true,
+    "swapDrillAlert": false,
+    "swapDrillCold": 50,
+    "goalAlert": true,
+    "cooldownAlert": true,
+    "cooldownSeconds": 30,
+    "blockEarlyEntry": false,
+    "levelUpAlert": true,
+    "countdownAlert": false,
+    "countdownSeconds": 5
+  },
+  "sounds": {
+    "ready": "pling",
+    "readyVolume": 80,
+    "hold": "bass",
+    "holdVolume": 80,
+    "pity": "bass",
+    "pityVolume": 80,
+    "effect": "bass",
+    "effectVolume": 80,
+    "deployable": "bass",
+    "deployableVolume": 80,
+    "swapDrill": "pling",
+    "swapDrillVolume": 80,
+    "goal": "pling",
+    "goalVolume": 80,
+    "cooldown": "pling",
+    "cooldownVolume": 80,
+    "levelUp": "level_up",
+    "levelUpVolume": 80,
+    "countdown": "harp",
+    "countdownVolume": 80
+  },
+  "looks": {
+    "look": "auto",
+    "style": "snowfall",
+    "accent": "red",
+    "snow": "light",
+    "moves": true,
+    "opacity": 85,
+    "hud": true,
+    "board": true
+  },
+  "portal": {
+    "show": true,
+    "line": true,
+    "lineColor": "#D955FFFF",
+    "lineWidth": 2,
+    "lineStyle": "solid",
+    "box": true,
+    "boxColor": "#55FFFF",
+    "boxFill": "#3355FFFF",
+    "boxWidth": 2,
+    "beam": false,
+    "beamColor": "#4055FFFF",
+    "beamHeight": 30,
+    "label": true,
+    "labelText": "\u0026bPortal \u0026f{distance}",
+    "labelSize": "1x",
+    "labelBacking": "#80000000",
+    "whose": "yours"
+  }
+}

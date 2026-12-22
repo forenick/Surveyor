@@ -154,15 +154,6 @@ public final class MathSheet {
 		grey = verdicts == null || !n.own();
 	}
 
-	public static Sheet build(ShaftModel.Guide guide, YourNumbers numbers, GameData data, ShaftNames names, Pick pick, Prices prices) {
-		return build(guide, guide, numbers, data, names, pick, prices, null, null, null);
-	}
-
-	public static Sheet build(ShaftModel.Guide guide, ShaftModel.Guide verdicts, YourNumbers numbers, GameData data, ShaftNames names, Pick pick,
-			Prices prices, Moment moment, Double prior, Scope scope) {
-		return build(guide, verdicts, numbers, data, names, pick, prices, moment, prior, scope, Unsure.NONE, 0);
-	}
-
 	public static Sheet build(ShaftModel.Guide guide, ShaftModel.Guide verdicts, YourNumbers numbers, GameData data, ShaftNames names, Pick pick,
 			Prices prices, Moment moment, Double prior, Scope scope, Unsure unsure, long now) {
 		return new MathSheet(guide, verdicts, numbers, data, names, prices, moment, prior, scope, unsure, now).sheet(pick);

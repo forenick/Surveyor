@@ -18,12 +18,8 @@ public record Goal(String id, int tier, long setAt, double saved, boolean reache
 		if (from < UNKNOWN) from = UNKNOWN;
 	}
 
-	public Goal(String id, int tier, long setAt, double saved, boolean reached, int from) {
-		this(id, tier, setAt, saved, reached, from, null);
-	}
-
 	public Goal(String id, int tier, long setAt, double saved, boolean reached) {
-		this(id, tier, setAt, saved, reached, UNKNOWN);
+		this(id, tier, setAt, saved, reached, UNKNOWN, null);
 	}
 
 	public Goal withSaved(double value) {

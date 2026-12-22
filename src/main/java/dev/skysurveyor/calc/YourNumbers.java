@@ -101,14 +101,6 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	}
 
 	public record LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts, Double preset) {
-		public LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts) {
-			this(efficiency, route, weight, seen, gemShafts, null);
-		}
-
-		public LayoutNum(Num efficiency, double weight, int seen, int gemShafts) {
-			this(efficiency, new Num(0, Source.CALCULATED, null, 0, null), weight, seen, gemShafts);
-		}
-
 		LayoutNum withEfficiency(Num value) {
 			return new LayoutNum(value, route, weight, seen, gemShafts, preset);
 		}
@@ -196,16 +188,8 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		layouts = layouts == null ? Map.of() : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(layouts));
 	}
 
-	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed) {
-		this(numbers, spawnGem, fiesta, layouts, speed, null);
-	}
-
-	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem) {
-		this(numbers, spawnGem, PerState.NONE, Map.of(), null);
-	}
-
 	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta) {
-		this(numbers, spawnGem, fiesta, Map.of(), null);
+		this(numbers, spawnGem, fiesta, Map.of(), null, null);
 	}
 
 	public YourNumbers withLayouts(Map<String, LayoutNum> value, Num level) {

@@ -3,6 +3,12 @@
 	"package": "dev.skysurveyor.gametest.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"ClickPaceMixin",
+		"FastServerMixin",
+		"FastTicksMixin",
+		"FreeShotMixin",
+		"LongWaitMixin",
+		"NoFrameLimitMixin",
 		"OtherChatModMixin"
 	],
 	"injectors": {

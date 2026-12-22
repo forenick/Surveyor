@@ -67,28 +67,18 @@ jar {
 	from('LICENSE', 'COPYING', 'NOTICE.md')
 }
 
-tasks.register('report', JavaExec) {
-	group = 'dev'
-	description = 'Reads a pasted Surveyor report and works its numbers out again'
-	classpath = sourceSets.test.runtimeClasspath
-	mainClass = 'dev.skysurveyor.tools.Report'
-	workingDir = projectDir
-}
-
-tasks.register('progression', JavaExec) {
-	group = 'dev'
-	description = 'Prints the Progression tab of a data folder as text'
-	classpath = sourceSets.test.runtimeClasspath
-	mainClass = 'dev.skysurveyor.tools.ProgressionDump'
-	workingDir = projectDir
-}
-
-tasks.register('replay', JavaExec) {
-	group = 'dev'
-	description = 'Prints a recording as a timeline and checks it against what the game saw live'
-	classpath = sourceSets.test.runtimeClasspath
-	mainClass = 'dev.skysurveyor.tools.Replay'
-	workingDir = projectDir
+[
+	report: ['Report', 'Reads a pasted Surveyor report and works its numbers out again'],
+	progression: ['ProgressionDump', 'Prints the Progression tab of a data folder as text'],
+	replay: ['Replay', 'Prints a recording as a timeline and checks it against what the game saw live'],
+].each { name, tool ->
+	tasks.register(name, JavaExec) {
+		group = 'dev'
+		description = tool[1]
+		classpath = sourceSets.test.runtimeClasspath
+		mainClass = "dev.skysurveyor.tools.${tool[0]}"
+		workingDir = projectDir
+	}
 }
 
 fabricApi {
@@ -108,13 +98,7 @@ def gameTestData = gameTestRun.map { it.dir('skysurveyor') }
 tasks.register('cleanGameTestRun', Delete) {
 	delete gameTestRun.map { it.dir('screenshots') }, gameTestRun.map { it.dir('saves') }, gameTestData
 }
-def freshShots = project.hasProperty('fresh')
-def badgeShots = project.hasProperty('badges')
-def pityShots = project.hasProperty('pity')
-def calcShots = project.hasProperty('calc')
-def pickedShots = project.hasProperty('picked')
-def sessionShots = project.hasProperty('sessions')
-def howtoShots = project.hasProperty('howto')
+def shotFlags = ['fresh', 'badges', 'pity', 'calc', 'picked', 'sessions', 'howto'].findAll { project.hasProperty(it) }
 // findProperty finds the report task
 def reportDir = providers.gradleProperty('report').orNull
 def reportShots = new Properties()
@@ -122,50 +106,31 @@ if (reportDir) file("$reportDir/shots.properties").withInputStream { reportShots
 def onlyShots = providers.gradleProperty('shots').orNull
 def onlyScales = providers.gradleProperty('scales').orNull
 tasks.register('seedGameTestData', Copy) {
+	def seed = 'src/gametest/resources/seed'
+	includeEmptyDirs = false
 	if (reportDir) {
 		from(reportDir) { exclude 'recordings/**', 'shots.properties', 'events*.jsonl' }
-	} else if (!freshShots) {
-		from('src/test/resources/old-saves/0.26.0-alpha.20') { exclude 'expected-*', 'hud.json' }
-		from('src/test/resources/old-saves/0.26.0-alpha.25') { include 'hud.json' }
-		from('src/gametest/resources/seed') { include 'consumables.jsonl' }
-		filesMatching('journal.jsonl') {
-			filter { line ->
-				if (line.contains('"enteredAt":1795287806672') || line.contains('"enteredAt":1795288730666')) {
-					def blocks = (line =~ /"mining":\{[^}]*"blocks":(\d+)/)[0][1]
-					line = line.substring(0, line.lastIndexOf('}}')) + ',"effects":{"cold_resistance":' + blocks + '}}}'
-				}
-				if (sessionShots && line.contains('"sessionId":1795287371827')) {
-					def on = ['1795287584679', '1795287806672', '1795290105759', '1795290235844', '1795290366354'].any { line.contains('"enteredAt":' + it) }
-					def inside = on ? (line =~ /"durationMillis":(\d+)/)[0][1] : '0'
-					return line.substring(0, line.lastIndexOf('}')) + ',"fiesta":' + on + ',"flaskMillis":' + inside + '}'
-				}
-				if (!line.contains('"sessionId":1795111426658')) return line
-				def inside = line.contains('"enteredAt":1795112921893') ? '0' : (line =~ /"durationMillis":(\d+)/)[0][1]
-				line.substring(0, line.lastIndexOf('}')) + ',"fiesta":true,"flaskMillis":' + inside + '}'
-			}
+	} else if ('fresh' in shotFlags) {
+		from("$seed/prices.json")
+	} else {
+		from('src/test/resources/old-saves/0.26.0-alpha.20') { exclude 'expected-*', 'hud.json', 'journal.jsonl' }
+		from('src/test/resources/old-saves/0.26.0-alpha.25/hud.json')
+		from(seed) {
+			include '*'
+			if ('sessions' in shotFlags) exclude 'journal.jsonl'
 		}
-		from('src/gametest/resources/seed') { include 'sales.jsonl' }
-		from('src/gametest/resources/seed') { include 'xp.jsonl' }
+		if ('sessions' in shotFlags) from("$seed/sessions")
 	}
-	if (!reportDir) from('src/gametest/resources/seed') { include 'prices.json' }
-	if (sessionShots) from('src/gametest/resources/seed') { include 'sessions.json' }
-	if (!reportDir && !freshShots) from('src/gametest/resources/seed') { include 'progression.json' }
-	if (!reportDir && !freshShots) from('src/gametest/resources/seed') { include 'effects.json' }
 	into gameTestData
 	dependsOn 'cleanGameTestRun'
 }
 tasks.named('runClientGameTest') {
 	dependsOn 'seedGameTestData'
 	jvmArgs '-Dskysurveyor.gametest=true'
-	if (freshShots) jvmArgs '-Dskysurveyor.fresh=true'
-	if (badgeShots) jvmArgs '-Dskysurveyor.badges=true'
-	if (pityShots) jvmArgs '-Dskysurveyor.pity=true'
+	jvmArgs '-Xmx2G', '-Dfabric.noGui=true', "-Dskysurveyor.speed=${findProperty('speed') ?: 5}"
+	shotFlags.each { jvmArgs "-Dskysurveyor.${it}=true" }
 	if (onlyShots) jvmArgs "-Dskysurveyor.shots=${onlyShots}"
 	if (onlyScales) jvmArgs "-Dskysurveyor.scales=${onlyScales}"
-	if (calcShots) jvmArgs '-Dskysurveyor.calc=true'
-	if (pickedShots) jvmArgs '-Dskysurveyor.picked=true'
-	if (sessionShots) jvmArgs '-Dskysurveyor.sessions=true'
-	if (howtoShots) jvmArgs '-Dskysurveyor.howto=true'
 	if (reportDir) {
 		jvmArgs "-Dskysurveyor.report=${reportShots.getProperty('width', '1920')}x${reportShots.getProperty('height', '1080')}"
 		jvmArgs "-Dskysurveyor.report.scale=${reportShots.getProperty('scale', '2')}"

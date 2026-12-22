@@ -10,10 +10,6 @@ final class ValueListing {
 	private ValueListing() {
 	}
 
-	static List<HudValue> addLine(HudValue.Group group) {
-		return addLine(group, "");
-	}
-
 	static List<HudValue> addLine(HudValue.Group group, String search) {
 		String query = search.strip().toLowerCase(Locale.ROOT);
 		boolean wholeGroup = !query.isEmpty() && group.displayName().toLowerCase(Locale.ROOT).contains(query);

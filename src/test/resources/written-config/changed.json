@@ -1,0 +1,191 @@
+{
+  "money": {
+    "sellPrice": "insta_sell_or_npc",
+    "gemTier": "fine",
+    "bazaarTax": 0.0,
+    "oldShafts": "today",
+    "crystals": "zero",
+    "ironman": true,
+    "metalTier": "plate",
+    "ownMetal": "dont_count",
+    "upgradePrices": "buy_order",
+    "rareDrops": "as_dropped",
+    "vanguardSales": true,
+    "vanguardMinutes": 1,
+    "campfires": "dont_count",
+    "consumables": "dont_count",
+    "itemRules": {
+      "part:mined": {
+        "sell": "sell_offer"
+      },
+      "GLOSSY_GEMSTONE": {
+        "count": false
+      }
+    }
+  },
+  "journal": {
+    "byDay": true,
+    "spawnChart": "line",
+    "coinChart": "line",
+    "statsRange": "last_7_days",
+    "pauseAtSpawn": false,
+    "groupNotMined": false,
+    "pauseSeconds": 3,
+    "breakSeconds": 30,
+    "sessionMinutes": 5
+  },
+  "summary": {
+    "show": "off",
+    "style": "dark",
+    "position": "movable",
+    "seconds": 1.0
+  },
+  "dev": {
+    "autoRecord": "mining_areas",
+    "keepRecordings": "forever",
+    "recordScreens": false,
+    "anonymize": false,
+    "debugOverlay": true,
+    "fullLog": true
+  },
+  "entryTitle": {
+    "show": false,
+    "seconds": 1.0,
+    "verdict": false,
+    "showIn": "both",
+    "title": "\u0026e{shaft_name}",
+    "lines": [
+      "\u00269{corpses:lapis} Lapis",
+      "{event}"
+    ],
+    "rules": "{corpses:lapis} \u003e\u003d 3 \u0026a"
+  },
+  "waypoints": {
+    "fossil": false,
+    "color": "#123456",
+    "corpse": false,
+    "corpseColor": "#123456",
+    "leap": true,
+    "leapColor": "#123456",
+    "leapArc": false
+  },
+  "badges": {
+    "placement": "after",
+    "ownRank": "ice",
+    "ownRankUuid": "0000-2"
+  },
+  "mining": {
+    "readySound": false,
+    "pityAlert": false,
+    "effectAlert": false,
+    "deployableAlert": false,
+    "holdBoostAlert": false,
+    "swapDrillAlert": true,
+    "swapDrillCold": 1,
+    "goalAlert": false,
+    "cooldownAlert": false,
+    "cooldownSeconds": 1,
+    "blockEarlyEntry": true,
+    "levelUpAlert": false,
+    "countdownAlert": true,
+    "countdownSeconds": 10
+  },
+  "sounds": {
+    "ready": "bell",
+    "readyVolume": 35,
+    "hold": "bell",
+    "holdVolume": 36,
+    "pity": "bell",
+    "pityVolume": 37,
+    "effect": "bell",
+    "effectVolume": 38,
+    "deployable": "bell",
+    "deployableVolume": 39,
+    "swapDrill": "bell",
+    "swapDrillVolume": 40,
+    "goal": "bell",
+    "goalVolume": 41,
+    "cooldown": "bell",
+    "cooldownVolume": 42,
+    "levelUp": "bell",
+    "levelUpVolume": 43,
+    "countdown": "bell",
+    "countdownVolume": 44
+  },
+  "looks": {
+    "look": "off",
+    "style": "garland",
+    "accent": "white",
+    "snow": "off",
+    "moves": false,
+    "opacity": 40,
+    "hud": false,
+    "board": false
+  },
+  "portal": {
+    "show": false,
+    "line": false,
+    "lineColor": "#80112233",
+    "lineWidth": 4,
+    "lineStyle": "dashed",
+    "box": false,
+    "boxColor": "#112233",
+    "boxFill": "#40445566",
+    "boxWidth": 3,
+    "beam": true,
+    "beamColor": "#60778899",
+    "beamHeight": 45,
+    "label": false,
+    "labelText": "\u0026aGo {distance}",
+    "labelSize": "1.5x",
+    "labelBacking": "#20000000",
+    "whose": "any"
+  },
+  "calculator": {
+    "typed": {
+      "close_call": 0.0,
+      "key_close_call": 0.0,
+      "setup": 45.0
+    },
+    "keyLoot": "pristine_only",
+    "minedShafts": "range",
+    "range": "all_time",
+    "folded": [
+      "past"
+    ],
+    "averageSpawn": "middle",
+    "legacyCells": true
+  },
+  "titles": {
+    "texts": {
+      "goal.title": "\u00266Done"
+    }
+  },
+  "journalLayout": {
+    "shafts": [
+      "shaft",
+      "coins"
+    ],
+    "card": [
+      "coins",
+      "rate"
+    ],
+    "sessions": [
+      "date",
+      "coins"
+    ]
+  },
+  "personalBests": {
+    "list": [
+      {
+        "stat": "session_rate"
+      },
+      {
+        "stat": "session_shafts"
+      }
+    ]
+  },
+  "skills": {
+    "miningTotal": 622721426
+  }
+}

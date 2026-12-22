@@ -75,10 +75,6 @@ public final class VanguardSales {
 		return amount(name.group("amount"));
 	}
 
-	public Sale onChat(String legacy, long at, int minutes) {
-		return onChat(legacy, at, minutes, item -> null);
-	}
-
 	public Sale onChat(String legacy, long at, int minutes, Function<String, Double> price) {
 		String text = TextPatterns.clean(legacy);
 		Matcher done = patterns.match("trade.done", text);

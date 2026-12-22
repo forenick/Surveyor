@@ -70,7 +70,7 @@ public final class HudRules {
 		String c = m.group(4);
 		for (int i = 0; i + 1 < c.length(); i += 2) codes.add(c.substring(i + 1, i + 2).toLowerCase(Locale.ROOT));
 		if (codes.isEmpty()) return error(n, line, "add a colour at the end, like &c");
-		if (codes.size() > 1 || HudLayout.COLOR_CODES.indexOf(codes.getFirst().charAt(0)) < 0) {
+		if (codes.size() > 1 || HudColor.CODES.indexOf(codes.getFirst().charAt(0)) < 0) {
 			return error(n, line, "one colour at the end, like &c. No styles");
 		}
 		HudExpr.Parsed left = HudExpr.parse(m.group(1));
@@ -206,7 +206,7 @@ public final class HudRules {
 		for (Rule rule : rules) {
 			if (rule.error() != null || !keys.contains(rule.key()) || done.contains(rule.key()) || !matches(rule, values)) continue;
 			done.add(rule.key());
-			now.add("{" + HudExpr.plain(rule.left()) + "} §" + rule.color() + COLOR_WORDS[HudLayout.COLOR_CODES.indexOf(rule.color())]
+			now.add("{" + HudExpr.plain(rule.left()) + "} §" + rule.color() + COLOR_WORDS[HudColor.CODES.indexOf(rule.color())]
 					+ "§7 (rule " + rule.n() + ")");
 		}
 		out.add(now.isEmpty() ? "§7Now: no rule matches." : "§7Now: " + String.join(", ", now) + ".");

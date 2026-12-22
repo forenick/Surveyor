@@ -47,7 +47,7 @@ class GuideRunTest {
 	@Test
 	void goodNumbersPass() {
 		assertDoesNotThrow(() -> GuideRun.check(model(PLAYER), PLAYER));
-		YourNumbers route = PLAYER.withLayouts(Map.of("PERI_1", new YourNumbers.LayoutNum(new Num(0.55, Source.SET, null, 0, null), 0.5, 0, 0)));
+		YourNumbers route = PLAYER.withLayouts(Map.of("PERI_1", ShaftModelTest.layout(new Num(0.55, Source.SET, null, 0, null), 0.5)));
 		assertDoesNotThrow(() -> GuideRun.check(model(route), route));
 	}
 

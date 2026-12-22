@@ -33,15 +33,24 @@ class MathSheetTest {
 	static YourNumbers seeded() {
 		YourNumbers base = ShaftModelTest.numbers(ShaftModelTest.player(), "PERI");
 		Map<String, LayoutNum> layouts = new LinkedHashMap<>();
-		layouts.put("PERI_1", new LayoutNum(eff(0.64, Source.TRACKED), route(1479, Source.CALCULATED), 31, 31, 76));
-		layouts.put("PERI_2", new LayoutNum(eff(0.61, Source.SET), route(1300, Source.TRACKED), 24, 24, 76));
-		layouts.put("PERI_C", new LayoutNum(eff(0.58, Source.CALCULATED), route(0, Source.START), 21, 21, 76));
-		layouts.put("CITR_1", new LayoutNum(eff(0.66, Source.CALCULATED), route(784, Source.CALCULATED), 1, 1, 3));
+		layouts.put("PERI_1", new LayoutNum(eff(0.64, Source.TRACKED), route(1479, Source.CALCULATED), 31, 31, 76, null));
+		layouts.put("PERI_2", new LayoutNum(eff(0.61, Source.SET), route(1300, Source.TRACKED), 24, 24, 76, null));
+		layouts.put("PERI_C", new LayoutNum(eff(0.58, Source.CALCULATED), route(0, Source.START), 21, 21, 76, null));
+		layouts.put("CITR_1", new LayoutNum(eff(0.66, Source.CALCULATED), route(784, Source.CALCULATED), 1, 1, 3, null));
 		layouts.put("CITR_2", new LayoutNum(eff(0.66, Source.CALCULATED), route(1038, Source.CALCULATED), 1, 1, 3, 0.66));
-		layouts.put("CITR_C", new LayoutNum(eff(0.66, Source.CALCULATED), route(0, Source.START), 1, 1, 3));
-		layouts.put("TOPA_1", new LayoutNum(eff(0.6, Source.CALCULATED), route(1937, Source.CALCULATED), 6, 6, 6));
+		layouts.put("CITR_C", new LayoutNum(eff(0.66, Source.CALCULATED), route(0, Source.START), 1, 1, 3, null));
+		layouts.put("TOPA_1", new LayoutNum(eff(0.6, Source.CALCULATED), route(1937, Source.CALCULATED), 6, 6, 6, null));
 		return base.withLayouts(layouts).withSpeed(new YourNumbers.Speed(new Num((90_000 / 8.5 + 120_000 / 10.5) / 2, Source.CALCULATED, null, 7, "shafts"),
 				90_000 / 8.5, 120_000 / 10.5)).withNum(NumberId.TICKS_3500, base.num(NumberId.TICKS_3500).withDetail(new YourNumbers.Open(9, 10)));
+	}
+
+	private static YourNumbers inFiesta(YourNumbers plain, Map<NumberId, Num> nums, Fiesta.State now,
+			Map<NumberId, Map<Fiesta.State, YourNumbers.StateNum>> states) {
+		return new YourNumbers(nums, plain.spawnGem(), new YourNumbers.PerState(now, states), plain.layouts(), plain.speed(), null);
+	}
+
+	private static MathSheet.Sheet sheet(ShaftModel.Guide guide, YourNumbers numbers, String code, int layout, int lapis) {
+		return MathSheet.build(guide, guide, numbers, DATA, NAMES, new MathSheet.Pick(code, layout, lapis), PRICES, null, null, null, Unsure.NONE, 0);
 	}
 
 	private static Num eff(double value, Source source) {
@@ -65,7 +74,7 @@ class MathSheetTest {
 			List<GameData.Layout> layouts = MathSheet.layouts(g, DATA, row.gem().code());
 			for (int li = 0; li < Math.max(1, layouts.size()); li++) {
 				for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
-					MathSheet.Sheet sheet = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick(row.gem().code(), li, k), PRICES);
+					MathSheet.Sheet sheet = sheet(g, n, row.gem().code(), li, k);
 					assertNotNull(sheet);
 					String what = sheet.plain().lines().findFirst().orElse("");
 					ShaftModel.Row lr = layouts.isEmpty() ? row : g.layouts().get(layouts.get(li).id());
@@ -105,10 +114,9 @@ class MathSheetTest {
 		Map<Fiesta.State, YourNumbers.StateNum> states = new EnumMap<>(Fiesta.State.class);
 		states.put(Fiesta.State.NONE, new YourNumbers.StateNum(new Num(donor, Source.TRACKED, donor, 7, "shafts")));
 		states.put(Fiesta.State.COLE, new YourNumbers.StateNum(nums.get(NumberId.GEMS_PER_BLOCK), List.of(Fiesta.State.NONE), false));
-		YourNumbers n = new YourNumbers(nums, plain.spawnGem(), new YourNumbers.PerState(Fiesta.State.COLE, Map.of(NumberId.GEMS_PER_BLOCK, states)),
-				plain.layouts(), plain.speed());
+		YourNumbers n = inFiesta(plain, nums, Fiesta.State.COLE, Map.of(NumberId.GEMS_PER_BLOCK, states));
 		ShaftModel.Guide g = guide(n);
-		MathSheet.Sheet sheet = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick("JASP", 0, 2), PRICES);
+		MathSheet.Sheet sheet = sheet(g, n, "JASP", 0, 2);
 		Sum gpb = last(sheet, "coins", "Gems per block");
 		assertEquals(cole, gpb.value(), 1e-9);
 		assertEquals(cole, gpb.check().applyAsDouble(gpb.inputs()), 1e-9);
@@ -126,8 +134,8 @@ class MathSheetTest {
 		for (NumberId id : List.of(NumberId.GEMS_PER_BLOCK, NumberId.COINS_PER_SPAWN)) {
 			states.put(id, Map.of(Fiesta.State.COLE, new YourNumbers.StateNum(nums.get(id), List.of(Fiesta.State.NONE), false)));
 		}
-		YourNumbers n = new YourNumbers(nums, plain.spawnGem(), new YourNumbers.PerState(Fiesta.State.COLE, states), plain.layouts(), plain.speed());
-		MathSheet.Sheet sheet = MathSheet.build(guide(n), n, DATA, NAMES, new MathSheet.Pick("JASP", 0, 2), PRICES);
+		YourNumbers n = inFiesta(plain, nums, Fiesta.State.COLE, states);
+		MathSheet.Sheet sheet = sheet(guide(n), n, "JASP", 0, 2);
 		for (NumberId id : List.of(NumberId.GEMS_PER_BLOCK, NumberId.COINS_PER_SPAWN)) {
 			Sum sum = last(sheet, "yours", id.displayName());
 			assertEquals(n.get(id), sum.check().applyAsDouble(sum.inputs()), 1e-6, id.name());
@@ -146,8 +154,8 @@ class MathSheetTest {
 			nums.put(NumberId.OTHER, new Num(value, Source.TRACKED, 280_000.0, own, "shafts", mix, null));
 			Map<Fiesta.State, YourNumbers.StateNum> states = Map.of(Fiesta.State.FLASK,
 					new YourNumbers.StateNum(nums.get(NumberId.OTHER), mix == null ? List.of() : List.of(Fiesta.State.NONE), false, drops));
-			YourNumbers n = new YourNumbers(nums, plain.spawnGem(), new YourNumbers.PerState(Fiesta.State.FLASK, Map.of(NumberId.OTHER, states)), plain.layouts(), plain.speed());
-			MathSheet.Sheet sheet = MathSheet.build(guide(n), n, DATA, NAMES, new MathSheet.Pick("JASP", 0, 2), PRICES);
+			YourNumbers n = inFiesta(plain, nums, Fiesta.State.FLASK, Map.of(NumberId.OTHER, states));
+			MathSheet.Sheet sheet = sheet(guide(n), n, "JASP", 0, 2);
 			Sum yours = last(sheet, "yours", mix == null ? NumberId.OTHER.displayName() : "Other drops, yours");
 			assertEquals(280_000, yours.value(), 1e-9);
 			assertEquals(280_000, yours.check().applyAsDouble(yours.inputs()), 1e-9);
@@ -168,8 +176,8 @@ class MathSheetTest {
 				new YourNumbers.StateNum(nums.get(NumberId.GEMS_PER_BLOCK), List.of(Fiesta.State.NONE, Fiesta.State.COLE), false),
 				Fiesta.State.NONE, new YourNumbers.StateNum(new Num(108, Source.TRACKED, 100.0, 3, "shafts", new YourNumbers.Mixed(120, 2, 5), null), List.of(Fiesta.State.COLE), false),
 				Fiesta.State.COLE, new YourNumbers.StateNum(new Num(135, Source.TRACKED, 150.0, 2, "shafts", new YourNumbers.Mixed(125, 3, 5), null), List.of(Fiesta.State.NONE), false));
-		YourNumbers n = new YourNumbers(nums, plain.spawnGem(), new YourNumbers.PerState(Fiesta.State.FLASK, Map.of(NumberId.GEMS_PER_BLOCK, states)), plain.layouts(), plain.speed());
-		MathSheet.Sheet sheet = MathSheet.build(guide(n), n, DATA, NAMES, new MathSheet.Pick("JASP", 0, 2), PRICES);
+		YourNumbers n = inFiesta(plain, nums, Fiesta.State.FLASK, Map.of(NumberId.GEMS_PER_BLOCK, states));
+		MathSheet.Sheet sheet = sheet(guide(n), n, "JASP", 0, 2);
 		Sum gems = (Sum) sheet.sections().stream().filter(s -> s.id().equals("coins")).findFirst().orElseThrow().lines().stream()
 				.filter(l -> l instanceof Sum s && s.name().text().equals("Gems per block")).findFirst().orElseThrow();
 		assertEquals(value, gems.value(), 1e-9);
@@ -190,7 +198,7 @@ class MathSheetTest {
 		YourNumbers n = seeded();
 		ShaftModel.Guide g = guide(n);
 		double freeze = n.get(NumberId.FREEZE);
-		MathSheet.Sheet sheet = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick("PERI", 1, 2), PRICES);
+		MathSheet.Sheet sheet = sheet(g, n, "PERI", 1, 2);
 		assertEquals(freeze, last(sheet, "live", "Freeze at").value(), 1.5);
 		ShaftId id = new ShaftId("PERI_2", "PERI", "2");
 		List<Corpse> corpses = List.of(new Corpse("Lapis", true), new Corpse("Lapis", true));
@@ -210,7 +218,8 @@ class MathSheetTest {
 		List<Corpse> corpses = List.of(new Corpse("Umber", false), new Corpse("Tungsten", false));
 		assertEquals(Verdict.State.SKIP, Verdict.of(g, n, id, corpses).state());
 		MathSheet.Moment moment = new MathSheet.Moment(id, corpses, 5_000, List.of(new ColdStep(2_000, 0)), 0, List.of("Tungsten"), false);
-		MathSheet.Sheet sheet = MathSheet.build(g, g, n, DATA, NAMES, new MathSheet.Pick("RUBY", 2, 0), PRICES, moment, 4.0, new MathSheet.Scope("Last 5 sessions", 5, AverageSpawn.AVERAGE));
+		MathSheet.Sheet sheet = MathSheet.build(g, g, n, DATA, NAMES, new MathSheet.Pick("RUBY", 2, 0), PRICES, moment, 4.0,
+				new MathSheet.Scope("Last 5 sessions", 5, AverageSpawn.AVERAGE), Unsure.NONE, 0);
 		Sum key = last(sheet, "live", "Tungsten key");
 		assertEquals(g.keyGainSkipped("Tungsten"), key.value(), 1e-9);
 		assertEquals(key.value(), key.check().applyAsDouble(key.inputs()), 1e-9);
@@ -233,7 +242,7 @@ class MathSheetTest {
 		long inside = at + 4_000;
 		MathSheet.Moment moment = new MathSheet.Moment(id, corpses, inside, steps, 1, List.of("Tungsten"), true);
 		MathSheet.Sheet sheet = MathSheet.build(g, g, n, DATA, NAMES, new MathSheet.Pick("CITR", 1, 1), PRICES, moment, prior,
-				new MathSheet.Scope("Last 5 sessions", 5, AverageSpawn.AVERAGE));
+				new MathSheet.Scope("Last 5 sessions", 5, AverageSpawn.AVERAGE), Unsure.NONE, 0);
 		Long freezeAt = FreezeClock.freezeAt(steps, prior);
 		assertEquals(freezeAt / 1000.0, last(sheet, "live", "Freeze at").value(), 1e-9);
 		assertEquals(Math.max(0, freezeAt - inside) / 1000.0, last(sheet, "live", "Freeze in").value(), 1e-9);
@@ -249,7 +258,7 @@ class MathSheetTest {
 		}
 		MathSheet.Scope scope = new MathSheet.Scope("Last 5 sessions", 5, AverageSpawn.AVERAGE);
 		MathSheet.Moment later = new MathSheet.Moment(id, corpses, inside + 7_000, steps, 2, List.of("Tungsten"), true);
-		MathSheet.Sheet full = MathSheet.build(g, g, n, DATA, NAMES, new MathSheet.Pick("CITR", 1, 1), PRICES, later, prior, scope);
+		MathSheet.Sheet full = MathSheet.build(g, g, n, DATA, NAMES, new MathSheet.Pick("CITR", 1, 1), PRICES, later, prior, scope, Unsure.NONE, 0);
 		MathSheet.Sheet swapped = MathSheet.withLive(sheet, g, g, n, DATA, NAMES, PRICES, later, prior, scope);
 		assertNotEquals(sheet.plain(), full.plain());
 		assertEquals(full.plain(), swapped.plain());
@@ -271,7 +280,8 @@ class MathSheetTest {
 		Map<AverageSpawn, String> says = Map.of(AverageSpawn.AVERAGE, "Average spawn = average, same spawns as Coins per spawn",
 				AverageSpawn.MIDDLE, "Average spawn = middle per session with 5 spawns, then middle of the sessions");
 		says.forEach((how, text) -> {
-			MathSheet.Sheet sheet = MathSheet.build(g, g, n, DATA, NAMES, new MathSheet.Pick("PERI", 1, 2), PRICES, null, null, new MathSheet.Scope("All-time", 5, how));
+			MathSheet.Sheet sheet = MathSheet.build(g, g, n, DATA, NAMES, new MathSheet.Pick("PERI", 1, 2), PRICES, null, null,
+					new MathSheet.Scope("All-time", 5, how), Unsure.NONE, 0);
 			assertTrue(sheet.plain().contains(text), sheet.plain());
 		});
 		assertNotEquals(NumberId.SPAWN.description(AverageSpawn.AVERAGE), NumberId.SPAWN.description(AverageSpawn.MIDDLE));
@@ -282,12 +292,12 @@ class MathSheetTest {
 	void greyWithoutOwnNumbers() {
 		YourNumbers own = seeded();
 		ShaftModel.Guide g = guide(own);
-		assertTrue(verdictText(MathSheet.build(g, own, DATA, NAMES, new MathSheet.Pick("PERI", 1, 2), PRICES)));
+		assertTrue(verdictText(sheet(g, own, "PERI", 1, 2)));
 		for (NumberId id : List.of(NumberId.COINS_PER_SPAWN, NumberId.EFFICIENCY)) {
 			YourNumbers n = own.withNum(id, new Num(own.get(id), Source.START, null, 0, null));
 			for (ShaftModel.Row row : g.rows()) {
 				for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
-					MathSheet.Sheet sheet = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick(row.gem().code(), 0, k), PRICES);
+					MathSheet.Sheet sheet = sheet(g, n, row.gem().code(), 0, k);
 					assertFalse(verdictText(sheet), id + " " + row.gem().name() + " " + k);
 					assertTrue(sheet.section("gain").result().text().startsWith("§7"));
 				}
@@ -304,8 +314,8 @@ class MathSheetTest {
 		MathSheet.Moment moment = new MathSheet.Moment(id, corpses, 60_000, List.of(new ColdStep(2_000, 0), new ColdStep(11_000, -1)), 0,
 				List.of("Tungsten"), true);
 		MathSheet.Pick pick = new MathSheet.Pick("CITR", 1, 1);
-		MathSheet.Sheet good = MathSheet.build(g, g, n, DATA, NAMES, pick, PRICES, moment, 4.0, null);
-		MathSheet.Sheet failed = MathSheet.build(g, null, n, DATA, NAMES, pick, PRICES, moment, 4.0, null);
+		MathSheet.Sheet good = MathSheet.build(g, g, n, DATA, NAMES, pick, PRICES, moment, 4.0, null, Unsure.NONE, 0);
+		MathSheet.Sheet failed = MathSheet.build(g, null, n, DATA, NAMES, pick, PRICES, moment, 4.0, null, Unsure.NONE, 0);
 		assertTrue(liveNames(good).containsAll(List.of("Shaft gain", "1st campfire", "Tungsten key")));
 		assertEquals(List.of("Pace", "Freeze at", "Freeze in"), liveNames(failed));
 		assertFalse(verdictText(failed));
@@ -348,7 +358,7 @@ class MathSheetTest {
 	@Test
 	void copySaysTheBuildFailed() {
 		YourNumbers n = seeded();
-		MathSheet.Sheet sheet = MathSheet.build(guide(n), n, DATA, NAMES, new MathSheet.Pick("JASP", 0, 2), PRICES);
+		MathSheet.Sheet sheet = sheet(guide(n), n, "JASP", 0, 2);
 		assertEquals(sheet.plain(), sheet.plain(null));
 		assertEquals("Couldn't work out your numbers, the log says why\n" + sheet.plain(), sheet.plain("§cCouldn't work out your numbers, the log says why"));
 	}

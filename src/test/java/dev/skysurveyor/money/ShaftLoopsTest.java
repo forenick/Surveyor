@@ -1,14 +1,10 @@
 package dev.skysurveyor.money;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DynamicTest;
@@ -23,12 +19,9 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
-import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.ShaftLoops;
 import dev.skysurveyor.journal.ShaftLoops.Loop;
-import dev.skysurveyor.money.ShaftValue.Line;
-import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,20 +31,14 @@ class ShaftLoopsTest {
 	private static final long MIN = 60_000L;
 	private static final long START = 1_794_754_944_000L;
 
-	private final Map<JournalEntry, ShaftValue> values = new HashMap<>();
-	private final Map<MiningEntry, Double> outside = new HashMap<>();
-	private final Valuer nets = Valuer.ofNets(e -> MoneyStats.net(values.get(e)), outside::get);
+	private final PricedShafts shafts = new PricedShafts();
 
 	private JournalEntry shaft(long entered, long millis, double net) {
-		JournalEntry entry = EntryBuilder.entry().sessionId(START).shaftId("JADE_1").enteredAt(START + entered).durationMillis(millis).build();
-		values.put(entry, new ShaftValue(List.of(new Line(Part.MINED, "Fine Jade Gemstone", 1, net)), List.of()));
-		return entry;
+		return shafts.mined(EntryBuilder.entry().sessionId(START).shaftId("JADE_1").enteredAt(START + entered).durationMillis(millis), net);
 	}
 
 	private MiningEntry mined(long at, double coins) {
-		MiningEntry entry = new MiningEntry(MiningEntry.VERSION, START, START + at, Map.of("Flawed Jade Gemstone", 1L), false, null);
-		outside.put(entry, coins);
-		return entry;
+		return shafts.outside(START, START + at, coins);
 	}
 
 	@Test
@@ -63,7 +50,7 @@ class ShaftLoopsTest {
 		List<BreakEntry> breaks = List.of(new BreakEntry(BreakEntry.VERSION, START, START + 12 * MIN, START + 18 * MIN, null),
 				new BreakEntry(BreakEntry.VERSION, START, START + 24 * MIN, START + 27 * MIN, "manual"));
 		SessionSummary session = JournalStats.sessions(List.of(a, b, c), mining, breaks).getFirst();
-		SessionMoney money = new SessionMoney(nets, Excluded.of(Set.of(b.enteredAt())));
+		SessionMoney money = new SessionMoney(shafts.nets(), Excluded.of(Set.of(b.enteredAt())));
 
 		List<Loop> loops = ShaftLoops.of(session);
 		Worth first = money.between(session, loops.get(0).from(), loops.get(0).to());
@@ -92,8 +79,8 @@ class ShaftLoopsTest {
 		Valuation valuation = new Valuation(id -> null, MoneySettings.DEFAULTS, ItemIds.bundled(Map.of()));
 		return OldSaves.withFile("journal.jsonl").stream().map(dir -> DynamicTest.dynamicTest(dir.getFileName().toString(), () -> {
 			List<JournalEntry> entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).load().join();
-			List<MiningEntry> mining = read(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
-			List<BreakEntry> breaks = read(dir.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from());
+			List<MiningEntry> mining = OldSaves.lines(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
+			List<BreakEntry> breaks = OldSaves.lines(dir.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from());
 			Set<Long> third = new LinkedHashSet<>();
 			for (int i = 0; i < entries.size(); i += 3) {
 				if (Excluded.canExclude(entries.get(i))) third.add(entries.get(i).enteredAt());
@@ -152,10 +139,5 @@ class ShaftLoopsTest {
 			return;
 		}
 		assertEquals(expected, actual, Math.max(1e-6, Math.abs(expected) * 1e-12), what);
-	}
-
-	private static <T> List<T> read(Path file, Class<T> type, Predicate<T> complete) throws Exception {
-		if (!Files.exists(file)) return List.of();
-		return new JsonLinesFile<>(file, type, complete, Runnable::run).load().join();
 	}
 }

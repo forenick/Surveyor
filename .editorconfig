@@ -1,0 +1,19 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+tab_width = 4
+
+[*.{java,gradle}]
+indent_style = tab
+max_line_length = 160
+
+[*.bat]
+end_of_line = crlf
+
+[src/test/resources/**]
+insert_final_newline = unset
+trim_trailing_whitespace = unset

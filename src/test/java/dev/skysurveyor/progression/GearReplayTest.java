@@ -61,14 +61,14 @@ class GearReplayTest {
 					case "block_hit" -> {
 						if (place == null) break;
 						hits++;
-						changed.addAll(text.blockHit(gear, place.key, held, List.of(), pet, at));
+						changed.addAll(text.blockHit(gear, place.key, held, List.of(), pet, null, at));
 					}
 					case "screen" -> {
 						List<GearText.Slot> slots = new ArrayList<>();
 						for (JsonElement s : e.getAsJsonArray("slots")) {
 							slots.add(OwnedTest.slot(s.getAsJsonObject(), s.getAsJsonObject().get("slot").getAsInt()));
 						}
-						changed.addAll(text.screen(gear, e.get("title").getAsString(), slots, at));
+						changed.addAll(text.screen(gear, e.get("title").getAsString(), slots, null, null, at));
 					}
 					default -> {
 					}

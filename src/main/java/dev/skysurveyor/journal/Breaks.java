@@ -23,10 +23,6 @@ public final class Breaks {
 	private long lastActiveAt = -1;
 	private long activeSession = -1;
 
-	public Breaks(BooleanSupplier inMiningArea, LongFunction<Journal.Session> session, Consumer<BreakEntry> listener) {
-		this(inMiningArea, session, listener, () -> BREAK_MILLIS);
-	}
-
 	public Breaks(BooleanSupplier inMiningArea, LongFunction<Journal.Session> session, Consumer<BreakEntry> listener, LongSupplier breakAfter) {
 		this.clock = new MiningClock(MiningClock.Scope.MINES_OR_SHAFT, inMiningArea);
 		this.session = session;

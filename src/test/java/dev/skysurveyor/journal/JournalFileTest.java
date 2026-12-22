@@ -16,6 +16,7 @@ import dev.skysurveyor.hud.HudData;
 import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.money.ItemPrice;
 
+import static dev.skysurveyor.mining.MiningStatsBuilder.stats;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -50,7 +51,7 @@ class JournalFileTest {
 
 		List<JournalEntry> entries = new JournalFile(path, Runnable::run).read();
 		assertEquals(List.of("JADE_1", "PERI_1", "TOPA_1"), entries.stream().map(JournalEntry::shaftId).toList());
-		JournalStats.allTime(entries);
+		JournalStats.allTime(entries, List.of(), List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE);
 		HudData.Totals.of(entries, TextPatterns.defaults());
 		assertEquals(text, Files.readString(path, StandardCharsets.UTF_8), "read never changes the file");
 	}
@@ -90,7 +91,7 @@ class JournalFileTest {
 		assertEquals(null, old.fiesta());
 		assertEquals(null, old.flaskMillis());
 		assertEquals(null, old.spawnBlock());
-		MiningStats mining = new MiningStats(700_000, 60_000, 1_000, 100, "green_stained_glass", 11.0, 4.0, 140_000, 0, 11.0, 380);
+		MiningStats mining = stats().block("green_stained_glass").boostBlocks(380).build();
 		file.append(EntryBuilder.from(old.withPrices(null)).shaftId("PERI_1").mining(mining).fiesta(true, 420_000L)
 				.spawnBlock("green_stained_glass").build());
 		String line = Files.readAllLines(path, StandardCharsets.UTF_8).get(1);
@@ -108,8 +109,7 @@ class JournalFileTest {
 		Files.writeString(path, JADE + "\n", StandardCharsets.UTF_8);
 		JournalFile file = new JournalFile(path, Runnable::run);
 		JournalEntry old = file.load().join().getFirst();
-		MiningStats before = new MiningStats(700_000, 60_000, 1_000, 100, "green_stained_glass", 11.0, 4.0, 140_000, 0, 11.0, 380, 41.5,
-				java.util.Map.of(128, 1_000));
+		MiningStats before = stats().block("green_stained_glass").boostBlocks(380).cold(41.5).coldRes(java.util.Map.of(128, 1_000)).build();
 		MiningStats now = new MiningStats(700_000, 60_000, 1_000, 100, "green_stained_glass", 11.0, 4.0, 140_000, 0, 11.0, 380, 41.5,
 				java.util.Map.of(128, 1_000), java.util.Map.of("cold_resistance", 900));
 		file.append(EntryBuilder.from(old.withPrices(null)).shaftId("PERI_1").mining(before).build());
