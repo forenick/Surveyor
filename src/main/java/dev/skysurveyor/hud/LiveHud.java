@@ -16,7 +16,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
@@ -81,6 +80,7 @@ import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.MissingNote;
+import dev.skysurveyor.util.Threads;
 
 public final class LiveHud {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
@@ -140,8 +140,8 @@ public final class LiveHud {
 	private int preparedWidth;
 	private int preparedHeight;
 	private int preparedLook;
-	private final ExecutorService fileIo = thread("Surveyor HUD file");
-	private final ExecutorService sumsIo = thread("Surveyor HUD");
+	private final ExecutorService fileIo = Threads.single("Surveyor HUD file");
+	private final ExecutorService sumsIo = Threads.single("Surveyor HUD");
 	private boolean inMines;
 	private boolean inShaft;
 	private volatile boolean[] testPlace;
@@ -180,14 +180,6 @@ public final class LiveHud {
 				journal::firstMining, journal::mining, journal::breakCount, journal::breaks, journal::sessionBook),
 				new HudSums.Money(money::valuer, money::freshValuer, money::excluded, money::spend), sumsIo,
 				task -> Minecraft.getInstance().execute(task), () -> Surveyor.SETTINGS.get().journal().tracking().breakMillis());
-	}
-
-	private static ExecutorService thread(String name) {
-		return Executors.newSingleThreadExecutor(task -> {
-			Thread thread = new Thread(task, name);
-			thread.setDaemon(true);
-			return thread;
-		});
 	}
 
 	public void onTabList(List<String> lines) {

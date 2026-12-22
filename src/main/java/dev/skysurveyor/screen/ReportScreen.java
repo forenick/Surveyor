@@ -509,7 +509,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 			return;
 		}
 		Path folder = DataFolder.in(minecraft.gameDirectory.toPath());
-		Surveyor.MONEY.run(() -> {
+		Surveyor.IO.execute(() -> {
 			if (asked != version) return;
 			LiveReport.Built made = Guard.get("report build", () -> LiveReport.build(gathered, folder), () -> null);
 			minecraft.execute(() -> Guard.run("report shown", () -> {
@@ -594,7 +594,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		LiveReport.Built made = built;
 		int asked = version;
 		Path gameDir = minecraft.gameDirectory.toPath();
-		Surveyor.MONEY.run(() -> {
+		Surveyor.IO.execute(() -> {
 			Path written = Guard.get("report zip", () -> {
 				try {
 					return LiveReport.zip(made, gameDir);

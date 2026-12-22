@@ -9,7 +9,6 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
@@ -38,15 +37,12 @@ import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.Threads;
 
 public final class LiveGuide {
 	private static final long AGE_MILLIS = 3_600_000;
 
-	private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
-		Thread thread = new Thread(task, "Surveyor guide");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private final ExecutorService worker = Threads.single("Surveyor guide");
 	private final Executor client;
 	private Inputs built;
 	private long builtAt;

@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -29,6 +28,7 @@ import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.Listeners;
 import dev.skysurveyor.util.SmallFile;
+import dev.skysurveyor.util.Threads;
 
 public final class LiveJournal {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
@@ -38,11 +38,7 @@ public final class LiveJournal {
 	private final FirstRunHint firstRun = new FirstRunHint();
 	private final LiveMoney money;
 	private final LiveSettings settings;
-	private final ExecutorService io = Executors.newSingleThreadExecutor(task -> {
-		Thread thread = new Thread(task, "Surveyor journal");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private final ExecutorService io = Threads.single("Surveyor journal");
 	private final Saved<JournalEntry> saved = new Saved<>();
 	private final Saved<MiningEntry> savedMining = new Saved<>();
 	private final Saved<StashEntry> savedStash = new Saved<>();

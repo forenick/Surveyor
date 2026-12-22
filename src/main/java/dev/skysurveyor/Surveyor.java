@@ -57,15 +57,17 @@ import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.skills.LiveSkills;
 import dev.skysurveyor.sound.LiveSounds;
 import dev.skysurveyor.util.DataFolder;
+import dev.skysurveyor.util.IoThread;
 
 public class Surveyor implements ClientModInitializer {
 	public static final String MOD_ID = "skysurveyor";
 
+	public static final IoThread IO = new IoThread("Surveyor IO");
 	public static final ShaftRecorder RECORDER = new ShaftRecorder();
 	public static final LiveTracker TRACKER = new LiveTracker();
 	public static final ShaftEventWatch SHAFT_EVENTS = new ShaftEventWatch(TextPatterns.defaults());
 	public static final LiveSettings SETTINGS = new LiveSettings();
-	public static final LiveMoney MONEY = new LiveMoney(SETTINGS);
+	public static final LiveMoney MONEY = new LiveMoney(SETTINGS, IO);
 	static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, MONEY, SETTINGS);
 	public static final JournalRun JOURNAL = LIVE_JOURNAL.run();
 	public static final LiveEffects EFFECTS = new LiveEffects();
@@ -108,7 +110,7 @@ public class Surveyor implements ClientModInitializer {
 	static final AutoRecorder AUTO_RECORD = new AutoRecorder(RECORDER, SETTINGS, JOURNAL::activeSession, Surveyor::inMines);
 	static final LiveOwnRank OWN_RANK = new LiveOwnRank(SETTINGS);
 	static final LiveTradeMenu TRADE_MENU = new LiveTradeMenu(MONEY);
-	static final LivePatterns PATTERNS = new LivePatterns(MONEY::run, RECORDER::onPatterns);
+	static final LivePatterns PATTERNS = new LivePatterns(IO, RECORDER::onPatterns);
 	static final Keys KEYS = new Keys();
 	static final BlockWatch BLOCKS = new BlockWatch(Hooks::blockBroken);
 

@@ -118,24 +118,24 @@ final class Hooks {
 	private static void startFiles(Minecraft client) {
 		Path folder = DataFolder.in(client.gameDirectory.toPath());
 		long started = System.currentTimeMillis();
-		LIVE_EVENT_LOG.start(folder, MONEY::run, version(), started);
+		LIVE_EVENT_LOG.start(folder, IO, version(), started);
 		MONEY.onPriceStatus(LIVE_EVENT_LOG::onPriceStatus);
-		SETTINGS.start(folder, MONEY::run);
+		SETTINGS.start(folder, IO);
 		SETTINGS.tidyCalculator(calculator -> LIVE_JOURNAL.shaftsAllRead() ? calculator.withKnown(JOURNAL.allEntries()) : calculator);
 		MONEY.start(folder, version(), () -> ProgressionList.iconIds(Upgrades.current()));
-		SKILLS.start(folder, MONEY::run);
-		MONEY.run(() -> AUTO_RECORD.deleteOld(DataFolder.logs(folder)));
+		SKILLS.start(folder, IO);
+		IO.execute(() -> AUTO_RECORD.deleteOld(DataFolder.logs(folder)));
 		PATTERNS.start(folder);
-		MONEY.run(() -> Guard.run("crash pickup", () -> {
+		IO.execute(() -> Guard.run("crash pickup", () -> {
 			try {
 				lastCrash = CrashPickup.check(folder, client.gameDirectory.toPath(), started);
 			} catch (IOException e) {
 				throw new UncheckedIOException(e);
 			}
 		}));
-		EFFECTS.start(folder, MONEY::run);
-		LEAP.start(folder, MONEY::run);
-		PROGRESSION.start(folder, MONEY::run);
+		EFFECTS.start(folder, IO::execute);
+		LEAP.start(folder, IO::execute);
+		PROGRESSION.start(folder, IO::execute);
 		// after progression start
 		UpgradeFeed.start(folder, version(), () -> client.execute(() -> Guard.run("upgrade data", PROGRESSION::upgradesChanged)));
 	}
@@ -152,6 +152,7 @@ final class Hooks {
 		Guard.run("effects close", EFFECTS::close);
 		Guard.run("progression close", PROGRESSION::close);
 		Guard.run("money close", MONEY::close);
+		Guard.run("io close", IO::close);
 	}
 
 	private static void events() {

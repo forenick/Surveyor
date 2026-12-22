@@ -252,7 +252,7 @@ class TableChecksTest {
 	void youMadeAndTheJournalKeepIt() throws IOException {
 		Played saved = saved();
 		List<SessionSummary> sessions = JournalStats.sessions(saved.entries(), saved.mining(), saved.breaks());
-		LiveMoney money = new LiveMoney(new LiveSettings());
+		LiveMoney money = new LiveMoney(new LiveSettings(), Runnable::run);
 		LiveGuide live = new LiveGuide(Runnable::run);
 		try {
 			LiveGuide.Built all = live.build(snapshot(saved, LeftOut.NONE), money);

@@ -25,6 +25,7 @@ import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.MoneySettings;
+import dev.skysurveyor.util.IoThread;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -71,12 +72,13 @@ class VanguardSalesTest {
 		LiveSettings settings = new LiveSettings();
 		settings.start(dir, Runnable::run);
 		settings.change(s -> s.withMoney(ON));
-		LiveMoney money = new LiveMoney(settings);
+		IoThread io = new IoThread("test");
+		LiveMoney money = new LiveMoney(settings, io);
 		money.start(dir, "test", Set::of);
 		JournalEntry vanguard = shaft(START, START, "Vanguard");
 		money.onShaftLeft(vanguard);
 		CompletableFuture<Void> loaded = new CompletableFuture<>();
-		money.run(() -> loaded.complete(null));
+		io.execute(() -> loaded.complete(null));
 		loaded.join();
 		long at = vanguard.endedAt() + MIN;
 		money.onTradeChat(DONE, at);
@@ -85,6 +87,7 @@ class VanguardSalesTest {
 		assertEquals(1, money.sales(START).size());
 		assertEquals(before + 1, money.changes());
 		money.close();
+		io.close();
 	}
 
 	@Test

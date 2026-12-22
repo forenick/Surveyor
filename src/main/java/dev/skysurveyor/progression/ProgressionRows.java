@@ -8,7 +8,6 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 
 import dev.skysurveyor.Surveyor;
@@ -24,6 +23,7 @@ import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.Threads;
 
 // gear not thread safe, copy first
 public final class ProgressionRows {
@@ -34,11 +34,7 @@ public final class ProgressionRows {
 		FAILED
 	}
 
-	private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
-		Thread thread = new Thread(task, "Surveyor progression");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private final ExecutorService worker = Threads.single("Surveyor progression");
 	private final Executor client;
 	private Inputs built;
 	private boolean pending;
