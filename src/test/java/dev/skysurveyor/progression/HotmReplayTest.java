@@ -1,0 +1,59 @@
+package dev.skysurveyor.progression;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+
+import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.progression.HotmPlan.Step;
+import dev.skysurveyor.recorder.RecordingFiles;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+class HotmReplayTest {
+	private static final String LOG = "2026-12-01_11-42-28.jsonl.gz";
+	private static final HotmTree TREE = HotmTree.defaults();
+
+	@Test
+	void everyStepOfARebuildCanBeClicked() throws IOException {
+		String logs = System.getProperty("skysurveyor.gameLogs");
+		assumeTrue(logs != null && Files.isRegularFile(Path.of(logs, LOG)), "No game logs");
+		Gear gear = new Gear();
+		List<HotmNow> seen = new ArrayList<>();
+		try (BufferedReader in = RecordingFiles.open(Path.of(logs, LOG))) {
+			String line;
+			while ((line = in.readLine()) != null) {
+				if (!line.contains("Heart of the Mountain")) continue;
+				JsonObject e = JsonParser.parseString(line).getAsJsonObject();
+				if (!e.get("type").getAsString().equals("screen") || !TextPatterns.clean(e.get("title").getAsString()).equals("Heart of the Mountain")) continue;
+				long at = e.get("t").getAsLong();
+				OwnedTest.feed(gear, e, at);
+				HotmNow now = HotmNow.of(TREE, gear, "crystaline", at);
+				if (now != null && now.whole()) seen.add(now);
+			}
+		}
+		assertTrue(seen.size() > 100, "whole readings " + seen.size());
+		HotmNow end = seen.getLast();
+		int steps = 0;
+		for (HotmNow now : seen) {
+			HotmPlan plan = HotmPlan.of(TREE, now, end.levels());
+			Step next = plan.next(plan.changes(s -> 0));
+			if (next == null) continue;
+			steps++;
+			int level = now.level(next.perk());
+			assertTrue(level < end.level(next.perk()));
+			if (level == 0) assertTrue(TREE.canOpen(now.levels(), next.perk()), next.toString());
+		}
+		assertEquals(end.refund(), TREE.spent(end.levels()));
+		assertTrue(steps > 50, "steps " + steps);
+	}
+}
