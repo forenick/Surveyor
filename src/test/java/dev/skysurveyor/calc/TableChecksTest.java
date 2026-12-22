@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.ShaftId;
 import dev.skysurveyor.detection.TextPatterns;
@@ -25,7 +26,6 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
-import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.journal.StatsRange;
@@ -121,8 +121,8 @@ class TableChecksTest {
 
 	private static Played saved() {
 		return new Played(new JournalFile(SAVE.resolve("journal.jsonl"), Runnable::run).load().join(),
-				new JsonLinesFile<>(SAVE.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null, Runnable::run).load().join(),
-				new JsonLinesFile<>(SAVE.resolve("breaks.jsonl"), BreakEntry.class, e -> true, Runnable::run).load().join());
+				OldSaves.lines(SAVE.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null),
+				OldSaves.lines(SAVE.resolve("breaks.jsonl"), BreakEntry.class, e -> true));
 	}
 
 	private static void sameTable(Redraw.Table expected, GuideRun.Result found) {

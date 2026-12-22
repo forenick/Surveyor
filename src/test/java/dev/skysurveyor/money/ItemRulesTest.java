@@ -101,7 +101,7 @@ class ItemRulesTest {
 	}
 
 	@Test
-	void pyr3() {
+	void anItemsOwnRuleBeatsItsPartsRule() {
 		JournalEntry entry = journal().stream().filter(e -> e.gems() != null && e.otherDrops() != null
 				&& e.otherDrops().containsKey("Enchanted Glacite") && e.prices() != null && e.prices().containsKey("ENCHANTED_GLACITE")).findFirst().orElseThrow();
 		MoneySettings settings = MoneySettings.DEFAULTS.withItemRules(rules(ItemRules.part(Part.MINED), new Rule(Sell.SELL_OFFER, null),

@@ -57,7 +57,7 @@ class CalmNumbersTest {
 	}
 
 	private static JournalEntry shaft(int at, Boolean fiesta, long gems, long scrap) {
-		return EntryBuilder.entry().sessionId(1).enteredAt(at * STEP).shaftId("JASP_1").durationMillis(760_000).corpses(List.of())
+		return EntryBuilder.mined(at * STEP).corpses(List.of())
 				.gems(new GemYield("Jasper", gems * 1_100, 0, 0, 0, 0)).mining(mining(1_000, 60_000, 4.0)).fiesta(fiesta, 0L)
 				.otherDrops(Map.of("Suspicious Scrap", scrap)).build();
 	}

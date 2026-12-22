@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChartTipsTest {
 	private static JournalEntry entry(long session, long entered, long search) {
-		return EntryBuilder.entry().sessionId(session).enteredAt(entered).searchMillis(search).build();
+		return EntryBuilder.entry(session, entered).searchMillis(search).build();
 	}
 
 	@Test

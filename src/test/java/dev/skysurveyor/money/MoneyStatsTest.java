@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 class MoneyStatsTest {
 	private static JournalEntry entry(long session, long entered) {
-		return EntryBuilder.entry().sessionId(session).enteredAt(entered).build();
+		return EntryBuilder.entry(session, entered).build();
 	}
 
 	private static ShaftValue worth(double net, CorpseValue... corpses) {

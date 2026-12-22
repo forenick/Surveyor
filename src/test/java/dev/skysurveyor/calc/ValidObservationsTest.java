@@ -55,7 +55,7 @@ class ValidObservationsTest {
 
 	private static JournalEntry mined(long at, MiningStats mining, double pristine, String shaftId) {
 		long flawed = Math.round(1_000_000 * pristine);
-		return EntryBuilder.entry().sessionId(1).enteredAt(at).shaftId(shaftId).durationMillis(760_000).corpses(List.of())
+		return EntryBuilder.mined(at).shaftId(shaftId).corpses(List.of())
 				.gems(new GemYield("Jasper", 1_000_000 - flawed, flawed, 0, 0, 0)).mining(mining).build();
 	}
 

@@ -189,9 +189,8 @@ class LearnerTest {
 		long rough = 1_100_000 - flawed;
 		List<Corpse> corpses = new ArrayList<>();
 		for (int i = 0; i < 3; i++) corpses.add(new Corpse("Lapis", i < looted));
-		return EntryBuilder.entry().sessionId(1).enteredAt(at).shaftId(shaftId).durationMillis(760_000).corpses(corpses)
-				.gems(new GemYield("Jasper", rough, flawed, 0, 0, 0))
-				.mining(stats().build()).build();
+		return EntryBuilder.mined(at).shaftId(shaftId).corpses(corpses)
+				.gems(new GemYield("Jasper", rough, flawed, 0, 0, 0)).build();
 	}
 
 	private static JournalEntry leftEarly(long at, int blocks, int cold, String exit) {
@@ -260,7 +259,7 @@ class LearnerTest {
 	private static JournalEntry onyx(long at, boolean full, Boolean fiesta) {
 		long rough = full ? 80_623 : 140_000;
 		long flawed = full ? 18_095 : 31_500;
-		return EntryBuilder.entry().sessionId(1).enteredAt(at).shaftId("ONYX_2").durationMillis(760_000).corpses(List.of())
+		return EntryBuilder.mined(at).shaftId("ONYX_2").corpses(List.of())
 				.gems(new GemYield("Onyx", rough, flawed, 0, 0, 0)).pristineItems(Map.of("Flawed Onyx Gemstone", 31_333L))
 				.sacksAdded(Map.of("Rough Onyx Gemstone", rough, "Flawed Onyx Gemstone", flawed)).sacksRemoved(Map.of())
 				.mining(stats().blocks(990).spread(195).block("black_stained_glass").build()).fiesta(fiesta, 0L).build();

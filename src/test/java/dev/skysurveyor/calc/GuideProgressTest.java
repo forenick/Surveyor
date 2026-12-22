@@ -16,7 +16,6 @@ import dev.skysurveyor.journal.MiningEntry;
 
 import static dev.skysurveyor.calc.LearnerInputBuilder.input;
 import static dev.skysurveyor.journal.SessionBuilder.session;
-import static dev.skysurveyor.mining.MiningStatsBuilder.stats;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -44,9 +43,8 @@ class GuideProgressTest {
 	}
 
 	private static JournalEntry mined(long at) {
-		return EntryBuilder.entry().sessionId(1).enteredAt(at).shaftId("JASP_1").durationMillis(760_000)
-				.corpses(List.of(new Corpse("Lapis", true))).gems(new GemYield("Jasper", 935_000, 165_000, 0, 0, 0))
-				.mining(stats().build()).build();
+		return EntryBuilder.mined(at)
+				.corpses(List.of(new Corpse("Lapis", true))).gems(new GemYield("Jasper", 935_000, 165_000, 0, 0, 0)).build();
 	}
 
 	private static String plain(String text) {

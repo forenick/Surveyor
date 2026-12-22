@@ -52,7 +52,7 @@ class TunnelNumbersTest {
 	}
 
 	private static JournalEntry mined(long session, long at, int blocks, Double cold) {
-		return EntryBuilder.entry().sessionId(session).enteredAt(at).shaftId("JASP_1").durationMillis(760_000)
+		return EntryBuilder.mined(at).sessionId(session)
 				.gems(new GemYield("Jasper", 1_000_000, 150_000, 0, 0, 0))
 				.mining(stats().blocks(blocks).boostBlocks(200).cold(cold).build()).build();
 	}

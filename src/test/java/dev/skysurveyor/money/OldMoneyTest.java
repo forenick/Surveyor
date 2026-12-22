@@ -1,7 +1,5 @@
 package dev.skysurveyor.money;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -12,7 +10,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import com.google.gson.JsonObject;
@@ -26,7 +23,6 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
-import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.report.SessionView;
@@ -69,8 +65,8 @@ class OldMoneyTest {
 	Stream<DynamicTest> oldSavesKeepTheirMoney() {
 		return OldSaves.withFile("journal.jsonl").stream().map(dir -> DynamicTest.dynamicTest(dir.getFileName().toString(), () -> {
 			List<JournalEntry> entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).load().join();
-			List<MiningEntry> mining = read(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
-			List<BreakEntry> breaks = read(dir.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from());
+			List<MiningEntry> mining = OldSaves.lines(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
+			List<BreakEntry> breaks = OldSaves.lines(dir.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from());
 			StringBuilder out = new StringBuilder();
 			out.append("# nothing excluded\n");
 			money(out, entries, mining, breaks, Excluded.NONE);
@@ -235,10 +231,5 @@ class OldMoneyTest {
 
 	private static String n(Double value) {
 		return value == null ? "-" : String.format(Locale.ROOT, "%.1f", value);
-	}
-
-	private static <T> List<T> read(Path file, Class<T> type, Predicate<T> complete) throws Exception {
-		if (!Files.exists(file)) return List.of();
-		return new JsonLinesFile<>(file, type, complete, Runnable::run).load().join();
 	}
 }

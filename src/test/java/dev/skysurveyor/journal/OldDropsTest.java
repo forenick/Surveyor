@@ -1,6 +1,5 @@
 package dev.skysurveyor.journal;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +37,7 @@ class OldDropsTest {
 				MoneySettings.DEFAULTS.withIronman(true));
 		return OldSaves.withFile("journal.jsonl").stream().map(dir -> DynamicTest.dynamicTest(dir.getFileName().toString(), () -> {
 			List<JournalEntry> entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).read();
-			List<MiningEntry> mining = mining(dir.resolve("mining.jsonl"));
+			List<MiningEntry> mining = OldSaves.lines(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
 			int sessions = 0;
 			for (MoneySettings money : settings) {
 				Function<JournalEntry, ShaftValue> values = e -> ShaftValue.of(e, ShaftValue.layered(e.prices(), id -> null),
@@ -101,10 +100,5 @@ class OldDropsTest {
 		assertEquals(0.98e6, sources.get("Suspicious Scrap"), 0.005e6);
 		assertEquals(-10.43e6, list.spent().stream().mapToDouble(DropList.Row::coins).sum(), 0.005e6, "keys per key now");
 		assertEquals("Mined gems", list.sources().getFirst().row().name());
-	}
-
-	private static List<MiningEntry> mining(Path file) throws Exception {
-		if (!Files.exists(file)) return List.of();
-		return new JsonLinesFile<>(file, MiningEntry.class, e -> e.items() != null, Runnable::run).read();
 	}
 }

@@ -1,6 +1,6 @@
 package dev.skysurveyor.money;
 
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -73,26 +73,17 @@ class OutsideCoinsTest {
 	private static final long START = 1_794_754_944_000L;
 	private static final long LAST_EXIT = START + 68 * 60_000L + 13_000;
 
-	private final Map<JournalEntry, ShaftValue> shafts = new HashMap<>();
-	private final Map<MiningEntry, Double> outside = new HashMap<>();
+	private final PricedShafts shafts = new PricedShafts();
 
 	private JournalEntry shaft(long entered, long millis, double net) {
-		JournalEntry entry = EntryBuilder.entry().sessionId(START).enteredAt(entered).durationMillis(millis).build();
-		shafts.put(entry, ShaftValues.of(new Line(Part.MINED, "Fine Jasper Gemstone", 1, net)));
-		return entry;
-	}
-
-	private MiningEntry outside(long session, long at, double coins) {
-		MiningEntry entry = mining(session, at, Map.of("Flawed Jade Gemstone", 1L));
-		outside.put(entry, coins);
-		return entry;
+		return shafts.mined(EntryBuilder.entry().sessionId(START).enteredAt(entered).durationMillis(millis), net);
 	}
 
 	@Test
 	void recordedHourKeepsItsOwnMining() {
 		List<JournalEntry> entries = List.of(shaft(START + 60_000, 60_000, 30_000_000), shaft(LAST_EXIT - 600_000, 600_000, 25_580_000));
-		List<MiningEntry> mining = List.of(outside(START, START + 30_000, 24_090_000), outside(START, LAST_EXIT - 600_000, 1_690_000),
-				outside(9, 10, 5_000_000));
+		List<MiningEntry> mining = List.of(shafts.outside(START, START + 30_000, 24_090_000), shafts.outside(START, LAST_EXIT - 600_000, 1_690_000),
+				shafts.outside(9, 10, 5_000_000));
 		SessionSummary session = JournalStats.sessions(entries, mining, List.of()).getFirst();
 		assertEquals(2, session.mining().size(), "other sessions mining left out");
 		assertEquals(LAST_EXIT, session.end());
@@ -101,7 +92,7 @@ class OutsideCoinsTest {
 	@Test
 	void sessionEndsAtItsLastActivity() {
 		List<JournalEntry> entries = List.of(shaft(START + 60_000, 60_000, 30_000_000), shaft(LAST_EXIT - 600_000, 600_000, 25_580_000));
-		List<MiningEntry> mining = List.of(outside(START, START + 30_000, 24_090_000), outside(START, LAST_EXIT + 600_000, 2_000_000));
+		List<MiningEntry> mining = List.of(shafts.outside(START, START + 30_000, 24_090_000), shafts.outside(START, LAST_EXIT + 600_000, 2_000_000));
 		SessionSummary session = JournalStats.sessions(entries, mining, List.of()).getFirst();
 		assertEquals(LAST_EXIT + 600_000, session.end(), "tunnels after the last shaft count w/ their time");
 		assertEquals(LAST_EXIT + 600_000 - START, JournalStats.allTime(entries, mining, List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE).timeMillis());
@@ -152,7 +143,7 @@ class OutsideCoinsTest {
 		MoneySettings fine = NO_TAX.withGemTier(GemTier.FINE).withBazaarTax(1.125);
 		List<MiningEntry> mining = List.of(tunnels());
 		JournalEntry keyShaft = shaft(START + 60_000, 60_000, 0);
-		shafts.put(keyShaft, ShaftValues.of(new Line(Part.KEYS, "Umber Key", 1, -3_000_000.0)));
+		shafts.add(keyShaft, new Line(Part.KEYS, "Umber Key", 1, -3_000_000.0));
 		List<JournalEntry> entries = List.of(keyShaft);
 		MoneyStats taxed = MoneyStats.of(entries, shafts::get, mining, e -> MiningValue.lines(e, PRICES::get, fine, IDS, PATTERNS), false);
 		MoneyStats untaxed = MoneyStats.of(entries, shafts::get, mining,
@@ -176,15 +167,15 @@ class OutsideCoinsTest {
 
 	@Test
 	void sessionCoinRecordsCountOutsideCoins() {
-		List<JournalEntry> entries = new java.util.ArrayList<>();
+		List<JournalEntry> entries = new ArrayList<>();
 		for (int i = 0; i < 5; i++) entries.add(shaft(START + i * 120_000L, 60_000, 1_000_000));
-		List<MiningEntry> mining = List.of(outside(START, START + 30_000, 4_000_000));
+		List<MiningEntry> mining = List.of(shafts.outside(START, START + 30_000, 4_000_000));
 		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, List.of());
-		SessionMoney coins = new SessionMoney(Valuer.ofNets(e -> shafts.get(e).net(), outside::get), Excluded.NONE);
+		SessionMoney coins = new SessionMoney(shafts.nets(), Excluded.NONE);
 		assertEquals(9_000_000, best("session_coins", null, entries, sessions, coins).value(), 1e-6);
 		assertEquals(60_000_000, best("session_coin_rate", null, entries, sessions, coins).value(), 1e-6);
 		assertNull(best("session_coins", "JASP", entries, sessions, coins).value());
-		assertEquals(5_000_000, best("session_coins", null, entries, sessions, new SessionMoney(Valuer.ofNets(e -> shafts.get(e).net(), m -> null), Excluded.NONE)).value(), 1e-6);
+		assertEquals(5_000_000, best("session_coins", null, entries, sessions, new SessionMoney(Valuer.ofNets(shafts::net, m -> null), Excluded.NONE)).value(), 1e-6);
 	}
 
 	private static PersonalBests.Result best(String stat, String shaft, List<JournalEntry> entries, List<SessionSummary> sessions,
