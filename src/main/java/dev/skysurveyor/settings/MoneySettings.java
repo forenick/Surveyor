@@ -7,10 +7,10 @@ import dev.skysurveyor.money.ItemRules;
 public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarTax, OldShafts oldShafts, Crystals crystals,
 		Boolean ironman, MetalTier metalTier, OwnMetal ownMetal, UpgradePrice upgradePrices, ItemRules itemRules, RareDrops rareDrops,
 		Boolean vanguardSales, Integer vanguardMinutes, OwnMetal campfires, OwnMetal consumables, OfferWait offersWithin, Boolean sellPlan,
-		Double minGain, Boolean sellPlanFolded) {
+		Double minGain) {
 	public static final MoneySettings DEFAULTS = new MoneySettings(SellPrice.BEST, GemTier.BEST, 1.125,
 			OldShafts.THAT_DAY, Crystals.PERFECT_MINUS_FLAWLESS, false, MetalTier.ENCHANTED, OwnMetal.INSTA_BUY, UpgradePrice.INSTA_BUY, null,
-			RareDrops.AT_AVG, false, 3, null, null, OfferWait.DAY, true, 100_000.0, null);
+			RareDrops.AT_AVG, false, 3, null, null, OfferWait.DAY, true, 100_000.0);
 	// missing key in old files
 	static final SellPrice OLD_SELL_PRICE = SellPrice.INSTA_SELL;
 	static final GemTier OLD_GEM_TIER = GemTier.FLAWLESS;
@@ -25,17 +25,17 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 
 	public MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarTax, OldShafts oldShafts, Crystals crystals, Boolean ironman,
 			MetalTier metalTier, OwnMetal ownMetal) {
-		this(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, UpgradePrice.INSTA_BUY, null, null, null, null, null, null, null, null, null, null);
+		this(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, UpgradePrice.INSTA_BUY, null, null, null, null, null, null, null, null, null);
 	}
 
 	public MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarTax, OldShafts oldShafts, Crystals crystals, Boolean ironman,
 			MetalTier metalTier, OwnMetal ownMetal, ItemRules itemRules) {
-		this(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, UpgradePrice.INSTA_BUY, itemRules, null, null, null, null, null, null, null, null, null);
+		this(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, UpgradePrice.INSTA_BUY, itemRules, null, null, null, null, null, null, null, null);
 	}
 
 	public MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarTax, OldShafts oldShafts, Crystals crystals, Boolean ironman,
 			MetalTier metalTier, OwnMetal ownMetal, ItemRules itemRules, RareDrops rareDrops) {
-		this(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, UpgradePrice.INSTA_BUY, itemRules, rareDrops, null, null, null, null, null, null, null, null);
+		this(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, UpgradePrice.INSTA_BUY, itemRules, rareDrops, null, null, null, null, null, null, null);
 	}
 
 	// saved names, never rename
@@ -149,51 +149,51 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 				tax, oldShafts == null ? DEFAULTS.oldShafts : oldShafts, crystals == null ? DEFAULTS.crystals : crystals,
 				ironman == null ? DEFAULTS.ironman : ironman, metalTier == null ? DEFAULTS.metalTier : metalTier,
 				ownMetal == null ? DEFAULTS.ownMetal : ownMetal, upgradePrices == null ? DEFAULTS.upgradePrices : upgradePrices, itemRules, rareDropsUsed(), vanguardSalesOn(), vanguardMinutesUsed(), campfires, consumables,
-				offersWithinUsed(), sellPlanOn(), minGainUsed(), sellPlanFolded);
+				offersWithinUsed(), sellPlanOn(), minGainUsed());
 	}
 
 	public MoneySettings withSellPrice(SellPrice value) {
-		return new MoneySettings(value, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain, sellPlanFolded);
+		return new MoneySettings(value, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain);
 	}
 
 	public MoneySettings withBazaarTax(double value) {
-		return new MoneySettings(sellPrice, gemTier, value, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain, sellPlanFolded);
+		return new MoneySettings(sellPrice, gemTier, value, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain);
 	}
 
 	public MoneySettings withOldShafts(OldShafts value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, value, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain, sellPlanFolded);
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, value, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain);
 	}
 
 	public MoneySettings withGemTier(GemTier tier) {
-		return new MoneySettings(sellPrice, tier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain, sellPlanFolded);
+		return new MoneySettings(sellPrice, tier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain);
 	}
 
 	public MoneySettings withCrystals(Crystals value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, value, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain, sellPlanFolded);
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, value, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain);
 	}
 
 	public MoneySettings withIronman(boolean value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, value, metalTier, ownMetal, upgradePrices, itemRules, rareDrops, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain, sellPlanFolded);
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, value, metalTier, ownMetal, upgradePrices, itemRules, rareDrops, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain);
 	}
 
 	public MoneySettings withMetalTier(MetalTier value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, value, ownMetal, upgradePrices, itemRules, rareDrops, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain, sellPlanFolded);
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, value, ownMetal, upgradePrices, itemRules, rareDrops, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain);
 	}
 
 	public MoneySettings withOwnMetal(OwnMetal value) {
 		// pin both, else they follow keys
 		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, value, upgradePrices, itemRules, rareDrops, vanguardSales,
-				vanguardMinutes, campfiresUsed(), consumablesUsed(), offersWithin, sellPlan, minGain, sellPlanFolded);
+				vanguardMinutes, campfiresUsed(), consumablesUsed(), offersWithin, sellPlan, minGain);
 	}
 
 	public MoneySettings withCampfires(OwnMetal value) {
 		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops, vanguardSales,
-				vanguardMinutes, value, consumables, offersWithin, sellPlan, minGain, sellPlanFolded);
+				vanguardMinutes, value, consumables, offersWithin, sellPlan, minGain);
 	}
 
 	public MoneySettings withConsumables(OwnMetal value) {
 		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops, vanguardSales,
-				vanguardMinutes, campfires, value, offersWithin, sellPlan, minGain, sellPlanFolded);
+				vanguardMinutes, campfires, value, offersWithin, sellPlan, minGain);
 	}
 
 	public OwnMetal campfiresUsed() {
@@ -207,25 +207,25 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 
 	public MoneySettings withUpgradePrices(UpgradePrice value) {
 		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, value, itemRules, rareDrops, vanguardSales,
-				vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain, sellPlanFolded);
+				vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain);
 	}
 
 	public MoneySettings withItemRules(ItemRules value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, value, rareDrops, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain, sellPlanFolded);
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, value, rareDrops, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain);
 	}
 
 	public MoneySettings withRareDrops(RareDrops value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, value, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain, sellPlanFolded);
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, value, vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain);
 	}
 
 	public MoneySettings withVanguardSales(boolean value) {
 		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops, value,
-				vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain, sellPlanFolded);
+				vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain);
 	}
 
 	public MoneySettings withVanguardMinutes(int value) {
 		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops,
-				vanguardSales, value, campfires, consumables, offersWithin, sellPlan, minGain, sellPlanFolded);
+				vanguardSales, value, campfires, consumables, offersWithin, sellPlan, minGain);
 	}
 
 	public MoneySettings withSellTo(boolean npc, boolean offer) {
@@ -234,26 +234,17 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 
 	public MoneySettings withOffersWithin(OfferWait value) {
 		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops,
-				vanguardSales, vanguardMinutes, campfires, consumables, value, sellPlan, minGain, sellPlanFolded);
+				vanguardSales, vanguardMinutes, campfires, consumables, value, sellPlan, minGain);
 	}
 
 	public MoneySettings withSellPlan(boolean value) {
 		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops,
-				vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, value, minGain, sellPlanFolded);
+				vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, value, minGain);
 	}
 
 	public MoneySettings withMinGain(double value) {
 		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops,
-				vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, value, sellPlanFolded);
-	}
-
-	public MoneySettings withSellPlanFolded(boolean value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, upgradePrices, itemRules, rareDrops,
-				vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, minGain, value);
-	}
-
-	public boolean isSellPlanFolded() {
-		return Boolean.TRUE.equals(sellPlanFolded);
+				vanguardSales, vanguardMinutes, campfires, consumables, offersWithin, sellPlan, value);
 	}
 
 	public OfferWait offersWithinUsed() {

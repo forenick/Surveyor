@@ -66,7 +66,7 @@ public final class SellGo {
 
 	public Go go(Plan plan, Step step, Where here, String recipePage) {
 		return switch (step.kind()) {
-			case OPEN_SACK -> here == Where.SACKS || here == Where.GEM_SACK ? null : Go.of(Menu.SACKS, null);
+			case OPEN_SACK, TAKE_OUT -> here == Where.SACKS || here == Where.GEM_SACK ? null : Go.of(Menu.SACKS, null);
 			case SUPERCRAFT, CRAFT_IN_SACKS -> {
 				String item = craftFirst(plan, step.kind() == Kind.SUPERCRAFT, here == Where.RECIPE ? recipePage : null);
 				if (item == null || here == Where.RECIPE && item.equals(recipePage)) yield null;
@@ -74,7 +74,7 @@ public final class SellGo {
 			}
 			case SELL_NPC -> here == Where.SHOP ? null : Go.of(Menu.BOOSTER_COOKIE, null);
 			case SELL_INVENTORY, SELL_SACKS, SELL_OFFER, CLAIM, SELL_INSTANTLY -> here == Where.BAZAAR ? null : Go.of(Menu.BAZAAR, null);
-			case FREE_SLOTS, SELL_HERE -> null;
+			case FREE_SLOTS, SELL_HERE, DONE -> null;
 		};
 	}
 

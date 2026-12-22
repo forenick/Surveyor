@@ -55,13 +55,14 @@ public final class SellPanel {
 	private static final int BORDER = 0xFF3B3B3B;
 	private static final int HOVER = 0x1CFFFFFF;
 	private static final int WHITE = 0xFFFFFFFF;
-	private static final int YELLOW = 0xFFFFFF55;
+	private static final int OFF = 0xFFA0A0A0;
 	private static final int FOCUS = 0x26FFFFFF;
 	private static final int DIM = 0xA6131313;
 	private static final int GREEN = 0xFF55FF55;
 	private static final Map<Integer, Boolean> marks = new HashMap<>();
 	private static final int TIP_GAP = 12;
 	private static final long RECHECK_MS = 250;
+	private static final long CLOSE_MS = 120_000;
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 	private static final SackText TEXT = new SackText(PATTERNS);
 	private static final SellAdvice ADVICE = new SellAdvice(PATTERNS);
@@ -70,6 +71,8 @@ public final class SellPanel {
 
 	public static volatile Supplier<Market> market;
 
+	private static boolean open;
+	private static long seenAt;
 	private static ItemIcons icons;
 	private static ItemStack rest;
 	private static Shown shown;
@@ -109,6 +112,10 @@ public final class SellPanel {
 
 	public static Boolean mark(Slot slot) {
 		return marks.get(slot.index);
+	}
+
+	public static boolean isOpen() {
+		return open;
 	}
 
 	public static void register() {
@@ -151,10 +158,13 @@ public final class SellPanel {
 			return false;
 		}
 		if (hit == null || hit.isEmpty()) return false;
+		if (hit.equals("toggle")) {
+			open = !open;
+			return false;
+		}
 		Surveyor.SETTINGS.change(s -> {
 			MoneySettings money = s.money();
 			return s.withMoney(switch (hit) {
-				case "fold" -> money.withSellPlanFolded(!money.isSellPlanFolded());
 				case "npc" -> money.withSellTo(!money.npcOn(), money.offerOn());
 				case "offer" -> money.withSellTo(money.npcOn(), !money.offerOn());
 				default -> money;
@@ -215,12 +225,23 @@ public final class SellPanel {
 		if (!money.sellPlanOn()) return;
 		Place at = place(screen);
 		if (at == null || money.isIronman() && !at.shop()) return;
-		if (screen != refreshed && !money.isIronman()) {
-			refreshed = screen;
-			if (market == null && System.currentTimeMillis() - Surveyor.MONEY.book().bazaarAt() > LiveMoney.BAZAAR_MAX_AGE) Surveyor.MONEY.refresh();
-		}
+		long now = System.currentTimeMillis();
+		if (now - seenAt > CLOSE_MS) open = false;
+		seenAt = now;
 		AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) screen;
 		Font font = Minecraft.getInstance().font;
+		if (!open || money.isIronman()) {
+			PanelLayout button = layout(screen, a, font, false, false);
+			if (button == null) return;
+			toggle(graphics, button.toggle(), open || !money.isIronman(), mouseX, mouseY);
+			if (button.contains(mouseX, mouseY)) tip = List.of(new SellAdvice.Tip("Sell plan", null));
+			shown = new Shown(screen, button, null, List.of());
+			if (!open) return;
+		}
+		if (screen != refreshed && !money.isIronman()) {
+			refreshed = screen;
+			if (market == null && now - Surveyor.MONEY.book().bazaarAt() > LiveMoney.BAZAAR_MAX_AGE) Surveyor.MONEY.refresh();
+		}
 		View view = view(money);
 		SellGo.Go go = view.priced() ? GO.go(view.plan(), view.next(), at.where(), at.recipe()) : null;
 		Look look = new Look(null, false, view.next(), null, go);
@@ -257,12 +278,21 @@ public final class SellPanel {
 			if (money.isIronman()) return;
 			look = new Look(null, true, green > 0 ? SellAdvice.shopStep(green) : view.next(), null, green > 0 ? null : go);
 		}
-		PanelLayout layout = PanelLayout.of(a.skysurveyor$getLeftPos(), a.skysurveyor$getTopPos(), a.skysurveyor$getImageWidth(),
-				a.skysurveyor$getImageHeight(), screen.width, money.isSellPlanFolded(), buttonWidth(font, "NPC"), buttonWidth(font, "Offer"), look.go() != null);
+		PanelLayout layout = layout(screen, a, font, look.go() != null, !view.priced() || look.step().kind() == SellAdvice.Kind.DONE);
 		if (layout == null) return;
 		links = List.of();
 		paint(graphics, font, layout, view, money, look, mouseX, mouseY);
 		shown = new Shown(screen, layout, look.go(), links);
+	}
+
+	private static PanelLayout layout(Screen screen, AbstractContainerScreenAccessor a, Font font, boolean go, boolean small) {
+		return PanelLayout.of(a.skysurveyor$getLeftPos(), a.skysurveyor$getTopPos(), a.skysurveyor$getImageWidth(), a.skysurveyor$getImageHeight(),
+				screen.width, !open || Surveyor.MONEY.settings().isIronman(), buttonWidth(font, "NPC"), buttonWidth(font, "Offer"), go, small);
+	}
+
+	private static void toggle(GuiGraphicsExtractor g, PanelLayout.Box b, boolean on, int mouseX, int mouseY) {
+		sprite(g, b, on, mouseX, mouseY);
+		ItemSprite.SPYGLASS.draw(g, b.x() + 2, b.y() + 2, 16);
 	}
 
 	private static boolean crafting(SellAdvice.Step step) {
@@ -315,15 +345,14 @@ public final class SellPanel {
 		int right = box.x() + box.w() - layout.pad();
 		g.fill(x, box.y(), x + box.w(), box.y() + box.h(), BACKGROUND);
 		g.outline(x, box.y(), box.w(), box.h(), BORDER);
-		PanelLayout.Box title = layout.title();
-		if (title.contains(mouseX, mouseY)) g.fill(x + 1, title.y() + 1, x + box.w() - 1, title.y() + title.h(), HOVER);
-		int headY = box.y() + PanelLayout.PAD_Y;
-		ItemSprite.SPYGLASS.draw(g, x + layout.pad(), headY, 16);
+		PanelLayout.Box toggle = layout.toggle();
+		boolean buttonLeft = toggle.x() == x;
+		toggle(g, toggle, true, mouseX, mouseY);
+		int headY = box.y() + (toggle.h() - 8) / 2;
 		Plan plan = view.plan();
-		String total = plan.total() > 0 ? Coins.format(plan.total()) : "";
-		g.text(font, total, right - font.width(total), headY + 4, 0xFFFFAA00, true);
-		g.text(font, layout.narrow() ? "Plan" : "Sell plan", x + layout.pad() + 20, headY + 4, WHITE, true);
-		if (layout.folded()) return;
+		String total = Math.round(plan.total()) > 0 ? Coins.format(plan.total()) : "";
+		g.text(font, total, (buttonLeft ? right : toggle.x() - layout.pad()) - font.width(total), headY, 0xFFFFAA00, true);
+		g.text(font, layout.narrow() ? "Plan" : "Sell plan", buttonLeft ? x + toggle.w() + layout.pad() : x + layout.pad(), headY, WHITE, true);
 		if (Math.round(plan.gain()) > 0) {
 			String sub = "§a" + Coins.signed(plan.gain()) + (layout.narrow() ? "" : " §7over Sell Sacks Now");
 			g.text(font, sub, x + layout.pad(), layout.subY(), WHITE, true);
@@ -334,13 +363,21 @@ public final class SellPanel {
 			g.text(font, fit(font, "§7No Bazaar prices yet", box.w() - 2 * layout.pad()), x + layout.pad(), layout.rowsY() + 5, WHITE, true);
 			return;
 		}
+		if (look.step().kind() == SellAdvice.Kind.DONE) {
+			g.text(font, "§7" + look.step().text(), x + layout.pad(), layout.rowsY() + 5, WHITE, true);
+			return;
+		}
 		rows(g, font, layout, plan, look, mouseX, mouseY);
 		foot(g, font, layout, look, mouseX, mouseY);
 	}
 
 	private static void button(GuiGraphicsExtractor g, Font font, PanelLayout.Box b, String text, boolean on, int mouseX, int mouseY) {
-		g.blitSprite(RenderPipelines.GUI_TEXTURED, PackButton.SPRITES.get(true, b.contains(mouseX, mouseY)), b.x(), b.y(), b.w(), b.h());
-		g.text(font, text, b.x() + (b.w() - font.width(text) + 1) / 2, b.y() + (b.h() - 8) / 2, on ? YELLOW : WHITE, true);
+		sprite(g, b, on, mouseX, mouseY);
+		g.text(font, text, b.x() + (b.w() - font.width(text) + 1) / 2, b.y() + (b.h() - 8) / 2, on ? WHITE : OFF, true);
+	}
+
+	private static void sprite(GuiGraphicsExtractor g, PanelLayout.Box b, boolean on, int mouseX, int mouseY) {
+		g.blitSprite(RenderPipelines.GUI_TEXTURED, PackButton.SPRITES.get(on, b.contains(mouseX, mouseY)), b.x(), b.y(), b.w(), b.h());
 	}
 
 	private static void rows(GuiGraphicsExtractor g, Font font, PanelLayout layout, Plan plan, Look look, int mouseX, int mouseY) {
@@ -417,7 +454,7 @@ public final class SellPanel {
 		g.fill(x, layout.footY(), x + width, layout.footY() + 1, HOVER);
 		PanelLayout.Box big = layout.go();
 		if (look.go() != null && big != null) {
-			button(g, font, big, label(font, look.go(), big.w() - 8), false, mouseX, mouseY);
+			button(g, font, big, label(font, look.go(), big.w() - 8), true, mouseX, mouseY);
 			g.outline(big.x() - 1, big.y() - 1, big.w() + 2, big.h() + 2, GREEN);
 		}
 		SellAdvice.Step next = look.step();
@@ -475,7 +512,7 @@ public final class SellPanel {
 
 	private static String name(Row row, boolean narrow) {
 		ItemNames names = ItemNames.current();
-		if (!row.tiered()) return names.styled(row.gem());
+		if (!row.tiered()) return narrow ? names.styled(row.gem()).replace("Enchanted ", "") : names.styled(row.gem());
 		String item = row.best().item();
 		String plain = SellAdvice.shortName(item);
 		if (!narrow) return SellAdvice.shortName(names.styled(item));
@@ -509,7 +546,7 @@ public final class SellPanel {
 	private static void tooltip(ItemStack stack, List<Component> lines) {
 		Minecraft mc = Minecraft.getInstance();
 		MoneySettings money = Surveyor.MONEY.settings();
-		if (stack.isEmpty() || !money.sellPlanOn() || !(mc.gui.screen() instanceof AbstractContainerScreen<?> screen) || screen instanceof InventoryScreen
+		if (stack.isEmpty() || !open || !money.sellPlanOn() || !(mc.gui.screen() instanceof AbstractContainerScreen<?> screen) || screen instanceof InventoryScreen
 				|| screen instanceof CreativeModeInventoryScreen) {
 			return;
 		}

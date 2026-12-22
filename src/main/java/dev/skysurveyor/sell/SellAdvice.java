@@ -31,8 +31,10 @@ import dev.skysurveyor.util.Format;
 
 public final class SellAdvice {
 	public enum Kind {
-		OPEN_SACK, SUPERCRAFT, FREE_SLOTS, SELL_NPC, SELL_HERE, SELL_INVENTORY, SELL_OFFER, CRAFT_IN_SACKS, SELL_SACKS, CLAIM, SELL_INSTANTLY
+		OPEN_SACK, SUPERCRAFT, FREE_SLOTS, SELL_NPC, SELL_HERE, SELL_INVENTORY, SELL_OFFER, CRAFT_IN_SACKS, TAKE_OUT, SELL_SACKS, CLAIM, SELL_INSTANTLY, DONE
 	}
+
+	static final long STACK = 64;
 
 	public record Step(Kind kind, long count, long of, String item) {
 		public static Step of(Kind kind) {
@@ -44,12 +46,14 @@ public final class SellAdvice {
 				case OPEN_SACK -> "Open your Gemstones Sack";
 				case SUPERCRAFT -> count < of ? "Supercraft " + count + " of " + of + " Flawless" : "Supercraft " + count + " Flawless";
 				case FREE_SLOTS -> "Free inventory slots";
-				case SELL_NPC -> item == null ? "Sell " + count + " to an NPC" : "Sell " + Format.number(count) + " " + item + " to an NPC";
+				case SELL_NPC -> "Sell " + Format.number(count) + " to an NPC";
 				case SELL_HERE -> "Sell the " + count + " green here";
 				case SELL_INVENTORY -> "Sell Inventory Now";
 				case SELL_OFFER -> "Sell offer " + Format.number(count) + " " + shortName(item);
 				case CRAFT_IN_SACKS -> "Supercraft " + Coins.whole(count) + " " + shortName(item);
+				case TAKE_OUT -> "Take " + Format.number(count) + " " + item + " out of your sacks";
 				case SELL_SACKS -> "Sell Sacks Now";
+				case DONE -> "Nothing left to sell";
 				case CLAIM -> item == null ? "Claim your sell offers" : "Claim the " + shortName(item) + " offer";
 				case SELL_INSTANTLY -> "Sell " + Format.number(count) + " " + shortName(item) + " with Sell Instantly";
 			};
@@ -60,6 +64,7 @@ public final class SellAdvice {
 				case SELL_OFFER, CLAIM, SELL_INSTANTLY -> text().replace("Flawless ", "");
 				case SUPERCRAFT -> text().replace(" Flawless", "");
 				case OPEN_SACK -> "Gemstones Sack";
+				case TAKE_OUT -> "Take out " + Format.number(count) + " " + item;
 				default -> text();
 			};
 		}
@@ -148,11 +153,13 @@ public final class SellAdvice {
 		}
 		for (Row row : plan.rows()) {
 			long inSacks = row.best().count() - inventory.apply(row.gem());
-			if (!row.tiered() && row.best().way() == Way.NPC && inSacks > 0) return new Step(Kind.SELL_NPC, inSacks, 0, row.gem());
+			if (row.tiered() || row.best().way() != Way.NPC || inSacks <= 0) continue;
+			if (freeSlots == 0) return Step.of(Kind.FREE_SLOTS);
+			return new Step(Kind.TAKE_OUT, Math.min(inSacks, freeSlots * STACK), 0, row.gem());
 		}
 		if (plan.rows().isEmpty() && offers.size() == 1) return new Step(Kind.CLAIM, offers.values().iterator().next(), 0, offers.keySet().iterator().next());
 		if (plan.rows().isEmpty() && offers.size() > 1) return new Step(Kind.CLAIM, offers.size(), 0, null);
-		return new Step(Kind.SELL_SACKS, 0, 0, null);
+		return Step.of(plan.soldOut() ? Kind.DONE : Kind.SELL_SACKS);
 	}
 
 	public static double sacksLoss(Plan plan, Function<String, Long> inventory) {

@@ -26,4 +26,11 @@ class IconRulesTest {
 	void unknownItemsUseTheDefault() {
 		assertEquals("minecraft:paper", rules.itemId("Something New"));
 	}
+
+	@Test
+	void enchantedItemsLookLikeTheVanillaOne() {
+		assertEquals("gold_block", IconRules.vanillaId("Enchanted Gold Block"));
+		assertEquals("gold_ingot", IconRules.vanillaId("Enchanted Gold Ingot"));
+		assertEquals("minecraft:stone", rules.itemId("Enchanted Hard Stone"));
+	}
 }

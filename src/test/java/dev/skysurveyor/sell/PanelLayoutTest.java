@@ -49,7 +49,7 @@ class PanelLayoutTest {
 		assertFalse(layout.contains(box.x(), box.y() + box.h()));
 		assertFalse(layout.contains(box.x() - 3, box.y() + 50));
 		assertNull(layout.hit(box.x() + box.w(), box.y()));
-		assertEquals("fold", layout.hit(box.x() + 1, box.y() + 1));
+		assertEquals("toggle", layout.hit(box.x() + 1, box.y() + 1));
 		assertEquals("npc", layout.hit(layout.npc().x(), layout.npc().y()));
 		assertEquals("offer", layout.hit(layout.offer().x() + 33, layout.offer().y() + 13));
 		assertEquals("", layout.hit(box.x() + 100, box.y() + 100));
@@ -58,7 +58,7 @@ class PanelLayoutTest {
 	@Test
 	void openIsAFullWidthButtonUnderTheRows() {
 		PanelLayout plain = at(960, 540, false);
-		PanelLayout layout = PanelLayout.of(392, 159, CHEST_W, CHEST_H, 960, false, 26, 34, true);
+		PanelLayout layout = PanelLayout.of(392, 159, CHEST_W, CHEST_H, 960, false, 26, 34, true, false);
 		PanelLayout.Box go = layout.go();
 		assertNull(plain.go());
 		assertEquals(new PanelLayout.Box(571 + 5, 159 + 222 - 4 - 20, 216 - 10, 20), go);
@@ -72,11 +72,20 @@ class PanelLayoutTest {
 	}
 
 	@Test
-	void foldedIsOneLine() {
+	void smallHoldsOneLine() {
+		PanelLayout layout = PanelLayout.of(392, 159, CHEST_W, CHEST_H, 960, false, 26, 34, false, true);
+		assertEquals(layout.rowsY() + PanelLayout.ROW + PanelLayout.PAD_Y, layout.panel().y() + layout.panel().h());
+	}
+
+	@Test
+	void closedIsOnlyTheButton() {
 		PanelLayout layout = at(960, 540, true);
-		assertEquals(24, layout.panel().h());
-		assertEquals(0, layout.rows());
-		assertFalse(layout.contains(layout.panel().x() + 5, layout.panel().y() + 30));
-		assertEquals("", layout.hit(layout.npc().x(), layout.panel().y() + 23));
+		assertEquals(new PanelLayout.Box(392 + 176 + 3, 159, 20, 20), layout.panel());
+		assertEquals(at(960, 540, false).toggle(), layout.panel());
+		assertEquals("toggle", layout.hit(layout.panel().x() + 19, layout.panel().y() + 19));
+		assertNull(layout.hit(layout.panel().x() + 20, layout.panel().y()));
+		assertNull(layout.hit(layout.npc().x(), layout.npc().y()));
+		PanelLayout left = PanelLayout.of(600, 10, CHEST_W, CHEST_H, 800, true, 26, 34);
+		assertEquals(new PanelLayout.Box(600 - 3 - 20, 10, 20, 20), left.panel());
 	}
 }

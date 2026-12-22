@@ -59,6 +59,9 @@ final class SellShots {
 			"§aCrafting §21 §aitem into your sacks!", "", "§bRight-Click to set amount!", "§eClick to craft!");
 	private static final List<String> SUPERCRAFT_FLAWLESS = List.of("§r §a✔ §a1,493§a/80 §8(18x) §9\ue007 Fine Onyx Gemstone", "§r  §880x from §bSacks", "",
 			"§aCrafting §21 §aitem into your inventory!", "", "§eClick to craft!");
+	private static final List<String> SELL_GOLD = List.of("§7Instantly sell everything in your", "§7sacks on the Bazaar.", "",
+			"§r §a45§7x §9Enchanted Gold Block §7for §63,150,000 coins", "§r §a63§7x §9\ue051 Fine Sapphire Gemstone §7for §62,013,726 coins", "",
+			"§7You earn: §65,105,611 coins", "", "§eClick to sell!");
 	private static final int SELL_INVENTORY_SLOT = 47;
 	private static final int SELL_SACKS_SLOT = 48;
 	private static final int SELL_INSTANTLY_SLOT = 11;
@@ -70,11 +73,17 @@ final class SellShots {
 		Market market = market();
 		context.runOnClient(mc -> {
 			SellPanel.market = () -> market;
-			Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withSellPlan(true).withSellTo(true, false).withSellPlanFolded(false)));
+			Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withSellPlan(true).withSellTo(true, false)));
 			SackText text = new SackText(TextPatterns.defaults());
 			Surveyor.SACKS.book().sellSacks(text.sellLore(SELL_SACKS), System.currentTimeMillis());
 		});
 		context.setScreen(SellShots::bazaar);
+		atScales(context, scales, "sell-closed");
+		scale(context, 2);
+		hover(context, SELL_SACKS_SLOT);
+		context.takeScreenshot("sell-closed-tooltip-scale2");
+		clickToggle(context);
+		context.waitTicks(5);
 		for (int scale : scales) {
 			scale(context, scale);
 			park(context);
@@ -96,11 +105,10 @@ final class SellShots {
 		context.takeScreenshot("sell-tooltip-sacks-scale2");
 		hover(context, SELL_INVENTORY_SLOT);
 		context.takeScreenshot("sell-tooltip-inventory-scale2");
-		clickFold(context);
-		park(context);
+		clickToggle(context);
 		context.waitTicks(5);
-		context.takeScreenshot("sell-panel-folded-scale2");
-		clickFold(context);
+		context.takeScreenshot("sell-closed-hover-scale2");
+		clickToggle(context);
 		hoverRow(context, 0);
 		context.takeScreenshot("sell-row-hover-scale2");
 		hoverRow(context, 2);
@@ -174,6 +182,7 @@ final class SellShots {
 			for (int i = 9; i < 32; i++) mc.player.getInventory().setItem(i, ItemStack.EMPTY);
 		});
 		offerShots(context, scales);
+		goldShots(context, scales, market);
 		context.runOnClient(mc -> SellPanel.market = () -> null);
 		context.setScreen(SellShots::bazaar);
 		for (int scale : scales) {
@@ -274,6 +283,37 @@ final class SellShots {
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withSellTo(true, false))));
 	}
 
+	private static void atScales(ClientGameTestContext context, int[] scales, String name) {
+		for (int scale : scales) {
+			scale(context, scale);
+			park(context);
+			context.waitTicks(15);
+			context.takeScreenshot(name + "-scale" + scale);
+		}
+	}
+
+	private static void goldShots(ClientGameTestContext context, int[] scales, Market market) {
+		SackText text = new SackText(TextPatterns.defaults());
+		context.runOnClient(mc -> {
+			SellPanel.market = () -> withGold(market);
+			SackBook book = Surveyor.SACKS.book();
+			book.clear();
+			book.gemSack(List.of(new SackText.Tier("Fine Sapphire Gemstone", 63)), System.currentTimeMillis());
+			book.sellSacks(text.sellLore(SELL_GOLD), System.currentTimeMillis());
+		});
+		context.setScreen(() -> bazaar(SELL_GOLD));
+		atScales(context, scales, "sell-gold");
+		context.runOnClient(mc -> {
+			Surveyor.TRACKER.onGameMessage(Component.literal("§6[Bazaar] §7Sold §a45§7x §9Enchanted Gold Block §7for §63,409,438 coins§7!"), false);
+			Surveyor.TRACKER.onGameMessage(Component.literal("§6[Bazaar] §7Sold §a63§7x §9\ue051 Fine Sapphire Gemstone §7for §62,013,726 coins§7!"), false);
+			Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withSellTo(false, false)));
+		});
+		atScales(context, scales, "sell-done");
+		scale(context, 2);
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withSellTo(true, false))));
+	}
+
 	private static void filled(int count, String gem) {
 		Surveyor.TRACKER.onGameMessage(Component.literal("§6[Bazaar] §eYour §6Sell Offer §efor §a" + count + "§7x §5" + gem + " Gemstone §ewas filled!"), false);
 	}
@@ -345,26 +385,26 @@ final class SellShots {
 		return chest(box, "Brynmor's Shop", 6);
 	}
 
-	private static void clickFold(ClientGameTestContext context) {
-		boolean before = context.computeOnClient(mc -> Surveyor.MONEY.settings().isSellPlanFolded());
+	private static void clickToggle(ClientGameTestContext context) {
+		boolean before = context.computeOnClient(mc -> SellPanel.isOpen());
 		double[] at = context.computeOnClient(mc -> {
 			AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) mc.gui.screen();
 			AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) screen;
 			screen.getMenu().setCarried(new ItemStack(Items.DIAMOND));
 			int scale = mc.getWindow().getGuiScale();
-			return new double[] {(a.skysurveyor$getLeftPos() + a.skysurveyor$getImageWidth() + 3 + 40) * scale, (a.skysurveyor$getTopPos() + 8) * scale};
+			return new double[] {(a.skysurveyor$getLeftPos() + a.skysurveyor$getImageWidth() + 3 + 10) * scale, (a.skysurveyor$getTopPos() + 10) * scale};
 		});
 		context.getInput().setCursorPos(at[0], at[1]);
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 		context.waitTicks(3);
-		boolean after = context.computeOnClient(mc -> Surveyor.MONEY.settings().isSellPlanFolded());
+		boolean after = context.computeOnClient(mc -> SellPanel.isOpen());
 		boolean carried = context.computeOnClient(mc -> {
 			AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) mc.gui.screen();
 			boolean kept = screen.getMenu().getCarried().is(Items.DIAMOND);
 			screen.getMenu().setCarried(ItemStack.EMPTY);
 			return kept;
 		});
-		if (after == before) throw new AssertionError("clicking the sell plan title didnt fold it");
+		if (after == before) throw new AssertionError("the sell plan button did nothing");
 		if (!carried) throw new AssertionError("a click on the sell plan reached the chest");
 	}
 
@@ -392,6 +432,10 @@ final class SellShots {
 	}
 
 	private static Screen bazaar() {
+		return bazaar(SELL_SACKS);
+	}
+
+	private static Screen bazaar(List<String> sellSacks) {
 		SimpleContainer box = new SimpleContainer(54);
 		ItemStack pane = named(new ItemStack(Items.STAINED_GLASS_PANE.black()), " ");
 		for (int i = 0; i < 54; i++) if (i < 9 || i >= 45 || i % 9 == 0 || i % 9 == 8) box.setItem(i, pane.copy());
@@ -400,7 +444,7 @@ final class SellShots {
 		for (int i = 0; i < gems.size(); i++) box.setItem(19 + i, new ItemStack(gems.get(i)));
 		box.setItem(45, named(new ItemStack(Items.OAK_SIGN), "§aSearch"));
 		box.setItem(SELL_INVENTORY_SLOT, lore(named(new ItemStack(Items.CHEST), "§aSell Inventory Now"), SELL_INVENTORY));
-		box.setItem(SELL_SACKS_SLOT, lore(named(new ItemStack(Items.CAULDRON), "§bSell Sacks Now"), SELL_SACKS));
+		box.setItem(SELL_SACKS_SLOT, lore(named(new ItemStack(Items.CAULDRON), "§bSell Sacks Now"), sellSacks));
 		box.setItem(49, named(new ItemStack(Items.BARRIER), "§cClose"));
 		box.setItem(50, named(new ItemStack(Items.BOOK), "§aManage Orders"));
 		return chest(box, "Bazaar ➜ Mining", 6);
@@ -444,6 +488,12 @@ final class SellShots {
 		} catch (IOException e) {
 			throw new IllegalStateException(e);
 		}
+	}
+
+	private static Market withGold(Market market) {
+		OrderBook block = new OrderBook(List.of(new OrderBook.Order(1_000, 70_000)), null, false);
+		return new Market(id -> id.equals("GOLD_BLOCK") ? block : market.orders().apply(id), id -> id.equals("GOLD_BLOCK") ? 76_800.0 : market.npc().apply(id),
+				market.weekly(), name -> name.equals("Enchanted Gold Block") ? "GOLD_BLOCK" : market.ids().apply(name));
 	}
 
 	private static Market withJewel(Market market) {

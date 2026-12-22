@@ -2,6 +2,7 @@
 - Gem tier Best: each gem counts as Fine or Flawless, whichever pays more
 - New installs start with NPC on and Gem tier Best
 - Sell plan beside the Bazaar: how to sell each gem in your sacks for the most coins, and the next step
+- Sell plan starts closed: a button at the top right of the menu opens it, nothing is marked until then
 - Sell Sacks Now, Sell Inventory Now and Sell Instantly show what a click would lose
 - Sell plan and Min gain settings
 - Sell plan on gem recipe pages: what to Supercraft, with a green edge on the Supercraft button
@@ -21,3 +22,7 @@
 - Sell plan counts correct themselves on a gem's recipe page and in the Bazaar
 - Sell plan says to claim a sell offer only once it filled
 - Every gem you hold gets a green or red edge in the NPC sell menu
+- Sell plan says when nothing is left to sell
+- Sell plan tells you to take items out of your sacks before an NPC sale
+- Fixed the Sell plan icon of Enchanted Gold and other vanilla items
+- NPC and Offer buttons in the Sell plan go dark when off

@@ -179,7 +179,7 @@ class SellAdviceTest {
 		assertNull(SellAdvice.sacksLine(crafted, sell, item -> 0L));
 		SellAdvice.Line last = SellAdvice.sacksLine(crafted, next(crafted, Map.of(), 30, Round.NONE), item -> 0L);
 		assertEquals(new SellAdvice.Line("last step", true), last);
-		assertNull(SellAdvice.sacksLine(new Plan(List.of(), List.of(), 100, 0), new Step(Kind.SELL_SACKS, 0, 0, null), item -> 0L));
+		assertNull(SellAdvice.sacksLine(new Plan(List.of(), List.of(), 100, 0, true), new Step(Kind.SELL_SACKS, 0, 0, null), item -> 0L));
 	}
 
 	@Test
@@ -355,6 +355,75 @@ class SellAdviceTest {
 		Plan jade = offers(Map.of("Flawless Jade Gemstone", 11L));
 		List<SellAdvice.Tip> fast = SellAdvice.rowTip(jade.rows().getFirst());
 		assertTrue(fast.stream().anyMatch(t -> t.left().equals("§eSell offer as Flawless §7about 5 min")), fast.toString());
+	}
+
+	private static final List<String> MIXED = List.of("§7Instantly sell everything in your", "§7sacks on the Bazaar.", "",
+			"§r §a45§7x §9Enchanted Gold Block §7for §63,409,434 coins", "§r §a5,100§7x §aEnchanted Gold Ingot §7for §62,335,290 coins",
+			"§r §a63§7x §9\ue051 Fine Sapphire Gemstone §7for §62,013,726 coins", "§r §e151,100§7x §fOther items §7for §65,841,492 coins", "",
+			"§7You earn: §613,446,941 coins", "§cSome items can't be sold!", "§7(Not enough orders)", "", "§eClick to sell!");
+
+	private Plan gold(SackBook sacks, double minGain) {
+		Map<String, Double> npc = Map.of("ENCHANTED_GOLD_BLOCK", 76_800.0, "ENCHANTED_GOLD", 480.0);
+		Map<String, OrderBook> books = Map.of("ENCHANTED_GOLD_BLOCK", new OrderBook(List.of(new OrderBook.Order(1_000, 75_765.1)), null), "ENCHANTED_GOLD",
+				new OrderBook(List.of(new OrderBook.Order(100_000, 457.9)), null));
+		Map<String, String> ids = Map.of("Enchanted Gold Block", "ENCHANTED_GOLD_BLOCK", "Enchanted Gold Ingot", "ENCHANTED_GOLD");
+		Market now = new Market(id -> books.containsKey(id) ? books.get(id) : market.orders().apply(id),
+				id -> npc.containsKey(id) ? npc.get(id) : market.npc().apply(id), id -> null, ids::get);
+		return new SellPlan(patterns).plan(sacks.sackCounts(), sacks.inventory(), sacks.sellSacks(), sacks.atLore(), true, now, 0.98875,
+				new Ways(true, false, 24, minGain), ItemRules.NONE);
+	}
+
+	@Test
+	void npcItemsComeOutOfTheSacksFirst() {
+		SackBook sacks = new SackBook();
+		sacks.sellSacks(text.sellLore(MIXED), 1);
+		Plan p = gold(sacks, 80_000);
+		assertEquals(List.of("Enchanted Gold Block"), p.rows().stream().map(SellPlan.Row::gem).toList());
+		Step step = next(p, Map.of(), 30, Round.NONE);
+		assertEquals("Take 45 Enchanted Gold Block out of your sacks", step.text());
+		assertEquals("sacks", new SellGo(advice).go(p, step, SellGo.Where.BAZAAR, null).command());
+		assertNull(new SellGo(advice).go(p, step, SellGo.Where.SACKS, null));
+		assertEquals(Kind.FREE_SLOTS, next(p, Map.of(), 0, Round.NONE).kind());
+		assertEquals("Sell 45 to an NPC", next(p, Map.of("Enchanted Gold Block", 45L), 29, Round.NONE).text());
+	}
+
+	@Test
+	void everyInventoryFullHasToBeWorthTheTrip() {
+		SackBook sacks = new SackBook();
+		sacks.sellSacks(text.sellLore(MIXED), 1);
+		SellPlan.Row ingot = gold(sacks, 40_000).rows().getFirst();
+		assertEquals("Enchanted Gold Ingot", ingot.gem());
+		assertEquals(5_100 * 480.0 - 2_335_290 * 0.98875, ingot.gain(), 0.01);
+		assertEquals("Take 1,920 Enchanted Gold Ingot out of your sacks", next(gold(sacks, 40_000), Map.of(), 30, Round.NONE).text());
+		assertTrue(gold(sacks, 50_000).rows().stream().noneMatch(row -> row.gem().equals("Enchanted Gold Ingot")));
+	}
+
+	@Test
+	void nothingLeftAfterSellSacksNow() {
+		SackBook sacks = new SackBook();
+		sacks.sellSacks(text.sellLore(MIXED), 1);
+		assertEquals(Kind.SELL_SACKS, next(gold(sacks, 1e9), Map.of(), 30, Round.NONE).kind());
+		sacks.bazaarSold("Enchanted Gold Ingot", 5_100, 2);
+		sacks.bazaarSold("Hard Stone", 30_725, 2);
+		sacks.bazaarSold("Enchanted Gold Block", 45, 2);
+		sacks.bazaarSold("Fine Sapphire Gemstone", 63, 2);
+		Plan sold = gold(sacks, 100_000);
+		assertEquals(0, sold.total(), 0.01);
+		assertEquals("Nothing left to sell", next(sold, Map.of(), 30, Round.NONE).text());
+		sacks.sellSacks(text.sellLore(MIXED), 3);
+		assertEquals(Kind.DONE, next(gold(sacks, 100_000), Map.of(), 30, Round.NONE).kind());
+		sacks.sellSacks(text.sellLore(List.of("§r §c0§7x §9Suspicious Scrap §7for §60.0 coins", "", "§7You earn: §60.0 coins", "§cSome items can't be sold!")), 4);
+		assertEquals(Kind.DONE, next(gold(sacks, 100_000), Map.of(), 30, Round.NONE).kind());
+		assertEquals(Kind.SELL_SACKS, next(new SellPlan(patterns).plan(Map.of(), null, false, market, 0.98875, NPC, ItemRules.NONE), Map.of(), 30, Round.NONE).kind());
+	}
+
+	@Test
+	void inventorySaleLeavesTheSacksAlone() {
+		SackBook sacks = new SackBook();
+		sacks.sellSacks(text.sellLore(MIXED), 1);
+		sacks.inventory(Map.of("Enchanted Gold Block", 45L));
+		sacks.bazaarSold("Enchanted Gold Block", 45, 2);
+		assertEquals(Kind.SELL_SACKS, next(gold(sacks, 1e9), Map.of(), 30, Round.NONE).kind());
 	}
 
 	@Test

@@ -26,6 +26,7 @@ public final class SellPlan {
 	public static final long FRESH = 5 * 60_000L;
 	static final double OFFER_UNDERCUT = 0.1;
 	private static final double HOURS_A_WEEK = 7 * 24;
+	private static final double FULL_INVENTORY = 36 * SellAdvice.STACK;
 
 	public enum Way {
 		SACKS, INSTA, NPC, OFFER
@@ -104,7 +105,7 @@ public final class SellPlan {
 		}
 	}
 
-	public record Plan(List<Row> rows, List<Row> all, double sacks, double inventory) {
+	public record Plan(List<Row> rows, List<Row> all, double sacks, double inventory, boolean loreSeen) {
 		public double gain() {
 			return rows.stream().mapToDouble(Row::gain).sum();
 		}
@@ -117,6 +118,10 @@ public final class SellPlan {
 			double after = sacks;
 			for (Row row : rows) after += row.leavesSacks() ? row.best().rest() - (row.baseline() - row.inInventory()) : row.best().coins() - row.baseline();
 			return after;
+		}
+
+		public boolean soldOut() {
+			return loreSeen && rows.isEmpty() && Math.round(total()) <= 0;
 		}
 	}
 
@@ -174,7 +179,7 @@ public final class SellPlan {
 		}
 		all.sort(Comparator.comparingDouble(Row::gain).reversed());
 		List<Row> shown = all.stream().filter(row -> row.best().way() != Way.SACKS && row.gain() >= ways.minGain()).toList();
-		return new Plan(shown, List.copyOf(all), inSacks, inInventory);
+		return new Plan(shown, List.copyOf(all), inSacks, inInventory, lore != null);
 	}
 
 	private double sacksNow(SellSacks lore, Map<String, SellLine> lines, Map<String, Long> atLore, Map<String, Long> sacks, boolean fresh, Market market,
@@ -262,7 +267,8 @@ public final class SellPlan {
 		List<Option> options = new ArrayList<>();
 		options.add(new Option(Way.SACKS, -1, null, 0, baseline, baseline, Map.of(), List.of(), null, false));
 		options.add(new Option(Way.NPC, -1, line.item(), count, count * npc, 0, Map.of(), List.of(), null, false));
-		return new Row(line.item(), Map.of(line.item(), count), baseline, best(options, ways.minGain()), List.copyOf(options), 0, !ways.insta());
+		double trips = Math.ceil(count / FULL_INVENTORY);
+		return new Row(line.item(), Map.of(line.item(), count), baseline, best(options, ways.minGain() * trips), List.copyOf(options), 0, !ways.insta());
 	}
 
 	private static Option best(List<Option> options, double minGain) {

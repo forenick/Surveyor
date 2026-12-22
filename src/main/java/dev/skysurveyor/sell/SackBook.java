@@ -16,6 +16,7 @@ public final class SackBook {
 	static final long WINDOW_SLACK = 1_000;
 	static final long PENDING_SLACK = 5_000;
 	static final long SETTLE_MS = 1_000;
+	private static final SellSacks SOLD_OUT = new SellSacks(List.of(), 0, 0, 0, true);
 
 	public enum Source {
 		GEM_SACK, SELL_SACKS
@@ -151,14 +152,20 @@ public final class SackBook {
 
 	public void bazaarSold(String item, long count, long now) {
 		Count sack = sacks.get(item);
-		boolean fromSacks = sack != null && (inventory(item) < count || shownInSellSacks(item, count));
+		boolean shown = shownInSellSacks(item, count);
+		boolean fromSacks = sack != null && (inventory(item) < count || shown);
 		if (!fromSacks) {
 			npcSold(item, count);
 			return;
 		}
 		sacks.put(item, new Count(Math.max(0, sack.count() - count), sack.atLeast(), sack.source(), sack.at()));
 		pending.add(new Pending(item, -count, now));
-		if (sellSacks != null) soldFrom = sellSacks;
+		if (soldFrom == null) soldFrom = sellSacks;
+		if (shown && inventory(item) < count) sellSacks = SOLD_OUT;
+		if (sellSacks == SOLD_OUT) {
+			atLore.clear();
+			atLore.putAll(sackCounts());
+		}
 		changes++;
 	}
 
@@ -201,8 +208,9 @@ public final class SackBook {
 	}
 
 	private boolean shownInSellSacks(String item, long count) {
-		if (sellSacks == null) return false;
-		for (SackText.SellLine line : sellSacks.lines()) if (line.item().equals(item) && line.count() == count) return true;
+		SellSacks lore = soldFrom != null ? soldFrom : sellSacks;
+		if (lore == null) return false;
+		for (SackText.SellLine line : lore.lines()) if (line.item().equals(item) && line.count() == count) return true;
 		return false;
 	}
 

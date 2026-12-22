@@ -201,8 +201,9 @@ class SellPlanTest {
 		assertEquals(999 * 1_920.0 - 1_727_770 * tax, glacite.gain(), 0.01);
 		assertTrue(p.rows().contains(glacite));
 		Row hardStone = row(p, "Enchanted Hard Stone");
-		assertEquals(5_063 * 576.0 - 2_780_600 * tax, hardStone.gain(), 0.01);
-		assertEquals(p.sacks() - glacite.baseline() - hardStone.baseline(), p.sacksAfter(), 0.01);
+		assertEquals(Way.SACKS, hardStone.best().way());
+		assertFalse(p.rows().contains(hardStone));
+		assertEquals(p.sacks() - glacite.baseline(), p.sacksAfter(), 0.01);
 		assertTrue(plan.plan(sacks.held(), lore, true, withOthers, tax, NO_NPC, ItemRules.NONE).all().stream().allMatch(Row::tiered));
 		Plan ruled = plan.plan(sacks.held(), lore, true, withOthers, tax, DEFAULT, ItemRules.NONE.withSell("ENCHANTED_GLACITE", ItemRules.Sell.INSTA_SELL));
 		assertTrue(ruled.rows().stream().noneMatch(row -> row.gem().equals("Enchanted Glacite")));

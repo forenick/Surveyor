@@ -68,7 +68,10 @@ final class ItemIcons {
 	private ItemStack create(String name) {
 		ItemStack stack = new ItemStack(standIn(name));
 		SkyblockItems.Info info = items.get(name);
-		if (info == null) return stack;
+		if (info == null) {
+			if (name.startsWith("Enchanted ")) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+			return stack;
+		}
 
 		CompoundTag data = new CompoundTag();
 		data.putString("id", info.id());
@@ -84,7 +87,12 @@ final class ItemIcons {
 	}
 
 	private Item standIn(String name) {
-		Identifier id = Identifier.tryParse(standIns.itemId(name));
+		Item item = item(standIns.itemId(name));
+		return item == Items.PAPER ? item(IconRules.vanillaId(name)) : item;
+	}
+
+	private static Item item(String name) {
+		Identifier id = Identifier.tryParse(name);
 		Item item = id == null ? Items.AIR : BuiltInRegistries.ITEM.getValue(id);
 		return item == Items.AIR ? Items.PAPER : item;
 	}
