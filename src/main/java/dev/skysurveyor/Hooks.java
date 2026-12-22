@@ -77,6 +77,8 @@ final class Hooks {
 		Guard.run("open journal", () -> KEYS.onTick(client));
 		Guard.run("effects tick", () -> EFFECTS.onTick(client));
 		Guard.run("progression tick", () -> PROGRESSION.onTick(client));
+		// also with the page closed: a plan follows the levels bought in the game
+		Guard.run("hotm plans tick", HOTM_PLANS::onTick);
 		Guard.run("ran out tick", () -> RAN_OUT.onTick(client));
 		Guard.run("deployables tick", () -> DEPLOYABLES.onTick(client));
 		Guard.run("ability tick", () -> ABILITY.onTick(client));
@@ -132,6 +134,7 @@ final class Hooks {
 		EFFECTS.start(folder, IO::execute);
 		LEAP.start(folder, IO::execute);
 		PROGRESSION.start(folder, IO::execute);
+		HOTM_PLANS.start(folder, IO::execute);
 		UpgradeFeed.start(folder, version(), () -> client.execute(() -> Guard.run("upgrade data", PROGRESSION::upgradesChanged)));
 	}
 
@@ -143,9 +146,10 @@ final class Hooks {
 		Guard.run("hud close", HUD::close);
 		Guard.run("guide close", GUIDE::close);
 		Guard.run("progression rows close", PROGRESSION_ROWS::close);
-		// effects and progression queue a last save on the io thread, money stops a download it would wait for
+		// these three queue a last save on the io thread, money stops a download it would wait for
 		Guard.run("effects close", EFFECTS::close);
 		Guard.run("progression close", PROGRESSION::close);
+		Guard.run("hotm plans close", HOTM_PLANS::close);
 		Guard.run("money close", MONEY::close);
 		Guard.run("io close", IO::close);
 	}

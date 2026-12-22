@@ -195,7 +195,7 @@ public final class LiveHotmPlans {
 		pending = true;
 		try {
 			CompletableFuture.supplyAsync(() -> Guard.get("hotm plan", () -> {
-				Valued.Player p = snapshot == null ? same : HotmWorth.player(snapshot);
+				Valued.Player p = snapshot == null ? same : RowsBuild.player(snapshot);
 				return new Built(p, View.of(of, planned, p == null ? HotmWorth.NONE : HotmWorth.of(p, upgrades, sides, of, planned)));
 			}, () -> new Built(null, View.of(of, planned, HotmWorth.NONE))), worker)
 					.whenComplete((result, error) -> client.execute(() -> Guard.run("hotm plan landed", () -> land(now, result))));

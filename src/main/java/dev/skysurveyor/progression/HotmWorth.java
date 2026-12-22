@@ -4,24 +4,12 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import dev.skysurveyor.calc.Fiesta;
-import dev.skysurveyor.calc.FiestaScale;
-import dev.skysurveyor.calc.GameData;
-
 public record HotmWorth(Gain adds, Map<String, Gain> changed, Map<String, Gain> next) {
 	public static final HotmWorth NONE = new HotmWorth(null, Map.of(), Map.of());
 
 	public record Gain(double coins, boolean unsure) {
 	}
 
-	static Valued.Player player(RowsBuild.Snapshot s) {
-		GameData data = GameData.defaults();
-		Upgrades.Game game = s.all().game();
-		Fiesta.State fiesta = s.numbers().fiesta() == null ? null : s.numbers().fiesta().now();
-		StatMap.Context start = game.start().withBoost(ProgressionList.boostLevel(s.all(), s.shaft()), game.start().boostGemSpeed());
-		StatMap.Context context = RowsBuild.tracked(start.withFiesta(fiesta == null ? 1 : FiestaScale.fortune(fiesta, data)), s.tunnel(), s.ability());
-		return new Valued.Player(s.numbers(), context, s.gems(), game, data, RowsBuild.rules(s.all(), s.shaft(), s.tunnel(), s.numbers()));
-	}
 
 	static HotmWorth of(Valued.Player player, Upgrades list, Gear.Trees trees, String tree, HotmPlan plan) {
 		if (!tree.equals(trees.shaft()) && !tree.equals(trees.tunnels())) return NONE;
