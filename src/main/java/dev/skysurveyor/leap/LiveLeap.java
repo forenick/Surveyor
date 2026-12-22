@@ -78,8 +78,8 @@ public final class LiveLeap {
 			if (read == null) return;
 			Minecraft.getInstance().execute(() -> Guard.run("leaps load", () -> {
 				LeapBook merged = read;
-				for (String sword : SWORDS) {
-					for (LeapBook.Sample sample : book.samples(sword)) merged = merged.learn(sword, sample);
+				for (String kind : book.kinds()) {
+					for (LeapBook.Sample sample : book.samples(kind)) merged = merged.learn(kind, sample);
 				}
 				saved = read.json();
 				book = merged;
@@ -141,7 +141,7 @@ public final class LiveLeap {
 	public void onTick(Minecraft client) {
 		LeapWatch.Leap leap = watch.confirmed(System.currentTimeMillis());
 		if (leap != null && settings.get().isLeap()) {
-			book = book.learn(leap.use().sword(), leap.sample());
+			book = book.learn(leap.use().kind(), leap.sample());
 			save();
 		}
 		LocalPlayer player = client.player;
@@ -197,7 +197,7 @@ public final class LiveLeap {
 			}
 		}
 		float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-		LeapBook.Launch launch = book.launch(sword, player.getViewXRot(partial));
+		LeapBook.Launch launch = book.launch(LeapBook.kind(sword, player.isShiftKeyDown(), player.onGround()), player.getViewXRot(partial));
 		if (launch == null) return;
 		double[] speed = LeapWatch.velocity(launch, player.getViewYRot(partial));
 		Vec3 at = player.getPosition(partial);

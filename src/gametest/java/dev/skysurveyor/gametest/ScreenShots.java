@@ -3321,11 +3321,15 @@ public class ScreenShots implements FabricClientGameTest {
 		close(held, land(context), "forward held");
 		context.getInput().releaseKey(options -> options.keyUp);
 
+		leapStart(context, server, TEST_PITCH);
+		context.getInput().holdKey(options -> options.keyShift);
+		context.waitTicks(3);
+		if (context.computeOnClient(mc -> Surveyor.LEAP.shown()) != null) throw new AssertionError("A sneak arc from a normal leap");
+		leap(context, server);
+		land(context);
 		server.runCommand("fill -12 199 10 12 199 30 minecraft:air");
 		server.runCommand("tp @a 0.5 200 0.8 0 " + TEST_PITCH);
 		context.waitTicks(15);
-		context.getInput().holdKey(options -> options.keyShift);
-		context.waitTicks(3);
 		LeapPath.Point edge = predicted(context, "sneak at an edge");
 		if (edge.y() < 200 || edge.z() > 10.31) throw new AssertionError("The sneak ring went over the edge: " + edge);
 		leap(context, server);

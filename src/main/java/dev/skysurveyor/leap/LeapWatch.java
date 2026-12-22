@@ -10,6 +10,9 @@ public final class LeapWatch {
 	static final double SIDE_SHARE = 0.05;
 
 	public record Use(String sword, double yaw, double pitch, boolean onGround, boolean sneaking, long at) {
+		public String kind() {
+			return LeapBook.kind(sword, sneaking, onGround);
+		}
 	}
 
 	public record Leap(Use use, double vx, double vy, double vz, long delay, double forward, double side, boolean clean) {
@@ -32,7 +35,7 @@ public final class LeapWatch {
 		forget(now);
 		Use last = uses.peekLast();
 		if (last == null) return null;
-		boolean oneLook = uses.stream().allMatch(use -> use.sword().equals(last.sword())
+		boolean oneLook = uses.stream().allMatch(use -> use.kind().equals(last.kind())
 				&& Math.abs(wrap(use.yaw() - last.yaw())) <= SAME_LOOK && Math.abs(use.pitch() - last.pitch()) <= SAME_LOOK);
 		int count = uses.size();
 		uses.clear();

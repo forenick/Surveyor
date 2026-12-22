@@ -87,6 +87,14 @@ class LeapWatchTest {
 	}
 
 	@Test
+	void sneakingBetweenClicksTeachesNothing() {
+		LeapWatch watch = new LeapWatch();
+		watch.onUse(use(SWORD, 0, 0, 0));
+		watch.onUse(new Use(SWORD, 0, 0, true, true, 200));
+		assertFalse(watch.onMotion(0, 1.15, 1.8, 250).clean());
+	}
+
+	@Test
 	void aPushFromTheSideOrFrontTeachesNothing() {
 		LeapWatch watch = new LeapWatch();
 		watch.onUse(use(SWORD, 0, 0, 0));

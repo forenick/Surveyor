@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.155
+- Fixed the leap arc and landing ring being off when you sneak, and after sneaking leaps.
+
 ### 0.30.0-alpha.149
 - A shaft's efficiency shows red when it's 15% or more under your usual (suggested by gpotato458 on Discord).
 

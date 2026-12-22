@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -16,6 +17,8 @@ public final class LeapBook {
 	static final double BUCKET = 5;
 	static final double STEEP = 85;
 	static final double AGREE = 0.2;
+	static final String SNEAK = ":sneak";
+	static final String SNEAK_AIR = ":sneak_air";
 
 	public record Sample(double pitch, double forward, double up) {
 		long bucket() {
@@ -40,6 +43,15 @@ public final class LeapBook {
 	private LeapBook(Map<String, List<Sample>> swords, Map<String, List<Sample>> doubts) {
 		this.swords = swords;
 		this.doubts = doubts;
+	}
+
+	public static String kind(String sword, boolean sneaking, boolean onGround) {
+		if (!sneaking) return sword;
+		return sword + (onGround ? SNEAK : SNEAK_AIR);
+	}
+
+	public Set<String> kinds() {
+		return swords.keySet();
 	}
 
 	public LeapBook with(String sword, Sample sample) {
@@ -116,6 +128,20 @@ public final class LeapBook {
 			for (JsonElement item : entry.getValue().getAsJsonArray()) {
 				Sample sample = sample(item);
 				if (sample != null) book = book.with(entry.getKey(), sample);
+			}
+		}
+		return book.splitSneaking();
+	}
+
+	// old saves mix both kinds
+	private LeapBook splitSneaking() {
+		LeapBook book = this;
+		for (String sword : swords.keySet()) {
+			if (sword.contains(":") || swords.containsKey(sword + SNEAK)) continue;
+			double fastest = samples(sword).stream().mapToDouble(Sample::forward).max().orElse(0);
+			for (Sample sample : samples(sword)) {
+				if (sample.forward() >= fastest * (1 - AGREE)) continue;
+				book = new LeapBook(put(book.swords, sword, sample, false), book.doubts).with(sword + SNEAK, sample);
 			}
 		}
 		return book;
