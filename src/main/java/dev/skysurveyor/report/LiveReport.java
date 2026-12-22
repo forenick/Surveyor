@@ -13,9 +13,6 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 import com.google.gson.JsonObject;
-import com.mojang.blaze3d.systems.DeviceInfo;
-import com.mojang.blaze3d.systems.GpuDevice;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 
@@ -52,6 +49,7 @@ import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.GameText;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.McCompat;
 
 public final class LiveReport {
 	private static final DateTimeFormatter MADE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm '(UTC'xxx')'");
@@ -350,12 +348,7 @@ public final class LiveReport {
 		List<String> lines = new ArrayList<>();
 		lines.add("OS: " + System.getProperty("os.name") + " " + System.getProperty("os.version") + " " + System.getProperty("os.arch"));
 		lines.add("Java: " + System.getProperty("java.version") + ", " + Runtime.getRuntime().maxMemory() / (1024 * 1024) + " MB for the game");
-		lines.add("GPU: " + Guard.get("report gpu", () -> {
-			GpuDevice device = RenderSystem.tryGetDevice();
-			if (device == null) return "unknown";
-			DeviceInfo info = device.getDeviceInfo();
-			return info.name() + ", " + info.vendorName() + ", " + info.backendName() + " " + info.driverInfo();
-		}, () -> "unknown"));
+		lines.add("GPU: " + Guard.get("report gpu", McCompat::gpuName, () -> "unknown"));
 		List<String> packs = client.getResourcePackRepository().getSelectedIds().stream().filter(id -> id.startsWith("file/") || id.startsWith("server"))
 				.map(TextPatterns::strip).map(String::strip).toList();
 		lines.add("Resource packs: " + (packs.isEmpty() ? "none" : String.join(", ", packs)));

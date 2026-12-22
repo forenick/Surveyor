@@ -40,7 +40,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
-import org.lwjgl.glfw.GLFW;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.hud.EditorParts.HoverRow;
@@ -712,7 +711,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private boolean pressed(KeyEvent key) {
-		if (key.key() == GLFW.GLFW_KEY_ESCAPE) {
+		if (key.key() == InputConstants.KEY_ESCAPE) {
 			if (menu.isOpen()) {
 				closeMenu();
 				return true;
@@ -726,7 +725,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				return true;
 			}
 		}
-		if (key.key() == GLFW.GLFW_KEY_Z && key.hasControlDownWithQuirk()) {
+		if (key.key() == InputConstants.KEY_Z && key.hasControlDownWithQuirk()) {
 			undo(key.hasShiftDown());
 			return true;
 		}

@@ -71,6 +71,7 @@ import dev.skysurveyor.sound.SoundFiles;
 import dev.skysurveyor.sound.SoundPick;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Format;
+import dev.skysurveyor.util.McCompat;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.wrapped;
@@ -1054,7 +1055,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					Files.createDirectories(logs);
 				} catch (IOException e) {
 				}
-				Util.getPlatform().openPath(logs);
+				McCompat.openPath(logs);
 			}
 			default -> {
 			}
@@ -1461,7 +1462,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			Util.nonCriticalIoPool().execute(() -> {
 				try {
 					Files.createDirectories(folder);
-					Util.getPlatform().openPath(folder);
+					McCompat.openPath(folder);
 				} catch (IOException e) {
 					Surveyor.EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR, "Could not open the sounds folder: " + e.getMessage());
 				}

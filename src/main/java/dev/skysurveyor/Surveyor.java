@@ -115,6 +115,7 @@ import dev.skysurveyor.skills.LiveSkills;
 import dev.skysurveyor.sound.LiveSounds;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.McCompat;
 import dev.skysurveyor.util.TextUtil;
 
 /**
@@ -199,11 +200,11 @@ public class Surveyor implements ClientModInitializer {
 	});
 
 	// options.txt saves this name
-	private static final KeyMapping JOURNAL_KEY = new KeyMapping("key.shaftjournal.journal", InputConstants.Type.KEYSYM,
+	private static final KeyMapping JOURNAL_KEY = new KeyMapping("key.shaftjournal.journal", McCompat.KEYBOARD,
 			InputConstants.UNKNOWN.getValue(), KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main")));
 
 	private static KeyMapping markKey;
-	private static final KeyMapping CALC_KEY = new KeyMapping("key.skysurveyor.calculator", InputConstants.Type.KEYSYM,
+	private static final KeyMapping CALC_KEY = new KeyMapping("key.skysurveyor.calculator", McCompat.KEYBOARD,
 			InputConstants.UNKNOWN.getValue(), JOURNAL_KEY.getCategory());
 
 	private Supplier<Screen> openNext;
@@ -532,7 +533,7 @@ public class Surveyor implements ClientModInitializer {
 	private static void registerMarkKey() {
 		Path gameDir = FabricLoader.getInstance().getGameDir();
 		if (!MarkKey.inControls(gameDir, DataFolder.in(gameDir))) return;
-		markKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(MarkKey.NAME, InputConstants.Type.KEYSYM,
+		markKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(MarkKey.NAME, McCompat.KEYBOARD,
 				InputConstants.UNKNOWN.getValue(), JOURNAL_KEY.getCategory()));
 	}
 

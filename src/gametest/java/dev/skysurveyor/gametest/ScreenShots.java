@@ -28,6 +28,7 @@ import java.util.function.UnaryOperator;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.ItemComponent;
@@ -74,7 +75,6 @@ import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.TeamColor;
-import org.lwjgl.glfw.GLFW;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.badges.BadgeList;
@@ -315,7 +315,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		if (context.computeOnClient(mc -> ((ParentUIComponent) root(mc)).children().size()) == parts) throw new AssertionError("No help card for " + name);
 		context.takeScreenshot(name);
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 		if (context.computeOnClient(mc -> ((ParentUIComponent) root(mc)).children().size()) != parts) throw new AssertionError("Esc kept the help card of " + name);
 	}
@@ -421,7 +421,7 @@ public class ScreenShots implements FabricClientGameTest {
 			parkCursor(context);
 			context.takeScreenshot("progression-forged-scale" + scale);
 			if (scale == 4) {
-				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 				context.waitTicks(5);
 			}
 		} else {
@@ -433,7 +433,7 @@ public class ScreenShots implements FabricClientGameTest {
 			parkCursor(context);
 			context.takeScreenshot("progression-sold-scale" + scale);
 			if (scale == 4) {
-				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 				context.waitTicks(5);
 			}
 		} else {
@@ -556,7 +556,7 @@ public class ScreenShots implements FabricClientGameTest {
 		parkCursor(context);
 		context.takeScreenshot("progression-free-scale" + scale);
 		if (scale == 4) {
-			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitTicks(5);
 		}
 		click(context, button("All upgrades"), "all chip");
@@ -573,7 +573,7 @@ public class ScreenShots implements FabricClientGameTest {
 			parkCursor(context);
 			context.takeScreenshot("progression-hotm-scale" + scale);
 			if (scale == 4) {
-				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 				context.waitTicks(5);
 			}
 		} else {
@@ -639,7 +639,7 @@ public class ScreenShots implements FabricClientGameTest {
 			parkCursor(context);
 			context.takeScreenshot("progression-bundle-scale" + scale);
 			if (scale == 4) {
-				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 				context.waitTicks(5);
 			}
 			click(context, button("What to buy"), "buy order chip");
@@ -784,7 +784,7 @@ public class ScreenShots implements FabricClientGameTest {
 			parkCursor(context);
 			context.takeScreenshot("progression-perk-" + (pick.equals(names.getFirst()) ? "top" : "nothing") + "-scale" + scale);
 			if (scale == 4) {
-				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 				context.waitTicks(5);
 			}
 		}
@@ -813,7 +813,7 @@ public class ScreenShots implements FabricClientGameTest {
 			parkCursor(context);
 			context.takeScreenshot("progression-consumable-" + (pick.startsWith("Cold") ? "potion" : "potato") + "-scale" + scale);
 			if (scale == 4) {
-				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 				context.waitTicks(5);
 			}
 		}
@@ -883,7 +883,7 @@ public class ScreenShots implements FabricClientGameTest {
 		clickButton(context, "?");
 		context.waitTicks(10);
 		context.takeScreenshot("guide-help-scale" + scale);
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 		if (!has(context, label("Mine from"))) throw new AssertionError("Esc kept the help open");
 		clickButton(context, "Your numbers");
@@ -937,18 +937,18 @@ public class ScreenShots implements FabricClientGameTest {
 		shot(context, "guide-reset-tip-scale" + scale);
 		averageSpawnShots(context, scale);
 		click(context, numberBox("Setup"), "setup box");
-		context.getInput().pressKey(GLFW.GLFW_KEY_END);
+		context.getInput().pressKey(InputConstants.KEY_END);
 		backspace(context, 12);
 		context.getInput().typeChars("1.5 mil");
-		context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
 		context.waitTicks(10);
 		hoverLabel(context, "Setup");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-unread-scale" + scale);
 		click(context, numberBox("Setup"), "setup box");
-		context.getInput().pressKey(GLFW.GLFW_KEY_END);
+		context.getInput().pressKey(InputConstants.KEY_END);
 		backspace(context, 12);
-		context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
 		context.waitTicks(10);
 		hoverLabel(context, "Gems per block");
 		context.waitTicks(5);
@@ -997,13 +997,13 @@ public class ScreenShots implements FabricClientGameTest {
 
 	private static void typeNumber(ClientGameTestContext context, int scale) {
 		click(context, numberBox("Boost time"), "boost box");
-		context.getInput().pressKey(GLFW.GLFW_KEY_END);
+		context.getInput().pressKey(InputConstants.KEY_END);
 		backspace(context, 12);
 		context.getInput().typeChars("30");
 		shot(context, "guide-number-typing-scale" + scale);
-		context.getInput().pressKey(GLFW.GLFW_KEY_TAB);
+		context.getInput().pressKey(InputConstants.KEY_TAB);
 		context.waitTicks(5);
-		context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
 		context.waitTicks(20);
 		if (!typed(context, "boost")) throw new AssertionError("The typed number is gone");
 		shot(context, "guide-number-typed-scale" + scale);
@@ -1032,19 +1032,19 @@ public class ScreenShots implements FabricClientGameTest {
 		hover(context, layoutBox("Crystal", 2), "crystal route");
 		shot(context, "guide-layout-crystal-tip-scale" + scale);
 		click(context, layoutBox("Peridot 2", 1), "Peridot 2 efficiency");
-		context.getInput().pressKey(GLFW.GLFW_KEY_END);
+		context.getInput().pressKey(InputConstants.KEY_END);
 		backspace(context, 12);
 		context.getInput().typeChars("70");
 		shot(context, "guide-layout-typing-scale" + scale);
-		context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
 		context.waitTicks(20);
 		context.takeScreenshot("guide-layout-typed-scale" + scale);
 		if (!typed(context, "efficiency_PERI_2")) throw new AssertionError("The typed layout number is gone");
 		click(context, layoutBox("Crystal", 2), "crystal route");
-		context.getInput().pressKey(GLFW.GLFW_KEY_END);
+		context.getInput().pressKey(InputConstants.KEY_END);
 		backspace(context, 12);
 		context.getInput().typeChars("lots");
-		context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
 		context.waitTicks(10);
 		hover(context, layoutBox("Crystal", 2), "crystal route");
 		shot(context, "guide-layout-unread-scale" + scale);
@@ -1059,7 +1059,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		if (!has(context, label("Jasper with 0 Lapis"))) throw new AssertionError("A click on a name didnt pick its row");
 		if (scale == 2) return;
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 		if (has(context, label("This shaft"))) throw new AssertionError("Esc kept the picked cell open");
 		if (!has(context, label("Mine from"))) throw new AssertionError("Esc left the Calculator");
@@ -1103,7 +1103,7 @@ public class ScreenShots implements FabricClientGameTest {
 			clickButton(context, "Shafts");
 			context.waitTicks(5);
 			parkCursor(context);
-			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitTicks(5);
 			if (has(context, button("Leave out of calculator"))) throw new AssertionError("Esc kept the preview open");
 			click(context, label("Without…"), "without row");
@@ -1185,7 +1185,7 @@ public class ScreenShots implements FabricClientGameTest {
 		clickCell(context, "Peridot", 2);
 		shot(context, "guide-campfire-column-picked-scale" + scale);
 		if (scale != 2) {
-			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitTicks(5);
 		}
 		JournalEntry mined = shafts.stream().filter(Learner::mined).toList().getLast();
@@ -1436,7 +1436,7 @@ public class ScreenShots implements FabricClientGameTest {
 			openDrop(context, "Shaft summary");
 			hover(context, inList("Toast"), "Toast option");
 			shot(context, "settings-option-tip-scale" + scale);
-			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitTicks(5);
 		}
 		parkCursor(context);
@@ -1501,7 +1501,7 @@ public class ScreenShots implements FabricClientGameTest {
 			return new double[]{(c.x() + c.width() * (i + 0.5) / 4) * scale, (c.y() + c.height() / 2.0) * scale};
 		});
 		context.getInput().setCursorPos(at[0], at[1]);
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		parkCursor(context);
 		context.waitTicks(3);
 	}
@@ -1541,7 +1541,7 @@ public class ScreenShots implements FabricClientGameTest {
 		parkCursor(context);
 		openDrop(context, "Colour");
 		shot(context, "looks-colour-drop-scale" + scale);
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 		context.setScreen(() -> null);
 		context.runOnClient(mc -> {
@@ -1584,7 +1584,7 @@ public class ScreenShots implements FabricClientGameTest {
 		clickButton(context, "+ Preset");
 		context.waitTicks(5);
 		context.takeScreenshot("hud-preset-scale" + scale);
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(5);
 		clickBox(context, "spawn");
 		context.waitTicks(10);
@@ -1592,12 +1592,12 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, sibling(up(label("Lines (…"), 1), 1), "first line");
 		context.waitTicks(10);
 		context.takeScreenshot("hud-line-page-scale" + scale);
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(10);
 		clickButton(context, "+ Add line");
 		context.waitTicks(10);
 		context.takeScreenshot("hud-add-line-scale" + scale);
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(10);
 		abilityLineShot(context, scale);
 		titleShots(context, scale);
@@ -1620,14 +1620,14 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		double[] from = boxCenter(context, HudLayout.ALERTS_ID);
 		context.getInput().setCursorPos(from[0], from[1]);
-		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
 		double[] to = {from[0] * 0.6, from[1] * 0.45};
 		context.getInput().setCursorPos((from[0] + to[0]) / 2, (from[1] + to[1]) / 2);
 		context.waitTicks(2);
 		context.getInput().setCursorPos(to[0], to[1]);
 		context.waitTicks(2);
-		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
 		context.getInput().scroll(-3);
 		context.waitTicks(5);
@@ -1703,14 +1703,14 @@ public class ScreenShots implements FabricClientGameTest {
 			context.getInput().typeChars(String.valueOf(command.charAt(i)));
 			shot(context, "howto-chat-" + (i + 1));
 		}
-		context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
 		context.waitTicks(60);
 		parkCursor(context);
 		shot(context, "howto-report");
 		cursor.add("howto-report-chip " + howtoAt(context, label -> findLabel(label, "Wrong number")));
 		hoverLabel(context, "Wrong number");
 		shot(context, "howto-report-chip");
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(60);
 		shot(context, "howto-picked");
 		parkCursor(context);
@@ -1723,7 +1723,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.getInput().setCursorPos(save[0], save[1]);
 		cursor.add("howto-save " + (int) save[0] + " " + (int) save[1]);
 		shot(context, "howto-save");
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(60);
 		shot(context, "howto-saved");
 		parkCursor(context);
@@ -2027,7 +2027,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		parkCursor(context);
 		context.takeScreenshot("hud-ability-line-scale2");
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(10);
 		place(context, null, null);
 		context.setScreen(() -> new SettingsScreen(null));
@@ -2041,7 +2041,7 @@ public class ScreenShots implements FabricClientGameTest {
 		clickButton(context, "+ Preset");
 		context.waitTicks(5);
 		context.takeScreenshot("hud-preset-scale2");
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(5);
 		clickBox(context, null);
 		context.waitTicks(10);
@@ -2081,7 +2081,7 @@ public class ScreenShots implements FabricClientGameTest {
 
 	private static void layoutShots(ClientGameTestContext context, int scale) {
 		hover(context, label("Shaft"), "Shaft header");
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 		parkCursor(context);
 		context.waitTicks(10);
 		shown(context, label("Not shown"), "layout panel after a right-click");
@@ -2100,7 +2100,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.takeScreenshot("layout-changed-scale" + scale);
 
 		hover(context, lastLabel("Pristine"), "Pristine row");
-		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
 		double[] to = context.computeOnClient(mc -> {
 			UIComponent target = need(mc, lastLabel("Corpses"), "Corpses row");
@@ -2110,7 +2110,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.getInput().setCursorPos(to[0], to[1]);
 		context.waitTicks(5);
 		context.takeScreenshot("layout-row-drag-scale" + scale);
-		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		parkCursor(context);
 		context.waitTicks(5);
 		picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
@@ -2121,19 +2121,19 @@ public class ScreenShots implements FabricClientGameTest {
 			return new double[]{(coins.x() + 1) * guiScale, (coins.y() + 4) * guiScale};
 		});
 		hover(context, label("Corpses"), "Corpses header");
-		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
 		context.getInput().setCursorPos(free[0], free[1]);
 		context.waitTicks(5);
 		context.takeScreenshot("layout-title-side-scale" + scale);
-		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		parkCursor(context);
 		context.waitTicks(5);
 		picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
 		if (picked.indexOf("corpses") != picked.indexOf("right") + 1) throw new AssertionError("Corpses not on the right: " + picked);
 		reveal(context, label("Right"), "Right heading");
 		hover(context, lastLabel("Inside"), "Inside row");
-		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
 		double[] under = context.computeOnClient(mc -> {
 			UIComponent heading = need(mc, label("Right"), "Right heading").parent();
@@ -2143,7 +2143,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.getInput().setCursorPos(under[0], under[1]);
 		context.waitTicks(5);
 		context.takeScreenshot("layout-row-side-scale" + scale);
-		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		parkCursor(context);
 		context.waitTicks(5);
 		picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
@@ -2169,24 +2169,24 @@ public class ScreenShots implements FabricClientGameTest {
 			return new double[]{(target.x() + 1) * guiScale, (target.y() + 4) * guiScale};
 		});
 		hover(context, label("Coins"), "Coins header");
-		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
 		context.getInput().setCursorPos(shaft[0], shaft[1]);
 		context.waitTicks(5);
 		context.takeScreenshot("layout-title-drag-scale" + scale);
-		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		parkCursor(context);
 		context.waitTicks(5);
 		picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
 		if (picked.indexOf("coins") != picked.indexOf("shaft") - 1) throw new AssertionError("Coins not before Shaft: " + picked);
 		double[] mined = context.computeOnClient(mc -> center(mc, need(mc, label("Mined"), "Mined header")));
 		context.getInput().setCursorPos(mined[0], mined[1]);
-		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
 		context.getInput().setCursorPos(mined[0] + 10, mined[1] + 40 * scale);
 		context.waitTicks(5);
 		context.takeScreenshot("layout-title-hide-scale" + scale);
-		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		parkCursor(context);
 		context.waitTicks(5);
 		picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
@@ -2214,7 +2214,7 @@ public class ScreenShots implements FabricClientGameTest {
 		if (!context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout()).equals(JournalLayout.DEFAULTS)) {
 			throw new AssertionError("Reset left a layout");
 		}
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(10);
 		shown(context, button("< Session"), "shaft details after esc");
 	}
@@ -2237,7 +2237,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		shown(context, button("Stats for these"), "picked panel after a right-click on a session");
 		hover(context, label("Shafts"), "Shafts header");
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 		parkCursor(context);
 		context.waitTicks(10);
 		shown(context, label("Not shown"), "layout panel on the overview");
@@ -2267,7 +2267,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.takeScreenshot("journal-layout-changed-scale" + scale);
 
 		hover(context, label("Shafts"), "Shafts header");
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 		parkCursor(context);
 		context.waitTicks(10);
 		click(context, button("Reset"), "Reset");
@@ -2275,7 +2275,7 @@ public class ScreenShots implements FabricClientGameTest {
 		if (!context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout()).equals(JournalLayout.DEFAULTS)) {
 			throw new AssertionError("Reset left a layout");
 		}
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(10);
 		if (has(context, label("Not shown"))) throw new AssertionError("Esc left the layout panel open");
 	}
@@ -2307,7 +2307,7 @@ public class ScreenShots implements FabricClientGameTest {
 			cardDone(context, "card-long-scale" + scale);
 		}
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withBadges(s.badges().withOwnRank(null, null))));
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 		shown(context, button("Copy card"), "the session after Esc on the card");
 		context.setScreen(() -> null);
@@ -2355,7 +2355,7 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, button("< Session"), "back to the session card");
 		context.waitTicks(5);
 		hover(context, label("Avg spawn"), "Avg spawn on the card");
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 		parkCursor(context);
 		context.waitTicks(10);
 		shown(context, label("Session card"), "card part after a right-click on the card");
@@ -2366,7 +2366,7 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(5);
 		}
 		hover(context, label("Coins / h"), "Coins / h row");
-		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
 		reveal(context, label("Length"), "Length row");
 		double[] to = context.computeOnClient(mc -> {
@@ -2376,7 +2376,7 @@ public class ScreenShots implements FabricClientGameTest {
 		});
 		context.getInput().setCursorPos(to[0], to[1]);
 		context.waitTicks(5);
-		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		parkCursor(context);
 		context.waitTicks(5);
 		List<String> card = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().cardList());
@@ -2394,7 +2394,7 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 
 		hover(context, label("Shaft"), "Shaft header");
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 		parkCursor(context);
 		context.waitTicks(10);
 		context.takeScreenshot("layout-both-scale" + scale);
@@ -2403,7 +2403,7 @@ public class ScreenShots implements FabricClientGameTest {
 		if (!context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout()).equals(JournalLayout.DEFAULTS)) {
 			throw new AssertionError("Reset left a layout");
 		}
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(10);
 		shown(context, label("Avg spawn"), "session card after esc");
 		click(context, label(lastShaftName(context)), "last shaft row");
@@ -2476,7 +2476,7 @@ public class ScreenShots implements FabricClientGameTest {
 		shown(context, label("Shafts / h"), "card after a 2nd click");
 		click(context, label(lastShaftName(context)), "last shaft row");
 		context.waitTicks(5);
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 		shown(context, label("Shafts / h"), "card after esc");
 		click(context, label(lastShaftName(context)), "last shaft row");
@@ -2597,12 +2597,12 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, button("Gems / shaft ▾"), "value dropdown");
 		context.waitTicks(10);
 		context.takeScreenshot("stats-pb-dropdown-value-scale2");
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 		click(context, button("Any ▾"), "shaft dropdown");
 		context.waitTicks(10);
 		context.takeScreenshot("stats-pb-dropdown-shaft-scale2");
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 		click(context, first(TextBoxComponent.class), "pb name field");
 		context.getInput().typeChars("My best gems");
@@ -2655,17 +2655,17 @@ public class ScreenShots implements FabricClientGameTest {
 				double[] a = context.computeOnClient(mc -> center(mc, need(mc, label(newest.getFirst()), "scroll start")));
 				double bottom = context.computeOnClient(mc -> (double) mc.getWindow().getHeight() - 4);
 				context.getInput().setCursorPos(a[0], a[1]);
-				context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+				context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 				context.waitTicks(2);
 				context.getInput().setCursorPos(a[0], bottom);
 				context.waitTicks(25);
 				context.takeScreenshot("picked-scrolling-scale2");
-				context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+				context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 				parkCursor(context);
 				context.waitTicks(10);
 				context.takeScreenshot("picked-scrolled-scale2");
 				context.getInput().holdControl();
-				context.getInput().pressKey(GLFW.GLFW_KEY_A);
+				context.getInput().pressKey(InputConstants.KEY_A);
 				context.getInput().releaseControl();
 				context.waitTicks(10);
 				context.takeScreenshot("picked-all-scale2");
@@ -2675,7 +2675,7 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(10);
 				context.takeScreenshot("picked-all-scrolled-scale2");
 				parkCursor(context);
-				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 				context.waitTicks(5);
 			}
 		}
@@ -2704,10 +2704,10 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(10);
 			shown(context, button("Ungroup"), "group popup");
 			context.takeScreenshot("sessions-popup-scale" + scale);
-			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitTicks(5);
 			if (has(context, button("Ungroup"))) throw new AssertionError("Esc left the group popup open");
-			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitTicks(5);
 			rightClick(context, label(named));
 			context.waitTicks(10);
@@ -2719,17 +2719,17 @@ public class ScreenShots implements FabricClientGameTest {
 				context.takeScreenshot("sessions-hover-scale2");
 				double[] name = context.computeOnClient(mc -> center(mc, need(mc, r -> findBox(r, named), "name box")));
 				context.getInput().setCursorPos(name[0], name[1]);
-				context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+				context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 				context.waitTicks(2);
-				context.getInput().pressKey(GLFW.GLFW_KEY_END);
-				for (int i = 0; i < named.length(); i++) context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+				context.getInput().pressKey(InputConstants.KEY_END);
+				for (int i = 0; i < named.length(); i++) context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
 				context.getInput().typeChars("Renamed");
-				context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+				context.getInput().pressKey(InputConstants.KEY_RETURN);
 				context.waitTicks(10);
 				String saved = context.computeOnClient(mc -> Surveyor.JOURNAL.sessionBook().name(1795287371827L));
 				if (!"Renamed".equals(saved)) throw new AssertionError("Name after Enter: " + saved);
 				shown(context, label("Renamed"), "renamed row");
-				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 				context.waitTicks(5);
 				drag(context, label("Renamed"), label(groupedClock));
 				context.waitTicks(10);
@@ -2737,12 +2737,12 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(10);
 				context.takeScreenshot("sessions-new-group-scale2");
 				context.getInput().typeChars("Test run");
-				context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+				context.getInput().pressKey(InputConstants.KEY_RETURN);
 				context.waitTicks(10);
 				SessionBook.Group made = context.computeOnClient(mc -> Surveyor.JOURNAL.sessionBook().group(1795287371827L));
 				if (made == null || !"Test run".equals(made.name()) || !made.has(grouped)) throw new AssertionError("Group after Enter: " + made);
 				context.takeScreenshot("sessions-grouped-scale2");
-				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 				context.waitTicks(5);
 				clickButton(context, "By session");
 				context.waitTicks(5);
@@ -2752,7 +2752,7 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(5);
 				context.runOnClient(mc -> Surveyor.sessionBook(seeded));
 			}
-			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitTicks(5);
 		}
 		flaskLineShots(context);
@@ -2783,7 +2783,7 @@ public class ScreenShots implements FabricClientGameTest {
 			shown(context, label("3 shafts"), "picked panel after a flask line click");
 			shot(context, "flask-line-picked-scale" + scale);
 			if (scale == 2) {
-				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 				context.waitTicks(5);
 				for (int i = 0; i < 3; i++) {
 					click(context, label("Spawn…"), "spawn header");
@@ -2927,20 +2927,20 @@ public class ScreenShots implements FabricClientGameTest {
 		double[] a = context.computeOnClient(mc -> center(mc, need(mc, from, "drag start")));
 		double[] b = context.computeOnClient(mc -> center(mc, need(mc, to, "drag end")));
 		context.getInput().setCursorPos(a[0], a[1]);
-		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 		context.waitTicks(2);
 		context.getInput().setCursorPos((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
 		context.waitTicks(2);
 		context.getInput().setCursorPos(b[0], b[1]);
 		context.waitTicks(2);
-		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 		parkCursor(context);
 	}
 
 	private static void rightClick(ClientGameTestContext context, Finder at) {
 		double[] a = context.computeOnClient(mc -> center(mc, need(mc, at, "right-click")));
 		context.getInput().setCursorPos(a[0], a[1]);
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 		parkCursor(context);
 	}
 
@@ -2953,7 +2953,7 @@ public class ScreenShots implements FabricClientGameTest {
 			context.takeScreenshot("calc-empty-scale" + scale);
 			context.getInput().typeChars("\"Fine Jade Gemstone\" * 64");
 			context.waitTicks(5);
-			context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+			context.getInput().pressKey(InputConstants.KEY_RETURN);
 			context.waitTicks(5);
 			context.takeScreenshot("calc-price-scale" + scale);
 			context.setScreen(QuickCalcScreen::new);
@@ -2992,12 +2992,12 @@ public class ScreenShots implements FabricClientGameTest {
 		reveal(context, label("Saved already"), "saved already");
 		click(context, sibling(label("Saved already"), 1), "saved already box");
 		context.getInput().typeChars("50k");
-		context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
 		context.waitTicks(20);
 		parkCursor(context);
 		context.takeScreenshot("progression-goal-scale" + scale);
 		if (scale == 4) {
-			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitTicks(5);
 			parkCursor(context);
 			context.takeScreenshot("progression-goal-strip-scale4");
@@ -3079,14 +3079,14 @@ public class ScreenShots implements FabricClientGameTest {
 		hoverLabel(context, "Pity stuck alert");
 		shot(context, "settings-pity-scale2");
 		hover(context, sibling(nthLabel("Pity stuck alert", 1), 1), "pity info icon");
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(5);
 		hover(context, sibling(label("Title text"), 1), "codes info icon");
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(5);
 		shot(context, "settings-info-open-scale2");
 		click(context, sibling(label("Title"), 1), "pity title box");
-		context.getInput().pressKey(GLFW.GLFW_KEY_END);
+		context.getInput().pressKey(InputConstants.KEY_END);
 		backspace(context, 25);
 		context.getInput().typeChars("&dPity stuck, &lswap lobby");
 		context.waitTicks(15);
@@ -3104,7 +3104,7 @@ public class ScreenShots implements FabricClientGameTest {
 		hoverLabel(context, "Pity stuck alert");
 		context.waitTicks(5);
 		hover(context, label("Reset text"), "reset text");
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(10);
 		shot(context, "settings-title-reset-scale2");
 		hoverLabel(context, "Effect ran out alert");
@@ -3126,7 +3126,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.runOnClient(mc -> ((SettingsScreen) mc.gui.screen()).openSounds("Deployable alert"));
 		context.waitTicks(10);
 		shot(context, "settings-sounds-scale3");
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 		setScale(context, 2);
 		context.waitTicks(10);
@@ -3288,7 +3288,7 @@ public class ScreenShots implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			var player = s.getPlayerList().getPlayers().getFirst();
 			player.setDeltaMovement(TEST_ALONG, TEST_LIFT, 0);
-			player.hurtMarked = true;
+			GametestCompat.sendVelocity(player);
 		});
 		context.waitFor(mc -> !mc.player.onGround(), 40);
 		if (context.computeOnClient(mc -> Surveyor.LEAP.flying())) throw new AssertionError("A push from the side counted as a leap");
@@ -3400,7 +3400,7 @@ public class ScreenShots implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			var player = s.getPlayerList().getPlayers().getFirst();
 			player.setDeltaMovement(player.getLookAngle().scale(TEST_ALONG).add(0, TEST_LIFT, 0));
-			player.hurtMarked = true;
+			GametestCompat.sendVelocity(player);
 		});
 	}
 
@@ -3600,7 +3600,7 @@ public class ScreenShots implements FabricClientGameTest {
 		hoverLabel(context, "Developer log");
 		context.waitTicks(5);
 		hover(context, sibling(nthLabel("Developer log", 1), 1), "developer log info icon");
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(5);
 		context.takeScreenshot("settings-dev-log-info-scale2");
 		click(context, r -> firstOf(up(label("Developer log"), 3).find(r), Switch.class), "Developer log switch");
@@ -3643,11 +3643,11 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, label("Shaft cooldown"), "Shaft cooldown");
 		context.waitTicks(10);
 		context.takeScreenshot("hud-cooldown-added-scale2");
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(10);
 		context.takeScreenshot("hud-cooldown-box-scale2");
 		hover(context, sibling(button("+ New box"), -2), "undo");
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(5);
 
 		context.setScreen(() -> null);
@@ -3693,11 +3693,11 @@ public class ScreenShots implements FabricClientGameTest {
 		context.takeScreenshot("hud-gem-price-search-scale2");
 		click(context, label("Gem price"), "Gem price");
 		context.waitTicks(10);
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(10);
 		context.takeScreenshot("hud-gem-price-box-scale2");
 		hover(context, sibling(button("+ New box"), -2), "undo");
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(5);
 		context.setScreen(() -> null);
 	}
@@ -3742,7 +3742,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.getInput().typeChars("mining");
 		context.waitTicks(5);
 		context.takeScreenshot("hud-mining-xp-search-scale2");
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 		context.setScreen(() -> null);
 		context.runOnClient(mc -> Surveyor.HUD.setLayout(HudLayout.fromJson(before)));
@@ -3793,7 +3793,7 @@ public class ScreenShots implements FabricClientGameTest {
 			return new double[]{(pos.skysurveyor$getLeftPos() + slot.x + 8) * scale, (pos.skysurveyor$getTopPos() + slot.y + 8) * scale};
 		});
 		context.getInput().setCursorPos(at[0], at[1]);
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(3);
 		parkCursor(context);
 	}
@@ -3835,10 +3835,10 @@ public class ScreenShots implements FabricClientGameTest {
 		context.takeScreenshot("hud-color-menu-scale2");
 		hover(context, child(child(child(lastRootChild(), -1), -1), 3), "colour swatch");
 		shot(context, "hud-color-swatch-tip-scale2");
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 		click(context, first(TextBoxComponent.class), "title field");
-		context.getInput().pressKey(GLFW.GLFW_KEY_END);
+		context.getInput().pressKey(InputConstants.KEY_END);
 		context.getInput().typeChars(" test");
 		context.waitTicks(10);
 		context.takeScreenshot("hud-title-edit-scale2");
@@ -3862,7 +3862,7 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, sibling(label("Colour"), 1), "line colour");
 		context.waitTicks(5);
 		context.takeScreenshot("hud-line-color-menu-scale2");
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 		click(context, button("Advanced"), "Advanced");
 		context.waitTicks(10);
@@ -3885,7 +3885,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.takeScreenshot("hud-line-advanced-nolist-scale2");
 		click(context, button("Values"), "Values");
 		context.waitTicks(5);
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(10);
 		context.takeScreenshot("hud-box-after-advanced-scale2");
 
@@ -3911,7 +3911,7 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, label("Shaft pity"), "Shaft pity");
 		context.waitTicks(10);
 		context.takeScreenshot("hud-add-line-added-scale2");
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(10);
 		context.takeScreenshot("hud-new-box-empty-scale2");
 		hover(context, sibling(button("+ New box"), -2), "undo");
@@ -3935,7 +3935,7 @@ public class ScreenShots implements FabricClientGameTest {
 			click(context, sibling(up(label("Lines (…"), 1), 1 + Integer.parseInt(drops[1])), "drops line");
 			context.waitTicks(10);
 			context.takeScreenshot("hud-drops-page-scale2");
-			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitTicks(10);
 		} else {
 			skip("hud-drops-page (no drops line)");
@@ -4182,7 +4182,7 @@ public class ScreenShots implements FabricClientGameTest {
 	}
 
 	private static void setMouse(Minecraft mc, double x, double y) {
-		GLFW.glfwSetCursorPos(mc.getWindow().handle(), x, y);
+		GametestCompat.moveCursor(mc, x, y);
 		try {
 			for (String name : new String[]{"xpos", "ypos"}) {
 				Field field = MouseHandler.class.getDeclaredField(name);
@@ -4280,7 +4280,7 @@ public class ScreenShots implements FabricClientGameTest {
 		if (scale != 2) return;
 		drag(context, fold, lastLabel(lastShaftName(context)));
 		shot(context, "session-fold-picked-scale2");
-		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 		rightClick(context, fold);
 		shot(context, "session-fold-excluded-scale2");
@@ -4333,7 +4333,7 @@ public class ScreenShots implements FabricClientGameTest {
 	}
 
 	private static void backspace(ClientGameTestContext context, int times) {
-		for (int i = 0; i < times; i++) context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+		for (int i = 0; i < times; i++) context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
 	}
 
 	private static void clickCalculator(ClientGameTestContext context) {
@@ -4348,7 +4348,7 @@ public class ScreenShots implements FabricClientGameTest {
 			return new double[]{(button.x() + button.width() / 2.0) * scale, (button.y() + button.height() / 2.0) * scale};
 		});
 		context.getInput().setCursorPos(at[0], at[1]);
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		parkCursor(context);
 	}
 
@@ -4383,13 +4383,13 @@ public class ScreenShots implements FabricClientGameTest {
 			throw new AssertionError("No vanilla button " + text + " on " + mc.gui.screen());
 		});
 		context.getInput().setCursorPos(at[0], at[1]);
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		parkCursor(context);
 	}
 
 	private static void clickLabel(ClientGameTestContext context, String text) {
 		hoverLabel(context, text);
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		parkCursor(context);
 	}
 
@@ -4412,7 +4412,7 @@ public class ScreenShots implements FabricClientGameTest {
 
 	private static void clickCell(ClientGameTestContext context, String gem, int lapis) {
 		hoverCell(context, gem, lapis);
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		parkCursor(context);
 		context.waitTicks(5);
 	}
@@ -4440,7 +4440,7 @@ public class ScreenShots implements FabricClientGameTest {
 
 	private static void click(ClientGameTestContext context, Finder finder, String what) {
 		hover(context, finder, what);
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		parkCursor(context);
 	}
 
@@ -4609,7 +4609,7 @@ public class ScreenShots implements FabricClientGameTest {
 	private static void clickBox(ClientGameTestContext context, String id) {
 		double[] at = boxCenter(context, id);
 		context.getInput().setCursorPos(at[0], at[1]);
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		parkCursor(context);
 	}
 
