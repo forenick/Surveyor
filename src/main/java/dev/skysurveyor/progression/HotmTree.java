@@ -23,7 +23,8 @@ public final class HotmTree {
 		CORE
 	}
 
-	public record Perk(String name, int tier, int column, Kind kind, int max, String powder, double exponent, double offset, boolean unknown) {
+	public record Perk(String name, int tier, int column, Kind kind, int max, String powder, double exponent, double offset, boolean unknown,
+			String code) {
 		public long cost(int level) {
 			return level < 2 || powder == null ? 0 : (long) Math.floor(Math.pow(level + offset, exponent));
 		}
@@ -59,11 +60,11 @@ public final class HotmTree {
 			int tier = Integer.parseInt(place[0]);
 			int column = Integer.parseInt(place[1]);
 			out.add(switch (parts[parts.length - 1]) {
-				case "single" -> new Perk(parts[0], tier, column, Kind.SINGLE, 1, null, 0, 0, unknown);
-				case "ability" -> new Perk(parts[0], tier, column, Kind.ABILITY, 1, null, 0, 0, unknown);
-				case "core" -> new Perk(parts[0], tier, column, Kind.CORE, Integer.parseInt(parts[1]), null, 0, 0, unknown);
+				case "single" -> new Perk(parts[0], tier, column, Kind.SINGLE, 1, null, 0, 0, unknown, place[2]);
+				case "ability" -> new Perk(parts[0], tier, column, Kind.ABILITY, 1, null, 0, 0, unknown, place[2]);
+				case "core" -> new Perk(parts[0], tier, column, Kind.CORE, Integer.parseInt(parts[1]), null, 0, 0, unknown, place[2]);
 				default -> new Perk(parts[0], tier, column, Kind.LEVELS, Integer.parseInt(parts[1]), parts[2], Double.parseDouble(parts[3]),
-						Double.parseDouble(parts[4]), unknown);
+						Double.parseDouble(parts[4]), unknown, place[2]);
 			});
 		}
 		return out;
@@ -81,7 +82,8 @@ public final class HotmTree {
 	public HotmTree with(Upgrades list) {
 		Map<String, Perk> out = new LinkedHashMap<>(byName);
 		for (Upgrades.Perk u : list.perks()) {
-			out.computeIfPresent(u.name(), (name, p) -> new Perk(name, p.tier(), p.column(), p.kind(), u.max(), u.powder(), u.exponent(), u.offset(), p.unknown()));
+			out.computeIfPresent(u.name(), (name, p) -> new Perk(name, p.tier(), p.column(), p.kind(), u.max(), u.powder(), u.exponent(), u.offset(), p.unknown(),
+					p.code()));
 		}
 		return new HotmTree(List.copyOf(out.values()));
 	}

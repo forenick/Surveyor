@@ -62,6 +62,7 @@ final class HotmPlanPanel {
 
 	private final LiveHotmPlans plans;
 	private final Supplier<ButtonComponent> open;
+	private final HotmSavesPopup saves;
 	private final Map<UIComponent, String> rows = new HashMap<>();
 	private Page page;
 	private FlowLayout side;
@@ -73,9 +74,10 @@ final class HotmPlanPanel {
 	private int top = HALF;
 	private int shown;
 
-	HotmPlanPanel(LiveHotmPlans plans, Supplier<ButtonComponent> open) {
+	HotmPlanPanel(LiveHotmPlans plans, Supplier<ButtonComponent> open, Dropdown.Open dropdown) {
 		this.plans = plans;
 		this.open = open;
+		saves = new HotmSavesPopup(plans, dropdown);
 	}
 
 	static List<String> help() {
@@ -96,6 +98,11 @@ final class HotmPlanPanel {
 	void poll() {
 		plans.refresh();
 		if (page != null && plans.version() != shown) fill();
+		saves.poll();
+	}
+
+	boolean enter() {
+		return saves.enter();
 	}
 
 	private void fill() {
@@ -126,12 +133,23 @@ final class HotmPlanPanel {
 		scroll = new KeptScroll(Sizing.fill(100), Sizing.expand(), side(view));
 		scroll.offset(offset);
 		side.child(scroll);
-		if (view.changes().done()) return;
-		ButtonComponent show = PackButton.sized((plans.shows() ? "§e" : "§f") + "Show in menu", 0,
+		side.child(buttons(!view.changes().done()));
+	}
+
+	private FlowLayout buttons(boolean planned) {
+		Font font = Minecraft.getInstance().font;
+		ButtonComponent trees = PackButton.sized(HotmSavesPopup.TITLE, 8, b -> Guard.run("hotm saved trees", () -> saves.toggle(b, side.x(), sideWidth)));
+		ButtonComponent show = PackButton.sized((plans.shows() ? "§e" : "§f") + "Show in menu", 8,
 				b -> Guard.run("hotm plan show", () -> plans.show(!plans.shows())));
-		show.horizontalSizing(Sizing.fill(100));
-		show.margins(Insets.right(KeptScroll.GUTTER));
-		side.child(show);
+		boolean beside = planned && font.width(HotmSavesPopup.TITLE + "Show in menu") + 16 + GAP <= sideWidth - 2 * PAD;
+		FlowLayout out = beside ? UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content()) : UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		out.gap(GAP);
+		out.padding(Insets.right(KeptScroll.GUTTER));
+		show.horizontalSizing(beside ? Sizing.expand() : Sizing.fill(100));
+		if (!beside) trees.horizontalSizing(Sizing.fill(100));
+		if (planned) out.child(show);
+		out.child(trees);
+		return out;
 	}
 
 	private FlowLayout openRow() {

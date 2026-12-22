@@ -17,6 +17,7 @@ public final class HotmPlans {
 	}
 
 	private final Map<String, Saved> plans = new LinkedHashMap<>();
+	private final Map<String, Map<String, Integer>> trees = new LinkedHashMap<>();
 
 	public Saved get(String tree) {
 		Saved saved = plans.get(tree);
@@ -58,29 +59,59 @@ public final class HotmPlans {
 		return true;
 	}
 
+	public Map<String, Map<String, Integer>> trees() {
+		return Collections.unmodifiableMap(trees);
+	}
+
+	public void putTree(String name, Map<String, Integer> levels) {
+		trees.put(name, Collections.unmodifiableMap(new LinkedHashMap<>(levels)));
+	}
+
+	public void removeTree(String name) {
+		trees.remove(name);
+	}
+
 	public String json() {
 		JsonObject all = new JsonObject();
 		plans.forEach((tree, saved) -> {
-			JsonObject levels = new JsonObject();
-			saved.levels().forEach(levels::addProperty);
 			JsonObject o = new JsonObject();
 			o.addProperty("show", saved.show());
-			o.add("levels", levels);
+			o.add("levels", levelsJson(saved.levels()));
 			all.add(tree, o);
 		});
 		JsonObject root = new JsonObject();
 		root.addProperty("version", 1);
 		root.add("plans", all);
+		// only written once there are some, a file from before saved trees has to come back out the same
+		if (!trees.isEmpty()) {
+			JsonObject saved = new JsonObject();
+			trees.forEach((name, levels) -> saved.add(name, levelsJson(levels)));
+			root.add("trees", saved);
+		}
 		return GSON.toJson(root);
+	}
+
+	private static JsonObject levelsJson(Map<String, Integer> levels) {
+		JsonObject out = new JsonObject();
+		levels.forEach(out::addProperty);
+		return out;
+	}
+
+	private static Map<String, Integer> levels(JsonObject from) {
+		Map<String, Integer> out = new LinkedHashMap<>();
+		for (Map.Entry<String, JsonElement> level : from.entrySet()) out.put(level.getKey(), level.getValue().getAsInt());
+		return Collections.unmodifiableMap(out);
 	}
 
 	public static HotmPlans fromJson(String raw) {
 		HotmPlans out = new HotmPlans();
-		for (Map.Entry<String, JsonElement> e : JsonParser.parseString(raw).getAsJsonObject().getAsJsonObject("plans").entrySet()) {
+		JsonObject root = JsonParser.parseString(raw).getAsJsonObject();
+		for (Map.Entry<String, JsonElement> e : root.getAsJsonObject("plans").entrySet()) {
 			JsonObject o = e.getValue().getAsJsonObject();
-			Map<String, Integer> levels = new LinkedHashMap<>();
-			for (Map.Entry<String, JsonElement> level : o.getAsJsonObject("levels").entrySet()) levels.put(level.getKey(), level.getValue().getAsInt());
-			out.plans.put(e.getKey(), new Saved(o.get("show").getAsBoolean(), Collections.unmodifiableMap(levels)));
+			out.plans.put(e.getKey(), new Saved(o.get("show").getAsBoolean(), levels(o.getAsJsonObject("levels"))));
+		}
+		if (root.has("trees")) {
+			for (Map.Entry<String, JsonElement> e : root.getAsJsonObject("trees").entrySet()) out.trees.put(e.getKey(), levels(e.getValue().getAsJsonObject()));
 		}
 		return out;
 	}

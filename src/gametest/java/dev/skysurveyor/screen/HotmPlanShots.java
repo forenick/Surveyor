@@ -15,6 +15,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
+import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.ParentUIComponent;
@@ -153,6 +154,7 @@ public class HotmPlanShots implements FabricClientGameTest {
 		} catch (IOException e) {
 			throw new AssertionError(e);
 		}
+		saves(context, scale);
 		outline(context, scale);
 		context.runOnClient(mc -> plans.swap());
 		park(context);
@@ -177,6 +179,63 @@ public class HotmPlanShots implements FabricClientGameTest {
 		park(context);
 		shot(context, "hotm-cleared-scale" + scale);
 		check(context.computeOnClient(mc -> plans.plan() != null && plans.plan().levels().size() == 1), "cleared tree has no page");
+	}
+
+	private void saves(ClientGameTestContext context, int scale) {
+		context.runOnClient(mc -> plans.startOver());
+		context.waitTicks(3);
+		text(context, "Saved trees", 4);
+		shot(context, "hotm-no-saves-scale" + scale);
+		name(context, "Shaft gems");
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
+		context.waitTicks(3);
+		check(context.computeOnClient(mc -> plans.saved().containsKey("Shaft gems")), "Enter saved nothing");
+		context.runOnClient(mc -> plans.change(plans.plan().up(HotmTree.defaults().perk("Mole"), 1_000)));
+		context.waitTicks(3);
+		name(context, "Powder with a very long tree name");
+		text(context, "Save", 4);
+		check(context.computeOnClient(mc -> plans.saved().size() == 2 && !plans.unsaved()), "Save button saved nothing");
+		name(context, "Shaft gems");
+		park(context);
+		shot(context, "hotm-saves-scale" + scale);
+		context.runOnClient(mc -> plans.change(plans.plan().up(HotmTree.defaults().perk("Gem Lover"), 1_000)));
+		text(context, "Shaft gems", 4);
+		park(context);
+		shot(context, "hotm-saves-replace-scale" + scale);
+		check(context.computeOnClient(mc -> plans.unsaved()), "the plan went without asking");
+		text(context, "Replace your plan?", 4);
+		check(context.computeOnClient(mc -> plans.plan().levels().equals(plans.plan().now().levels())), "saved tree not loaded");
+		text(context, "Saved trees", 4);
+		text(context, "x", 1);
+		text(context, "x", 1);
+		check(context.computeOnClient(mc -> List.copyOf(plans.saved().keySet()).equals(List.of("Powder with a very long tree nam"))), "x deleted the wrong tree");
+		context.runOnClient(mc -> root(mc).focusHandler().focus(null, null));
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(3);
+		context.runOnClient(mc -> plans.saved().keySet().stream().toList().forEach(plans::deleteTree));
+	}
+
+	private void name(ClientGameTestContext context, String name) {
+		context.runOnClient(mc -> {
+			UIComponent box = find(root(mc), c -> c instanceof TextBoxComponent);
+			root(mc).focusHandler().focus(box, UIComponent.FocusSource.KEYBOARD_CYCLE);
+			((TextBoxComponent) box).text(name);
+		});
+		context.waitTicks(3);
+	}
+
+	private void text(ClientGameTestContext context, String text, int into) {
+		double[] at = context.computeOnClient(mc -> {
+			UIComponent c = find(root(mc), x -> x instanceof LabelComponent l && ScreenParts.strip(l.text().getString()).equals(text)
+					|| x instanceof ButtonComponent b && ScreenParts.strip(b.getMessage().getString()).equals(text));
+			check(c != null, "no " + text);
+			int scale = mc.getWindow().getGuiScale();
+			return new double[] {(c.x() + into) * scale, (c.y() + 4) * scale};
+		});
+		context.getInput().setCursorPos(at[0], at[1]);
+		context.waitTicks(2);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(3);
 	}
 
 	private void outline(ClientGameTestContext context, int scale) {

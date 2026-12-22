@@ -60,7 +60,7 @@ public final class LiveHotmPlans {
 	private Path file;
 	private Consumer<Runnable> io;
 	private HotmPlans plans;
-	private boolean canSave;
+	private boolean canWrite;
 	private boolean dirty;
 	private final Map<String, HotmNow> last = new HashMap<>();
 	private final Map<String, String> started = new HashMap<>();
@@ -97,7 +97,7 @@ public final class LiveHotmPlans {
 			HotmPlans read = SmallFile.read(file, HotmPlans::fromJson, HotmPlans::json, new HotmPlans(), "HOTM plans");
 			client.execute(() -> Guard.run("hotm plans load", () -> {
 				// broken file, never save over it
-				canSave = read != null;
+				canWrite = read != null;
 				plans = read == null ? new HotmPlans() : read;
 			}));
 		});
@@ -228,6 +228,44 @@ public final class LiveHotmPlans {
 		change(HotmPlan.of(table, plan.now(), plan.now().levels()));
 	}
 
+	public Map<String, Map<String, Integer>> saved() {
+		return plans.trees();
+	}
+
+	public boolean canSave() {
+		return plan != null && !plan.picked().isEmpty();
+	}
+
+	public void saveTree(String name) {
+		plans.putTree(name, plan.picked());
+		dirty = true;
+	}
+
+	public void deleteTree(String name) {
+		plans.removeTree(name);
+		dirty = true;
+	}
+
+	public void load(Map<String, Integer> levels) {
+		change(HotmPlan.of(table, plan.now(), levels));
+	}
+
+	public boolean planned(Map<String, Integer> levels) {
+		return plan.levels().equals(HotmPlan.of(table, plan.now(), levels).levels());
+	}
+
+	public boolean unsaved() {
+		return !plan.levels().equals(plan.now().levels()) && plans.trees().values().stream().noneMatch(this::planned);
+	}
+
+	public String code() {
+		return HotmCode.write(table, plan.levels());
+	}
+
+	public HotmCode.Read read(String text) {
+		return HotmCode.read(table, text);
+	}
+
 	public boolean shows() {
 		HotmPlans.Saved saved = plans.get(tree);
 		return saved == null || saved.show();
@@ -285,7 +323,7 @@ public final class LiveHotmPlans {
 
 	private void save() {
 		dirty = false;
-		if (!canSave) return;
+		if (!canWrite) return;
 		String json = plans.json();
 		io.accept(() -> SmallFile.write(file, json));
 	}

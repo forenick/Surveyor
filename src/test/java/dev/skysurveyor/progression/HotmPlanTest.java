@@ -182,6 +182,28 @@ class HotmPlanTest {
 		assertTrue(files(dir).getFirst().endsWith(".bad"));
 	}
 
+	@Test
+	void savedTreesInTheFile(@TempDir Path dir) throws IOException {
+		Path file = dir.resolve("hotm-plans.json");
+		String before = "{\n  \"version\": 1,\n  \"plans\": {}\n}";
+		Files.writeString(file, before);
+		HotmPlans plans = SmallFile.read(file, HotmPlans::fromJson, HotmPlans::json, new HotmPlans(), "HOTM plans");
+		assertEquals(before, plans.json());
+		assertEquals(List.of("hotm-plans.json"), files(dir));
+		Map<String, Integer> levels = plan(now(START, 2, 0)).picked();
+		assertEquals(Map.of("Mining Speed", 10, "Mining Fortune", 1, "Efficient Miner", 1), levels);
+		plans.putTree("Shaft gems", levels);
+		plans.putTree("Powder", Map.of("Old Perk", 7));
+		SmallFile.write(file, plans.json());
+		HotmPlans back = SmallFile.read(file, HotmPlans::fromJson, HotmPlans::json, new HotmPlans(), "HOTM plans");
+		assertEquals(List.of("Shaft gems", "Powder"), List.copyOf(back.trees().keySet()));
+		assertEquals(plans.trees(), back.trees());
+		assertEquals(List.of("hotm-plans.json"), files(dir));
+		back.removeTree("Shaft gems");
+		back.removeTree("Powder");
+		assertEquals(before, back.json());
+	}
+
 	private static List<String> files(Path dir) throws IOException {
 		try (Stream<Path> all = Files.list(dir)) {
 			return all.map(p -> p.getFileName().toString()).toList();

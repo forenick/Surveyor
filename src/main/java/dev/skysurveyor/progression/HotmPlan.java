@@ -80,6 +80,13 @@ public final class HotmPlan {
 		return levels;
 	}
 
+	// the core is never planned, everybody keeps their own
+	public Map<String, Integer> picked() {
+		Map<String, Integer> out = new LinkedHashMap<>(levels);
+		out.keySet().removeIf(name -> table.perk(name).kind() == Kind.CORE);
+		return out;
+	}
+
 	public int level(Perk perk) {
 		return levels.getOrDefault(perk.name(), 0);
 	}

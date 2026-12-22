@@ -1,2 +1,3 @@
 - HOTM plan page on Progression: plan your Heart of the Mountain, see the powder it still needs and what it adds an hour ([#4](https://github.com/forenick/Surveyor/pull/4), suggested by @NotWilcode).
 - The next perk of your plan gets an outline in the Heart of the Mountain menu.
+- Save HOTM trees by name and share them with a short code.

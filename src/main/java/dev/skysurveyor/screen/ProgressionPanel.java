@@ -73,7 +73,7 @@ final class ProgressionPanel {
 	final ProgressionMenus menus = new ProgressionMenus();
 	private final ProgressionTable table = new ProgressionTable(this);
 	private final ProgressionSide side = new ProgressionSide(this);
-	private final HotmPlanPanel hotm = new HotmPlanPanel(Surveyor.HOTM_PLANS, menus::openHotm);
+	private final HotmPlanPanel hotm;
 	final JournalScreen screen;
 	private final ItemIcons icons = new ItemIcons();
 	private static View view = View.UPGRADES;
@@ -87,6 +87,7 @@ final class ProgressionPanel {
 
 	ProgressionPanel(JournalScreen screen) {
 		this.screen = screen;
+		hotm = new HotmPlanPanel(Surveyor.HOTM_PLANS, menus::openHotm, screen.dropdown);
 	}
 
 	boolean stale() {
@@ -101,6 +102,7 @@ final class ProgressionPanel {
 	}
 
 	boolean enter() {
+		if (view == View.HOTM_PLAN && hotm.enter()) return true;
 		if (!side.typing()) return false;
 		// take what was typed this tick before the box goes
 		side.poll();
