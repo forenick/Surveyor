@@ -2,13 +2,16 @@ package dev.skysurveyor.progression;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 
-public record HotmNow(Map<String, Integer> levels, Map<String, Long> free, Map<String, Long> refund, boolean whole) {
+public record HotmNow(Map<String, Integer> levels, Map<String, Long> free, Map<String, Long> refund, boolean whole, Set<String> off) {
 	public static HotmNow of(HotmTree table, Gear gear, String name, long now) {
 		Gear.Tree tree = gear.allTrees().get(name);
 		if (tree == null || tree.bar() == null) return null;
 		Map<String, Integer> levels = new LinkedHashMap<>();
+		Set<String> off = new LinkedHashSet<>();
 		boolean whole = true;
 		for (HotmTree.Perk p : table.perks()) {
 			Gear.Perk seen = p.max() == 1 ? tree.singles().get(p.name()) : tree.perks().get(p.name());
@@ -18,10 +21,11 @@ public record HotmNow(Map<String, Integer> levels, Map<String, Long> free, Map<S
 			}
 			int level = Math.min(seen.bought(), p.max());
 			if (level > 0) levels.put(p.name(), level);
+			if (level > 0 && !seen.enabled()) off.add(p.name());
 		}
 		Map<String, Long> refund = tree.bar().refund();
 		if (!table.spent(levels).getOrDefault(HotmTree.TOKEN, 0L).equals(refund.getOrDefault(HotmTree.TOKEN, 0L))) whole = false;
-		return new HotmNow(Collections.unmodifiableMap(levels), free(gear, tree.bar()), refund, whole);
+		return new HotmNow(Collections.unmodifiableMap(levels), free(gear, tree.bar()), refund, whole, Collections.unmodifiableSet(off));
 	}
 
 	// trees share one powder pool

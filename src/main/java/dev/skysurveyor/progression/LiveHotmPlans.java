@@ -1,0 +1,229 @@
+package dev.skysurveyor.progression;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Consumer;
+
+import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.ability.AbilityTimer;
+import dev.skysurveyor.calc.YourNumbers;
+import dev.skysurveyor.progression.HotmPlan.Changes;
+import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.SmallFile;
+
+public final class LiveHotmPlans {
+	private static final String FILE = "hotm-plans.json";
+
+	public record View(String tree, HotmPlan plan, Changes changes, HotmWorth worth) {
+		public static View of(String tree, HotmPlan plan, HotmWorth worth) {
+			return new View(tree, plan, plan.changes(s -> {
+				HotmWorth.Gain gain = worth.changed().get(s.perk().name());
+				return gain == null ? 0 : gain.coins();
+			}), worth);
+		}
+	}
+
+	private record Inputs(HotmPlan plan, int guide, int prices, int gear, String ability) {
+		boolean samePlayer(Inputs other) {
+			return other != null && guide == other.guide && prices == other.prices && gear == other.gear && Objects.equals(ability, other.ability);
+		}
+	}
+
+	private record Built(Valued.Player player, View view) {
+	}
+
+	private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
+		Thread thread = new Thread(task, "Surveyor HOTM plan");
+		thread.setDaemon(true);
+		return thread;
+	});
+	private final Executor client;
+	private Path file;
+	private Consumer<Runnable> io;
+	private HotmPlans plans;
+	private boolean canSave;
+	private boolean dirty;
+	private final Map<String, HotmNow> last = new HashMap<>();
+	private final List<String> trees = new ArrayList<>();
+	private Upgrades list;
+	private HotmTree table;
+	private int gearSeen = -1;
+	private String tree;
+	private HotmPlan plan;
+	private Inputs built;
+	private Valued.Player player;
+	private boolean pending;
+	private View view;
+	private int version;
+
+	public LiveHotmPlans(Executor client) {
+		this.client = client;
+	}
+
+	public void start(Path folder, Consumer<Runnable> io) {
+		this.io = io;
+		file = folder.resolve(FILE);
+		io.accept(() -> {
+			HotmPlans read = SmallFile.read(file, HotmPlans::fromJson, HotmPlans::json, new HotmPlans(), "HOTM plans");
+			client.execute(() -> Guard.run("hotm plans load", () -> {
+				// broken file, never save over it
+				canSave = read != null;
+				plans = read == null ? new HotmPlans() : read;
+			}));
+		});
+	}
+
+	public void onTick() {
+		if (plans == null) return;
+		read(Surveyor.PROGRESSION, System.currentTimeMillis());
+		if (dirty) save();
+	}
+
+	private void read(LiveProgression live, long now) {
+		Upgrades upgrades = Upgrades.current();
+		if (live.gear() == null || live.changes() == gearSeen && upgrades == list) return;
+		gearSeen = live.changes();
+		list = upgrades;
+		table = HotmTree.defaults().with(upgrades);
+		trees.clear();
+		for (String name : live.gear().allTrees().keySet()) {
+			HotmNow is = HotmNow.of(table, live.gear(), name, now);
+			if (is == null || !is.whole()) continue;
+			dirty |= plans.follow(table, name, last.put(name, is), is);
+			trees.add(name);
+		}
+		if (!trees.contains(tree)) tree = trees.stream().max(Comparator.comparingLong(name -> live.gear().allTrees().get(name).bar().at())).orElse(null);
+		open();
+	}
+
+	private void open() {
+		version++;
+		if (view != null && !view.tree().equals(tree)) view = null;
+		if (tree == null) {
+			plan = null;
+			return;
+		}
+		HotmNow now = last.get(tree);
+		HotmPlans.Saved saved = plans.get(tree);
+		plan = HotmPlan.of(table, now, saved == null ? now.levels() : saved.levels());
+	}
+
+	public int version() {
+		return version;
+	}
+
+	public String tree() {
+		return tree;
+	}
+
+	public String otherTree() {
+		return trees.size() < 2 ? null : trees.get((trees.indexOf(tree) + 1) % trees.size());
+	}
+
+	public void swap() {
+		if (otherTree() == null) return;
+		tree = otherTree();
+		open();
+		refresh();
+	}
+
+	public HotmPlan plan() {
+		return plan;
+	}
+
+	public View view() {
+		return view;
+	}
+
+	public void change(HotmPlan next) {
+		if (next.levels().equals(plan.levels())) return;
+		plan = next;
+		if (next.levels().equals(next.now().levels())) plans.remove(tree);
+		else plans.put(tree, shows(), next);
+		dirty = true;
+		version++;
+		refresh();
+	}
+
+	public void startOver() {
+		change(HotmPlan.of(table, plan.now(), plan.now().levels()));
+	}
+
+	public boolean shows() {
+		HotmPlans.Saved saved = plans.get(tree);
+		return saved == null || saved.show();
+	}
+
+	public void show(boolean on) {
+		plans.put(tree, on, plan);
+		dirty = true;
+		version++;
+	}
+
+	public void refresh() {
+		if (pending || plan == null) return;
+		AbilityTimer.View ability = Surveyor.ABILITY.view();
+		Inputs now = new Inputs(plan, Surveyor.GUIDE.version(), Surveyor.MONEY.priceChanges(), gearSeen, ability == null ? null : ability.ability());
+		if (now.equals(built)) return;
+		String of = tree;
+		HotmPlan planned = plan;
+		Upgrades upgrades = list;
+		Gear.Trees sides = Surveyor.PROGRESSION.gear().trees(System.currentTimeMillis());
+		Valued.Player same = now.samePlayer(built) ? player : null;
+		ProgressionRows.Snapshot snapshot = same == null ? snapshot(now.ability()) : null;
+		pending = true;
+		try {
+			CompletableFuture.supplyAsync(() -> Guard.get("hotm plan", () -> {
+				Valued.Player p = snapshot == null ? same : HotmWorth.player(snapshot);
+				return new Built(p, View.of(of, planned, p == null ? HotmWorth.NONE : HotmWorth.of(p, upgrades, sides, of, planned)));
+			}, () -> new Built(null, View.of(of, planned, HotmWorth.NONE))), worker)
+					.whenComplete((result, error) -> client.execute(() -> Guard.run("hotm plan landed", () -> land(now, result))));
+		} catch (RejectedExecutionException e) {
+			pending = false;
+		}
+	}
+
+	private static ProgressionRows.Snapshot snapshot(String ability) {
+		YourNumbers numbers = Surveyor.GUIDE.cachedNumbers();
+		if (numbers == null) {
+			Surveyor.GUIDE.refresh();
+			return null;
+		}
+		Map<String, Double> gems = ProgressionRows.gemPrices(Surveyor.MONEY.rules());
+		if (gems.isEmpty()) return null;
+		return ProgressionRows.snapshot(Surveyor.PROGRESSION.gear(), numbers, Surveyor.GUIDE.cachedTunnel(), ability, gems,
+				Surveyor.SETTINGS.get().money().upgradePrices(), null, Set.of(), Surveyor.MONEY.book(), Surveyor.MONEY.allItemIds(), Surveyor.MONEY.tiers(),
+				Surveyor.MONEY.uses(), System.currentTimeMillis());
+	}
+
+	private void land(Inputs inputs, Built result) {
+		pending = false;
+		built = inputs;
+		player = result.player();
+		if (result.view().tree().equals(tree)) view = result.view();
+		version++;
+	}
+
+	private void save() {
+		dirty = false;
+		if (!canSave) return;
+		String json = plans.json();
+		io.accept(() -> SmallFile.write(file, json));
+	}
+
+	public void close() {
+		if (dirty) save();
+		worker.shutdownNow();
+	}
+}

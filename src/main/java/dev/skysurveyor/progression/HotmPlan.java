@@ -51,6 +51,31 @@ public final class HotmPlan {
 		return new HotmPlan(table, now, levels);
 	}
 
+	static Map<String, Integer> follow(Map<String, Integer> planned, HotmNow before, HotmNow now) {
+		Map<String, Integer> out = new LinkedHashMap<>(planned);
+		now.levels().forEach((name, level) -> {
+			int plan = planned.getOrDefault(name, 0);
+			if (plan < level && plan >= before.levels().getOrDefault(name, 0)) out.put(name, level);
+		});
+		return out;
+	}
+
+	public HotmTree table() {
+		return table;
+	}
+
+	public HotmNow now() {
+		return now;
+	}
+
+	public boolean reset() {
+		return table.perks().stream().anyMatch(p -> level(p) < now.level(p));
+	}
+
+	public boolean off(Perk perk) {
+		return level(perk) > 0 && now.off().contains(perk.name()) && !reset();
+	}
+
 	public Map<String, Integer> levels() {
 		return levels;
 	}

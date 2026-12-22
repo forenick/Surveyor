@@ -33,6 +33,21 @@ public final class HotmPlans {
 		plans.put(tree, new Saved(show, Collections.unmodifiableMap(levels)));
 	}
 
+	public void remove(String tree) {
+		plans.remove(tree);
+	}
+
+	public boolean follow(HotmTree table, String tree, HotmNow before, HotmNow now) {
+		Saved saved = plans.get(tree);
+		if (saved == null) return false;
+		Map<String, Integer> levels = before == null ? saved.levels() : HotmPlan.follow(saved.levels(), before, now);
+		HotmPlan plan = HotmPlan.of(table, now, levels);
+		if (plan.levels().equals(now.levels())) plans.remove(tree);
+		else if (levels.equals(saved.levels())) return false;
+		else put(tree, saved.show(), plan);
+		return true;
+	}
+
 	public String json() {
 		JsonObject all = new JsonObject();
 		plans.forEach((tree, saved) -> {

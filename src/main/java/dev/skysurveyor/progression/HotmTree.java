@@ -11,6 +11,7 @@ import dev.skysurveyor.util.Resources;
 
 public final class HotmTree {
 	public static final String TOKEN = "token";
+	private static final String UNKNOWN = ", ?";
 	private static final String FILE = "/skysurveyor/hotm_tree.txt";
 	private static final int[][] SIDES = { { 1, 0 }, { -1, 0 }, { 0, -1 }, { 0, 1 } };
 
@@ -21,7 +22,7 @@ public final class HotmTree {
 		CORE
 	}
 
-	public record Perk(String name, int tier, int column, Kind kind, int max, String powder, double exponent, double offset) {
+	public record Perk(String name, int tier, int column, Kind kind, int max, String powder, double exponent, double offset, boolean unknown) {
 		public long cost(int level) {
 			return level < 2 || powder == null ? 0 : (long) Math.floor(Math.pow(level + offset, exponent));
 		}
@@ -38,33 +39,50 @@ public final class HotmTree {
 	private final Map<String, Perk> byName = new LinkedHashMap<>();
 	private final Map<Integer, Perk> byPlace = new LinkedHashMap<>();
 
-	HotmTree(List<String> lines) {
+	private HotmTree(List<Perk> perks) {
+		for (Perk perk : perks) {
+			byName.put(perk.name(), perk);
+			byPlace.put(place(perk.tier(), perk.column()), perk);
+		}
+	}
+
+	private static List<Perk> read(List<String> lines) {
+		List<Perk> out = new ArrayList<>();
 		for (String line : lines) {
 			int eq = line.indexOf('=');
 			if (eq < 0 || line.startsWith("#")) continue;
+			boolean unknown = line.endsWith(UNKNOWN);
+			if (unknown) line = line.substring(0, line.length() - UNKNOWN.length());
 			String[] place = line.substring(0, eq).strip().split(" ");
 			String[] parts = line.substring(eq + 1).strip().split(", ");
 			int tier = Integer.parseInt(place[0]);
 			int column = Integer.parseInt(place[1]);
-			Perk perk = switch (parts[parts.length - 1]) {
-				case "single" -> new Perk(parts[0], tier, column, Kind.SINGLE, 1, null, 0, 0);
-				case "ability" -> new Perk(parts[0], tier, column, Kind.ABILITY, 1, null, 0, 0);
-				case "core" -> new Perk(parts[0], tier, column, Kind.CORE, Integer.parseInt(parts[1]), null, 0, 0);
+			out.add(switch (parts[parts.length - 1]) {
+				case "single" -> new Perk(parts[0], tier, column, Kind.SINGLE, 1, null, 0, 0, unknown);
+				case "ability" -> new Perk(parts[0], tier, column, Kind.ABILITY, 1, null, 0, 0, unknown);
+				case "core" -> new Perk(parts[0], tier, column, Kind.CORE, Integer.parseInt(parts[1]), null, 0, 0, unknown);
 				default -> new Perk(parts[0], tier, column, Kind.LEVELS, Integer.parseInt(parts[1]), parts[2], Double.parseDouble(parts[3]),
-						Double.parseDouble(parts[4]));
-			};
-			byName.put(perk.name(), perk);
-			byPlace.put(place(tier, column), perk);
+						Double.parseDouble(parts[4]), unknown);
+			});
 		}
+		return out;
 	}
 
 	public static synchronized HotmTree defaults() {
 		if (defaults == null) {
 			List<String> lines = Resources.lines(FILE);
 			if (lines == null) throw new IllegalStateException(FILE + " missing");
-			defaults = new HotmTree(lines);
+			defaults = new HotmTree(read(lines));
 		}
 		return defaults;
+	}
+
+	public HotmTree with(Upgrades list) {
+		Map<String, Perk> out = new LinkedHashMap<>(byName);
+		for (Upgrades.Perk u : list.perks()) {
+			out.computeIfPresent(u.name(), (name, p) -> new Perk(name, p.tier(), p.column(), p.kind(), u.max(), u.powder(), u.exponent(), u.offset(), p.unknown()));
+		}
+		return new HotmTree(List.copyOf(out.values()));
 	}
 
 	private static int place(int tier, int column) {

@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 import dev.skysurveyor.progression.HotmPlan.Changes;
 import dev.skysurveyor.progression.HotmPlan.Step;
 import dev.skysurveyor.progression.HotmTree.Perk;
+import dev.skysurveyor.util.Resources;
 import dev.skysurveyor.util.SmallFile;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -26,7 +28,7 @@ class HotmPlanTest {
 	private static final Map<String, Integer> START = Map.of("Mining Speed", 10, "Mining Fortune", 1, "Efficient Miner", 1, "Core of the Mountain", 3);
 
 	private static HotmNow now(Map<String, Integer> levels, long tokens, long mithril) {
-		return new HotmNow(levels, Map.of("token", tokens, "mithril", mithril), TREE.spent(levels), true);
+		return new HotmNow(levels, Map.of("token", tokens, "mithril", mithril), TREE.spent(levels), true, Set.of());
 	}
 
 	private static HotmPlan plan(HotmNow now) {
@@ -139,5 +141,41 @@ class HotmPlanTest {
 		try (Stream<Path> all = Files.list(dir)) {
 			return all.map(p -> p.getFileName().toString()).toList();
 		}
+	}
+
+	@Test
+	void planFollowsWhatWasBoughtInTheGame() {
+		HotmNow before = now(START, 2, 0);
+		HotmPlans plans = new HotmPlans();
+		plans.put("a", false, plan(before).up(perk("Mining Fortune"), 4).down(perk("Mining Speed"), 5));
+		Map<String, Integer> bought = new LinkedHashMap<>(START);
+		bought.put("Efficient Miner", 7);
+		bought.put("Mining Fortune", 3);
+		bought.put("Mining Speed", 12);
+		assertTrue(plans.follow(TREE, "a", before, now(bought, 2, 0)));
+		assertEquals(Map.of("Mining Speed", 5, "Mining Fortune", 5, "Efficient Miner", 7, "Core of the Mountain", 3), plans.get("a").levels());
+		assertFalse(plans.get("a").show());
+		assertFalse(plans.follow(TREE, "a", null, before));
+		assertFalse(plans.follow(TREE, "b", before, before));
+	}
+
+	@Test
+	void finishedPlanIsForgotten() {
+		HotmNow before = now(START, 2, 0);
+		HotmPlan plan = plan(before).up(perk("Mining Fortune"), 4);
+		HotmPlans plans = new HotmPlans();
+		plans.put("a", true, plan);
+		assertTrue(plans.follow(TREE, "a", before, now(plan.levels(), 2, 0)));
+		assertNull(plans.get("a"));
+	}
+
+	@Test
+	void costsFollowTheUpgradesList() {
+		String json = String.join("\n", Resources.lines("/skysurveyor/upgrades.json")).replaceFirst("(\"id\": \"mining_speed\"[^}]*}[^}]*\"exponent\": )3", "$12");
+		HotmTree newer = TREE.with(Upgrades.parse(json));
+		assertEquals(9, newer.perk("Mining Speed").cost(2));
+		assertEquals(27, perk("Mining Speed").cost(2));
+		assertEquals(perk("Mole"), newer.perk("Mole"));
+		assertEquals(TREE.perks(), TREE.with(Upgrades.defaults()).perks());
 	}
 }
