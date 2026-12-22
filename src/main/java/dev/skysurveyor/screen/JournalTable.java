@@ -34,7 +34,7 @@ final class JournalTable {
 	static final int SPAWN_BAR = 26;
 	private static final Color GREEN = Color.ofArgb(0xCC55FF55);
 	private static final Color GREY = Color.ofArgb(0xCC777777);
-	private static String shaftSort;
+	private static String shaftSort; // null = the order they were played
 	private static boolean shaftSortFlipped;
 
 	private final Font font;

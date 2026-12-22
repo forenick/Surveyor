@@ -165,7 +165,7 @@ public final class JournalScreen extends OwoScreen {
 	private static final Surface ROW_HOVER = Surface.flat(HoverFlow.ROW);
 	private static final Surface ROW_SELECTED = Surface.flat(0x26FFFFFF).and(Surface.outline(0x50FFFFFF));
 	private static final Surface ROW_FOLDED = Surface.flat(0x0AFFFFFF);
-	private static final int FOLD_INDEX = -2;
+	private static final int FOLD_INDEX = -2; // the "not mined" fold row, real rows use their shaft's index
 	private static final Surface SLOT = Surface.flat(0xFF8B8B8B).and(Surface.outline(0xFF373737));
 	private static final int BAR_GREEN = 0xCC55FF55;
 	private static final int BAR_GOLD = 0xCCFFAA00;
@@ -364,7 +364,7 @@ public final class JournalScreen extends OwoScreen {
 	@Override
 	protected void onTick() {
 		if ((picked.dragging() || pickedShafts.dragging()) && tableScroll != null && !Double.isNaN(dragY) && tableScroll.nudge(dragY)) dragPick();
-		// caxton cancels onValueChange, poll
+		// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
 		pbs.updatePreview();
 		if (tab == Tab.GUIDE && !viewing) guide.poll();
 		if (tab == Tab.PROGRESSION && !viewing) progression.poll();
@@ -487,6 +487,7 @@ public final class JournalScreen extends OwoScreen {
 
 	@Override
 	protected void onRemoved() {
+		// saveTyped() lets go of the boxes, so coming back needs new ones
 		rebuildOnReturn = guide.hasFields();
 		guide.saveTyped();
 		fields.save();
@@ -498,7 +499,7 @@ public final class JournalScreen extends OwoScreen {
 		this.root = root;
 		root.surface(Surface.VANILLA_TRANSLUCENT);
 		root.padding(Insets.of(PADDING));
-		// no gap, owo counts overlays
+		// no gap on the root: owo counts overlays in it too and the page jumps, so the parts have margins
 		rebuild();
 	}
 
@@ -549,7 +550,7 @@ public final class JournalScreen extends OwoScreen {
 	}
 
 	void rebuild(boolean keepScroll) {
-		// save first, rebuild beats poll
+		// a click can rebuild before poll() sees the box lose focus, so save what's typed first
 		guide.saveTyped();
 		fields.save();
 		fields.forget();
@@ -563,6 +564,7 @@ public final class JournalScreen extends OwoScreen {
 			for (int i = 0; i < offsets.size(); i++) scrolls.get(i).offset(offsets.get(i));
 			return;
 		}
+		// a side list that came or went shifts the others, so match them by tag
 		for (int i = 0; i < before.size(); i++) {
 			String tag = before.get(i).tag();
 			if (tag == null || tags.indexOf(tag) != tags.lastIndexOf(tag)) continue;
@@ -588,7 +590,7 @@ public final class JournalScreen extends OwoScreen {
 		builtLayout = journalLayout();
 		boolean atTable = viewing ? !editSessions : tab == Tab.OVERVIEW && editSessions && !entries.isEmpty();
 		if (!atTable) layout.close();
-		// clear focus, owo keeps it
+		// owo keeps a removed box focused, so let go of it first
 		if (root.focusHandler() != null) root.focusHandler().focus(null, null);
 		root.clearChildren();
 		shiftTips.clear();
@@ -614,7 +616,7 @@ public final class JournalScreen extends OwoScreen {
 				case PROGRESSION -> progression.build(content, width);
 			}
 		}
-		// content first, bar reads it
+		// the content is built before the bar, which shows the menus Progression finds while building
 		root.child(pageBar());
 		root.child(content);
 		if (!viewing && tab == Tab.STATS) pbs.buildBuilder(root);
@@ -903,10 +905,12 @@ public final class JournalScreen extends OwoScreen {
 		List<FlaskUse.Stretch> stretches = editing ? List.of() : FlaskUse.stretches(shafts);
 		shaftGutter = stretches.isEmpty() ? 0 : FlaskLine.GUTTER;
 		boolean grouped = journalSettings().groupNotMined();
+		// played order, the sorted one needs the columns this helps to measure
 		NotMined.Split played = NotMined.split(shafts, IntStream.range(0, shafts.size()).toArray(), grouped);
 		NotMined.Sums sums = played == null ? null : NotMined.sums(shafts, played.fold(), shaftCoins, Surveyor.MONEY.excluded()::has);
 		boolean foldOpen = played != null && openFolds.contains(session.id());
 		List<Column> measured = new ArrayList<>();
+		// without the fold row's corpses, used below when they would cost a column
 		List<Column> bare = new ArrayList<>();
 		String chosenLabel = foldLabelKey(chosen);
 		for (Column column : chosen) {
@@ -960,6 +964,7 @@ public final class JournalScreen extends OwoScreen {
 			foldRows.forEach(rows::child);
 		}
 		shaftRows.endRows();
+		// a line joins shafts played in a row, and those only sit together in time order
 		if (timeOrder(order)) {
 			flaskLines(topRows, top, stretches, shafts);
 			flaskLines(foldRows, fold, stretches, shafts);
@@ -1309,6 +1314,7 @@ public final class JournalScreen extends OwoScreen {
 			row.child(label(coinTexts.get(i)));
 			int index = i;
 			row.mouseDown().subscribe((event, doubleClick) -> {
+				// showSession() rebuilds without the old offsets, but this list should stay put
 				keptSideOffset = sideScroll == null ? null : sideScroll.offset();
 				showSession(index);
 				return true;
@@ -1963,6 +1969,7 @@ public final class JournalScreen extends OwoScreen {
 	private UIComponent groupBar(FlowLayout row, SessionBook.Group group, long id) {
 		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fixed(GROUP_BAR), Sizing.fixed(ROW_HEIGHT));
 		bar.positioning(Positioning.absolute(-row.padding().get().left(), 0));
+		// the bar sits in the row's left padding, where owo clips children
 		row.allowOverflow(true);
 		bar.surface(Surface.flat(HudLayout.argb(group.color())));
 		bar.cursorStyle(CursorStyle.HAND);
@@ -2290,6 +2297,7 @@ public final class JournalScreen extends OwoScreen {
 		List<SessionSummary> rangeSessions = pickedOn() ? pickedSessions().stream().filter(s -> !archived(s)).toList()
 				: statsRange().sessions(visible(), System.currentTimeMillis());
 		StatsData cached = statsCache.get(key);
+		// ranges like the last 7 days move with the clock, so the same key can mean other sessions
 		if (cached != null && sameItems(cached.sessions(), rangeSessions)) return cached;
 		boolean all = !pickedOn() && statsRange() == StatsRange.ALL_TIME;
 		List<JournalEntry> rangeEntries = all && !showArchived ? entries : StatsRange.flat(rangeSessions, SessionSummary::entries);
@@ -2477,7 +2485,6 @@ public final class JournalScreen extends OwoScreen {
 				return new Columns(left, inner, inner - GAP - left, true);
 			}
 			int inner = width - 2 * PADDING;
-			// matches owo fill rounding
 			int left = Math.round(STATS_LEFT / 100f * inner);
 			int right = Math.round(STATS_RIGHT / 100f * inner);
 			return new Columns(left, inner - left - right - 2 * GAP, right, false);
@@ -2739,6 +2746,7 @@ public final class JournalScreen extends OwoScreen {
 	protected boolean onClick(MouseButtonEvent click, boolean doubled) {
 		List<Long> hadUndo = undo;
 		boolean handled = mouseClickedInner(click, doubled);
+		// any click ends the undo offer, unless that click archived something itself
 		if (hadUndo != null && undo == hadUndo) {
 			undo = null;
 			rebuild(true);

@@ -118,7 +118,7 @@ final class LayoutPanel {
 	private double pressX;
 	private double pressY;
 	private boolean moved;
-	private int gap;
+	private int gap; // -1 = over "Not shown", letting go there hides it
 	private Which tableOf;
 	private List<JournalTable.Title> titles = List.of();
 	private FlowLayout freeRoom;
@@ -350,7 +350,7 @@ final class LayoutPanel {
 	void dragTo(double mouseX, double mouseY) {
 		if (!busy()) return;
 		if (!moved && Math.hypot(mouseX - pressX, mouseY - pressY) < DRAG_START) return;
-		// owo tips use real mouse
+		// owo draws tooltips from the real mouse, so they come off for the drag, the rebuild on release puts them back
 		if (!moved && pressedTitle != null) titles.forEach(title -> ScreenParts.withTips(title.view(), null));
 		moved = true;
 		this.mouseX = (int) mouseX;

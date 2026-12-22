@@ -19,7 +19,7 @@ import dev.skysurveyor.progression.MenuGuide;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.TextUtil;
 
-// draws only, never clicks or sends
+// only draws, it never clicks a slot or sends anything
 public final class MenuGuideOverlay {
 	private static final int GAP = 4;
 	private static final int PAD = 5;
@@ -30,7 +30,7 @@ public final class MenuGuideOverlay {
 	private MenuGuideOverlay() {
 	}
 
-	// fabric clears these each init
+	// Fabric drops a screen's events on every init, so this runs again after each one
 	public static void onInit(Screen screen) {
 		if (!(screen instanceof AbstractContainerScreen<?> container)) return;
 		ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> Guard.run("menu guide", () -> draw(container, graphics)));

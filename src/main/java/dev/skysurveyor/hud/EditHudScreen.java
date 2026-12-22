@@ -93,6 +93,7 @@ public final class EditHudScreen extends OwoScreen {
 	private static final int PANEL_MAX = 280;
 	private static final int ROW_LABEL_MIN = 62;
 	private static final int KEY_MIN = 38;
+	// measured to size the label columns, Caxton's fonts are wider. the minimums above fit the vanilla font
 	private static final String[] ROW_NAMES = {"Title", "Size", "Background", "Align", "Show in", "Labels", "Values"};
 	private static final String[] KEY_NAMES = {"Mode", "Shaft", "Corpse", "PB", "Period", "Format", "Colour", "Show", "Rows",
 			"Amount", "Spent", "Outside"};
@@ -103,10 +104,11 @@ public final class EditHudScreen extends OwoScreen {
 	private static final int DROP_LINE = 0xFFFFFF55;
 	private static final int DRAGGED_LINE = 0x30FFFFFF;
 	private static final int CRUMB_MIN = 40;
-	private static final long SETTLE_MILLIS = 400;
+	private static final long SETTLE_MILLIS = 400; // a run of scrolls or nudges ends up as one undo step
 	private static final float SCALE_STEP = 0.1f;
 	static final int PADDING = 4;
 	private static final int[][] TOOLBAR_SPOTS = {{50, 0}, {50, 100}, {0, 0}, {100, 0}, {0, 100}, {100, 100}};
+	// no middle right, Hypixel's scoreboard is there
 	private static final Anchor[][] NEW_BOX_SPOTS = {{Anchor.START, Anchor.MIDDLE}, {Anchor.START, Anchor.START},
 			{Anchor.START, Anchor.END}, {Anchor.END, Anchor.END}, {Anchor.MIDDLE, Anchor.END}, {Anchor.MIDDLE, Anchor.MIDDLE}};
 
@@ -131,7 +133,7 @@ public final class EditHudScreen extends OwoScreen {
 	private final Map<Box, HudRenderer.Measured> measured = new IdentityHashMap<>();
 	private HudData measuredData;
 	private int measuredLook;
-	// compared by identity
+	// kept as one object until the player moves it, drawn and selected compare by identity
 	private Box defaultToast;
 	private Box defaultAlerts;
 	private Box defaultEntryTitle;
@@ -167,17 +169,17 @@ public final class EditHudScreen extends OwoScreen {
 	private boolean resetArmed;
 	private String pageBox;
 	private boolean picking;
-	// by index, undo makes new objects
+	// an index and not the line itself, undo loads every line as a new object
 	private int editedIndex = -1;
 	private boolean typingRules;
 	private boolean listOpen = true;
 	private String listSearch = "";
 	private boolean swallowDrag;
-	private boolean rebuiltByClick;
+	private boolean rebuiltByClick; // else the second click of a double click hits the page that just opened
 	private int toolbarSpot = -1;
 	private Box selected;
 	private Box dragging;
-	private Box cycleFrom;
+	private Box cycleFrom; // the picked box was clicked again, without a drag the release picks the one under it
 	private double pressX;
 	private double pressY;
 	private double grabX;
@@ -265,6 +267,7 @@ public final class EditHudScreen extends OwoScreen {
 	@Override
 	protected void onDraw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		if (hud.layout() != shownLayout) {
+			// undo and reset set shownLayout themselves, so this is hud.json that finished loading late
 			if (shownLayout != null) {
 				selected = null;
 				dragging = null;
@@ -343,6 +346,7 @@ public final class EditHudScreen extends OwoScreen {
 		placeToolbar();
 		graphics.nextStratum();
 		super.onDraw(graphics, mouseX, mouseY, delta);
+		// after drawing, owo only knows the sizes once it has laid out
 		fitPanel();
 		fitList();
 		menu.fit();
@@ -564,6 +568,7 @@ public final class EditHudScreen extends OwoScreen {
 			HudRenderer.Bounds bounds = drawn.get(box);
 			return bounds != null && bounds.contains(click.x(), click.y());
 		});
+		// same order as they are drawn: titles under the boxes, a picked one on top
 		for (Box title : titleBoxes()) {
 			HudRenderer.Bounds bounds = drawn.get(title);
 			if (bounds == null || !bounds.contains(click.x(), click.y())) continue;
@@ -677,7 +682,7 @@ public final class EditHudScreen extends OwoScreen {
 		}
 		if (Math.signum(vertical) != Math.signum(scrollLeft)) scrollLeft = 0;
 		scrollLeft += vertical;
-		// float sums drift, keep nudge
+		// touchpads send tiny steps, and ten of 0.1 add up to 0.9999999, so a nudge before the cut
 		int steps = (int) (scrollLeft + Math.copySign(1e-6, scrollLeft));
 		if (steps == 0) return true;
 		scrollLeft -= steps;
@@ -723,6 +728,7 @@ public final class EditHudScreen extends OwoScreen {
 			int dy = key.isUp() ? -step : key.isDown() ? step : 0;
 			if (dx != 0 || dy != 0) {
 				adopt(selected);
+				// measured now and not taken from drawn, a held key repeats faster than the frames
 				HudRenderer.Bounds bounds = boundsOf(selected);
 				int x = Anchor.clamp(bounds.x() + dx, bounds.width(), width);
 				int y = Anchor.clamp(bounds.y() + dy, bounds.height(), height);
@@ -768,6 +774,7 @@ public final class EditHudScreen extends OwoScreen {
 		Box from = cycleFrom;
 		cycleFrom = null;
 		if (from != null && Math.abs(release.x() - pressX) <= 1 && Math.abs(release.y() - pressY) <= 1) {
+			// the order without the picked box on top, or a pile of three only ever swaps two
 			Box under = EditorLayers.below(EditorLayers.order(hud.layout().boxes, hud::visible), box -> {
 				HudRenderer.Bounds bounds = drawn.get(box);
 				return bounds != null && bounds.contains(pressX, pressY);
@@ -792,7 +799,7 @@ public final class EditHudScreen extends OwoScreen {
 		hud.save();
 	}
 
-	// owo does not remeasure labels
+	// makes a new button each time, the old one is fixed to the width of its text
 	private void armReset(boolean armed) {
 		resetArmed = armed;
 		if (resetButton != null) {
@@ -913,7 +920,7 @@ public final class EditHudScreen extends OwoScreen {
 		page.deleteRow.child(page.deleteButton);
 	}
 
-	// caxton cancels onValueChange, poll
+	// polled on every frame, because Caxton cancels EditBox.onValueChange and owo's onChanged never fires
 	private static final class Field {
 		private final Supplier<String> value;
 		private final Consumer<String> apply;
@@ -964,12 +971,12 @@ public final class EditHudScreen extends OwoScreen {
 		hud.save();
 	}
 
-	// owo mixin adds this interface
+	// owo's mixins add this interface to the vanilla text fields, javac cannot see that
 	private boolean typing() {
 		return root.focusHandler().focused() instanceof GreedyInputUIComponent;
 	}
 
-	// owo keeps removed ones focused
+	// owo keeps a removed component focused, Enter would still press it
 	void dropFocusIn(UIComponent removed) {
 		for (UIComponent c = root.focusHandler().focused(); c != null; c = c.parent()) {
 			if (c == removed) {
@@ -1235,7 +1242,7 @@ public final class EditHudScreen extends OwoScreen {
 			currentScrollPosition = offset;
 		}
 
-		// owo only clamps the target
+		// owo only clamps the position it scrolls to, the one it draws has to be clamped here
 		@Override
 		public void layout(Size space) {
 			super.layout(space);
@@ -1370,7 +1377,7 @@ public final class EditHudScreen extends OwoScreen {
 		else if (picking) addLinePage.build(panel, box);
 		else if (editedIndex >= 0) buildLinePage(panel, box, editedIndex);
 		else buildBoxPage(panel, box);
-		// after content, else owo resets offset
+		// after the content is in, or owo lays out an empty panel and clamps the scroll offset to 0
 		root.child(panelScroll);
 		if (picking && !HudLayout.isSpot(box) && addLinePage.search() != null) focus(addLinePage.search());
 		rebuiltByClick = true;
@@ -1754,7 +1761,7 @@ public final class EditHudScreen extends OwoScreen {
 		panel.child(showHide("Spent", "Keys and campfires, with their cost in red", line.hideSpent, hide -> line.hideSpent = hide));
 	}
 
-	// never writes false
+	// null and not false when shown, so hud.json stays as it was for lines that never hid it
 	private FlowLayout showHide(String name, String tip, Boolean hidden, Consumer<Boolean> set) {
 		Switch shown = new Switch(!Boolean.TRUE.equals(hidden), true, on -> set.accept(on ? null : true));
 		tip(shown, tip);
@@ -1853,7 +1860,7 @@ public final class EditHudScreen extends OwoScreen {
 	TextBoxComponent textField(String text, int maxLength, Consumer<String> apply) {
 		TextBoxComponent field = UIComponents.textBox(Sizing.expand());
 		field.verticalSizing(Sizing.fixed(BUTTON));
-		// else setValue saves a cut edit
+		// a hand-edited text can be longer, a fixed limit would cut it and then save the cut one
 		field.setMaxLength(Math.max(maxLength, text.length()));
 		field.text(text);
 		String[] last = {text};
@@ -1862,12 +1869,13 @@ public final class EditHudScreen extends OwoScreen {
 			last[0] = typed;
 			apply.accept(typed);
 		});
-		// caxton scrolls zero width fields, rehome
+		// Caxton scrolls the first letter out while the field has no width yet, the next frame brings it back
 		page.homeFields.add(field);
 		return field;
 	}
 
 	private int lineHandleAt(double x, double y) {
+		// rows scrolled out of the panel keep their bounds
 		if (!inPanel(x, y)) return -1;
 		List<UIComponent> lineHandles = page.lineHandles;
 		for (int i = 0; i < lineHandles.size(); i++) {

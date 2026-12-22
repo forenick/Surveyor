@@ -6,6 +6,7 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 
 public final class JournalRefresh {
+	// selected -1 = the session card, started = a session runs but has no shaft yet
 	public record View(int sessionIndex, int selected, boolean viewing, boolean current, boolean started) {
 	}
 
@@ -38,7 +39,7 @@ public final class JournalRefresh {
 		if (selected < 0 || selected >= before.shafts()) return -1;
 		if (selected == before.shafts() - 1 && after.shafts() > before.shafts()) return newest;
 		JournalEntry entry = before.entries().get(selected);
-		// same objects, compare by identity
+		// a snapshot keeps the entry objects, so look for the same one before an equal one
 		List<JournalEntry> entries = after.entries();
 		for (int i = 0; i < entries.size(); i++) {
 			if (entries.get(i) == entry) return i;

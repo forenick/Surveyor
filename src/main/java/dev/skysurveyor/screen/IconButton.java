@@ -80,7 +80,7 @@ final class IconButton extends PackButton {
 		if (item != null) item.draw(graphics, x, getY() + (height - size) / 2, size);
 		else graphics.blit(RenderPipelines.GUI_TEXTURED, icon, x, y, 0, 0, iconWidth, iconHeight, iconWidth, iconHeight);
 		graphics.text(font, getMessage(), x + size + GAP, y, color, textShadow);
-		// object cast needed for accessor
+		// javac won't cast a final class to the interface owo's mixin adds, so go through Object
 		var tooltip = ((AbstractWidgetAccessor) (Object) this).owo$getTooltip();
 		if (isHovered && tooltip.get() != null) {
 			graphics.setTooltipForNextFrame(font, tooltip.get().toCharSequence(Minecraft.getInstance()), DefaultTooltipPositioner.INSTANCE,

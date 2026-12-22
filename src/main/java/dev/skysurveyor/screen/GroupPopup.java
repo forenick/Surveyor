@@ -121,7 +121,6 @@ final class GroupPopup {
 	}
 
 	void focusName(FocusHandler focus) {
-		// owo focuses only on keyboard cycle
 		if (name != null && focus != null) focus.focus(name, UIComponent.FocusSource.KEYBOARD_CYCLE);
 	}
 

@@ -175,6 +175,7 @@ public final class PerItemScreen extends OwoScreen {
 		MoneySettings now = Surveyor.SETTINGS.get().money();
 		boolean picks = !now.equals(seen);
 		if (picks || Surveyor.MONEY.changes() != seenChanges || Surveyor.JOURNAL.entryCount() != seenEntries) {
+			// new prices or a shaft aren't the player's picks, so the difference starts again from there
 			load(!picks);
 			fill();
 		}
@@ -198,6 +199,7 @@ public final class PerItemScreen extends OwoScreen {
 				: Surveyor.MONEY.sessionMoney().breakdown(sessions, entries, mining);
 		PriceRules keys = new PriceRules(id -> null, seen, Surveyor.MONEY.ids(), TextPatterns.defaults());
 		rows = ItemPanel.rows(money, keys::ruleKey, order);
+		// keep the order from when the panel opened, or a row that's switched off would jump
 		if (order.isEmpty()) order = ItemPanel.order(rows);
 		else {
 			List<String> more = new ArrayList<>(order);
@@ -331,7 +333,7 @@ public final class PerItemScreen extends OwoScreen {
 		return one ? "§7Dropped §f" + n : "§7" + item + " §f" + n;
 	}
 
-	// title screen can't make stacks
+	// an ItemStack can't be made before a world is loaded, so the title screen gets an empty slot
 	private UIComponent icon(String name, Insets margins) {
 		UIComponent icon;
 		if (minecraft.level == null) icon = UIContainers.horizontalFlow(Sizing.fixed(ItemSprite.SIZE), Sizing.fixed(ItemSprite.SIZE));

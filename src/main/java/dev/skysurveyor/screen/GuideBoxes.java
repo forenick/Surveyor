@@ -63,7 +63,7 @@ final class GuideBoxes {
 
 	private final JournalScreen screen;
 	private final List<Field> fields = new ArrayList<>();
-	private final Map<String, String> unread = new HashMap<>();
+	private final Map<String, String> unread = new HashMap<>(); // text a box couldn't read, kept so it stays there in red
 	private boolean needsRehome;
 	private String editingKey;
 	private String refocus;
@@ -91,7 +91,7 @@ final class GuideBoxes {
 		box.verticalSizing(Sizing.fixed(HEIGHT));
 		box.setMaxLength(12);
 		box.text(bad != null ? bad : text);
-		// needs alpha or invisible
+		// the colour needs its alpha byte, without it the text is invisible
 		box.setTextColor(bad != null ? 0xFFFF5555 : num.source() == Source.SET ? 0xFFFFFF55 : 0xFFFFFFFF);
 		fields.add(new Field(spot, box));
 		return box;
@@ -189,7 +189,7 @@ final class GuideBoxes {
 	}
 
 	private void dropUnread(Spot spot) {
-		// else saveTyped restores old text
+		// drop the box first, or the rebuild saves what's typed in it again
 		fields.removeIf(f -> f.spot.key().equals(spot.key()));
 		unread.remove(spot.key());
 		screen.rebuild(true);
@@ -223,7 +223,6 @@ final class GuideBoxes {
 		fields.clear();
 	}
 
-	// caxton scrolls at zero width
 	void rehome() {
 		if (!needsRehome) return;
 		needsRehome = false;
@@ -232,7 +231,7 @@ final class GuideBoxes {
 		}
 	}
 
-	// caxton cancels onValueChange, poll
+	// the rebuild saves what's typed, so all this has to notice is a box losing focus
 	void poll() {
 		for (Field field : fields) {
 			boolean focused = field.box.isFocused();
@@ -252,7 +251,6 @@ final class GuideBoxes {
 		if (key == null || focus == null) return;
 		for (Field field : fields) {
 			if (!field.spot.key().equals(key)) continue;
-			// owo focuses only on keyboard cycle
 			focus.focus(field.box, UIComponent.FocusSource.KEYBOARD_CYCLE);
 			field.wasFocused = true;
 			return;

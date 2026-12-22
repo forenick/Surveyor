@@ -470,7 +470,7 @@ public final class EntryTitleScreen extends OwoScreen {
 	@Override
 	protected void onTick() {
 		ticks++;
-		// caxton cancels onValueChange, poll
+		// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
 		EntryTemplate next = current;
 		if (titleField != null && !titleField.getValue().equals(next.title())) next = next.withTitle(titleField.getValue());
 		List<String> lines = new ArrayList<>(next.lines());

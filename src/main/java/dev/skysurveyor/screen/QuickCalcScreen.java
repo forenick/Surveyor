@@ -60,7 +60,7 @@ public final class QuickCalcScreen extends OwoScreen {
 	private FlowLayout listPart;
 	private FlowLayout listContent;
 	private FlowLayout pad;
-	private String afterEquals;
+	private String afterEquals; // the sum after =, an operator goes on from it and a number starts a new one
 	private ButtonComponent valuesButton;
 	private boolean narrow;
 	private int listInner;
@@ -298,7 +298,7 @@ public final class QuickCalcScreen extends OwoScreen {
 			calc = new QuickCalc(Surveyor.MONEY.allItemIds(), book);
 		}
 		HudData data = Surveyor.HUD.data();
-		// caxton cancels onValueChange, poll
+		// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
 		String typed = input.getValue();
 		boolean again = answer == null || calc != answerCalc || data != answerData || !typed.equals(answerTyped);
 		if (again) {
@@ -369,6 +369,7 @@ public final class QuickCalcScreen extends OwoScreen {
 		}
 	}
 
+	// a list that's folded away keeps its own parents, so follow them up to the root
 	private boolean shown(UIComponent c) {
 		UIComponent p = c;
 		while (p.parent() != null) p = p.parent();

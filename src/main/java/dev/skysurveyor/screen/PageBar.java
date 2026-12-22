@@ -86,6 +86,7 @@ final class PageBar {
 	static ButtonComponent help(BooleanSupplier open, Consumer<ButtonComponent> click) {
 		Component on = Component.literal("§e" + HELP);
 		ButtonComponent button = new PackButton(Component.literal(HELP), b -> Guard.run("page help", () -> click.accept(b))) {
+			// the card can close without a rebuild, so ask at every draw
 			@Override
 			public Component getMessage() {
 				return open.getAsBoolean() ? on : super.getMessage();

@@ -87,7 +87,7 @@ public final class QuickMarkScreen extends OwoScreen {
 		return super.onKey(key);
 	}
 
-	// caxton cancels onValueChange, read here
+	// Caxton cancels onValueChange, so owo's onChanged never fires: read the text here
 	private void mark(String category) {
 		String text = note == null ? "" : note.getValue().strip();
 		boolean written = Surveyor.RECORDER.quickMark(category, text, pressedAt);

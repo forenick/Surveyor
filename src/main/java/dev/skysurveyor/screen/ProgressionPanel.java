@@ -139,7 +139,7 @@ final class ProgressionPanel {
 	private static String chip;
 	private static boolean all;
 	private String picked;
-	private int pickedTier = -1;
+	private int pickedTier = -1; // an upgrade can be in What to buy at two tiers, -1 = any
 	private String goalId;
 	private List<MenuList.Row> barMenus;
 	private boolean briefMenus;
@@ -185,7 +185,7 @@ final class ProgressionPanel {
 		return goal + " " + (status == null ? "" : String.join(" ", stripNumbers(status)));
 	}
 
-	// caxton cancels onValueChange, poll
+	// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
 	void poll() {
 		pollSaved();
 		if (levelBox == null || levelFor == null) return;
@@ -236,7 +236,7 @@ final class ProgressionPanel {
 		boolean level = levelBox != null && levelBox.isFocused();
 		boolean saved = savedBox != null && savedBox.isFocused();
 		if (!level && !saved) return false;
-		// poll before the box goes
+		// take what was typed this tick before the box goes
 		poll();
 		screen.rebuild(true);
 		return true;
@@ -763,6 +763,7 @@ final class ProgressionPanel {
 		return gear == null ? null : gear.hotm(r.hotm());
 	}
 
+	// at = its cells in the columns, index = its stripe, which starts over in every section
 	private FlowLayout row(Row r, int at, List<Col> cols, int nameRoom, int index, boolean picked, Font font) {
 		String mark = (Boolean.FALSE.equals(hotm(r)) ? " §cHOTM " + r.hotm() : "") + (r.unseen() ? " §8Not seen" : "") + (r.id().equals(goalId) ? " " + ProgressionText.GOLD + "Goal" : "");
 		String title = title(r);
@@ -907,7 +908,7 @@ final class ProgressionPanel {
 		return menus != null && !menus.isEmpty() && menus.stream().allMatch(r -> r.state() == MenuList.State.NOT_YET);
 	}
 
-	// the only command send
+	// the only button that sends a command, MenuCommands decides when it may
 	private static ButtonComponent menuButton(MenuList.Row r, String text, long now) {
 		Menu menu = r.menu();
 		ButtonComponent button = PackButton.clickOnly(text, BUTTON_PAD, b -> Guard.run("menu open", () -> {
@@ -1230,6 +1231,7 @@ final class ProgressionPanel {
 			buttons.child(box);
 		} else {
 			boolean marked = plain != null && plain.marked();
+			// no mark next to an item the list doesn't know, it would be valued from the wrong step
 			boolean show = !bundle && (row != null || marked || plain.tier() < 0 && result.blocked(id) == null);
 			if (show) {
 				ButtonComponent have = PackButton.button(Component.literal((marked ? "§e" : "§f") + "I have this"), b -> Guard.run("progression have it", () -> {
@@ -1248,6 +1250,7 @@ final class ProgressionPanel {
 		Gear gear = Surveyor.PROGRESSION.gear();
 		Gear.Mark mark = gear == null || typed || bundle ? null : gear.mark(id);
 		boolean not = mark != null && mark.tier() < 0;
+		// a lower tier was seen in a menu, marking the upgrade as not owned would lose that one
 		boolean lower = result.owned().stream().anyMatch(p -> p.id().equals(id));
 		if (not || !typed && row != null && row.unseen() && !bundle && !lower) {
 			String no = font.width("I don't have this") + BUTTON_PAD > half ? "Don't have it" : "I don't have this";

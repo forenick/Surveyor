@@ -409,6 +409,7 @@ final class GuideTable {
 		return item;
 	}
 
+	// null = the rows differ or there's no price, one answer for all goes in the side panel
 	static String sameCampfire(ShaftModel.Guide worth) {
 		if (worth.campfireCost() == null) return null;
 		String same = null;

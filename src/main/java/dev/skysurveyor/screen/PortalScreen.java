@@ -142,7 +142,7 @@ public final class PortalScreen extends OwoScreen {
 	@Override
 	protected void onTick() {
 		ticks++;
-		// caxton cancels onValueChange, poll
+		// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
 		if (text != null && !text.getValue().equals(lastText)) {
 			lastText = text.getValue();
 			edit(e -> e.labelText = lastText, false);
@@ -172,6 +172,7 @@ public final class PortalScreen extends OwoScreen {
 		if (!unsaved) return;
 		unsaved = false;
 		PortalSettings shown = current;
+		// the on switch belongs to the settings row, so its saved value stays
 		Surveyor.SETTINGS.change(s -> s.withPortal(shown.withShow(s.portal().isShow())));
 	}
 
@@ -234,7 +235,7 @@ public final class PortalScreen extends OwoScreen {
 
 		heading("Label", s.label(), on -> edit(e -> e.label = on, true), p -> p.label() != D.label(), e -> e.label = D.label());
 		if (s.label()) {
-			// owo draws box one px right
+			// owo puts a 1 px margin around every text box, 2 px narrower lines it up with the other controls
 			text = UIComponents.textBox(Sizing.fixed(CONTROL - 2));
 			text.verticalSizing(Sizing.fixed(ROW));
 			text.setMaxLength(PortalSettings.MAX_TEXT);

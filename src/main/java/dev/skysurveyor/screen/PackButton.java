@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-// vanilla sprites so packs apply
+// vanilla sprites so resource packs apply, owo has its own copy
 public class PackButton extends ButtonComponent {
 	static final WidgetSprites SPRITES = new WidgetSprites(Identifier.withDefaultNamespace("widget/button"),
 			Identifier.withDefaultNamespace("widget/button_disabled"), Identifier.withDefaultNamespace("widget/button_highlighted"));
@@ -22,7 +22,7 @@ public class PackButton extends ButtonComponent {
 	public static final ButtonComponent.Renderer RENDERER = tinted(-1);
 	public static final ButtonComponent.Renderer ALERT = tinted(0xFFFF7A6E);
 
-	// else focus sticks after click
+	// a clicked button keeps focus, so focus only lights it up for keyboard players
 	private static ButtonComponent.Renderer tinted(int colour) {
 		return (graphics, b, delta) -> graphics.blitSprite(RenderPipelines.GUI_TEXTURED,
 				SPRITES.get(b.active, b.isHovered() || b.isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard()), b.getX(), b.getY(),
@@ -54,7 +54,7 @@ public class PackButton extends ButtonComponent {
 		return sized((on ? "§e" : "§f") + text, pad, height, onPress);
 	}
 
-	// focus stays, enter repeats press
+	// it keeps focus after a click, and Enter would press it again
 	public static ButtonComponent clickOnly(String text, int pad, Consumer<ButtonComponent> onPress) {
 		return sized(new PackButton(Component.literal(text), onPress) {
 			@Override

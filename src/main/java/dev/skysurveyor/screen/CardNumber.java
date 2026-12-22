@@ -2,7 +2,7 @@ package dev.skysurveyor.screen;
 
 import java.util.List;
 
-// saved ids, never rename
+// ids are saved in the card layout, renaming one drops it from players' cards
 record CardNumber(String id, String label, int group) {
 	static final List<CardNumber> ALL = List.of(
 			new CardNumber("length", "Length", 1), new CardNumber("shafts", "Shafts", 1), new CardNumber("mined", "Shafts mined", 1),

@@ -31,6 +31,7 @@ final class FlaskLine {
 		int width = row.padding().get().left();
 		FlowLayout piece = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.fixed(JournalTable.ROW_HEIGHT));
 		piece.positioning(Positioning.absolute(-width, 0));
+		// the line sits in the row's left padding, where owo clips children
 		row.allowOverflow(true);
 		piece.id(ID);
 		piece.surface((graphics, c) -> {
