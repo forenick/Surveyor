@@ -357,6 +357,15 @@ public final class HudLayout {
 	public Box entryTitle;
 	transient int cutParts;
 
+	public boolean isFirstStart() {
+		String json = toJson();
+		HudLayout first = firstStart();
+		if (json.equals(first.toJson())) return true;
+		// opening the editor drops the hints, that alone is no change by the player
+		first.dropHints();
+		return json.equals(first.toJson());
+	}
+
 	public boolean dropHints() {
 		boolean had = false;
 		for (Box box : boxes) {

@@ -92,7 +92,6 @@ public final class LiveHud {
 	private static final Identifier HYPIXEL_GEM = Identifier.parse("hypixel_skyblock:item/collections/gemstone/jasper/fine_jasper_gem");
 	private static final int TODAY_LOOKBACK = 2000;
 	private static final long TOAST_FADE = 300;
-	private static final String DEFAULT_JSON = HudLayout.firstStart().toJson();
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT);
 
 	private final LiveTracker tracker;
@@ -221,9 +220,10 @@ public final class LiveHud {
 	}
 
 	private void loaded(HudLayout read) {
-		file.loaded();
+		boolean used = read == null || layout.isFirstStart();
+		file.loaded(used);
 		if (read == null) return;
-		if (!unchanged()) {
+		if (!used) {
 			LOGGER.warn("Loaded {} after the HUD was changed in the editor; keeping the changes", file.path());
 			return;
 		}
@@ -231,13 +231,9 @@ public final class LiveHud {
 		prepared = null;
 	}
 
-	private boolean unchanged() {
-		return layout.toJson().equals(DEFAULT_JSON);
-	}
-
 	public void save() {
 		prepared = null;
-		if (file != null) file.save(layout.toJson(), this::unchanged);
+		if (file != null) file.save(layout.toJson(), layout::isFirstStart);
 	}
 
 	public void close() {
