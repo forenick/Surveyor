@@ -1,6 +1,10 @@
 package dev.skysurveyor.settings;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
 import java.lang.reflect.RecordComponent;
+import java.util.Arrays;
+import java.util.List;
 
 final class Records {
 	private Records() {
@@ -20,21 +24,33 @@ final class Records {
 
 	@SuppressWarnings("unchecked")
 	static <R extends Record> R with(R record, String name, Object value) {
-		RecordComponent[] parts = record.getClass().getRecordComponents();
-		Class<?>[] types = new Class<?>[parts.length];
-		Object[] values = new Object[parts.length];
-		boolean found = false;
+		Shape shape = SHAPES.get(record.getClass());
+		int at = shape.names.indexOf(name);
+		if (at < 0) throw new IllegalArgumentException(record.getClass().getSimpleName() + " has no " + name);
+		Object[] values = new Object[shape.accessors.length];
 		try {
-			for (int i = 0; i < parts.length; i++) {
-				boolean named = parts[i].getName().equals(name);
-				types[i] = parts[i].getType();
-				values[i] = named ? value : parts[i].getAccessor().invoke(record);
-				found |= named;
-			}
-			if (!found) throw new IllegalArgumentException(record.getClass().getSimpleName() + " has no " + name);
-			return (R) record.getClass().getDeclaredConstructor(types).newInstance(values);
+			for (int i = 0; i < values.length; i++) values[i] = i == at ? value : shape.accessors[i].invoke(record);
+			return (R) shape.constructor.newInstance(values);
 		} catch (ReflectiveOperationException e) {
 			throw new IllegalStateException(e);
 		}
 	}
+
+	private record Shape(List<String> names, Method[] accessors, Constructor<?> constructor) {
+	}
+
+	// getRecordComponents is slow, read once
+	private static final ClassValue<Shape> SHAPES = new ClassValue<>() {
+		@Override
+		protected Shape computeValue(Class<?> type) {
+			RecordComponent[] parts = type.getRecordComponents();
+			try {
+				return new Shape(Arrays.stream(parts).map(RecordComponent::getName).toList(),
+						Arrays.stream(parts).map(RecordComponent::getAccessor).toArray(Method[]::new),
+						type.getDeclaredConstructor(Arrays.stream(parts).map(RecordComponent::getType).toArray(Class<?>[]::new)));
+			} catch (NoSuchMethodException e) {
+				throw new IllegalStateException(e);
+			}
+		}
+	};
 }
