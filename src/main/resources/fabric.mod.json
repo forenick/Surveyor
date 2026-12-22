@@ -5,12 +5,12 @@
 	"name": "Surveyor",
 	"description": "Information-only mining tools for Hypixel SkyBlock, starting with Glacite Mineshafts.",
 	"authors": [
-		"Nick"
+		"forenick"
 	],
 	"contact": {
-		"homepage": "https://github.com/forenick/surveyor",
-		"sources": "https://github.com/forenick/surveyor",
-		"issues": "https://github.com/forenick/surveyor/issues"
+		"homepage": "https://github.com/forenick/Surveyor",
+		"sources": "https://github.com/forenick/Surveyor",
+		"issues": "https://github.com/forenick/Surveyor/issues"
 	},
 	"license": "LGPL-3.0-only",
 	"icon": "assets/skysurveyor/icon.png",
