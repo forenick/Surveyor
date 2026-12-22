@@ -23,6 +23,10 @@ public final class HotmLore {
 	private HotmLore() {
 	}
 
+	static void load() {
+		entries();
+	}
+
 	private static synchronized Map<String, Entry> entries() {
 		if (entries != null) return entries;
 		Map<String, Entry> out = new LinkedHashMap<>();

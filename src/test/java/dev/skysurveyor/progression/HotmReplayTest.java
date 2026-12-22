@@ -52,8 +52,8 @@ class HotmReplayTest {
 		for (int i = 0; i < seen.size(); i++) {
 			HotmNow now = seen.get(i);
 			HotmPlan plan = HotmPlan.of(TREE, now, end.levels());
-			Step next = plan.next(plan.changes(s -> 0));
-			HotmMenu.Shown shown = HotmMenu.of(TextPatterns.defaults(), plan, plan.changes(s -> 0), screens.get(i));
+			Step next = plan.next(plan.changes(s -> 0), null);
+			HotmMenu.Shown shown = HotmMenu.of(TextPatterns.defaults(), plan, plan.changes(s -> 0), null, screens.get(i));
 			if (next == null) continue;
 			steps++;
 			if (shown != null && shown.slot() != HotmMenu.NO_SLOT) {

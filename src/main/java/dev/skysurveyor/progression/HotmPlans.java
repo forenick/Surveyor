@@ -19,7 +19,12 @@ public final class HotmPlans {
 	private final Map<String, Saved> plans = new LinkedHashMap<>();
 
 	public Saved get(String tree) {
-		return plans.get(tree);
+		Saved saved = plans.get(tree);
+		return saved == null || onlyUnknown(saved.levels()) ? null : saved;
+	}
+
+	private static boolean onlyUnknown(Map<String, Integer> levels) {
+		return !levels.isEmpty() && levels.keySet().stream().allMatch(name -> HotmTree.defaults().perk(name) == null);
 	}
 
 	public void put(String tree, boolean show, HotmPlan plan) {
@@ -34,15 +39,20 @@ public final class HotmPlans {
 	}
 
 	public void remove(String tree) {
-		plans.remove(tree);
+		Saved was = plans.remove(tree);
+		if (was == null) return;
+		// a perk this version doesn't know stays in the file, a later one may know it again
+		Map<String, Integer> unknown = new LinkedHashMap<>(was.levels());
+		unknown.keySet().removeIf(name -> HotmTree.defaults().perk(name) != null);
+		if (!unknown.isEmpty()) plans.put(tree, new Saved(was.show(), Collections.unmodifiableMap(unknown)));
 	}
 
 	public boolean follow(HotmTree table, String tree, HotmNow before, HotmNow now) {
-		Saved saved = plans.get(tree);
+		Saved saved = get(tree);
 		if (saved == null) return false;
 		Map<String, Integer> levels = before == null ? saved.levels() : HotmPlan.follow(saved.levels(), before, now);
 		HotmPlan plan = HotmPlan.of(table, now, levels);
-		if (plan.levels().equals(now.levels())) plans.remove(tree);
+		if (plan.levels().equals(now.levels())) remove(tree);
 		else if (levels.equals(saved.levels())) return false;
 		else put(tree, saved.show(), plan);
 		return true;

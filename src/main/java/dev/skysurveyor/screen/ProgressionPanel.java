@@ -36,23 +36,21 @@ import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.progression.SetupCost;
 import dev.skysurveyor.util.Guard;
 
+import static dev.skysurveyor.screen.ProgressionCells.BUTTON_GAP;
+import static dev.skysurveyor.screen.ProgressionCells.BUTTON_PAD;
+import static dev.skysurveyor.screen.ProgressionCells.ICON;
+import static dev.skysurveyor.screen.ProgressionCells.PAD;
+import static dev.skysurveyor.screen.ProgressionCells.ROW_PAD;
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class ProgressionPanel {
-	private static final String UPGRADES = "upgrades";
-	private static final String USES = "uses";
 	private static final int GAP = 5;
-	private static final int PAD = 6;
-	private static final int ICON = 16;
-	private static final int ROW_PAD = 2;
 	private static final int SIDE_MIN = 150;
 	private static final int SIDE_MAX = 270;
 	private static final int SIDE_FROM = 600;
 	static final String POWDER = "Powder";
 	private static final String RED_MENUS = "§cRed menus §7aren't read yet";
-	private static final int BUTTON_PAD = 12;
-	private static final int BUTTON_GAP = 4;
 	private static final int PLAN_BAR = 24;
 	private static final int STRIP = 23;
 	private static final int STRIP_GAP = 7;
@@ -128,7 +126,7 @@ final class ProgressionPanel {
 		goalShown = goalKey();
 		menus.reset();
 		side.reset();
-		Font font = font();
+		Font font = Minecraft.getInstance().font;
 		int inner = width - 2 * ScreenParts.PADDING;
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
 		column.gap(GAP);
@@ -143,7 +141,10 @@ final class ProgressionPanel {
 			return;
 		}
 		ProgressionRows.State state = rows.state();
-		if (state != ProgressionRows.State.READY) {
+		boolean noPrices = state == ProgressionRows.State.NO_PRICES;
+		if (state != ProgressionRows.State.READY && !(noPrices && view == View.HOTM_PLAN)) {
+			// a plan works without prices, so its button has to be there
+			if (noPrices) column.child(planBar(ProgressionList.Result.EMPTY, View.UPGRADES, inner, font));
 			String text = switch (state) {
 				case NO_PRICES -> "§7Waiting for Bazaar prices";
 				case FAILED -> "§cCouldn't work out your numbers";
@@ -157,11 +158,7 @@ final class ProgressionPanel {
 		View v = shownView(result);
 		if (v == View.HOTM_PLAN) {
 			overlay = false;
-			FlowLayout bar = views(result, v, inner - 2 * PAD, font);
-			bar.surface(PANEL);
-			bar.padding(Insets.horizontal(PAD));
-			bar.verticalSizing(Sizing.fixed(PLAN_BAR));
-			column.child(bar);
+			column.child(planBar(result, v, inner, font));
 			hotm.build(column, width, screen.height);
 			content.child(column);
 			return;
@@ -290,14 +287,23 @@ final class ProgressionPanel {
 		return main.isEmpty() ? null : main.getFirst();
 	}
 
+	private FlowLayout planBar(ProgressionList.Result result, View on, int inner, Font font) {
+		FlowLayout bar = views(result, on, inner - 2 * PAD, font);
+		bar.surface(PANEL);
+		bar.padding(Insets.horizontal(PAD));
+		bar.verticalSizing(Sizing.fixed(PLAN_BAR));
+		return bar;
+	}
+
 	private static String number(ProgressionList.Result result, View v) {
 		return v == View.HOTM_PLAN ? "" : " " + count(result, v);
 	}
 
 	FlowLayout views(ProgressionList.Result result, View on, int inner, Font font) {
+		boolean empty = result == ProgressionList.Result.EMPTY;
 		List<View> shown = new ArrayList<>();
 		for (View v : View.values()) {
-			if (shows(result, v)) shown.add(v);
+			if (empty ? v == View.UPGRADES || v == View.HOTM_PLAN : shows(result, v)) shown.add(v);
 		}
 		int names = -BUTTON_GAP;
 		int wide = -BUTTON_GAP;
@@ -308,8 +314,8 @@ final class ProgressionPanel {
 		String now = "§7You now " + ProgressionText.GOLD + ProgressionText.price(result.now()) + "§7 / h";
 		int end = KeptScroll.GUTTER + ROW_PAD;
 		int nowWidth = 2 * BUTTON_GAP + font.width(now) + end;
-		boolean shows = names + nowWidth <= inner;
-		boolean counts = wide + (shows ? nowWidth : 0) <= inner;
+		boolean shows = !empty && names + nowWidth <= inner;
+		boolean counts = !empty && wide + (shows ? nowWidth : 0) <= inner;
 		FlowLayout bar = buttonLine();
 		for (View v : shown) {
 			String text = (v == on ? "§e" : "§f") + v.label + (counts ? "§7" + number(result, v) : "");
@@ -406,10 +412,6 @@ final class ProgressionPanel {
 		ItemComponent item = UIComponents.item(id == null ? icons.stack(name) : icons.byId(id, name));
 		item.sizing(Sizing.fixed(size), Sizing.fixed(size));
 		return item;
-	}
-
-	private static Font font() {
-		return Minecraft.getInstance().font;
 	}
 
 	void poll() {

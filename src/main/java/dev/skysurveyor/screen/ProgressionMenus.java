@@ -24,13 +24,12 @@ import dev.skysurveyor.progression.ProgressionList.Plain;
 import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.util.Guard;
 
+import static dev.skysurveyor.screen.ProgressionCells.BUTTON_PAD;
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
 final class ProgressionMenus {
-	private static final int BUTTON_PAD = 12;
-	private static final String HOTM = "Heart of the Mountain";
 
 	private List<MenuList.Row> all;
 	private boolean first;

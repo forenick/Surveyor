@@ -21,9 +21,9 @@ public final class HotmMenu {
 	private HotmMenu() {
 	}
 
-	public static Shown of(TextPatterns patterns, HotmPlan plan, Changes changes, Map<Integer, String> names) {
+	public static Shown of(TextPatterns patterns, HotmPlan plan, Changes changes, String started, Map<Integer, String> names) {
 		if (changes.reset()) return new Shown(NO_SLOT, null, List.of("§cNeeds a reset"));
-		Step next = plan.next(changes);
+		Step next = plan.next(changes, started);
 		TreeMap<Integer, Integer> rows = new TreeMap<>();
 		names.forEach((slot, name) -> {
 			Matcher tier = slot % COLUMNS == 0 ? patterns.match("gear.hotm_tier", name) : null;
@@ -42,8 +42,10 @@ public final class HotmMenu {
 		if (row != null) {
 			int slot = row + perk.column() - 1;
 			// while the menu scrolls, items of the old position are still in it
-			// a click holds the item on the cursor for a moment, so an empty slot is fine
-			return perk.name().equals(names.getOrDefault(slot, perk.name())) ? new Shown(slot, perk.name(), lines) : null;
+			if (names.containsKey(slot)) return perk.name().equals(names.get(slot)) ? new Shown(slot, perk.name(), lines) : null;
+			// a click holds the item on the cursor until the server answers, after the last level don't ask for more
+			boolean last = next.unlock() || plan.now().level(perk) + 1 >= next.to();
+			return new Shown(last ? NO_SLOT : slot, perk.name(), lines);
 		}
 		lines.add("§7Tier " + perk.tier());
 		String arrow = perk.tier() > rows.lastKey() ? "gear.scroll_up" : "gear.scroll_down";

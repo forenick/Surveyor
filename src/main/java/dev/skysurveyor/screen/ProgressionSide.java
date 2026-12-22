@@ -46,6 +46,10 @@ import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.progression.Valued;
 import dev.skysurveyor.util.Guard;
 
+import static dev.skysurveyor.screen.ProgressionCells.BUTTON_PAD;
+import static dev.skysurveyor.screen.ProgressionCells.LINE;
+import static dev.skysurveyor.screen.ProgressionCells.PAD;
+import static dev.skysurveyor.screen.ProgressionCells.PERK_ICON;
 import static dev.skysurveyor.screen.ProgressionCells.adds;
 import static dev.skysurveyor.screen.ProgressionCells.cell;
 import static dev.skysurveyor.screen.ProgressionCells.costText;
@@ -59,11 +63,6 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
 final class ProgressionSide {
-	private static final int PAD = 6;
-	private static final int LINE = 0x1CFFFFFF;
-	private static final int BUTTON_PAD = 12;
-	private static final String HOTM = "Heart of the Mountain";
-	private static final String PERK_ICON = "Heart of the Mountain perk";
 	private static final int BIG_ICON = 32;
 	private static final int PART_ICON = 8;
 	private static final int GIVES_SHOWN = 5;
@@ -382,9 +381,7 @@ final class ProgressionSide {
 		title.gap(1);
 		for (String line : lines) title.child(label(line));
 		head.child(title);
-		if (overlay) head.child(ScreenParts.closeX("§7x", Insets.of(0), "progression close", () -> {
-			tab.closeOverlay();
-		}));
+		if (overlay) head.child(ScreenParts.closeX("§7x", Insets.of(0), "progression close", tab::closeOverlay));
 		body.child(head);
 		body.child(ScreenParts.divider());
 		return body;

@@ -38,6 +38,14 @@ import dev.skysurveyor.progression.ProgressionList.UseRow;
 import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.util.Guard;
 
+import static dev.skysurveyor.screen.ProgressionCells.BUTTON_GAP;
+import static dev.skysurveyor.screen.ProgressionCells.BUTTON_PAD;
+import static dev.skysurveyor.screen.ProgressionCells.ICON;
+import static dev.skysurveyor.screen.ProgressionCells.ICON_GAP;
+import static dev.skysurveyor.screen.ProgressionCells.LINE;
+import static dev.skysurveyor.screen.ProgressionCells.PAD;
+import static dev.skysurveyor.screen.ProgressionCells.PERK_ICON;
+import static dev.skysurveyor.screen.ProgressionCells.ROW_PAD;
 import static dev.skysurveyor.screen.ProgressionCells.adds;
 import static dev.skysurveyor.screen.ProgressionCells.cell;
 import static dev.skysurveyor.screen.ProgressionCells.costText;
@@ -54,14 +62,6 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
 final class ProgressionTable {
-	private static final int PAD = 6;
-	private static final int ICON = 16;
-	private static final int ICON_GAP = 4;
-	private static final int ROW_PAD = 2;
-	private static final int LINE = 0x1CFFFFFF;
-	private static final int BUTTON_PAD = 12;
-	private static final int BUTTON_GAP = 4;
-	private static final String PERK_ICON = "Heart of the Mountain perk";
 	private static final int ROW = 22;
 	private static final int SMALL_ROW = 18;
 	private static final int FOLD = 16;

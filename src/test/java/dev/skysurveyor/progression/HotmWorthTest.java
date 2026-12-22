@@ -56,6 +56,17 @@ class HotmWorthTest {
 	}
 
 	@Test
+	void powderIsRankedWithoutTheLevelTheTokenBuys() {
+		Map<String, Integer> levels = new LinkedHashMap<>(HALF);
+		levels.remove("Gem Lover");
+		HotmNow now = new HotmNow(levels, Map.of("token", 1L), TREE.spent(levels), true, Set.of(), 10);
+		HotmPlan plan = HotmPlan.of(TREE, now, levels).up(TREE.perk("Gem Lover"), 1).up(TREE.perk("Gem Lover"), 1).up(TREE.perk("Mining Fortune"), 1);
+		HotmWorth worth = worth(ONE, "a", plan);
+		assertTrue(worth.powder().get("Gem Lover") < worth.changed().get("Gem Lover").coins() / 2);
+		assertEquals("Mining Fortune", LiveHotmPlans.View.of("a", plan, worth).changes().order().get(1).perk().name());
+	}
+
+	@Test
 	void onlyTheTreesOwnSide() {
 		HotmPlan less = plan(Set.of());
 		less = less.down(TREE.perk("Eager Adventurer"), 50);

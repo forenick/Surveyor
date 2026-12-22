@@ -32,6 +32,17 @@ class HotmTreeTest {
 	}
 
 	@Test
+	void sameReadingAfterAnExpiredOneIsNews() {
+		Gear gear = fed();
+		GearTrees.Tree was = gear.allTrees().get("crystaline");
+		assertFalse(gear.tree("crystaline", true, was.perks(), was.singles(), was.bar(), true, true, NOW));
+		Map<String, Gear.Perk> later = new LinkedHashMap<>();
+		long then = NOW + 31L * 24 * 3_600_000;
+		was.perks().forEach((name, p) -> later.put(name, new Gear.Perk(then, p.level(), p.max(), p.enabled(), p.next())));
+		assertTrue(gear.tree("crystaline", true, later, was.singles(), was.bar(), true, true, then));
+	}
+
+	@Test
 	void table() {
 		assertEquals(46, TREE.perks().size());
 		assertEquals(List.of("Old-School", "Mole"), TREE.around(TREE.perk("Professional")).stream().map(Perk::name).toList());

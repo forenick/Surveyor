@@ -64,7 +64,7 @@ class HotmTextTest {
 	@Test
 	void plannedLevels() {
 		HotmPlan plan = HotmWorthTest.plan(Set.of(), "Speedy Mineman");
-		HotmWorth worth = new HotmWorth(null, Map.of("Speedy Mineman", new Gain(310_000, false)), Map.of());
+		HotmWorth worth = new HotmWorth(null, Map.of("Speedy Mineman", new Gain(310_000, false)), Map.of(), Map.of());
 		assertEquals(List.of("§aSpeedy Mineman", "§7Level 50", "", "§7Grants §6+2,000 Mining Speed§7.", "", "§e=====[ §e§lPLAN §e]=====",
 				"§7Level 41 §8to §750", "§d2,039,597 Gemstone Powder", "§7Adds / h §a+310k"), HotmText.perk(plan, worth, TREE.perk("Speedy Mineman")));
 	}

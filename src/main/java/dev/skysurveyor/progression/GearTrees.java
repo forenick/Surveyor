@@ -38,7 +38,8 @@ public final class GearTrees {
 		boolean moved = false;
 		for (Map.Entry<String, Perk> e : shown.entrySet()) {
 			Perk old = all.put(e.getKey(), e.getValue());
-			if (old == null || !Gear.samePerk(old, e.getValue())) moved = true;
+			// an expired reading counts as not read, so reading the same again is news
+			if (old == null || !Gear.samePerk(old, e.getValue()) || !Gear.fresh(old.at(), e.getValue().at())) moved = true;
 		}
 		return moved;
 	}

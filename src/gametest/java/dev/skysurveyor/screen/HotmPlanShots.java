@@ -95,6 +95,7 @@ public class HotmPlanShots implements FabricClientGameTest {
 			Surveyor.PROGRESSION.gear().hotm(10, 0, AT);
 			feed("HOTM 1", true, SHAFT, List.of("Keep It Cool"), AT);
 			feed("crystaline", false, TUNNEL, List.of(), AT + 1);
+			// unmarks nothing, it only tells the planner that the gear changed
 			Surveyor.PROGRESSION.unmark("none");
 		});
 		context.waitTicks(20);
@@ -144,13 +145,6 @@ public class HotmPlanShots implements FabricClientGameTest {
 		hover(context, "Surveyor");
 		shot(context, "hotm-taken-out-scale" + scale);
 
-		outline(context, scale);
-		context.runOnClient(mc -> plans.swap());
-		park(context);
-		shot(context, "hotm-other-tree-scale" + scale);
-		hover(context, "Rags to Riches");
-		shot(context, "hotm-maxed-scale" + scale);
-		context.runOnClient(mc -> plans.swap());
 		context.waitTicks(20);
 		Path file = context.computeOnClient(mc -> DataFolder.in(mc.gameDirectory.toPath()).resolve("hotm-plans.json"));
 		try {
@@ -159,6 +153,14 @@ public class HotmPlanShots implements FabricClientGameTest {
 		} catch (IOException e) {
 			throw new AssertionError(e);
 		}
+		outline(context, scale);
+		context.runOnClient(mc -> plans.swap());
+		park(context);
+		shot(context, "hotm-other-tree-scale" + scale);
+		hover(context, "Rags to Riches");
+		shot(context, "hotm-maxed-scale" + scale);
+		context.runOnClient(mc -> plans.swap());
+		context.waitTicks(20);
 		context.runOnClient(mc -> {
 			Surveyor.PROGRESSION.gear().hotm(7, 8, AT);
 			Surveyor.PROGRESSION.unmark("none");
@@ -198,7 +200,7 @@ public class HotmPlanShots implements FabricClientGameTest {
 			box.setItem(row * 9, named(Items.STAINED_GLASS_PANE.lime(), "§aTier " + tier));
 			for (int column = 1; column < 9; column++) {
 				HotmTree.Perk perk = HotmTree.defaults().at(tier, column + 1);
-				if (perk != null) box.setItem(row * 9 + column, named(Items.EMERALD, "§e" + perk.name()));
+				if (perk != null) box.setItem(row * 9 + column, perk(perk));
 			}
 		}
 		if (top == 10) box.setItem(53, named(Items.ARROW, "§aScroll Down"));
@@ -209,6 +211,14 @@ public class HotmPlanShots implements FabricClientGameTest {
 		box.setItem(49, named(Items.BARRIER, "§cClose"));
 		Inventory inventory = Minecraft.getInstance().player.getInventory();
 		return new ContainerScreen(ChestMenu.sixRows(1, inventory, box), inventory, Component.literal("Heart of the Mountain"));
+	}
+
+	private ItemStack perk(HotmTree.Perk perk) {
+		int level = plans.plan().now().level(perk);
+		ItemStack stack = named(level == 0 ? Items.COAL : Items.EMERALD, "§e" + perk.name());
+		String first = perk.max() == 1 ? "§7Gives something." : "§7Level " + Math.max(1, level) + "§8/" + perk.max();
+		stack.set(DataComponents.LORE, new ItemLore(List.of(Component.literal(first), Component.literal(level == 0 ? "§7Cost" : "§a§lENABLED"))));
+		return stack;
 	}
 
 	private static ItemStack named(Item item, String name) {
@@ -254,7 +264,7 @@ public class HotmPlanShots implements FabricClientGameTest {
 		Surveyor.PROGRESSION.gear().tree(name, shaft, perks, singles, bar, true, true, at);
 	}
 
-	private void install(ClientGameTestContext context) {
+	private void openPlan(ClientGameTestContext context) {
 		context.runOnClient(mc -> {
 			if (chest(root(mc)) != null) return;
 			UIComponent view = find(root(mc), c -> c instanceof ButtonComponent b && ScreenParts.strip(b.getMessage().getString()).equals("HOTM plan"));
@@ -264,7 +274,7 @@ public class HotmPlanShots implements FabricClientGameTest {
 
 	private void shot(ClientGameTestContext context, String name) {
 		context.waitTicks(10);
-		install(context);
+		openPlan(context);
 		context.waitTicks(2);
 		context.takeScreenshot(name);
 	}
@@ -279,7 +289,7 @@ public class HotmPlanShots implements FabricClientGameTest {
 	}
 
 	private void hoverSlot(ClientGameTestContext context, int column, int row) {
-		install(context);
+		openPlan(context);
 		context.waitTicks(2);
 		double[] at = context.computeOnClient(mc -> {
 			UIComponent chest = chest(root(mc));

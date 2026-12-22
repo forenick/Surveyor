@@ -169,11 +169,17 @@ final class HotmPlanPanel {
 		for (int column = 0; column < COLUMNS; column++) {
 			out.add(switch (column) {
 				case 2 -> new HotmChest.Slot(tiers, column, Items.CHEST, null, 0, null, () -> HotmText.trees(plans.tree(), other),
-						other == null ? null : left(plans::swap));
+						other == null ? null : left(() -> {
+							plans.swap();
+							fill();
+						}));
 				// stand-ins, real heads' skins unknown
 				case 4 -> new HotmChest.Slot(tiers, column, Items.AMETHYST_BLOCK, null, 0, null, () -> HotmText.left(plan, view(plan).changes()), null);
 				case 7 -> new HotmChest.Slot(tiers, column, Items.TNT, null, 0, null, () -> List.of("§cStart over", "§7Puts your own tree back."),
-						left(plans::startOver));
+						left(() -> {
+							plans.startOver();
+							fill();
+						}));
 				case COLUMNS - 1 -> tiers < TIERS && first == TIERS ? arrow(tiers, DOWN, HALF) : pane(tiers, column);
 				default -> pane(tiers, column);
 			});
@@ -203,7 +209,7 @@ final class HotmPlanPanel {
 		int now = plan.now().level(perk);
 		String count = level == 0 || level == perk.max() || perk.kind() == Kind.CORE ? null : (level == now ? "" : "§e") + level;
 		return new HotmChest.Slot(row, column, item(plan, perk, level), count, level > now ? ADDED : level < now ? REMOVED : 0, perk.name(),
-				() -> HotmText.perk(plan, view(plan).worth(), perk), event -> click(plan, perk, event));
+				() -> HotmText.perk(plan, view(plan).worth(), perk), event -> click(perk, event));
 	}
 
 	private static Item item(HotmPlan plan, Perk perk, int level) {
@@ -212,7 +218,8 @@ final class HotmPlanPanel {
 		return level == 0 ? Items.COAL : level == perk.max() ? Items.DIAMOND : Items.EMERALD;
 	}
 
-	private void click(HotmPlan plan, Perk perk, MouseButtonEvent event) {
+	private void click(Perk perk, MouseButtonEvent event) {
+		HotmPlan plan = plans.plan();
 		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			plans.change(plan.up(perk, event.hasControlDownWithQuirk() ? perk.max() : event.hasShiftDown() ? 10 : 1));
 		} else if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
@@ -244,7 +251,7 @@ final class HotmPlanPanel {
 			for (Step s : changes.takenOut()) out.child(row(s.perk(), "§c", s.to() == 0 ? "" : "§f" + s.from() + " §7to §f" + s.to(), room, font));
 			return out;
 		}
-		Step next = plan.next(changes);
+		Step next = plans.next();
 		for (Step s : changes.order()) {
 			out.child(row(s.perk(), s == next ? "§e" : "§f", s.unlock() ? "§71 token" : ProgressionText.powder(s.perk().powder(), s.cost()), room, font));
 		}
@@ -344,6 +351,7 @@ final class HotmPlanPanel {
 			}
 			int high = HotmChest.height(tiers + 1);
 			int above = screenHeight - ScreenParts.PADDING - height;
+			// the chest sits where the game opens the real menu, GAME_HEIGHT is its six row chest with the inventory
 			int y = Math.max(0, Math.min((screenHeight - GAME_HEIGHT) / 2 - above, height - high));
 			chest.verticalSizing(Sizing.fixed(high));
 			chest.positioning(Positioning.absolute(left, y));

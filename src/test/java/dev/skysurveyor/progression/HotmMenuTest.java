@@ -17,7 +17,7 @@ class HotmMenuTest {
 	private static final HotmTree TREE = HotmTree.defaults();
 	private static final HotmNow REAL = HotmTreeTest.read();
 	private static final Map<String, Integer> TOP = names(MenuScanTest.top());
-	private static final Map<String, Integer> BOTTOM = names(OwnedTest.screen("Heart of the Mountain", "2026-12-14"));
+	private static final Map<String, Integer> BOTTOM = names(bottom());
 
 	static Map<Integer, String> slots(JsonObject screen) {
 		Map<Integer, String> out = new LinkedHashMap<>();
@@ -44,7 +44,7 @@ class HotmMenuTest {
 	}
 
 	private static HotmMenu.Shown shown(HotmPlan plan, JsonObject screen) {
-		return HotmMenu.of(TextPatterns.defaults(), plan, plan.changes(s -> 0), slots(screen));
+		return HotmMenu.of(TextPatterns.defaults(), plan, plan.changes(s -> 0), null, slots(screen));
 	}
 
 	private static JsonObject bottom() {
@@ -78,10 +78,12 @@ class HotmMenuTest {
 		HotmPlan plan = plan("Crystalline", 40);
 		Map<Integer, String> moved = slots(MenuScanTest.top());
 		moved.put(TOP.get("Crystalline"), "Mining Speed");
-		assertNull(HotmMenu.of(TextPatterns.defaults(), plan, plan.changes(s -> 0), moved));
-		assertNull(HotmMenu.of(TextPatterns.defaults(), plan, plan.changes(s -> 0), Map.of()));
+		assertNull(HotmMenu.of(TextPatterns.defaults(), plan, plan.changes(s -> 0), null, moved));
+		assertNull(HotmMenu.of(TextPatterns.defaults(), plan, plan.changes(s -> 0), null, Map.of()));
 		moved.remove(TOP.get("Crystalline"));
-		assertEquals(TOP.get("Crystalline"), HotmMenu.of(TextPatterns.defaults(), plan, plan.changes(s -> 0), moved).slot());
+		HotmPlan last = plan("Crystalline", 49);
+		assertEquals(HotmMenu.NO_SLOT, HotmMenu.of(TextPatterns.defaults(), last, last.changes(s -> 0), null, moved).slot());
+		assertEquals(TOP.get("Crystalline"), HotmMenu.of(TextPatterns.defaults(), plan, plan.changes(s -> 0), null, moved).slot());
 		HotmPlan same = HotmPlan.of(TREE, REAL, REAL.levels());
 		assertNull(shown(same, bottom()));
 	}

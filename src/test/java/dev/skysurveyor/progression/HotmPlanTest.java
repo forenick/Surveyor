@@ -49,7 +49,7 @@ class HotmPlanTest {
 		Changes changes = plan(real).changes(s -> 0);
 		assertTrue(changes.done());
 		assertTrue(changes.needs().isEmpty());
-		assertNull(plan(real).next(changes));
+		assertNull(plan(real).next(changes, null));
 	}
 
 	@Test
@@ -110,9 +110,45 @@ class HotmPlanTest {
 		for (Map.Entry<HotmNow, String> e : Map.of(now(START, 1, 0), "Mole", now(START, 0, 5_000), "Mining Fortune", now(START, 0, 30), "Mining Fortune",
 				now(START, 0, 10), "").entrySet()) {
 			HotmPlan p = HotmPlan.of(TREE, e.getKey(), plan);
-			Step next = p.next(p.changes(s -> 0));
+			Step next = p.next(p.changes(s -> 0), null);
 			assertEquals(e.getValue(), next == null ? "" : next.perk().name(), e.getKey().free().toString());
 		}
+	}
+
+	@Test
+	void startedPerkGoesOnToItsPlannedLevel() {
+		HotmNow before = now(START, 0, 5_000);
+		HotmPlan plan = plan(before).up(perk("Mining Speed"), 5).up(perk("Mining Fortune"), 2);
+		assertEquals("Mining Fortune", plan.next(plan.changes(s -> 0), null).perk().name());
+		Map<String, Integer> bought = new LinkedHashMap<>(START);
+		bought.put("Mining Speed", 11);
+		String started = HotmPlan.started(before, now(bought, 0, 5_000), null);
+		assertEquals("Mining Speed", plan.next(plan.changes(s -> 0), started).perk().name());
+		assertEquals("Mining Speed", HotmPlan.started(before, before, started));
+		HotmPlan unlock = plan(now(START, 1, 5_000)).up(perk("Mole"), 1).up(perk("Mining Speed"), 5);
+		assertEquals("Mole", unlock.next(unlock.changes(s -> 0), started).perk().name());
+	}
+
+	@Test
+	void lockedTierIsNeverNext() {
+		Map<String, Integer> saved = new LinkedHashMap<>(START);
+		HotmNow now = new HotmNow(Map.of("Mining Speed", 10, "Mining Fortune", 1), Map.of("token", 1L, "mithril", 0L), Map.of(), true, Set.of(), 2);
+		HotmPlan plan = HotmPlan.of(TREE, now, saved);
+		Changes changes = plan.changes(s -> 0);
+		assertEquals(List.of("Efficient Miner 0 to 1"), names(changes.order()));
+		assertNull(plan.next(changes, null));
+	}
+
+	@Test
+	void reachedPlanKeepsPerksItDoesNotKnow() {
+		HotmPlans plans = HotmPlans.fromJson("{\"version\":1,\"plans\":{\"mine\":{\"show\":true,\"levels\":{\"Old Perk\":7,\"Mining Speed\":10,"
+				+ "\"Mining Fortune\":1,\"Efficient Miner\":1}}}}");
+		assertTrue(plans.follow(TREE, "mine", null, now(START, 0, 0)));
+		assertNull(plans.get("mine"));
+		assertTrue(plans.json().contains("\"Old Perk\": 7"));
+		assertFalse(plans.follow(TREE, "mine", null, now(START, 0, 0)));
+		plans.put("mine", true, plan(now(START, 0, 0)).up(perk("Mining Speed"), 1));
+		assertEquals(7, plans.get("mine").levels().get("Old Perk"));
 	}
 
 	@Test

@@ -137,8 +137,11 @@ public final class HotmPlan {
 		Map<String, Integer> open = new LinkedHashMap<>(now.levels());
 		List<Step> left = new ArrayList<>(unlocks);
 		while (!left.isEmpty()) {
-			Step next = left.stream().filter(s -> table.canOpen(open, s.perk())).findFirst().orElse(null);
-			if (next == null) return out;
+			Step next = left.stream().filter(s -> s.perk().tier() <= now.tier() && table.canOpen(open, s.perk())).findFirst().orElse(null);
+			if (next == null) {
+				out.addAll(left);
+				return out;
+			}
 			left.remove(next);
 			out.add(next);
 			open.put(next.perk().name(), 1);
@@ -152,13 +155,31 @@ public final class HotmPlan {
 		return ups.stream().sorted(Comparator.comparing((Step s) -> perPowder.get(s)).reversed().thenComparing(Step::cost)).toList();
 	}
 
-	public Step next(Changes changes) {
+	// started = the perk levelled last, it goes on to its planned level even when another one gets better
+	public Step next(Changes changes, String started) {
+		Step best = null;
 		for (Step s : changes.order()) {
-			int level = now.level(s.perk());
-			String kind = s.unlock() ? HotmTree.TOKEN : s.perk().powder();
-			long price = s.unlock() ? 1 : s.perk().cost(level + 1);
-			if ((s.unlock() || level > 0) && now.free().getOrDefault(kind, 0L) >= price) return s;
+			if (!canBuy(s)) continue;
+			if (s.unlock() || s.perk().name().equals(started)) return s;
+			if (best == null) best = s;
 		}
-		return null;
+		return best;
+	}
+
+	private boolean canBuy(Step s) {
+		int level = now.level(s.perk());
+		if (s.unlock()) {
+			return s.perk().tier() <= now.tier() && table.canOpen(now.levels(), s.perk()) && now.free().getOrDefault(HotmTree.TOKEN, 0L) > 0;
+		}
+		return level > 0 && now.free().getOrDefault(s.perk().powder(), 0L) >= s.perk().cost(level + 1);
+	}
+
+	static String started(HotmNow before, HotmNow now, String was) {
+		String out = was;
+		for (Map.Entry<String, Integer> e : now.levels().entrySet()) {
+			int from = before.levels().getOrDefault(e.getKey(), 0);
+			if (from > 0 && e.getValue() > from) out = e.getKey();
+		}
+		return out;
 	}
 }

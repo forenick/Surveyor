@@ -25,6 +25,7 @@ import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.progression.HotmPlan.Changes;
+import dev.skysurveyor.progression.HotmPlan.Step;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.SmallFile;
@@ -36,10 +37,7 @@ public final class LiveHotmPlans {
 
 	public record View(String tree, HotmPlan plan, Changes changes, HotmWorth worth) {
 		public static View of(String tree, HotmPlan plan, HotmWorth worth) {
-			return new View(tree, plan, plan.changes(s -> {
-				HotmWorth.Gain gain = worth.changed().get(s.perk().name());
-				return gain == null ? 0 : gain.coins();
-			}), worth);
+			return new View(tree, plan, plan.changes(s -> worth.powder().getOrDefault(s.perk().name(), 0.0)), worth);
 		}
 	}
 
@@ -65,6 +63,7 @@ public final class LiveHotmPlans {
 	private boolean canSave;
 	private boolean dirty;
 	private final Map<String, HotmNow> last = new HashMap<>();
+	private final Map<String, String> started = new HashMap<>();
 	private final List<String> trees = new ArrayList<>();
 	private Upgrades list;
 	private HotmTree table;
@@ -92,6 +91,9 @@ public final class LiveHotmPlans {
 		this.io = io;
 		file = folder.resolve(FILE);
 		io.accept(() -> {
+			// read here once, the first use would read them while the game draws
+			HotmTree.defaults();
+			HotmLore.load();
 			HotmPlans read = SmallFile.read(file, HotmPlans::fromJson, HotmPlans::json, new HotmPlans(), "HOTM plans");
 			client.execute(() -> Guard.run("hotm plans load", () -> {
 				// broken file, never save over it
@@ -117,7 +119,9 @@ public final class LiveHotmPlans {
 		for (String name : live.gear().allTrees().keySet()) {
 			HotmNow is = HotmNow.of(table, live.gear(), name, now);
 			if (is == null || !is.whole()) continue;
-			dirty |= plans.follow(table, name, last.put(name, is), is);
+			HotmNow before = last.put(name, is);
+			dirty |= plans.follow(table, name, before, is);
+			if (before != null) started.put(name, HotmPlan.started(before, is, started.get(name)));
 			trees.add(name);
 		}
 		// right after an unlock the tokens and the perks don't add up for a moment, and the tree is gone until they do
@@ -175,10 +179,19 @@ public final class LiveHotmPlans {
 			if (patterns.matches("gear.hotm_slot", name)) shown = GearText.tree(patterns, LiveProgression.slot(s.index, s.getItem(), true).lore());
 		}
 		if (shown == null || !trees.contains(shown)) return null;
+		// the tree open in the menu is also the one the planner shows next
 		pick(shown);
 		if (plans.get(tree) == null || !shows()) return null;
-		if (view == null || view.worth() == HotmWorth.NONE) refresh();
-		return view == null ? null : HotmMenu.of(patterns, plan, View.of(tree, plan, view.worth()).changes(), names);
+		refresh();
+		if (view == null) return null;
+		Changes changes = view.plan() == plan ? view.changes() : View.of(tree, plan, view.worth()).changes();
+		HotmMenu.Shown next = HotmMenu.of(patterns, plan, changes, started.get(tree), names);
+		if (next == null || next.slot() == HotmMenu.NO_SLOT) return next;
+		HotmTree.Perk perk = table.perk(next.name());
+		Slot slot = screen.getMenu().slots.get(next.slot());
+		// the menu is read twice a second, the item itself already shows a level bought since
+		if (perk == null || !slot.hasItem() || progression.bought(slot, perk.name()) == plan.now().level(perk)) return next;
+		return new HotmMenu.Shown(HotmMenu.NO_SLOT, null, next.lines());
 	}
 
 	public static String name(Slot slot) {
@@ -191,6 +204,10 @@ public final class LiveHotmPlans {
 
 	public HotmPlan plan() {
 		return plan;
+	}
+
+	public Step next() {
+		return view.plan().next(view.changes(), started.get(tree));
 	}
 
 	public View view() {

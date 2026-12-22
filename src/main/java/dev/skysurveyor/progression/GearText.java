@@ -156,39 +156,12 @@ public final class GearText {
 				refund = counts(s, "gear.hotm_refund");
 				continue;
 			}
-			HotmTree.Perk known = HotmTree.defaults().perk(name);
-			if (known != null && known.max() == 1) {
-				boolean on = says(s, "gear.perk_enabled") || says(s, "gear.perk_unlocked") || says(s, "gear.perk_selected");
-				// unlocked but not selected unconfirmed
-				singles.put(name, new Gear.Perk(now, says(s, "gear.perk_cost") ? 0 : 1, 1, on, 0));
+			Gear.Perk p = perk(s, name, now);
+			if (p == null) continue;
+			if (single(name)) {
+				singles.put(name, p);
 				continue;
 			}
-			Matcher level = patterns.match("gear.perk_level", TextPatterns.clean(s.lore().getFirst()));
-			if (level == null) continue;
-			boolean enabled = false;
-			boolean owned = false;
-			int next = 0;
-			boolean upgrade = false;
-			for (String line : s.lore()) {
-				String l = TextPatterns.clean(line);
-				if (upgrade) {
-					Matcher m = patterns.match("gear.perk_level", l.strip());
-					if (m != null) next = (int) TextPatterns.number(m.group("level"));
-					upgrade = false;
-				}
-				if (patterns.matches("gear.perk_upgrade", l.strip())) {
-					upgrade = true;
-				} else if (patterns.matches("gear.perk_enabled", l) || patterns.matches("gear.perk_unlocked", l)) {
-					owned = true;
-					enabled = true;
-				} else if (patterns.matches("gear.perk_disabled", l)) {
-					owned = true;
-				}
-			}
-			int n = (int) TextPatterns.number(level.group("level"));
-			int max = level.group("max") == null ? 0 : (int) TextPatterns.number(level.group("max"));
-			// a locked perk shows Level 1 too
-			Gear.Perk p = new Gear.Perk(now, owned ? n : 0, max, enabled, owned ? next : 0);
 			shown.put(name, p);
 			if (gear.perk(name, p)) changed.add(HOTM + "." + name);
 		}
@@ -196,6 +169,45 @@ public final class GearText {
 		if (tree == null || shown.isEmpty()) return;
 		GearTrees.Bar bar = refund == null || !free.containsKey(HotmTree.TOKEN) ? null : new GearTrees.Bar(now, free, refund);
 		if (gear.tree(tree, place == Owned.Place.SHAFT, shown, singles, bar, top, bottom, now)) changed.add(TREES + "." + tree);
+	}
+
+	private static boolean single(String name) {
+		HotmTree.Perk known = HotmTree.defaults().perk(name);
+		return known != null && known.max() == 1;
+	}
+
+	Gear.Perk perk(Slot s, String name, long now) {
+		if (single(name)) {
+			boolean on = says(s, "gear.perk_enabled") || says(s, "gear.perk_unlocked") || says(s, "gear.perk_selected");
+			// how an ability looks that is unlocked but not selected is unconfirmed, so only its cost says it's locked
+			return new Gear.Perk(now, says(s, "gear.perk_cost") ? 0 : 1, 1, on, 0);
+		}
+		Matcher level = s.lore().isEmpty() ? null : patterns.match("gear.perk_level", TextPatterns.clean(s.lore().getFirst()));
+		if (level == null) return null;
+		boolean enabled = false;
+		boolean owned = false;
+		int next = 0;
+		boolean upgrade = false;
+		for (String line : s.lore()) {
+			String l = TextPatterns.clean(line);
+			if (upgrade) {
+				Matcher m = patterns.match("gear.perk_level", l.strip());
+				if (m != null) next = (int) TextPatterns.number(m.group("level"));
+				upgrade = false;
+			}
+			if (patterns.matches("gear.perk_upgrade", l.strip())) {
+				upgrade = true;
+			} else if (patterns.matches("gear.perk_enabled", l) || patterns.matches("gear.perk_unlocked", l)) {
+				owned = true;
+				enabled = true;
+			} else if (patterns.matches("gear.perk_disabled", l)) {
+				owned = true;
+			}
+		}
+		int n = (int) TextPatterns.number(level.group("level"));
+		int max = level.group("max") == null ? 0 : (int) TextPatterns.number(level.group("max"));
+		// a locked perk shows Level 1 too
+		return new Gear.Perk(now, owned ? n : 0, max, enabled, owned ? next : 0);
 	}
 
 	static String tree(TextPatterns patterns, List<String> lore) {

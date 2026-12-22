@@ -4,12 +4,11 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-public record HotmWorth(Gain adds, Map<String, Gain> changed, Map<String, Gain> next) {
-	public static final HotmWorth NONE = new HotmWorth(null, Map.of(), Map.of());
+public record HotmWorth(Gain adds, Map<String, Gain> changed, Map<String, Gain> next, Map<String, Double> powder) {
+	public static final HotmWorth NONE = new HotmWorth(null, Map.of(), Map.of(), Map.of());
 
 	public record Gain(double coins, boolean unsure) {
 	}
-
 
 	static HotmWorth of(Valued.Player player, Upgrades list, Gear.Trees trees, String tree, HotmPlan plan) {
 		if (!tree.equals(trees.shaft()) && !tree.equals(trees.tunnels())) return NONE;
@@ -19,6 +18,7 @@ public record HotmWorth(Gain adds, Map<String, Gain> changed, Map<String, Gain> 
 		HotmNow now = plan.now();
 		Map<String, Double> whole = new LinkedHashMap<>();
 		Map<String, Gain> changed = new HashMap<>();
+		Map<String, Double> powder = new HashMap<>();
 		boolean unsure = false;
 		for (HotmTree.Perk p : plan.table().perks()) {
 			int from = now.off().contains(p.name()) ? 0 : now.level(p);
@@ -33,7 +33,10 @@ public record HotmWorth(Gain adds, Map<String, Gain> changed, Map<String, Gain> 
 			if (step.isEmpty()) continue;
 			boolean guess = ProgressionList.why(step) != null;
 			unsure |= guess;
-			changed.put(p.name(), new Gain(player.gain(step), guess));
+			double gain = player.gain(step);
+			changed.put(p.name(), new Gain(gain, guess));
+			// the token already paid for level 1, the powder only buys the levels after it
+			powder.put(p.name(), from > 0 || to < 2 ? gain : player.gain(PowderList.place(Valued.step(perk.at(1), perk.at(to)), side)));
 			step.forEach((key, x) -> whole.merge(key, x, Double::sum));
 		}
 		double adds = whole.isEmpty() ? 0 : player.gain(whole);
@@ -45,6 +48,6 @@ public record HotmWorth(Gain adds, Map<String, Gain> changed, Map<String, Gain> 
 			Map<String, Double> step = PowderList.place(Valued.step(perk.at(level), perk.at(level + 1)), side);
 			if (!step.isEmpty()) next.put(p.name(), new Gain(player.gain(Valued.merge(whole, step)) - adds, ProgressionList.why(step) != null));
 		}
-		return new HotmWorth(new Gain(adds, unsure), Map.copyOf(changed), Map.copyOf(next));
+		return new HotmWorth(new Gain(adds, unsure), Map.copyOf(changed), Map.copyOf(next), Map.copyOf(powder));
 	}
 }

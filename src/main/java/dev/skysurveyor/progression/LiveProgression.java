@@ -223,6 +223,11 @@ public final class LiveProgression {
 		goalOwned();
 	}
 
+	int bought(Slot slot, String perk) {
+		Gear.Perk seen = text.perk(slot(slot.index, slot.getItem(), true), perk, 0);
+		return seen == null ? -1 : seen.bought();
+	}
+
 	static GearText.Slot slot(int index, ItemStack stack, boolean withLore) {
 		if (stack.isEmpty()) return null;
 		List<String> lore = new ArrayList<>();

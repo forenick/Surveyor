@@ -20,6 +20,14 @@ import dev.skysurveyor.progression.Valued;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class ProgressionCells {
+	static final int PAD = 6;
+	static final int ICON = 16;
+	static final int ICON_GAP = 4;
+	static final int ROW_PAD = 2;
+	static final int LINE = 0x1CFFFFFF;
+	static final int BUTTON_PAD = 12;
+	static final int BUTTON_GAP = 4;
+	static final String PERK_ICON = "Heart of the Mountain perk";
 	static final String BLOCKED = "Can't be valued";
 
 	private ProgressionCells() {
