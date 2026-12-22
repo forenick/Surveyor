@@ -16,14 +16,9 @@ import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.container.UIContainers;
-import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.ParentUIComponent;
-import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
-import io.wispforest.owo.ui.core.VerticalAlignment;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -68,8 +63,7 @@ public class HotmPlanShots implements FabricClientGameTest {
 	private static final int SHIFT = 1;
 	private static final int CONTROL = 2;
 
-	private LiveHotmPlans plans;
-	private HotmPlanPanel panel;
+	private final LiveHotmPlans plans = Surveyor.HOTM_PLANS;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -82,14 +76,6 @@ public class HotmPlanShots implements FabricClientGameTest {
 		context.getInput().resizeWindow(1920, 1080);
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
-			context.runOnClient(mc -> {
-				plans = Surveyor.HOTM_PLANS;
-				panel = new HotmPlanPanel(plans, () -> PackButton.sized("Open", PageBar.BUTTON_PAD, b -> {
-				}));
-				ClientTickEvents.END_CLIENT_TICK.register(client -> {
-					if (client.gui.screen() instanceof JournalScreen) panel.poll();
-				});
-			});
 			for (int scale : new int[] {2, 3, 4}) {
 				if (scales.isBlank() || scales.contains("" + scale)) shots(context, scale);
 			}
@@ -270,23 +256,9 @@ public class HotmPlanShots implements FabricClientGameTest {
 
 	private void install(ClientGameTestContext context) {
 		context.runOnClient(mc -> {
-			FlowLayout root = root(mc);
-			if (root.children().get(2).id() != null) return;
-			root.removeChild(root.children().get(2));
-			FlowLayout content = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
-			content.id("hotm");
-			content.gap(5);
-			content.margins(Insets.top(5));
-			FlowLayout views = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
-			views.surface(ScreenParts.PANEL);
-			views.padding(Insets.horizontal(4));
-			views.gap(4);
-			views.verticalAlignment(VerticalAlignment.CENTER);
-			for (String view : List.of("Upgrades", "Consumables", "Powder", "§eHOTM plan", "Not seen yet", "Owned")) views.child(PackButton.sized(view, 12, b -> {
-			}));
-			content.child(views);
-			panel.build(content, mc.gui.screen().width, mc.gui.screen().height);
-			root.child(2, content);
+			if (chest(root(mc)) != null) return;
+			UIComponent view = find(root(mc), c -> c instanceof ButtonComponent b && ScreenParts.strip(b.getMessage().getString()).equals("HOTM plan"));
+			((ButtonComponent) view).onPress(new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
 		});
 	}
 

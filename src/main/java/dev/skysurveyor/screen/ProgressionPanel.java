@@ -53,6 +53,7 @@ final class ProgressionPanel {
 	private static final String RED_MENUS = "§cRed menus §7aren't read yet";
 	private static final int BUTTON_PAD = 12;
 	private static final int BUTTON_GAP = 4;
+	private static final int PLAN_BAR = 24;
 	private static final int STRIP = 23;
 	private static final int STRIP_GAP = 7;
 	private static final int BAR_WIDE = 180;
@@ -62,7 +63,7 @@ final class ProgressionPanel {
 	private static final int BAR_FILL = 0xFFFFAA00;
 
 	enum View {
-		UPGRADES("Upgrades"), USES("Consumables"), POWDER(ProgressionPanel.POWDER), NOT_SEEN("Not seen yet"), OWNED("Owned");
+		UPGRADES("Upgrades"), USES("Consumables"), POWDER(ProgressionPanel.POWDER), HOTM_PLAN("HOTM plan"), NOT_SEEN("Not seen yet"), OWNED("Owned");
 
 		final String label;
 
@@ -74,6 +75,7 @@ final class ProgressionPanel {
 	final ProgressionMenus menus = new ProgressionMenus();
 	private final ProgressionTable table = new ProgressionTable(this);
 	private final ProgressionSide side = new ProgressionSide(this);
+	private final HotmPlanPanel hotm = new HotmPlanPanel(Surveyor.HOTM_PLANS, menus::openHotm);
 	final JournalScreen screen;
 	private final ItemIcons icons = new ItemIcons();
 	private static View view = View.UPGRADES;
@@ -116,6 +118,7 @@ final class ProgressionPanel {
 
 	List<String> help() {
 		if (!menus.any()) return List.of(RED_MENUS);
+		if (view == View.HOTM_PLAN) return HotmPlanPanel.help();
 		return List.of("§fClick §7a row for details", "§fRight-click §7an upgrade you already have", "§fScroll §7the chart to zoom", RED_MENUS);
 	}
 
@@ -152,6 +155,17 @@ final class ProgressionPanel {
 		}
 		ProgressionList.Result result = rows.result();
 		View v = shownView(result);
+		if (v == View.HOTM_PLAN) {
+			overlay = false;
+			FlowLayout bar = views(result, v, inner - 2 * PAD, font);
+			bar.surface(PANEL);
+			bar.padding(Insets.horizontal(PAD));
+			bar.verticalSizing(Sizing.fixed(PLAN_BAR));
+			column.child(bar);
+			hotm.build(column, width, screen.height);
+			content.child(column);
+			return;
+		}
 		Chip on = v == View.UPGRADES ? chip(result) : null;
 		List<Row> main = table.main(result);
 		boolean wide = width >= SIDE_FROM;
@@ -206,7 +220,7 @@ final class ProgressionPanel {
 
 	private static boolean shows(ProgressionList.Result result, View v) {
 		return switch (v) {
-			case UPGRADES -> true;
+			case UPGRADES, HOTM_PLAN -> true;
 			case USES -> !result.uses().isEmpty();
 			case POWDER -> !result.perks().isEmpty();
 			case NOT_SEEN -> !result.notSeen().isEmpty() || !result.perksSeen();
@@ -221,6 +235,7 @@ final class ProgressionPanel {
 			case POWDER -> result.perks().size();
 			case NOT_SEEN -> result.notSeen().size() + (result.perksSeen() ? 0 : 1);
 			case OWNED -> result.owned().size();
+			case HOTM_PLAN -> 0;
 		};
 	}
 
@@ -275,6 +290,10 @@ final class ProgressionPanel {
 		return main.isEmpty() ? null : main.getFirst();
 	}
 
+	private static String number(ProgressionList.Result result, View v) {
+		return v == View.HOTM_PLAN ? "" : " " + count(result, v);
+	}
+
 	FlowLayout views(ProgressionList.Result result, View on, int inner, Font font) {
 		List<View> shown = new ArrayList<>();
 		for (View v : View.values()) {
@@ -284,7 +303,7 @@ final class ProgressionPanel {
 		int wide = -BUTTON_GAP;
 		for (View v : shown) {
 			names += font.width(v.label) + BUTTON_PAD + BUTTON_GAP;
-			wide += font.width(v.label + " " + count(result, v)) + BUTTON_PAD + BUTTON_GAP;
+			wide += font.width(v.label + number(result, v)) + BUTTON_PAD + BUTTON_GAP;
 		}
 		String now = "§7You now " + ProgressionText.GOLD + ProgressionText.price(result.now()) + "§7 / h";
 		int end = KeptScroll.GUTTER + ROW_PAD;
@@ -293,7 +312,7 @@ final class ProgressionPanel {
 		boolean counts = wide + (shows ? nowWidth : 0) <= inner;
 		FlowLayout bar = buttonLine();
 		for (View v : shown) {
-			String text = (v == on ? "§e" : "§f") + v.label + (counts ? " §7" + count(result, v) : "");
+			String text = (v == on ? "§e" : "§f") + v.label + (counts ? "§7" + number(result, v) : "");
 			bar.child(PackButton.sized(text, BUTTON_PAD, b -> Guard.run("progression view", () -> {
 				view = v;
 				picked = null;
@@ -394,6 +413,7 @@ final class ProgressionPanel {
 	}
 
 	void poll() {
+		if (view == View.HOTM_PLAN) hotm.poll();
 		side.poll();
 	}
 

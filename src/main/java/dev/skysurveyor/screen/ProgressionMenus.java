@@ -71,6 +71,11 @@ final class ProgressionMenus {
 		return menuName(Menu.HOTM, brief);
 	}
 
+	ButtonComponent openHotm() {
+		MenuList.Row hotm = all.stream().filter(r -> r.menu() == Menu.HOTM).findFirst().orElseThrow();
+		return menuButton(hotm, "Open", System.currentTimeMillis());
+	}
+
 	ButtonComponent button(MenuList.Row r, long now) {
 		return menuButton(r, menuText(r, brief), now);
 	}
