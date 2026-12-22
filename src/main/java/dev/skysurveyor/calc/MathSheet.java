@@ -99,7 +99,7 @@ public final class MathSheet {
 									t.append("       ").append(strip(row.cell())).append('\n');
 									continue;
 								}
-								t.append(String.format(Locale.ROOT, "   %2d  %-24s %13s  %6s  loop %s%s%n", row.number(), strip(row.cell()), row.rate(),
+								t.append(String.format(Locale.ROOT, "   %2d  %-24s %13s  %6s  loop %s%s\n", row.number(), strip(row.cell()), row.rate(),
 										row.often(), row.loop(), row.lowers() ? "  lowers it" : ""));
 							}
 						}
@@ -384,8 +384,8 @@ public final class MathSheet {
 		String faster = Format.percent(ColdModel.STEP_FASTER);
 		lines.add(Sum.info(Part.of("Seconds a cold"),
 				base + " × (1 + Cold Resistance ÷ 100) ÷ (1 + " + faster + " × steps of " + dur(ColdModel.STEP_SECONDS) + " inside)",
-				List.of(game(base, "Cold pace", "Game log 1, checked on 9 freezes"), Part.of(", "),
-						game(faster, "Cold speeds up", "Every " + plainNumber(ColdModel.STEP_SECONDS) + " s inside, game log 1")),
+				List.of(game(base, "Cold pace", "Measured in game, checked on 9 freezes"), Part.of(", "),
+						game(faster, "Cold speeds up", "Every " + plainNumber(ColdModel.STEP_SECONDS) + " s inside, measured in game")),
 				Part.of(""), 0));
 		lines.add(Sum.info(Part.of("Freeze at"), "", List.of(game(ColdModel.FREEZE_COLD + " cold", "Freeze", "The scoreboard shows 99, then you die")),
 				Part.of(""), 0));
@@ -394,7 +394,7 @@ public final class MathSheet {
 		double camp = n.get(NumberId.CAMPFIRE);
 		double second = ColdModel.campfireSeconds(freeze, 2) - ColdModel.campfireSeconds(freeze, 1);
 		lines.add(Sum.of(Part.of("Campfire adds"), ColdModel.CAMPFIRE_COLD + " more cold at the same pace",
-				List.of(game(String.valueOf(ColdModel.CAMPFIRE_COLD), "Campfire", "Research 05, less when you have less"),
+				List.of(game(String.valueOf(ColdModel.CAMPFIRE_COLD), "Campfire", "Measured in game, less when you have less"),
 						Part.of(" from " + clock(freeze))),
 				new Part(clock(camp), Mark.CALCULATED, List.of("§fCampfire adds", Mark.CALCULATED.line(), "§7A 2nd adds " + clock(second)), null, -1), camp, x -> ColdModel.campfireSeconds(x[0], 1), freeze));
 		return new Section("freeze", 0, "Freeze", "", Part.of(clock(freeze)), lines);
@@ -521,7 +521,7 @@ public final class MathSheet {
 		List<Part> fiestaParts = new ArrayList<>(List.of(Part.of(fiestaText)));
 		if (fiesta == Fiesta.State.COLE || fiesta == Fiesta.State.FLASK) {
 			fiestaParts.add(game(plainNumber(FiestaScale.fortune(fiesta, data)), fiesta == Fiesta.State.COLE ? "Cole's fortune" : "Fiesta Flask fortune",
-					"CW Mining_Fiesta, Fiesta_Flask"));
+					"Wiki, Mining Fiesta and Fiesta Flask"));
 		}
 		lines.add(Sum.info(Part.of("Mining Fiesta"), "", fiestaParts, Part.of(""), 0));
 		Part gpbPart = num(NumberId.GEMS_PER_BLOCK, whole(c.gpb()));
@@ -636,7 +636,7 @@ public final class MathSheet {
 		int base = (int) data.value("corpses_base");
 		double[] corpses = {(1 - third) * (1 - extra), third * (1 - extra) + (1 - third) * extra, third * extra};
 		lines.add(Sum.of(Part.of("Corpses"), base + ", a 3rd half the time, Extra corpse chance adds 1",
-				List.of(game(String.valueOf(base), "Corpses", "Research 11"), Part.of(", "), game(Format.percent(third), "Third corpse", "Wiki, fits your journal"),
+				List.of(game(String.valueOf(base), "Corpses", "Measured in game"), Part.of(", "), game(Format.percent(third), "Third corpse", "Wiki, fits your journal"),
 						Part.of(", "), num(NumberId.EXTRA_CORPSE, Format.percent(extra))),
 				Part.of(base + ": " + Format.percent(corpses[0]) + "  " + (base + 1) + ": " + Format.percent(corpses[1]) + "  " + (base + 2) + ": "
 						+ Format.percent(corpses[2])), corpses[0], x -> (1 - x[0]) * (1 - x[1]), third, extra));
@@ -660,14 +660,14 @@ public final class MathSheet {
 		double types = data.value("shaft_types");
 		if (spawnGem == null) {
 			lines.add(Sum.of(Part.of("Shaft type"), "1 ÷ shaft types", List.of(Part.of("1 ÷ "), game(Format.number(Math.round(types)), "Shaft types",
-					"CW Glacite_Mineshafts")), Part.of(pct(type, 2)), type, x -> 1 / x[0], types));
+					"Wiki, Glacite Mineshafts")), Part.of(pct(type, 2)), type, x -> 1 / x[0], types));
 		} else if (spawnGem.equals(gem.code()) && n.num(NumberId.SPAWN_GEM).source() == Source.START) {
 			double weight = data.value("type_weight");
 			double last = data.value("last_block_weight");
 			lines.add(Sum.of(Part.of("Shaft type"), "your spawn gem, last block rule: (weight + last block) ÷ (types × weight + last block)",
-					List.of(Part.of("("), game(plainNumber(weight), "Weight per type", "CW Glacite_Mineshafts"), Part.of(" + "),
-							game(plainNumber(last), "Last block weight", "CW Glacite_Mineshafts, unconfirmed"), Part.of(") ÷ ("),
-							game(Format.number(Math.round(types)), "Shaft types", "CW Glacite_Mineshafts"), Part.of(" × " + plainNumber(weight) + " + "
+					List.of(Part.of("("), game(plainNumber(weight), "Weight per type", "Wiki, Glacite Mineshafts"), Part.of(" + "),
+							game(plainNumber(last), "Last block weight", "Wiki, Glacite Mineshafts, unconfirmed"), Part.of(") ÷ ("),
+							game(Format.number(Math.round(types)), "Shaft types", "Wiki, Glacite Mineshafts"), Part.of(" × " + plainNumber(weight) + " + "
 									+ plainNumber(last) + ")")),
 					Part.of(pct(type, 2)), type, x -> (x[0] + x[1]) / (x[2] * x[0] + x[1]), weight, last, types));
 		} else if (spawnGem.equals(gem.code())) {
@@ -676,7 +676,7 @@ public final class MathSheet {
 		} else {
 			lines.add(Sum.of(Part.of("Shaft type"), "(100% − spawn gem share) ÷ " + Math.round(types - 1),
 					List.of(Part.of("(100% − "), num(NumberId.SPAWN_GEM, Format.percent(n.get(NumberId.SPAWN_GEM))), Part.of(") ÷ "),
-							game(Format.number(Math.round(types - 1)), "Shaft types", Math.round(types) + ", the rest share it, CW Glacite_Mineshafts")),
+							game(Format.number(Math.round(types - 1)), "Shaft types", Math.round(types) + ", the rest share it. Wiki, Glacite Mineshafts")),
 					Part.of(pct(type, 2)), type, x -> (1 - x[0]) / (x[1] - 1), n.get(NumberId.SPAWN_GEM), types));
 		}
 		boolean multi = c.layouts().size() > 1;

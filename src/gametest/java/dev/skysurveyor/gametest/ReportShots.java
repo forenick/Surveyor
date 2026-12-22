@@ -68,11 +68,12 @@ final class ReportShots {
 			}
 			clickButton(context, "Copy text");
 			for (int i = 0; i < 100 && context.computeOnClient(mc -> mc.keyboardHandler.getClipboard()).isEmpty(); i++) context.waitTicks(2);
+			String copied = context.computeOnClient(mc -> mc.keyboardHandler.getClipboard());
+			if (!copied.contains("Surveyor")) throw new AssertionError("Copy text put no report on the clipboard");
 			context.waitTicks(20);
 			parkCursor(context);
 			shot(context, "report-copied-scale" + scale);
 			if (scale == 2) {
-				String copied = context.computeOnClient(mc -> mc.keyboardHandler.getClipboard());
 				try {
 					java.nio.file.Path out = java.nio.file.Path.of("screenshots", "report.txt");
 					java.nio.file.Files.createDirectories(out.getParent());

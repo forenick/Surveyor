@@ -39,6 +39,8 @@ import dev.skysurveyor.screen.JournalScreen;
 final class ShotKit {
 	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls",
 			"looks", "portal", "progression", "cooldown", "xp", "gemprice", "leap", "card", "guard");
+	// without this a run at scale 3 or 4 passes and shoots nothing
+	private static final Set<String> SCALE_2_ONLY = Set.of("cooldown", "xp", "gemprice", "overlays", "badges");
 	private static final Set<String> SHOTS = groups();
 	static final int[] SCALES = scales();
 	static final String STARTING = "Starting values until…";
@@ -72,7 +74,12 @@ final class ShotKit {
 	private static int[] scales() {
 		String list = System.getProperty("skysurveyor.scales", "");
 		int[] out = Arrays.stream(list.split(",")).filter(s -> !s.isBlank()).mapToInt(s -> Integer.parseInt(s.trim())).toArray();
-		return out.length == 0 ? new int[] {2, 3, 4} : out;
+		if (out.length == 0) return new int[] {2, 3, 4};
+		for (int scale : out) if (scale < 2 || scale > 4) throw new AssertionError("Unknown -Pscales " + scale + ", pick from 2, 3 and 4");
+		if (Arrays.stream(out).noneMatch(scale -> scale == 2)) {
+			for (String group : SHOTS) if (SCALE_2_ONLY.contains(group)) throw new AssertionError("-Pshots=" + group + " is only shot at scale 2");
+		}
+		return out;
 	}
 
 	static boolean wants(String group) {

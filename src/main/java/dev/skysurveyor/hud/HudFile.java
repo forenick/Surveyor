@@ -30,6 +30,8 @@ public final class HudFile {
 	private final Supplier<LocalDateTime> clock;
 	private final Function<String, HudLayout> parse;
 	private boolean loaded;
+	// the layout in the file isn't the one on screen, so the first save has to back it up
+	private boolean unused = true;
 	private String backupSuffix;
 
 	public HudFile(Path file, Executor io) {
@@ -51,14 +53,18 @@ public final class HudFile {
 		return CompletableFuture.supplyAsync(this::read, io);
 	}
 
-	public void loaded() {
+	public void loaded(boolean used) {
 		loaded = true;
+		if (used) unused = false;
 	}
 
 	// false = still loading: this is only the default layout and would overwrite the player's file
 	public boolean save(String json, BooleanSupplier unchanged) {
 		if (!loaded && unchanged.getAsBoolean()) return false;
+		boolean keep = unused;
+		unused = false;
 		Runnable write = () -> {
+			if (keep && backupSuffix == null) backupSuffix = OLD;
 			try {
 				write(json);
 			} catch (IOException | RuntimeException e) {

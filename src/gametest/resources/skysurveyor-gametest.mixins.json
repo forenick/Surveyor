@@ -9,7 +9,9 @@
 		"FreeShotMixin",
 		"LongWaitMixin",
 		"NoFrameLimitMixin",
-		"OtherChatModMixin"
+		"OtherChatModMixin",
+		"OwnCardClipboardMixin",
+		"OwnClipboardMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
