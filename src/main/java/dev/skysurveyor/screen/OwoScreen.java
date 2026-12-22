@@ -41,7 +41,7 @@ public abstract class OwoScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		boolean resized = width != builtWidth || height != builtHeight;
 		builtWidth = width;
 		builtHeight = height;
-		super.init();
+		guarded("screen build", super::init);
 		if (!first && !invalid) guarded("screen refill", () -> refill(resized));
 	}
 

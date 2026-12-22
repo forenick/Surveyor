@@ -4,6 +4,15 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.167
+- Fixed typed text getting lost when you close the settings, entry title or portal screen right after.
+- Fixed the HUD layout being replaced when the HUD editor was opened right at startup.
+- Fixed a setting jumping back right after you changed it.
+- Fixed settings and progression changes getting lost when you quit during a slow download or report.
+- Fixed a bug report showing Saved when it couldn't be saved.
+- Fixed a red -0.0k on Progression for a loss under 50 coins.
+- Calculator hovers name the wiki or a measurement as their source.
+
 ### 0.30.0-alpha.166
 - A Surveyor screen that hits an error closes and no longer crashes the game.
 

@@ -49,8 +49,8 @@ public final class LiveSettings {
 		T old = section.of(before);
 		T value = section.of(after);
 		if (value.equals(old)) return;
-		config.set(section, value);
-		io.execute(() -> config.save(section, old, value));
+		config.change(section, value);
+		io.execute(() -> config.saveChange(section, old, value));
 	}
 
 	// runs on the thread that called change(), and not for a hand edit of config.json

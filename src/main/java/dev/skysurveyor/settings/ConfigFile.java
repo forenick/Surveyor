@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -36,6 +37,7 @@ final class ConfigFile {
 	// false = defaults may stand in for what the player picked, so nothing may delete logs by them
 	private volatile boolean readCleanly;
 	private final Set<String> unread = ConcurrentHashMap.newKeySet();
+	private final Map<String, Integer> unsaved = new ConcurrentHashMap<>();
 	private volatile boolean sectionsRead;
 	private long loadedMtime = Long.MIN_VALUE;
 
@@ -49,6 +51,17 @@ final class ConfigFile {
 
 	Settings get() {
 		return memory.get();
+	}
+
+	// from here until its save the file is older than memory, a reload in between leaves the section alone
+	<T> void change(ConfigSection<T> section, T value) {
+		unsaved.merge(section.key(), 1, Integer::sum);
+		set(section, value);
+	}
+
+	<T> void saveChange(ConfigSection<T> section, T before, T after) {
+		save(section, before, after);
+		unsaved.computeIfPresent(section.key(), (key, count) -> count == 1 ? null : count - 1);
 	}
 
 	// one section only: another thread can be changing a different one
@@ -163,7 +176,8 @@ final class ConfigFile {
 	private <T> boolean load(ConfigSection<T> section, JsonObject json) {
 		try {
 			T loaded = read(section, json);
-			set(section, loaded == null ? section.of(Settings.DEFAULTS) : loaded);
+			T value = loaded == null ? section.of(Settings.DEFAULTS) : loaded;
+			memory.updateAndGet(settings -> unsaved.containsKey(section.key()) ? settings : section.in(settings, value));
 			unread.remove(section.key());
 			return true;
 		} catch (RuntimeException e) {

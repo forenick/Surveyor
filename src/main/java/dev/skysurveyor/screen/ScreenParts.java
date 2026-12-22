@@ -1,9 +1,13 @@
 package dev.skysurveyor.screen;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -24,9 +28,12 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
 import org.joml.Vector2i;
 
+import dev.skysurveyor.debug.EventLog;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.McCompat;
 
 public final class ScreenParts {
 	public static final Surface PANEL = Surface.flat(0xE8141414).and(Surface.outline(0x30FFFFFF));
@@ -105,6 +112,18 @@ public final class ScreenParts {
 	public static void rehome(TextBoxComponent field) {
 		field.moveCursorToEnd(false);
 		field.moveCursorToStart(false);
+	}
+
+	static void openFolder(EventLog log, String name, Supplier<Path> folder) {
+		Util.nonCriticalIoPool().execute(() -> {
+			try {
+				Path path = folder.get();
+				Files.createDirectories(path);
+				McCompat.openPath(path);
+			} catch (IOException e) {
+				log.add(System.currentTimeMillis(), EventLog.Kind.ERROR, "Could not open the " + name + " folder: " + e.getMessage());
+			}
+		});
 	}
 
 	static List<ClientTooltipComponent> tips(List<Component> lines) {

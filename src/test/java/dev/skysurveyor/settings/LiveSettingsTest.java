@@ -45,6 +45,27 @@ class LiveSettingsTest {
 	}
 
 	@Test
+	void reloadBeforeTheSaveKeepsTheChange(@TempDir Path tmp) throws Exception {
+		List<Runnable> queue = new ArrayList<>();
+		LiveSettings live = new LiveSettings();
+		live.start(tmp, queue::add);
+		live.reloadIfChanged();
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\"journal\": {\"byDay\": false}, \"summary\": {\"seconds\": 9}}");
+		Files.setLastModifiedTime(file, FileTime.fromMillis(1_000));
+		live.change(s -> s.withJournal(s.journal().withByDay(true)));
+		live.reloadIfChanged();
+		assertTrue(live.get().journal().byDay());
+		assertEquals(9, live.get().summary().seconds(), "the other sections are read");
+
+		queue.forEach(Runnable::run);
+		Files.writeString(file, "{\"journal\": {\"byDay\": false}}");
+		Files.setLastModifiedTime(file, FileTime.fromMillis(2_000));
+		live.reloadIfChanged();
+		assertFalse(live.get().journal().byDay(), "saved, so the file counts again");
+	}
+
+	@Test
 	void changeSetsMemoryAndSavesOnlyThatSection(@TempDir Path tmp) throws Exception {
 		Files.writeString(tmp.resolve("config.json"),
 				"{\"money\": {\"bazaarTax\": 2, \"later\": 5}, \"journal\": {\"byDay\": false}, \"summary\": {\"seconds\": 900}, \"other\": 1}");

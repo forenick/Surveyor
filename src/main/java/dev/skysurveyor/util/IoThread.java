@@ -1,5 +1,6 @@
 package dev.skysurveyor.util;
 
+import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
@@ -21,11 +22,18 @@ public final class IoThread implements Executor {
 		}
 	}
 
-	// not shutdownNow, queued saves must run
 	public void close() {
+		close(5000);
+	}
+
+	// a hanging download can sit in front of the last saves: stop it, then run what was still waiting
+	void close(long millis) {
 		thread.shutdown();
 		try {
-			if (!thread.awaitTermination(5, TimeUnit.SECONDS)) thread.shutdownNow();
+			if (thread.awaitTermination(millis, TimeUnit.MILLISECONDS)) return;
+			List<Runnable> waiting = thread.shutdownNow();
+			thread.awaitTermination(1, TimeUnit.SECONDS);
+			for (Runnable task : waiting) Guard.run("io at quit", task);
 		} catch (InterruptedException e) {
 			thread.shutdownNow();
 			Thread.currentThread().interrupt();

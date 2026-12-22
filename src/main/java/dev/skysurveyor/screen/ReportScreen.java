@@ -34,7 +34,6 @@ import dev.skysurveyor.report.ReportText;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
-import dev.skysurveyor.util.McCompat;
 
 import static dev.skysurveyor.screen.JournalText.clock;
 import static dev.skysurveyor.screen.JournalText.day;
@@ -79,6 +78,7 @@ public final class ReportScreen extends OwoScreen {
 	private long zipBytes;
 	private boolean copied;
 	private boolean saved;
+	private boolean saveFailed;
 	private boolean closeArmed;
 	private String typedNote = "";
 	private int noteChangedAt = -1;
@@ -461,7 +461,7 @@ public final class ReportScreen extends OwoScreen {
 		String text;
 		if (saved) text = "§aSaved";
 		else if (copied) text = "§aText copied";
-		else if (failedVersion == version) text = FAILED;
+		else if (saveFailed || failedVersion == version) text = FAILED;
 		else if (!ready) text = "§7Working it out...";
 		else text = narrow() ? "§eSave it, send the file" : "§eSave it and send the file to @forenick";
 		int room = width - 2 * PADDING - 18 - (narrow() ? 0 : METER + 6 + font.width("00.0 of 48 KB") + 6) - font.width("Copy text") - font.width("Save report")
@@ -489,6 +489,7 @@ public final class ReportScreen extends OwoScreen {
 
 	private void rebuildReport() {
 		int asked = ++version;
+		saveFailed = false;
 		updateBottom();
 		LiveReport.Gathered gathered = Guard.get("report gather", () -> Surveyor.REPORT.gather(minecraft, id, options), () -> null);
 		if (gathered == null) {
@@ -552,24 +553,22 @@ public final class ReportScreen extends OwoScreen {
 		saveWhenBuilt = !ready();
 		if (saveWhenBuilt) return;
 		saved = true;
+		saveFailed = false;
 		closeArmed = false;
 		fill();
 		saveZip(() -> {
-			if (!GAMETEST) McCompat.openPath(LiveReport.folder(minecraft.gameDirectory.toPath()));
+			if (!GAMETEST) showFolder();
 		});
 	}
 
 	private void openFolder() {
-		Path folder = LiveReport.folder(minecraft.gameDirectory.toPath());
-		if (ready()) {
-			saveZip(() -> McCompat.openPath(folder));
-			return;
-		}
-		try {
-			Files.createDirectories(folder);
-		} catch (java.io.IOException e) {
-		}
-		McCompat.openPath(folder);
+		if (ready()) saveZip(this::showFolder);
+		else showFolder();
+	}
+
+	private void showFolder() {
+		Path gameDir = minecraft.gameDirectory.toPath();
+		ScreenParts.openFolder(Surveyor.EVENT_LOG, "reports", () -> LiveReport.folder(gameDir));
 	}
 
 	private void saveZip(Runnable then) {
@@ -603,12 +602,11 @@ public final class ReportScreen extends OwoScreen {
 					zipBytes = bytes;
 					if (sent() && preview != null) fillPreview();
 				}
-				if (then != null) {
-					try {
-						Files.createDirectories(LiveReport.folder(gameDir));
-					} catch (java.io.IOException e) {
-					}
-					then.run();
+				if (written != null && then != null) then.run();
+				if (written == null && asked == version) {
+					saveFailed = true;
+					saved = false;
+					fill();
 				}
 				updateBottom();
 			}));

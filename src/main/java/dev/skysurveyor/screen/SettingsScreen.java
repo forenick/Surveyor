@@ -1,7 +1,5 @@
 package dev.skysurveyor.screen;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -45,7 +43,6 @@ import net.minecraft.util.Util;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.debug.Checks;
-import dev.skysurveyor.debug.EventLog;
 import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.money.ItemPanel;
@@ -69,7 +66,6 @@ import dev.skysurveyor.sound.SoundFiles;
 import dev.skysurveyor.sound.SoundPick;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Format;
-import dev.skysurveyor.util.McCompat;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.wrapped;
@@ -172,8 +168,12 @@ public final class SettingsScreen extends OwoScreen {
 
 	@Override
 	public void onClose() {
-		flushTyped();
 		minecraft.gui.setScreen(parent);
+	}
+
+	@Override
+	protected void onRemoved() {
+		flushTyped();
 	}
 
 	@Override
@@ -767,9 +767,11 @@ public final class SettingsScreen extends OwoScreen {
 	private void saveTitles() {
 		TitleSettings titles = settings.titles();
 		for (TitleField field : titleFields) {
-			if (!field.pending) continue;
+			String value = field.box.getValue();
+			if (!field.pending && value.equals(field.last)) continue;
+			field.last = value;
 			field.pending = false;
-			titles = titles.with(field.text, field.line, field.box.getValue());
+			titles = titles.with(field.text, field.line, value);
 		}
 		if (titles.equals(settings.titles())) return;
 		TitleSettings next = titles;
@@ -1033,12 +1035,8 @@ public final class SettingsScreen extends OwoScreen {
 				minecraft.gui.setScreen(new ReportScreen(this));
 			}
 			case SettingsList.OPEN_LOGS -> {
-				Path logs = DataFolder.logs(minecraft.gameDirectory.toPath().resolve(DataFolder.NAME));
-				try {
-					Files.createDirectories(logs);
-				} catch (IOException e) {
-				}
-				McCompat.openPath(logs);
+				Path data = minecraft.gameDirectory.toPath().resolve(DataFolder.NAME);
+				ScreenParts.openFolder(Surveyor.EVENT_LOG, "game logs", () -> DataFolder.logs(data));
 			}
 			default -> {
 			}
@@ -1442,14 +1440,7 @@ public final class SettingsScreen extends OwoScreen {
 
 		private void openSoundsFolder() {
 			Path folder = LiveSounds.folder(Minecraft.getInstance());
-			Util.nonCriticalIoPool().execute(() -> {
-				try {
-					Files.createDirectories(folder);
-					McCompat.openPath(folder);
-				} catch (IOException e) {
-					Surveyor.EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR, "Could not open the sounds folder: " + e.getMessage());
-				}
-			});
+			ScreenParts.openFolder(Surveyor.EVENT_LOG, "sounds", () -> folder);
 		}
 
 		private void togglePicker(Setting.Swatch of) {
