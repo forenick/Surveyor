@@ -97,7 +97,6 @@ class FreezeClockTest {
 		assertEquals(0, prior.froze());
 		assertEquals(1, prior.left());
 		assertEquals(756.2, ColdModel.secondsUntil(ColdModel.FREEZE_COLD, prior.perCold()), 0.1);
-		assertEquals("1 you left at 50❄ or more", prior.mix());
 	}
 
 	@Test
@@ -109,8 +108,16 @@ class FreezeClockTest {
 		assertEquals(1, prior.left());
 		assertEquals(5, prior.shafts());
 		assertEquals(745.132, ColdModel.secondsUntil(ColdModel.FREEZE_COLD, prior.perCold()), 0.001);
-		assertEquals("4 you froze in, 1 you left at 50❄ or more", prior.mix());
-		assertEquals("1 you froze in", FreezeClock.prior(List.of(frozen(745_132).build()), 5).mix());
+		FreezeClock.Prior one = FreezeClock.prior(List.of(frozen(745_132).build()), 5);
+		assertEquals(1, one.froze());
+		assertEquals(0, one.left());
+	}
+
+	@Test
+	void saysWhichShaftsItUsed() {
+		assertEquals("4 you froze in, 1 you left at 50❄ or more", new FreezeClock.Prior(PER_COLD, 4, 1).mix());
+		assertEquals("1 you froze in", new FreezeClock.Prior(PER_COLD, 1, 0).mix());
+		assertEquals("1 you left at 50❄ or more", new FreezeClock.Prior(PER_COLD, 0, 1).mix());
 	}
 
 	@Test

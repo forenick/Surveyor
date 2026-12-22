@@ -67,12 +67,15 @@ class CorpseCountsTest {
 		assertEquals(1, CorpseCounts.looted(counts));
 		assertEquals(4, CorpseCounts.total(counts));
 
-		String text = String.join("\n", SummaryText.lines(aqua, null, null, MoneySettings.DEFAULTS));
-		assertTrue(text.contains(" §7Corpses §9Lapis 1/1§7, §fUmber 0/1§7, §fTungsten 0/2"), text);
-		assertEquals(new ToastText.Row("Corpses", "§9Lapis 1/1§7, §fUmber 0/1§7, §fTungsten 0/2"),
-				ToastText.of(aqua, null, null, false).rows().getFirst());
+		saysTheSame(EntryBuilder.from(aqua).corpses(List.of(new Corpse("Lapis", true), new Corpse("Umber", false), new Corpse("Tungsten", false),
+				new Corpse("Tungsten", false))).build(), aqua);
 		assertEquals(1.0, PersonalBests.shaftValue(Stat.SHAFT_LAPIS, aqua, null));
 		assertEquals(1.0, PersonalBests.shaftValue(Stat.SHAFT_CORPSES, aqua, null));
+	}
+
+	private static void saysTheSame(JournalEntry flipped, JournalEntry lagging) {
+		assertEquals(SummaryText.lines(flipped, null, null, MoneySettings.DEFAULTS), SummaryText.lines(lagging, null, null, MoneySettings.DEFAULTS));
+		assertEquals(ToastText.of(flipped, null, null, false), ToastText.of(lagging, null, null, false));
 	}
 
 	@Test
@@ -111,9 +114,7 @@ class CorpseCountsTest {
 	void typeOnlyInChatGetsARow() {
 		JournalEntry aqua = EntryBuilder.from(aqua2()).corpses(List.of()).build();
 		assertEquals(Map.of("Lapis", new CorpseCount(1, 1)), CorpseCounts.of(aqua));
-		String text = String.join("\n", SummaryText.lines(aqua, null, null, MoneySettings.DEFAULTS));
-		assertTrue(text.contains(" §7Corpses §9Lapis 1/1\n"), text);
-		assertEquals(new ToastText.Row("Corpses", "§9Lapis 1/1"), ToastText.of(aqua, null, null, false).rows().getFirst());
+		saysTheSame(EntryBuilder.from(aqua).corpses(List.of(new Corpse("Lapis", true))).build(), aqua);
 
 		JournalEntry none = EntryBuilder.from(aqua).loots(List.of()).build();
 		assertTrue(CorpseCounts.of(none).isEmpty());

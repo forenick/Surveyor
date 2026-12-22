@@ -254,7 +254,7 @@ class LearnerTest {
 		assertEquals(learn(List.of(), Map.of()).get(NumberId.GEMS_PER_BLOCK), alone.get(NumberId.GEMS_PER_BLOCK));
 		assertTrue(alone.num(NumberId.GEMS_PER_BLOCK).leftOut());
 		assertEquals(98_718.0 / 1_185, alone.num(NumberId.GEMS_PER_BLOCK).rejected().value(), 0.1);
-		assertEquals("Tracked 83 from 1 shaft, left out", alone.num(NumberId.GEMS_PER_BLOCK).rejected().text(NumberId.GEMS_PER_BLOCK));
+		assertEquals(1, alone.num(NumberId.GEMS_PER_BLOCK).rejected().basis());
 	}
 
 	private static JournalEntry onyx(long at, boolean full, Boolean fiesta) {
@@ -276,7 +276,8 @@ class LearnerTest {
 		assertEquals(171_500.0 / 1_185 * 1.25, gems.value(), 0.1);
 		assertEquals(Source.CALCULATED, gems.source());
 		assertEquals(1, gems.basis());
-		assertEquals("Tracked 83 from 3 shafts, left out", gems.rejected().text(NumberId.GEMS_PER_BLOCK));
+		assertEquals(98_718.0 / 1_185, gems.rejected().value(), 0.1);
+		assertEquals(3, gems.rejected().basis());
 		Map<State, StateNum> states = numbers.fiesta().of(NumberId.GEMS_PER_BLOCK);
 		assertEquals(List.of(State.NONE), states.get(State.COLE).from());
 		assertEquals(List.of(State.NONE), states.get(State.FLASK).from());

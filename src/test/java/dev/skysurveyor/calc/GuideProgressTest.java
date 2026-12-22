@@ -57,13 +57,14 @@ class GuideProgressTest {
 	void freshInstallListsAllThree() {
 		GuideProgress progress = progress(List.of(), Map.of());
 		assertTrue(progress.shows());
+		assertEquals(new GuideProgress(0, false, 0, false, 0, false), progress);
 		assertEquals("Starting values until yours are in: 0 of 5 spawns, 0 of 1 mined shaft, 0 of 10 shafts", plain(progress.line()));
 	}
 
 	@Test
 	void countsWhatIsThere() {
 		GuideProgress progress = progress(skips(3), Map.of());
-		assertEquals("Starting values until yours are in: 3 of 5 spawns, 0 of 1 mined shaft, 3 of 10 shafts", plain(progress.line()));
+		assertEquals(new GuideProgress(3, false, 0, false, 3, false), progress);
 	}
 
 	@Test
@@ -72,6 +73,7 @@ class GuideProgressTest {
 		entries.add(mined(10_000_000L));
 		GuideProgress progress = progress(entries, Map.of());
 		assertTrue(progress.shows());
+		assertEquals(new GuideProgress(6, true, 1, true, 7, false), progress);
 		assertEquals("Starting values until yours are in: 7 of 10 shafts", plain(progress.line()));
 		assertTrue(progress.hover().contains("§7Spawn numbers: §aTracked"));
 		assertTrue(progress.hover().contains("§7Mining numbers: §aTracked"));
@@ -93,8 +95,7 @@ class GuideProgressTest {
 	void miningNeedsAMinedShaft() {
 		List<JournalEntry> entries = new ArrayList<>(skips(12));
 		entries.add(EntryBuilder.entry().sessionId(1).enteredAt(10_000_000L).shaftId("JASP_1").durationMillis(200_000).build());
-		GuideProgress progress = progress(entries, Map.of());
-		assertEquals("Starting values until yours are in: 0 of 1 mined shaft", plain(progress.line()));
+		onlyMiningIsMissing(progress(entries, Map.of()));
 	}
 
 	@Test
@@ -105,7 +106,8 @@ class GuideProgressTest {
 				.typed(Map.of(NumberId.TICKS_4000.key(), 11.0)).allTime(all).build();
 		GuideProgress progress = GuideProgress.of(in, Learner.learn(in, DATA), DATA);
 		assertFalse(progress.shows());
-		assertTrue(progress.hover().contains("§7Mining numbers: §aTracked"));
+		assertEquals(1, progress.mined());
+		assertTrue(progress.minedIn());
 	}
 
 	@Test
@@ -114,6 +116,7 @@ class GuideProgressTest {
 				NumberId.EFFICIENCY.key(), 70.0, NumberId.GEMS_PER_BLOCK.key(), 100.0, NumberId.TICKS_4000.key(), 11.0);
 		GuideProgress progress = progress(List.of(), typed);
 		assertFalse(progress.shows());
+		assertEquals(new GuideProgress(0, true, 0, true, 0, true), progress);
 		assertTrue(progress.hover().contains("§7Spawn numbers: §eSet by you"));
 		assertTrue(progress.hover().contains("§7Mining numbers: §eSet by you"));
 		assertTrue(progress.hover().contains("§7Corpse odds: §eSet by you"));
@@ -121,18 +124,25 @@ class GuideProgressTest {
 
 	@Test
 	void halfTypedStillMissing() {
-		GuideProgress progress = progress(skips(12), Map.of(NumberId.EFFICIENCY.key(), 70.0));
-		assertEquals("Starting values until yours are in: 0 of 1 mined shaft", plain(progress.line()));
-		assertTrue(progress(List.of(), Map.of(NumberId.EXTRA_CORPSE.key(), 0.2)).line().contains("0 of 10 shafts"));
+		onlyMiningIsMissing(progress(skips(12), Map.of(NumberId.EFFICIENCY.key(), 70.0)));
+		GuideProgress odds = progress(List.of(), Map.of(NumberId.EXTRA_CORPSE.key(), 0.2));
+		assertEquals(0, odds.shafts());
+		assertFalse(odds.shaftsIn());
+	}
+
+	private static void onlyMiningIsMissing(GuideProgress progress) {
+		assertEquals(0, progress.mined());
+		assertFalse(progress.minedIn());
+		assertTrue(progress.spawnsIn());
+		assertTrue(progress.shaftsIn());
 	}
 
 	@Test
 	void coinsPerSpawnCountsToo() {
-		assertEquals("Starting values until yours are in: 0 of 5 spawns, 0 of 1 mined shaft, 0 of 10 shafts",
-				plain(progress(List.of(), Map.of(NumberId.SPAWN.key(), 90.0)).line()));
+		assertEquals(new GuideProgress(0, false, 0, false, 0, false), progress(List.of(), Map.of(NumberId.SPAWN.key(), 90.0)));
 		Learner.Input old = input(new SessionSummary(1, skips(12))).outside(100_000.0).build();
 		GuideProgress progress = GuideProgress.of(old, Learner.learn(old, DATA), DATA);
-		assertEquals("Starting values until yours are in: 0 of 5 spawns, 0 of 1 mined shaft", plain(progress.line()));
+		assertEquals(new GuideProgress(0, false, 0, false, 12, true), progress);
 	}
 
 	@Test
@@ -145,7 +155,7 @@ class GuideProgressTest {
 		assertEquals(Source.TRACKED, numbers.num(NumberId.SPAWN).source());
 		assertTrue(numbers.ownPace());
 		assertFalse(numbers.own());
-		assertEquals("Starting values until yours are in: 1 of 5 spawns, 6 of 10 shafts", plain(GuideProgress.of(in, numbers, DATA).line()));
+		assertEquals(new GuideProgress(1, false, 1, true, 6, false), GuideProgress.of(in, numbers, DATA));
 	}
 
 	@Test
@@ -153,17 +163,19 @@ class GuideProgressTest {
 		List<JournalEntry> entries = new ArrayList<>();
 		List<JournalEntry> skips = skips(8);
 		for (int i = 0; i < 7; i++) entries.add(EntryBuilder.from(skips.get(i)).fiesta(i >= 4, 0L).build());
-		assertEquals("4 of 5 spawns", spawnsOf(entries));
+		GuideProgress four = inCole(entries);
+		assertEquals(4, four.spawns());
+		assertFalse(four.spawnsIn());
 		entries.add(EntryBuilder.from(skips.get(7)).fiesta(false, 0L).build());
-		assertEquals("in", spawnsOf(entries));
+		assertTrue(inCole(entries).spawnsIn());
 	}
 
-	private static String spawnsOf(List<JournalEntry> entries) {
+	private static GuideProgress inCole(List<JournalEntry> entries) {
 		Learner.Input in = input(session(1, entries).mining(coins(entries)).build()).outside(100_000.0).state(Fiesta.State.COLE).build();
 		YourNumbers numbers = Learner.learn(in, DATA);
 		GuideProgress progress = GuideProgress.of(in, numbers, DATA);
 		assertEquals(progress.spawnsIn(), numbers.ownSpawns());
-		return progress.spawnsIn() ? "in" : plain(progress.line()).replaceAll(".*are in: |, .*", "");
+		return progress;
 	}
 
 	@Test

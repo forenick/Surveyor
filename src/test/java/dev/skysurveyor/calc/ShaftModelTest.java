@@ -144,36 +144,26 @@ class ShaftModelTest {
 		assertNull(guide.keyGain(guide.row("PERI"), 2, "Umber"), "no key price");
 		for (int k = 0; k <= 4; k++) assertEquals(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.keyGain(keyed.row("PERI"), k, "Tungsten"), 1e-6);
 		assertEquals(300_000, keyed.keyBand());
-		assertEquals("§a", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.keyBand()));
-		assertEquals("§c", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Umber"), keyed.keyBand()));
-		assertEquals("§e", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.yellowUpTo()));
-		assertEquals("§c", GuideText.colour(-1, 1_000_000));
-		assertEquals("§e", GuideText.colour(0, 1_000_000));
-		assertEquals("§e", GuideText.colour(999_999, 1_000_000));
-		assertEquals("§a", GuideText.colour(1_000_000, 1_000_000));
-		assertEquals("2 Lapis", GuideText.lapis(2));
-		assertEquals("Always", GuideText.from(0));
-		assertEquals("3 Lapis", GuideText.from(3));
-		assertEquals("4 Lapis", GuideText.from(4));
-		assertEquals("§7Never", GuideText.campfire(guide.row("JASP"), guide::band));
+		assertEquals(Verdict.State.MINE, Verdict.State.of(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.keyBand()));
+		assertEquals(Verdict.State.SKIP, Verdict.State.of(keyed.keyGain(keyed.row("PERI"), 2, "Umber"), keyed.keyBand()));
+		assertEquals(Verdict.State.CLOSE, Verdict.State.of(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.yellowUpTo()));
+		assertEquals(Verdict.State.SKIP, Verdict.State.of(-1, 1_000_000));
+		assertEquals(Verdict.State.CLOSE, Verdict.State.of(0, 1_000_000));
+		assertEquals(Verdict.State.CLOSE, Verdict.State.of(999_999, 1_000_000));
+		assertEquals(Verdict.State.MINE, Verdict.State.of(1_000_000, 1_000_000));
 		ShaftModel.Guide freeFire = ShaftModel.run(numbers(player(), "PERI"), PRICES, 0.0, DATA);
-		assertEquals("§a3 Lapis", GuideText.campfire(freeFire.row("JASP"), freeFire::band));
-		assertEquals("§aAlways", GuideText.campfire(freeFire.row("JASP"), s -> 400_000));
-		assertEquals("§a2 Lapis", GuideText.mineFrom(guide.row("PERI")));
-		assertEquals("§a1 Lapis", GuideText.mineFrom(guide.row("JASP")));
-		assertEquals("§cSkip", GuideText.mineFrom(guide.row("JADE")));
+		assertEquals(3, freeFire.row("JASP").campfireFrom(freeFire::band));
+		assertEquals(0, freeFire.row("JASP").campfireFrom(s -> 400_000));
 		Map<NumberId, Double> lowBand = player();
 		lowBand.put(NumberId.CLOSE_CALL, 250_000.0);
-		assertEquals("§aAlways", GuideText.mineFrom(ShaftModel.run(numbers(lowBand, "PERI"), PRICES, CAMPFIRE, DATA).row("JASP")));
+		assertEquals(0, ShaftModel.run(numbers(lowBand, "PERI"), PRICES, CAMPFIRE, DATA).row("JASP").mineFrom());
 		assertEquals(2_989_000 - 3_213_703.1, keyed.keyGainSkipped("Tungsten"), 0.5);
 		assertNull(guide.keyGainSkipped("Tungsten"), "no key price");
-		assertEquals("§7Never", GuideText.campfire(freeFire.row("RUBY"), freeFire::band));
-		assertEquals("§7Never", GuideText.campfire(freeFire.row("JASP"), s -> 2_000_000));
+		assertNull(freeFire.row("RUBY").campfireFrom(freeFire::band));
+		assertNull(freeFire.row("JASP").campfireFrom(s -> 2_000_000));
 		assertNull(guide.row("JASP").campfireFrom(guide::band));
-		ShaftModel.Guide free = ShaftModel.run(numbers(player(), "PERI"), PRICES, 0.0, DATA);
-		assertEquals(3, free.row("JASP").campfireFrom(free::band));
-		assertEquals(0, free.row("JASP").campfireFrom(s -> 0));
-		assertEquals(4, free.row("RUBY").campfireFrom(s -> 0));
+		assertEquals(0, freeFire.row("JASP").campfireFrom(s -> 0));
+		assertEquals(4, freeFire.row("RUBY").campfireFrom(s -> 0));
 		Map<NumberId, Double> noLoop = player();
 		noLoop.put(NumberId.SPAWN, 0.0);
 		noLoop.put(NumberId.NOT_MINING, 0.0);
@@ -181,6 +171,17 @@ class ShaftModelTest {
 		assertEquals(1, guide.row("JASP").mineFrom());
 		assertEquals(2, guide.row("PERI").mineFrom());
 		assertNull(guide.row("JADE").mineFrom());
+	}
+
+	@Test
+	void lapisInWords() {
+		ShaftModel.Guide guide = ShaftModel.run(numbers(player(), "PERI"), PRICES, 0.0, DATA);
+		assertEquals("Always", GuideText.from(0));
+		assertEquals("3 Lapis", GuideText.from(3));
+		assertEquals("§a2 Lapis", GuideText.mineFrom(guide.row("PERI")));
+		assertEquals("§cSkip", GuideText.mineFrom(guide.row("JADE")));
+		assertEquals("§a3 Lapis", GuideText.campfire(guide.row("JASP"), guide::band));
+		assertEquals("§7Never", GuideText.campfire(guide.row("RUBY"), guide::band));
 	}
 
 	@Test

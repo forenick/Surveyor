@@ -271,18 +271,23 @@ class ValidObservationsTest {
 		assertEquals(numbers.scaled(layout), layout.efficiency().value());
 		assertNull(layout.efficiency().tracked());
 		assertEquals(0, layout.efficiency().basis());
-		assertEquals(2_000 / (140_000 / 50.0 / 4 + 560_000 / 50.0 / 11), layout.efficiency().rejected().value(), 1e-9);
+		overNonstop(layout.efficiency());
 		assertNull(numbers.num(NumberId.EFFICIENCY).rejected());
 		assertNull(numbers.layouts().get("JASP_1").efficiency().rejected());
 		assertEquals("Peridot 1 efficiency: Tracked 116.4% from 1 shaft, left out", GuideText.leftOut(numbers));
 		assertNull(GuideText.leftOut(learn(entries, Map.of("efficiency", 0.6))), "a typed efficiency sets every layout");
 	}
 
+	private static void overNonstop(Num efficiency) {
+		assertEquals(2_000 / (140_000 / 50.0 / 4 + 560_000 / 50.0 / 11), efficiency.rejected().value(), 1e-9);
+		assertEquals(1, efficiency.rejected().basis());
+	}
+
 	@Test
 	void anEfficiencyOverNonstopScalesNoRoute() {
 		YourNumbers numbers = learn(mined(0, mining(2_000, 100, 11, 11, 140_000)));
 		assertEquals(Source.START, numbers.num(NumberId.EFFICIENCY).source());
-		assertEquals("Tracked 116.4% from 1 shaft, left out", numbers.num(NumberId.EFFICIENCY).rejected().text(NumberId.EFFICIENCY));
+		overNonstop(numbers.num(NumberId.EFFICIENCY));
 		assertFalse(numbers.ownPace());
 		assertEquals(1, numbers.level().value());
 		YourNumbers.LayoutNum topaz = numbers.layouts().get("TOPA_1");
@@ -299,7 +304,7 @@ class ValidObservationsTest {
 		Num gems = with.num(NumberId.GEMS_PER_BLOCK);
 		assertEquals(Source.CALCULATED, gems.source());
 		assertEquals(without.get(NumberId.GEMS_PER_BLOCK), gems.value());
-		assertEquals("Tracked 1818 from 1 shaft, left out", gems.rejected().text(NumberId.GEMS_PER_BLOCK));
+		assertEquals(new Rejected(2_000_000.0 / 1_100, 1, "shafts"), gems.rejected());
 		assertEquals(List.of(State.NONE), with.fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.COLE).from());
 		assertEquals(without.fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.FLASK), with.fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.FLASK));
 	}
@@ -363,7 +368,7 @@ class ValidObservationsTest {
 		assertSameNumber(NumberId.EFFICIENCY, without, with);
 		assertEquals(without.level(), with.level());
 		with.layouts().forEach((id, layout) -> assertEquals(without.layouts().get(id).efficiency(), layout.efficiency().withRejected(null), id));
-		assertEquals("Tracked 116.4% from 1 shaft, left out", with.layouts().get("PERI_1").efficiency().rejected().text(NumberId.EFFICIENCY));
+		overNonstop(with.layouts().get("PERI_1").efficiency());
 	}
 
 	@Test

@@ -27,10 +27,21 @@ class VerdictTest {
 
 	@Test
 	void lapisDecideIt() {
-		assertEquals("§cSkip: -69.7k §7over leaving", Verdict.of(GUIDE, PLAYER, id("PERI"), corpses("Umber", "Tungsten")).text());
-		assertEquals("§eYour call: +612.3k §7over leaving", Verdict.of(GUIDE, PLAYER, id("PERI"), corpses("Lapis", "Umber")).text());
-		assertEquals("§aMine: +1.3M §7over leaving", Verdict.of(GUIDE, PLAYER, id("PERI"), corpses("Lapis", "Lapis", "Tungsten")).text());
-		assertEquals("§cSkip: -1.1M §7over leaving", Verdict.of(GUIDE, PLAYER, id("RUBY"), corpses("Lapis", "Lapis", "Lapis", "Lapis")).text());
+		assertEquals(expected(Verdict.State.SKIP, "PERI", 0), Verdict.of(GUIDE, PLAYER, id("PERI"), corpses("Umber", "Tungsten")));
+		assertEquals(expected(Verdict.State.CLOSE, "PERI", 1), Verdict.of(GUIDE, PLAYER, id("PERI"), corpses("Lapis", "Umber")));
+		assertEquals(expected(Verdict.State.MINE, "PERI", 2), Verdict.of(GUIDE, PLAYER, id("PERI"), corpses("Lapis", "Lapis", "Tungsten")));
+		assertEquals(expected(Verdict.State.SKIP, "RUBY", 4), Verdict.of(GUIDE, PLAYER, id("RUBY"), corpses("Lapis", "Lapis", "Lapis", "Lapis")));
+	}
+
+	private static Verdict expected(Verdict.State state, String gem, int lapis) {
+		return new Verdict(state, GUIDE.row(gem).lapis().get(lapis).gain());
+	}
+
+	@Test
+	void saysTheGain() {
+		assertEquals("§cSkip: -69.7k §7over leaving", new Verdict(Verdict.State.SKIP, -69_672.6).text());
+		assertEquals("§eYour call: +612.3k §7over leaving", new Verdict(Verdict.State.CLOSE, 612_317.5).text());
+		assertEquals("§aMine: +1.3M §7over leaving", new Verdict(Verdict.State.MINE, 1_294_307.5).text());
 	}
 
 	@Test
