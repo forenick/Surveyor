@@ -189,7 +189,7 @@ public final class LiveReport {
 	}
 
 	private static List<String> gear(Minecraft client, ZoneId zone) {
-		return Gear.lines(Surveyor.GEAR.tool(client.player), LiveGear.armor(client.player), GameText.tabListLines(client), TextPatterns.defaults(), zone);
+		return GearView.lines(Surveyor.GEAR.tool(client.player), LiveGear.armor(client.player), GameText.tabListLines(client), TextPatterns.defaults(), zone);
 	}
 
 	public static Built build(Gathered gathered, Path folder) {

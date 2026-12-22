@@ -20,7 +20,7 @@ public final class LiveGear {
 		at = System.currentTimeMillis();
 	}
 
-	public Gear.Item tool(Player player) {
+	public GearView.Item tool(Player player) {
 		if (at >= 0 && !tool.isEmpty()) return item(tool, at);
 		ItemStack held = player == null ? ItemStack.EMPTY : player.getMainHandItem();
 		return held.isEmpty() ? null : item(held, -1);
@@ -35,10 +35,10 @@ public final class LiveGear {
 		return names;
 	}
 
-	private static Gear.Item item(ItemStack stack, long at) {
+	private static GearView.Item item(ItemStack stack, long at) {
 		List<String> lore = new ArrayList<>();
 		var lines = stack.get(DataComponents.LORE);
 		if (lines != null) lines.lines().forEach(line -> lore.add(TextUtil.toLegacy(line)));
-		return new Gear.Item(TextUtil.toLegacy(stack.getHoverName()), List.copyOf(lore), at);
+		return new GearView.Item(TextUtil.toLegacy(stack.getHoverName()), List.copyOf(lore), at);
 	}
 }

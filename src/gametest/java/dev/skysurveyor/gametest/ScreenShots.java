@@ -47,7 +47,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -4370,21 +4369,6 @@ public class ScreenShots implements FabricClientGameTest {
 		openDrop(context, row);
 		click(context, inList(option), option);
 		context.waitTicks(5);
-	}
-
-	private static void clickVanilla(ClientGameTestContext context, String text) {
-		double[] at = context.computeOnClient(mc -> {
-			for (var child : mc.gui.screen().children()) {
-				if (child instanceof AbstractWidget w && text.equals(w.getMessage().getString())) {
-					int scale = mc.getWindow().getGuiScale();
-					return new double[]{(w.getX() + w.getWidth() / 2.0) * scale, (w.getY() + w.getHeight() / 2.0) * scale};
-				}
-			}
-			throw new AssertionError("No vanilla button " + text + " on " + mc.gui.screen());
-		});
-		context.getInput().setCursorPos(at[0], at[1]);
-		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		parkCursor(context);
 	}
 
 	private static void clickLabel(ClientGameTestContext context, String text) {

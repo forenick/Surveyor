@@ -40,10 +40,6 @@ public final class ItemNames {
 		iconsLoaded = loaded;
 	}
 
-	public static boolean iconsLoaded() {
-		return iconsLoaded;
-	}
-
 	static Data parse(List<String> lines) {
 		Map<String, Character> rarities = new HashMap<>();
 		Map<String, String> qualities = new HashMap<>();

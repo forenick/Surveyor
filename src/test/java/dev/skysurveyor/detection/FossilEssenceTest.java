@@ -29,31 +29,31 @@ class FossilEssenceTest {
 	@Test
 	void readsTheAmountWhereverItSitsInTheBar() {
 		enter();
-		tracker.onActionBar(1, MIDDLE);
-		tracker.onActionBar(2, END);
-		tracker.onActionBar(3, NONE);
+		tracker.onActionBar(MIDDLE);
+		tracker.onActionBar(END);
+		tracker.onActionBar(NONE);
 		assertEquals(List.of(new FossilEssence(4), new FossilEssence(8)), events.stream().filter(e -> e instanceof FossilEssence).toList());
 	}
 
 	@Test
 	void sameBarTwiceIsOneEvent() {
 		enter();
-		tracker.onActionBar(1, END);
-		tracker.onActionBar(2, END);
+		tracker.onActionBar(END);
+		tracker.onActionBar(END);
 		assertEquals(1, events.stream().filter(e -> e instanceof FossilEssence).count());
 	}
 
 	@Test
 	void blocksTimesTheAverageBarAfterABreak() {
 		Shaft shaft = enter();
-		tracker.onActionBar(1, MIDDLE);
+		tracker.onActionBar(MIDDLE);
 		tracker.onBlockBreak("quartz_block", List.of("quartz_slab", "stone"));
-		tracker.onActionBar(2, END);
-		tracker.onActionBar(3, NONE);
-		tracker.onActionBar(4, END);
+		tracker.onActionBar(END);
+		tracker.onActionBar(NONE);
+		tracker.onActionBar(END);
 		tracker.onBlockBreak("quartz_stairs", List.of());
 		tracker.onBlockBreak("stone", List.of());
-		tracker.onActionBar(5, NEXT);
+		tracker.onActionBar(NEXT);
 		assertEquals(3, shaft.fossilBlocks());
 		assertEquals(2, shaft.essenceSamples());
 		assertEquals(12, shaft.essenceShown());
@@ -63,11 +63,11 @@ class FossilEssenceTest {
 	@Test
 	void resendSamplesABlockWhoseBarCameFirst() {
 		Shaft shaft = enter();
-		tracker.onActionBar(1, END);
+		tracker.onActionBar(END);
 		tracker.onBlockBreak("quartz_block", List.of());
 		int version = shaft.version();
-		tracker.onActionBar(2, END);
-		tracker.onActionBar(3, END);
+		tracker.onActionBar(END);
+		tracker.onActionBar(END);
 		assertEquals(1, shaft.essenceSamples());
 		assertEquals(8, shaft.essenceShown());
 		assertEquals(version + 1, shaft.version(), "only the sample bumps it");
@@ -78,7 +78,7 @@ class FossilEssenceTest {
 	void noFossilNoYield() {
 		Shaft shaft = enter();
 		tracker.onBlockBreak("lime_stained_glass", List.of("stone"));
-		tracker.onActionBar(1, NONE);
+		tracker.onActionBar(NONE);
 		assertNull(FossilYield.of(shaft));
 	}
 

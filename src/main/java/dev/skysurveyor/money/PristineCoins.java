@@ -13,8 +13,6 @@ import dev.skysurveyor.journal.JournalStats.CorpseCount;
 import dev.skysurveyor.money.ShaftValue.Part;
 
 public record PristineCoins(double coins, int shafts, Map<String, Type> types) {
-	public static final PristineCoins NONE = new PristineCoins(0, 0, Map.of());
-
 	public record Type(int corpses, double coins) {
 		public double each() {
 			return corpses == 0 ? 0 : coins / corpses;
