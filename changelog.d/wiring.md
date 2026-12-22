@@ -1,0 +1,1 @@
+- Removed /sv pause, /sv bug report and /sv debug info. /sv session pause and /sv report do the same.

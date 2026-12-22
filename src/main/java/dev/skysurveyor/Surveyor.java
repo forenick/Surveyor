@@ -3,24 +3,14 @@ package dev.skysurveyor;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.function.Supplier;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -28,20 +18,10 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.User;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.component.ItemLore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -50,19 +30,16 @@ import dev.skysurveyor.badges.LiveBadges;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.card.CardClipboard;
-import dev.skysurveyor.card.OwnRank;
+import dev.skysurveyor.card.LiveOwnRank;
 import dev.skysurveyor.corpse.LiveCorpses;
-import dev.skysurveyor.debug.ChatWatch;
 import dev.skysurveyor.debug.CrashPickup;
-import dev.skysurveyor.debug.DebugInfo;
 import dev.skysurveyor.debug.DebugOverlay;
 import dev.skysurveyor.debug.ErrorNotice;
-import dev.skysurveyor.debug.EventFile;
 import dev.skysurveyor.debug.EventLog;
 import dev.skysurveyor.debug.LiveChecks;
-import dev.skysurveyor.debug.PatternOverrides;
+import dev.skysurveyor.debug.LiveEventLog;
+import dev.skysurveyor.debug.LivePatterns;
 import dev.skysurveyor.deployable.LiveDeployables;
-import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.ShaftEventWatch;
@@ -71,7 +48,6 @@ import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.effects.LiveEffects;
 import dev.skysurveyor.effects.LiveRanOut;
 import dev.skysurveyor.hud.AlertTitle;
-import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.EntryTitleOverlay;
 import dev.skysurveyor.hud.FossilWaypointRenderer;
 import dev.skysurveyor.hud.HudRenderer;
@@ -89,7 +65,7 @@ import dev.skysurveyor.mining.LiveEntryCooldown;
 import dev.skysurveyor.mining.LivePityStall;
 import dev.skysurveyor.mining.LiveSwapDrill;
 import dev.skysurveyor.money.LiveMoney;
-import dev.skysurveyor.money.VanguardSales;
+import dev.skysurveyor.money.LiveTradeMenu;
 import dev.skysurveyor.portal.LivePortal;
 import dev.skysurveyor.progression.LiveGoalAlert;
 import dev.skysurveyor.progression.LiveProgression;
@@ -99,29 +75,17 @@ import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.progression.UpgradeFeed;
 import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.recorder.AutoRecorder;
-import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.recorder.ShaftRecorder;
 import dev.skysurveyor.report.LiveGear;
-import dev.skysurveyor.screen.EventLogScreen;
-import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.screen.MenuGuideOverlay;
-import dev.skysurveyor.screen.ModScreen;
-import dev.skysurveyor.screen.QuickCalcScreen;
-import dev.skysurveyor.screen.QuickMarkScreen;
-import dev.skysurveyor.screen.ReportScreen;
-import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.skills.LiveSkills;
 import dev.skysurveyor.sound.LiveSounds;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
-import dev.skysurveyor.util.McCompat;
-import dev.skysurveyor.util.TextUtil;
 
 public class Surveyor implements ClientModInitializer {
 	public static final String MOD_ID = "skysurveyor";
-	// /st is hypixel's storage
-	private static final List<String> COMMAND_NAMES = List.of("surveyor", "shaftjournal", "sj", "sv");
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 
 	public static final ShaftRecorder RECORDER = new ShaftRecorder();
@@ -129,12 +93,12 @@ public class Surveyor implements ClientModInitializer {
 	public static final ShaftEventWatch SHAFT_EVENTS = new ShaftEventWatch(TextPatterns.defaults());
 	public static final LiveSettings SETTINGS = new LiveSettings();
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS);
-	private static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, MONEY, SETTINGS);
+	static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, MONEY, SETTINGS);
 	public static final JournalRun JOURNAL = LIVE_JOURNAL.run();
 	public static final LiveEffects EFFECTS = new LiveEffects();
 	public static final EventLog EVENT_LOG = new EventLog();
-	public static final LiveSounds SOUNDS = new LiveSounds(() -> SETTINGS.get().sounds(),
-			(file, why) -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR, "Alert sound " + file + " didn't play: " + why));
+	private static final LiveEventLog LIVE_EVENT_LOG = new LiveEventLog(EVENT_LOG, JOURNAL::activeSession, RECORDER);
+	public static final LiveSounds SOUNDS = new LiveSounds(() -> SETTINGS.get().sounds(), LIVE_EVENT_LOG::onSoundBroken);
 	private static final AlertTitle ALERT_TITLE = new AlertTitle(() -> SETTINGS.get().titles(), SOUNDS::play);
 	public static final LiveGuide GUIDE = new LiveGuide(task -> Minecraft.getInstance().execute(task));
 	public static final LiveAbility ABILITY = new LiveAbility(TRACKER, () -> SETTINGS.get().mining().isReadyAlert(),
@@ -167,10 +131,12 @@ public class Surveyor implements ClientModInitializer {
 			ALERT_TITLE);
 	public static final ErrorNotice ERROR_NOTICE = new ErrorNotice();
 	public static volatile CrashPickup.Crash lastCrash;
-	private static final ChatWatch CHAT_WATCH = ChatWatch.defaults(TextPatterns.defaults());
 	private static final DebugOverlay DEBUG_OVERLAY = new DebugOverlay(EVENT_LOG);
-	private static final AutoRecorder AUTO_RECORD = new AutoRecorder(RECORDER, SETTINGS, JOURNAL::activeSession,
-			Surveyor::inMines);
+	static final AutoRecorder AUTO_RECORD = new AutoRecorder(RECORDER, SETTINGS, JOURNAL::activeSession, Surveyor::inMines);
+	private static final LiveOwnRank OWN_RANK = new LiveOwnRank(SETTINGS);
+	private static final LiveTradeMenu TRADE_MENU = new LiveTradeMenu(MONEY);
+	static final LivePatterns PATTERNS = new LivePatterns(MONEY::run, RECORDER::onPatterns);
+	static final Keys KEYS = new Keys();
 	private static final BlockWatch BLOCKS = new BlockWatch((pos, block, ticks, clean, gone) -> {
 		Guard.run("recorder block break", () -> RECORDER.onBlockBreak(pos, block, ticks, clean, JOURNAL.boosting(), gone));
 		Guard.run("tracker block break", () -> TRACKER.onBlockBreak(block, gone));
@@ -178,25 +144,6 @@ public class Surveyor implements ClientModInitializer {
 		Guard.run("checks block break", CHECKS::onBlockBreak);
 		Guard.run("pity stall break", () -> PITY_STALL.onBreak(block));
 	});
-
-	// options.txt saves this name
-	private static final KeyMapping JOURNAL_KEY = new KeyMapping("key.shaftjournal.journal", McCompat.KEYBOARD,
-			InputConstants.UNKNOWN.getValue(), KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main")));
-
-	private static KeyMapping markKey;
-	private static final KeyMapping CALC_KEY = new KeyMapping("key.skysurveyor.calculator", McCompat.KEYBOARD,
-			InputConstants.UNKNOWN.getValue(), JOURNAL_KEY.getCategory());
-
-	private Supplier<Screen> openNext;
-	private volatile String pendingChat;
-	private static Screen lastLogged;
-	private static Long loggedSession;
-	private static int tradeTicks;
-
-	private record SeenRank(String rank, String uuid) {
-	}
-
-	private static volatile SeenRank seenRank;
 
 	public static void archive(Archived now) {
 		LIVE_JOURNAL.archive(now);
@@ -206,53 +153,35 @@ public class Surveyor implements ClientModInitializer {
 		return LIVE_JOURNAL.sessionBook(now);
 	}
 
-	private static void noteOwnRank(String legacy) {
-		User user = Minecraft.getInstance().getUser();
-		String rank = OwnRank.find(legacy, user.getName());
-		if (rank == null) return;
-		String uuid = user.getProfileId().toString();
-		seenRank = new SeenRank(rank, uuid);
-		if (!SETTINGS.badgesReadCleanly() || rank.equals(SETTINGS.get().badges().ownRank(uuid))) return;
-		SETTINGS.change(s -> s.withBadges(s.badges().withOwnRank(rank, uuid)));
-	}
-
 	public static String ownRank(UUID player) {
-		String uuid = player.toString();
-		SeenRank seen = seenRank;
-		if (seen != null && seen.uuid().equals(uuid)) return seen.rank();
-		return SETTINGS.get().badges().ownRank(uuid);
+		return OWN_RANK.of(player);
 	}
 
 	@Override
 	public void onInitializeClient() {
 		// mc forces awt headless
 		CardClipboard.allowAwt(System.getProperty("os.name"));
-		moveOldDataFolder();
+		DataFolder.moveOld(FabricLoader.getInstance().getGameDir());
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("recorder tick", () -> RECORDER.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("tracker tick", () -> TRACKER.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("block watch tick", () -> {
 			BLOCKS.onTick(client);
 			if (BLOCKS.holding()) LIVE_JOURNAL.onStillMining();
 		}));
-		KeyMappingHelper.registerKeyMapping(JOURNAL_KEY);
-		KeyMappingHelper.registerKeyMapping(CALC_KEY);
-		registerMarkKey();
-		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("open journal", () -> openJournalIfAsked(client)));
+		// after the old folder moved
+		KEYS.register();
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("open journal", () -> KEYS.onTick(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("settings + prices start", () -> {
 			Path folder = DataFolder.in(client.gameDirectory.toPath());
-			// same io thread keeps order
-			EventFile events = new EventFile(folder);
 			long started = System.currentTimeMillis();
-			MONEY.run(() -> EVENT_LOG.load(events.load(EventLog.SIZE), started));
-			EVENT_LOG.onAdd(line -> MONEY.run(() -> events.append(line)));
-			EVENT_LOG.add(started, EventLog.Kind.START, "Surveyor " + Objects.requireNonNullElse(modVersion(), "dev") + " started");
-			MONEY.onPriceStatus(text -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.PRICES, text));
+			LIVE_EVENT_LOG.start(folder, MONEY::run, Objects.requireNonNullElse(modVersion(), "dev"), started);
+			MONEY.onPriceStatus(LIVE_EVENT_LOG::onPriceStatus);
 			SETTINGS.start(folder, MONEY::run);
 			SETTINGS.tidyCalculator(calculator -> LIVE_JOURNAL.shaftsAllRead() ? calculator.withKnown(JOURNAL.allEntries()) : calculator);
 			MONEY.start(folder, Objects.requireNonNullElse(modVersion(), "dev"), () -> ProgressionList.iconIds(Upgrades.current()));
 			SKILLS.start(folder, MONEY::run);
 			MONEY.run(() -> AUTO_RECORD.deleteOld(DataFolder.logs(folder)));
-			MONEY.run(() -> pendingChat = PatternOverrides.load(folder));
+			PATTERNS.start(folder);
 			MONEY.run(() -> Guard.run("crash pickup", () -> {
 				try {
 					lastCrash = CrashPickup.check(folder, client.gameDirectory.toPath(), started);
@@ -283,21 +212,10 @@ public class Surveyor implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("auto record", () -> AUTO_RECORD.onTick(client)));
 		SETTINGS.onChange((before, after) -> Guard.run("recorder settings", () -> RECORDER.onSettings(after)));
 		SETTINGS.onChange((before, after) -> Guard.run("auto record settings", () -> AUTO_RECORD.onSettings(before, after)));
-		SETTINGS.onChange((before, after) -> Guard.run("settings log", () -> {
-			if (before.equals(after)) return;
-			long now = System.currentTimeMillis();
-			for (String change : DebugInfo.changes(LiveSettings.toJson(before), LiveSettings.toJson(after))) {
-				if (change.startsWith("skills.")) continue;
-				EVENT_LOG.add(now, EventLog.Kind.SETTING, change);
-			}
-		}));
-		RECORDER.onMark((at, note) -> EVENT_LOG.add(at, EventLog.Kind.MARK, note));
-		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("session log", Surveyor::logSession));
-		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> Guard.run("screen log", () -> {
-			if (!(screen instanceof ModScreen) || screen == lastLogged) return;
-			lastLogged = screen;
-			EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.SCREEN, "opened " + screen.getTitle().getString());
-		}));
+		SETTINGS.onChange((before, after) -> Guard.run("settings log", () -> LIVE_EVENT_LOG.onSettings(before, after)));
+		RECORDER.onMark(LIVE_EVENT_LOG::onMark);
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("session log", LIVE_EVENT_LOG::onTick));
+		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> Guard.run("screen log", () -> LIVE_EVENT_LOG.onScreen(screen)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("first run hint",
 				() -> LIVE_JOURNAL.onTick(inMines())));
 		// after effects tick, order matters
@@ -307,17 +225,12 @@ public class Surveyor implements ClientModInitializer {
 		EFFECTS.onUsed(use -> Guard.run("consumable used", () -> MONEY.used(use.consumable(), use.at(), use.splash(), runningSession(use.at()))));
 		LIVE_JOURNAL.addEntryListener(entry -> Guard.run("vanguard shaft", () -> MONEY.onShaftLeft(entry)));
 		TRACKER.addChatListener(legacy -> Guard.run("vanguard trade chat", () -> MONEY.onTradeChat(legacy, System.currentTimeMillis())));
-		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("vanguard trade menu", () -> tradeMenu(client)));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("vanguard trade menu", () -> TRADE_MENU.onTick(client)));
 		HudRenderer.look(LOOKS);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
 				(graphics, delta) -> Guard.run("hud render", () -> HUD.render(graphics, delta)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("debug overlay tick", () -> DEBUG_OVERLAY.onTick(client)));
-		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("pending chat", () -> {
-			String text = pendingChat;
-			if (text == null || client.player == null) return;
-			pendingChat = null;
-			client.gui.hud.getChat().addClientSystemMessage(Component.literal(text));
-		}));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("pending chat", () -> PATTERNS.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("fossil waypoint tick", () -> FOSSIL_WAYPOINT.tick(client)));
 		LevelRenderEvents.BEFORE_GIZMOS.register(context -> Guard.run("fossil waypoint", FOSSIL_WAYPOINT::render));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("portal tick", () -> PORTAL.onTick(client)));
@@ -373,30 +286,21 @@ public class Surveyor implements ClientModInitializer {
 		MONEY.onElection(LIVE_JOURNAL::onElection);
 		TRACKER.addPollListener(poll -> LIVE_JOURNAL.onTabList(poll.tab()));
 		TRACKER.addChatListener(LIVE_JOURNAL::onChat);
-		TRACKER.addChatListener(legacy -> Guard.run("own rank", () -> noteOwnRank(legacy)));
+		TRACKER.addChatListener(legacy -> Guard.run("own rank", () -> OWN_RANK.onChat(legacy)));
 		TRACKER.addChatListener(EFFECTS::onChat);
 		TRACKER.addChatListener(ABILITY::onChat);
 		TRACKER.addChatListener(legacy -> Guard.run("deployables chat", () -> DEPLOYABLES.onChat(legacy)));
 		TRACKER.addChatListener(legacy -> Guard.run("progression chat", () -> PROGRESSION.onChat(legacy)));
 		MenuGuideOverlay.register();
-		TRACKER.addListener(event -> {
-			if (EventLog.keeps(event)) EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.EVENT, EventText.of(event));
-		});
-		TRACKER.addChatListener(legacy -> {
-			String unmatched = CHAT_WATCH.unmatched(legacy);
-			if (unmatched == null) return;
-			EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.UNMATCHED, unmatched);
-			if (RECORDER.isRecording()) RECORDER.onUnmatched(unmatched);
-		});
+		TRACKER.addListener(LIVE_EVENT_LOG::onEvent);
+		TRACKER.addChatListener(LIVE_EVENT_LOG::onChat);
 		Guard.addListener(ERROR_NOTICE::onFailure);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("error notice", () -> {
 			if (client.player == null) return;
 			String text = ERROR_NOTICE.take();
 			if (text != null) client.gui.hud.getChat().addClientSystemMessage(Component.literal(text));
 		}));
-		// class only, message holds game text
-		Guard.addListener(failure -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR,
-				failure.what() + ": " + DebugInfo.errorClass(failure.error()) + " at " + failure.frame()));
+		Guard.addListener(LIVE_EVENT_LOG::onFailure);
 		// no guard, would loop
 		Guard.addListener(failure -> Minecraft.getInstance().execute(() -> {
 			try {
@@ -409,7 +313,7 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(event -> Guard.run("checks event", () -> CHECKS.onEvent(event)));
 		TRACKER.addPollListener(poll -> Guard.run("checks tab", () -> CHECKS.onTabList(poll.tab())));
 		TRACKER.onWorldChangeAt(LIVE_JOURNAL::onWorldChange);
-		TRACKER.onWorldChange(() -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.WORLD, "world change"));
+		TRACKER.onWorldChange(LIVE_EVENT_LOG::onWorldChange);
 		TRACKER.onWorldChange(BLOCKS::reset);
 		TRACKER.addPollListener(poll -> HUD.onTabList(poll.tab()));
 		TRACKER.addPollListener(EFFECTS::onPoll);
@@ -456,139 +360,12 @@ public class Surveyor implements ClientModInitializer {
 			return InteractionResult.PASS;
 		});
 
-		ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> {
-			for (String name : COMMAND_NAMES) dispatcher.register(command(name));
-		});
-	}
-
-	private LiteralArgumentBuilder<FabricClientCommandSource> command(String name) {
-		return ClientCommands.literal(name)
-				.executes(this::openJournal)
-				.then(ClientCommands.literal("journal").executes(this::openJournal))
-				.then(ClientCommands.literal("settings").executes(this::openSettings))
-				.then(ClientCommands.literal("hud").executes(this::openHud))
-				.then(gameLog("log"))
-				.then(gameLog("record"))
-				.then(ClientCommands.literal("debug")
-						.then(ClientCommands.literal("info").executes(this::openReport))
-						.then(ClientCommands.literal("log").executes(context -> open(() -> new EventLogScreen(EVENT_LOG))))
-						.then(ClientCommands.literal("reload").executes(this::reloadPatterns))
-						.then(ClientCommands.literal("gear").executes(this::listGear)))
-				.then(ClientCommands.literal("report").executes(this::openReport))
-				.then(ClientCommands.literal("bug").executes(this::openReport)
-						.then(ClientCommands.literal("report").executes(this::openReport)))
-				.then(ClientCommands.literal("calc").executes(context -> open(QuickCalcScreen::new)))
-				.then(ClientCommands.literal("session")
-						.then(ClientCommands.literal("new").executes(this::newSession))
-						.then(ClientCommands.literal("end").executes(this::endSession))
-						.then(ClientCommands.literal("pause").executes(this::togglePause)))
-				.then(ClientCommands.literal("pause").executes(this::togglePause))
-				.then(ClientCommands.literal("mark")
-						.then(ClientCommands.argument("note", StringArgumentType.greedyString())
-								.executes(this::mark)));
-	}
-
-	private LiteralArgumentBuilder<FabricClientCommandSource> gameLog(String name) {
-		return ClientCommands.literal(name)
-				.then(ClientCommands.literal("start").executes(context -> startRecording(context, false))
-						.then(ClientCommands.literal("extra").executes(context -> startRecording(context, true))))
-				.then(ClientCommands.literal("stop").executes(this::stopRecording));
-	}
-
-	private int open(Supplier<Screen> screen) {
-		openNext = screen;
-		return 1;
-	}
-
-	private int openJournal(CommandContext<FabricClientCommandSource> context) {
-		return open(Surveyor::journal);
-	}
-
-	private int openSettings(CommandContext<FabricClientCommandSource> context) {
-		return open(() -> new SettingsScreen(journal()));
-	}
-
-	private int openHud(CommandContext<FabricClientCommandSource> context) {
-		return open(() -> new EditHudScreen(null, HUD));
-	}
-
-	private static JournalScreen journal() {
-		MONEY.refresh();
-		return new JournalScreen();
-	}
-
-	// fabric throws once options exist
-	private static void registerMarkKey() {
-		Path gameDir = FabricLoader.getInstance().getGameDir();
-		if (!MarkKey.inControls(gameDir, DataFolder.in(gameDir))) return;
-		markKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(MarkKey.NAME, McCompat.KEYBOARD,
-				InputConstants.UNKNOWN.getValue(), JOURNAL_KEY.getCategory()));
-	}
-
-	private static void moveOldDataFolder() {
-		Path gameDir = FabricLoader.getInstance().getGameDir();
-		try {
-			String moved = DataFolder.migrate(gameDir);
-			if (moved != null) LOGGER.info("Moved the old {} folder to {}", moved, DataFolder.in(gameDir));
-		} catch (IOException e) {
-			LOGGER.error("Could not move the old data folder, still using {}", DataFolder.in(gameDir), e);
-		}
-		Path folder = DataFolder.in(gameDir);
-		try {
-			if (DataFolder.migrateLogs(folder)) LOGGER.info("Moved recordings to {}", DataFolder.logs(folder));
-		} catch (IOException e) {
-			LOGGER.error("Could not move the recordings folder, still using {}", DataFolder.logs(folder), e);
-		}
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> Commands.register(dispatcher));
 	}
 
 	private static Long runningSession(long now) {
 		Journal.Session session = JOURNAL.activeSession(now);
 		return session == null ? null : session.id();
-	}
-
-	private static void logSession() {
-		long now = System.currentTimeMillis();
-		Journal.Session session = JOURNAL.activeSession(now);
-		Long id = session == null ? null : session.id();
-		if (Objects.equals(id, loggedSession)) return;
-		if (loggedSession != null) EVENT_LOG.add(now, EventLog.Kind.SESSION, "session ended");
-		if (id != null) EVENT_LOG.add(now, EventLog.Kind.SESSION, "session " + id + " running");
-		loggedSession = id;
-	}
-
-	private void openJournalIfAsked(Minecraft client) {
-		while (JOURNAL_KEY.consumeClick()) openNext = Surveyor::journal;
-		if (CALC_KEY.consumeClick()) {
-			while (CALC_KEY.consumeClick()) {
-			}
-			if (client.gui.screen() == null) client.gui.setScreen(new QuickCalcScreen());
-		}
-		if (markKey != null && markKey.consumeClick()) {
-			while (markKey.consumeClick()) {
-			}
-			if (client.gui.screen() == null) client.gui.setScreen(new QuickMarkScreen(System.currentTimeMillis()));
-		}
-		if (openNext == null) return;
-		Supplier<Screen> next = openNext;
-		openNext = null;
-		client.gui.setScreen(next.get());
-	}
-
-	private static void tradeMenu(Minecraft client) {
-		if (++tradeTicks % 5 != 0 || !(client.gui.screen() instanceof AbstractContainerScreen<?> shown) || shown instanceof InventoryScreen
-				|| shown instanceof CreativeModeInventoryScreen) {
-			return;
-		}
-		String title = TextUtil.toLegacy(shown.getTitle());
-		if (!MONEY.readsTradeMenu(title)) return;
-		List<VanguardSales.Item> items = new ArrayList<>();
-		for (Slot slot : shown.getMenu().slots) {
-			if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;
-			ItemLore lore = slot.getItem().get(DataComponents.LORE);
-			List<String> lines = lore == null ? List.of() : lore.lines().stream().map(TextUtil::toLegacy).toList();
-			items.add(new VanguardSales.Item(slot.index, TextUtil.toLegacy(slot.getItem().getHoverName()), lines));
-		}
-		MONEY.onTradeMenu(title, items);
 	}
 
 	private static boolean atSpawn(Minecraft client) {
@@ -622,85 +399,5 @@ public class Surveyor implements ClientModInitializer {
 	public static String modVersion() {
 		return FabricLoader.getInstance().getModContainer(MOD_ID)
 				.map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse(null);
-	}
-
-	private int startRecording(CommandContext<FabricClientCommandSource> context, boolean extra) {
-		Path file = RECORDER.start(context.getSource().getClient(), null, extra);
-		context.getSource().sendFeedback(Component.literal("§a[Surveyor] " + RECORDER.logName() + " started: " + file.getFileName()));
-		return 1;
-	}
-
-	private int stopRecording(CommandContext<FabricClientCommandSource> context) {
-		if (RECORDER.autoSession() != null) AUTO_RECORD.stoppedByHand();
-		Path file = RECORDER.stop();
-		context.getSource().sendFeedback(Component.literal(file == null
-				? "§e[Surveyor] No game log running."
-				: "§a[Surveyor] " + RECORDER.logName() + " saved: " + file.toAbsolutePath()));
-		return 1;
-	}
-
-	private int openReport(CommandContext<FabricClientCommandSource> context) {
-		return open(() -> new ReportScreen(null));
-	}
-
-	private int reloadPatterns(CommandContext<FabricClientCommandSource> context) {
-		Minecraft client = context.getSource().getClient();
-		Path folder = DataFolder.in(client.gameDirectory.toPath());
-		MONEY.run(() -> {
-			PatternOverrides.Read read = PatternOverrides.read(folder);
-			client.execute(() -> Guard.run("pattern reload", () -> {
-				List<String> before = TextPatterns.overrides();
-				String text = PatternOverrides.apply(read);
-				if (!TextPatterns.overrides().equals(before)) RECORDER.onPatterns(TextPatterns.overrides());
-				pendingChat = text != null ? text : "§7[Surveyor] No skysurveyor/" + PatternOverrides.FILE + ", using the built-in patterns.";
-			}));
-		});
-		return 1;
-	}
-
-	private int listGear(CommandContext<FabricClientCommandSource> context) {
-		Guard.run("gear listing", () -> PROGRESSION.listing().forEach(line -> context.getSource().sendFeedback(Component.literal(line))));
-		return 1;
-	}
-
-	private int newSession(CommandContext<FabricClientCommandSource> context) {
-		LIVE_JOURNAL.newSession();
-		context.getSource().sendFeedback(Component.literal("§a[Surveyor] Started a new session."));
-		return 1;
-	}
-
-	private int endSession(CommandContext<FabricClientCommandSource> context) {
-		JournalRun.End end = Guard.get("session end command", LIVE_JOURNAL::endSession, () -> JournalRun.End.NONE);
-		if (end == JournalRun.End.NONE) {
-			context.getSource().sendError(Component.literal("[Surveyor] No session running."));
-			return 0;
-		}
-		if (end == JournalRun.End.AFTER_SHAFT) context.getSource().sendFeedback(Component.literal("§a[Surveyor] Session ends when you leave this shaft."));
-		if (end == JournalRun.End.SUMMARY_LATER) context.getSource().sendFeedback(Component.literal("§a[Surveyor] Session ended. Summary after your last Sacks message."));
-		return 1;
-	}
-
-	private int togglePause(CommandContext<FabricClientCommandSource> context) {
-		Boolean manual = LIVE_JOURNAL.togglePause();
-		if (manual == null) {
-			context.getSource().sendError(Component.literal("[Surveyor] No session running, nothing to pause."));
-			return 0;
-		}
-		String text;
-		if (manual) text = "§e[Surveyor] Session paused. /sv session pause again to go on.";
-		else if (JOURNAL.paused(System.currentTimeMillis())) text = "§e[Surveyor] Your pause is off. Still paused while you stand on the Base Camp spawn.";
-		else text = "§a[Surveyor] Session goes on.";
-		context.getSource().sendFeedback(Component.literal(text));
-		return 1;
-	}
-
-	private int mark(CommandContext<FabricClientCommandSource> context) {
-		if (!RECORDER.isRecording()) {
-			context.getSource().sendError(Component.literal("[Surveyor] No game log running."));
-			return 0;
-		}
-		RECORDER.mark(StringArgumentType.getString(context, "note"));
-		context.getSource().sendFeedback(Component.literal("§7[Surveyor] Marked."));
-		return 1;
 	}
 }
