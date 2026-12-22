@@ -31,9 +31,6 @@ public final class HudExpr {
 	}
 
 	public record Val(HudValue value, Range range, String format, String target) implements Node {
-		public Val(HudValue value, Range range, String format) {
-			this(value, range, format, value.defaultTarget());
-		}
 	}
 
 	public record Group(Node inner, String format) implements Node {
@@ -125,13 +122,7 @@ public final class HudExpr {
 		}
 	}
 
-	public static Node parseOrThrow(String src) {
-		Parsed parsed = parse(src);
-		if (parsed.error() != null) throw new Error(parsed.error());
-		return parsed.node();
-	}
-
-	private record Token(char kind, int pos, Num num, String name, List<String> options, char op) {
+	private record Token(char kind, Num num, String name, List<String> options, char op) {
 	}
 
 	private static final class Parser {
@@ -186,12 +177,12 @@ public final class HudExpr {
 						options = options(o.group());
 						end = o.end();
 					}
-					tokens.add(new Token('n', i, num, null, options, ' '));
+					tokens.add(new Token('n', num, null, options, ' '));
 					i = end;
 					continue;
 				}
 				if ((m = at(NAME, i)) != null) {
-					tokens.add(new Token('v', i, null, m.group(1).toLowerCase(Locale.ROOT), options(m.group(2)), ' '));
+					tokens.add(new Token('v', null, m.group(1).toLowerCase(Locale.ROOT), options(m.group(2)), ' '));
 					i = m.end();
 					continue;
 				}
@@ -200,18 +191,18 @@ public final class HudExpr {
 					continue;
 				}
 				if ("+-*/".indexOf(c) >= 0) {
-					tokens.add(new Token('o', i, null, null, List.of(), c));
+					tokens.add(new Token('o', null, null, List.of(), c));
 					i++;
 					continue;
 				}
 				if (c == '(') {
-					tokens.add(new Token('(', i, null, null, List.of(), c));
+					tokens.add(new Token('(', null, null, List.of(), c));
 					i++;
 					continue;
 				}
 				if (c == ')') {
 					Matcher o = at(OPTIONS, i + 1);
-					tokens.add(new Token(')', i, null, null, o == null ? List.of() : options(o.group()), c));
+					tokens.add(new Token(')', null, null, o == null ? List.of() : options(o.group()), c));
 					i = o == null ? i + 1 : o.end();
 					continue;
 				}
@@ -236,7 +227,7 @@ public final class HudExpr {
 				side = options.getFirst();
 				end = o.end();
 			}
-			tokens.add(new Token('n', i, new Num(prices.price(name, side), Type.COINS, null, null), null, List.of(), ' '));
+			tokens.add(new Token('n', new Num(prices.price(name, side), Type.COINS, null, null), null, List.of(), ' '));
 			return end;
 		}
 
