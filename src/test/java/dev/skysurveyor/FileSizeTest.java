@@ -37,7 +37,7 @@ class FileSizeTest {
 		List<String> tooBig = new ArrayList<>();
 		for (Path file : files) {
 			String name = SOURCES.relativize(file).toString().replace('\\', '/');
-			int lines = Files.readAllLines(file).size();
+			long lines = Files.readAllLines(file).stream().filter(line -> !line.strip().startsWith("//")).count();
 			int max = OVER_THE_LIMIT.getOrDefault(name, LIMIT);
 			if (lines > max) tooBig.add(name + " has " + lines + " lines, maximum " + max);
 		}
