@@ -1,1 +1,1 @@
-- A Surveyor screen that hits an error closes with a notice and no longer crashes the game.
+- A Surveyor screen that hits an error closes and no longer crashes the game.
