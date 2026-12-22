@@ -21,7 +21,6 @@ import net.minecraft.resources.Identifier;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.GuideHelp;
 import dev.skysurveyor.calc.GuideProgress;
-import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.Mark;
 import dev.skysurveyor.calc.MathSheet;
 import dev.skysurveyor.calc.NumberId;
@@ -347,8 +346,8 @@ final class GuidePanel {
 		bar.word(PageBar.RANGE, List.of("§f" + PageBar.RANGE, "§7Which sessions your spawn numbers come from", "§7Recent sessions follow how you play now,",
 				"§7more sessions give steadier numbers", mined > 0 ? "§8Mining numbers use your newest " + mined + " mined shafts" : "§8Mining numbers use it too",
 				"§8Change that in Settings, Journal", "§8Corpse odds always use every shaft"));
-		bar.ranges(LiveGuide.range(), range -> {
-			LiveGuide.range(range);
+		bar.ranges(Surveyor.SETTINGS.get().calculator().range(), range -> {
+			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withRange(range)));
 			checks.close();
 			screen.rebuild(true);
 		});

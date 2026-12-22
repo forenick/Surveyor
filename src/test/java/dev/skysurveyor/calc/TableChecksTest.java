@@ -253,10 +253,10 @@ class TableChecksTest {
 		Played saved = saved();
 		List<SessionSummary> sessions = JournalStats.sessions(saved.entries(), saved.mining(), saved.breaks());
 		LiveMoney money = new LiveMoney(new LiveSettings(), Runnable::run);
-		LiveGuide live = new LiveGuide(Runnable::run);
+		LiveGuide live = new LiveGuide(Runnable::run, null, null, money, () -> null);
 		try {
-			LiveGuide.Built all = live.build(snapshot(saved, LeftOut.NONE), money);
-			LiveGuide.Built left = live.build(snapshot(saved, LeftOut.NONE.withSession(sessions.getFirst().id())), money);
+			LiveGuide.Built all = live.build(snapshot(saved, LeftOut.NONE));
+			LiveGuide.Built left = live.build(snapshot(saved, LeftOut.NONE.withSession(sessions.getFirst().id())));
 			assertNotNull(all.made());
 			assertEquals(all.made(), left.made());
 			assertEquals(all.read(), left.read());
@@ -313,7 +313,7 @@ class TableChecksTest {
 		Played played = luckySession();
 		LeftOut later = LeftOut.NONE.withShaft(played.entries().getFirst().enteredAt());
 		BlockingQueue<Runnable> client = new LinkedBlockingQueue<>();
-		LiveGuide live = new LiveGuide(client::add);
+		LiveGuide live = new LiveGuide(client::add, null, null, null, () -> null);
 		try {
 			live.land(snapshot(played, LeftOut.NONE), priced(played, LeftOut.NONE));
 			assertSame(TableChecks.NONE, live.checks());

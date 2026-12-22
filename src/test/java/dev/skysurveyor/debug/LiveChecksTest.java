@@ -26,7 +26,7 @@ class LiveChecksTest {
 
 	private final LiveSettings settings = new LiveSettings();
 	private final LiveMoney money = new LiveMoney(settings, Runnable::run);
-	private final LiveGuide guide = new LiveGuide(Runnable::run);
+	private final LiveGuide guide = new LiveGuide(Runnable::run, new Feed(TextPatterns.defaults()).run(), settings, money, () -> null);
 	private boolean onSkyblock;
 	private Map<String, Integer> skipped = Map.of();
 	private CrashPickup.Crash crash;

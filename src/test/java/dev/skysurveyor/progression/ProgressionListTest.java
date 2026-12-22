@@ -819,15 +819,15 @@ class ProgressionListTest {
 		assertEquals("tunnels", scatha.on().pet().out());
 		assertNull(ALL.get("mammoth_pet").on().pet().out());
 		Gear gear = new Gear();
-		assertNull(ProgressionRows.otherPet(gear, scatha, NOW));
+		assertNull(RowsBuild.otherPet(gear, scatha, NOW));
 		gear.activePet("shaft", "Glacite Golem", 100, NOW);
-		assertNull(ProgressionRows.otherPet(gear, scatha, NOW));
+		assertNull(RowsBuild.otherPet(gear, scatha, NOW));
 		gear.activePet("tunnels", "Scatha", 100, NOW);
-		assertNull(ProgressionRows.otherPet(gear, scatha, NOW));
+		assertNull(RowsBuild.otherPet(gear, scatha, NOW));
 		gear.activePet("tunnels", "Glacite Golem", 100, NOW);
-		assertEquals("Glacite Golem", ProgressionRows.otherPet(gear, scatha, NOW));
-		assertNull(ProgressionRows.otherPet(gear, ALL.get("mammoth_pet"), NOW));
-		assertNull(ProgressionRows.otherPet(gear, ALL.get("scatha_pet_item"), NOW));
+		assertEquals("Glacite Golem", RowsBuild.otherPet(gear, scatha, NOW));
+		assertNull(RowsBuild.otherPet(gear, ALL.get("mammoth_pet"), NOW));
+		assertNull(RowsBuild.otherPet(gear, ALL.get("scatha_pet_item"), NOW));
 
 		gear.mark("scatha_pet", -1, NOW);
 		Owned owned = Owned.of(ALL, gear);

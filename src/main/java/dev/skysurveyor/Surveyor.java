@@ -48,6 +48,7 @@ import dev.skysurveyor.money.LiveTradeMenu;
 import dev.skysurveyor.portal.LivePortal;
 import dev.skysurveyor.progression.LiveGoalAlert;
 import dev.skysurveyor.progression.LiveProgression;
+import dev.skysurveyor.progression.MenuCommands;
 import dev.skysurveyor.progression.Owned;
 import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.recorder.AutoRecorder;
@@ -77,7 +78,7 @@ public class Surveyor implements ClientModInitializer {
 	static final LiveEventLog LIVE_EVENT_LOG = new LiveEventLog(EVENT_LOG, JOURNAL::activeSession, RECORDER);
 	public static final LiveSounds SOUNDS = new LiveSounds(() -> SETTINGS.get().sounds(), LIVE_EVENT_LOG::onSoundBroken);
 	static final AlertTitle ALERT_TITLE = new AlertTitle(() -> SETTINGS.get().titles(), SOUNDS::play);
-	public static final LiveGuide GUIDE = new LiveGuide(task -> Minecraft.getInstance().execute(task));
+	public static final LiveGuide GUIDE = new LiveGuide(task -> Minecraft.getInstance().execute(task), JOURNAL, SETTINGS, MONEY, Surveyor::fiestaState);
 	public static final LiveAbility ABILITY = new LiveAbility(TRACKER, () -> SETTINGS.get().mining().isReadyAlert(),
 			() -> GUIDE.freezeIn(TRACKER.currentShaft(), System.currentTimeMillis()), () -> SETTINGS.get().mining().isHoldBoostAlert(), ALERT_TITLE,
 			RECORDER::onAbilityWidget, () -> SETTINGS.get().mining().isCountdownAlert(), () -> SETTINGS.get().mining().countdownSeconds());
@@ -87,7 +88,9 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveEntryCooldown ENTRY_COOLDOWN = new LiveEntryCooldown(() -> SETTINGS.get().mining(), ALERT_TITLE, RECORDER);
 	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal(), ENTRY_COOLDOWN::left);
 	public static final LiveProgression PROGRESSION = new LiveProgression(Surveyor::gearPlace, EFFECTS::onSkyblock, RECORDER::onGearSeen);
-	public static final ProgressionRows PROGRESSION_ROWS = new ProgressionRows(task -> Minecraft.getInstance().execute(task));
+	public static final ProgressionRows PROGRESSION_ROWS = new ProgressionRows(task -> Minecraft.getInstance().execute(task), SETTINGS, GUIDE, MONEY,
+			PROGRESSION::gear, PROGRESSION::changes, PROGRESSION::goal, ABILITY::view, EFFECTS::runningWithCakes);
+	public static final MenuCommands MENU_COMMANDS = new MenuCommands(EFFECTS::onSkyblock);
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing, ABILITY::view,
 			ABILITY::widgetMissing, DEPLOYABLES::view, GUIDE, SKILLS, PORTAL::ownLeft, ENTRY_COOLDOWN::left, SHAFT_EVENTS::current,
 			Surveyor::fiestaState, PROGRESSION, PROGRESSION_ROWS, VERSION);
