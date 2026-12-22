@@ -19,7 +19,7 @@ class PaceFormulaTest {
 	private static YourNumbers numbers(Map<NumberId, Double> values, String spawnGem) {
 		Map<NumberId, Num> nums = new EnumMap<>(NumberId.class);
 		values.forEach((id, value) -> nums.put(id, new Num(value, Source.SET, null, 0, null)));
-		return new YourNumbers(nums, spawnGem);
+		return new YourNumbers(nums, spawnGem, YourNumbers.PerState.NONE);
 	}
 
 	private static double[] lapisChance(double share, double extra, GameData data) {

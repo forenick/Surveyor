@@ -20,7 +20,7 @@ class StatsRangeTest {
 	private static final long DAY = 24 * 3_600_000L;
 
 	private static JournalEntry entry(long session, long entered) {
-		return EntryBuilder.entry().sessionId(session).enteredAt(entered).build();
+		return EntryBuilder.entry(session, entered).build();
 	}
 
 	private static List<SessionSummary> tenDays() {

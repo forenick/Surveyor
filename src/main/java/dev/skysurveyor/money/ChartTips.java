@@ -13,9 +13,6 @@ public final class ChartTips {
 	}
 
 	public record SessionCoins(Double coins, Double perHour, Double rateCoins) {
-		public SessionCoins(Double coins, Double perHour) {
-			this(coins, perHour, coins);
-		}
 	}
 
 	public static List<String> spawn(List<SessionSummary> oldestFirst) {

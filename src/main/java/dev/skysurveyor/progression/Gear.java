@@ -147,10 +147,6 @@ public final class Gear {
 		return was == null || was.of() != of || !sameItems(was.items(), items);
 	}
 
-	public boolean perk(String name, int level, int max, boolean enabled, long at) {
-		return perk(name, new Perk(at, level, max, enabled, 0));
-	}
-
 	public boolean perk(String name, Perk p) {
 		reads++;
 		Perk was = perks.put(name, p);
@@ -159,10 +155,6 @@ public final class Gear {
 
 	private static boolean samePerk(Perk a, Perk b) {
 		return a.level() == b.level() && a.max() == b.max() && a.enabled() == b.enabled() && a.next() == b.next();
-	}
-
-	public boolean tree(String name, boolean inShaft, Map<String, Perk> shown, long at) {
-		return tree(name, inShaft, shown, true, true, at);
 	}
 
 	public boolean tree(String name, boolean inShaft, Map<String, Perk> shown, boolean top, boolean bottom, long at) {

@@ -1,6 +1,5 @@
 package dev.skysurveyor.journal;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +37,7 @@ class OldDropsTest {
 				MoneySettings.DEFAULTS.withIronman(true));
 		return OldSaves.withFile("journal.jsonl").stream().map(dir -> DynamicTest.dynamicTest(dir.getFileName().toString(), () -> {
 			List<JournalEntry> entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).read();
-			List<MiningEntry> mining = mining(dir.resolve("mining.jsonl"));
+			List<MiningEntry> mining = OldSaves.lines(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
 			int sessions = 0;
 			for (MoneySettings money : settings) {
 				Function<JournalEntry, ShaftValue> values = e -> ShaftValue.of(e, ShaftValue.layered(e.prices(), id -> null),
@@ -51,11 +50,11 @@ class OldDropsTest {
 					for (JournalEntry entry : session.entries()) {
 						ShaftValue value = values.apply(entry);
 						shaftLines.addAll(value.lines());
-						DropList one = DropList.of(value.lines(), List.of(), money.isIronman(), PATTERNS);
+						DropList one = DropList.of(value.lines(), List.of(), List.of(), null, money.isIronman(), PATTERNS);
 						assertEquals(value.net(), one.total(), 0.01, "one shaft " + entry.enteredAt());
 					}
 					for (MiningEntry entry : session.mining()) outsideLines.addAll(outside.apply(entry));
-					DropList list = DropList.of(shaftLines, outsideLines, money.isIronman(), PATTERNS);
+					DropList list = DropList.of(shaftLines, outsideLines, List.of(), null, money.isIronman(), PATTERNS);
 					double coins = MoneyStats.of(session.entries(), values, session.mining(), outside, money.isIronman()).total();
 					assertEquals(coins, list.total(), 0.01, "session " + session.start());
 					double spent = list.spent().stream().mapToDouble(Row::coins).sum();
@@ -93,7 +92,7 @@ class OldDropsTest {
 			if (entry.sessionId() != 1794754944760L) continue;
 			lines.addAll(ShaftValue.of(entry, ShaftValue.layered(entry.prices(), id -> null), MoneySettings.DEFAULTS, ids, PATTERNS).lines());
 		}
-		DropList list = DropList.of(lines, List.of(), false, PATTERNS);
+		DropList list = DropList.of(lines, List.of(), List.of(), null, false, PATTERNS);
 		Map<String, Double> sources = new java.util.HashMap<>();
 		for (DropList.Source source : list.sources()) sources.put(source.row().name(), source.row().coins());
 		assertEquals(42.74e6, sources.get("Mined gems"), 0.005e6);
@@ -101,10 +100,5 @@ class OldDropsTest {
 		assertEquals(0.98e6, sources.get("Suspicious Scrap"), 0.005e6);
 		assertEquals(-10.43e6, list.spent().stream().mapToDouble(DropList.Row::coins).sum(), 0.005e6, "keys per key now");
 		assertEquals("Mined gems", list.sources().getFirst().row().name());
-	}
-
-	private static List<MiningEntry> mining(Path file) throws Exception {
-		if (!Files.exists(file)) return List.of();
-		return new JsonLinesFile<>(file, MiningEntry.class, e -> e.items() != null, Runnable::run).read();
 	}
 }

@@ -6,6 +6,7 @@ import java.util.Map;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.mining.MiningStats;
+import dev.skysurveyor.mining.MiningStatsBuilder;
 import dev.skysurveyor.money.ItemPrice;
 
 public final class EntryBuilder {
@@ -44,6 +45,14 @@ public final class EntryBuilder {
 
 	public static EntryBuilder entry() {
 		return new EntryBuilder();
+	}
+
+	public static EntryBuilder entry(long session, long entered) {
+		return entry().sessionId(session).enteredAt(entered);
+	}
+
+	public static EntryBuilder mined(long at) {
+		return entry(1, at).shaftId("JASP_1").durationMillis(760_000).mining(MiningStatsBuilder.stats().build());
 	}
 
 	public static EntryBuilder from(JournalEntry e) {

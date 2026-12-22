@@ -46,11 +46,6 @@ public final class OutsideMining {
 	}
 
 	public OutsideMining(TextPatterns patterns, BooleanSupplier inMiningArea, LongFunction<Journal.Session> session,
-			Consumer<MiningEntry> listener) {
-		this(patterns, inMiningArea, session, listener, block -> false);
-	}
-
-	public OutsideMining(TextPatterns patterns, BooleanSupplier inMiningArea, LongFunction<Journal.Session> session,
 			Consumer<MiningEntry> listener, Predicate<String> gemBlock) {
 		this.patterns = patterns;
 		this.clock = new MiningClock(MiningClock.Scope.MINES_OUTSIDE_SHAFT, inMiningArea);

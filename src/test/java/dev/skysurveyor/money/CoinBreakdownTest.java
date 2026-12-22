@@ -26,13 +26,12 @@ class CoinBreakdownTest {
 		List<Line> loot = List.of(new Line(Part.CORPSES, "Bejeweled Handle", 1, 600_000.0),
 				new Line(Part.CORPSES, "Goblin Egg", 4, null), new Line(Part.CORPSES, "Enchanted Umber", 2, 2_000.0));
 		ShaftValue value = new ShaftValue(List.of(new Line(Part.MINED, "Fine Jade Gemstone", 100.5, 3_000_000.0),
-				new Line(Part.OTHER, "Coal", 640, 1_000.0), new Line(Part.OTHER, "Mithril", 10, 2_000.0),
-				new Line(Part.OTHER, "Glacite", 50, 500.0), new Line(Part.CORPSES, "Bejeweled Handle", 1, 600_000.0),
-				new Line(Part.CORPSES, "Goblin Egg", 4, null), new Line(Part.CORPSES, "Enchanted Umber", 2, 2_000.0),
-				new Line(Part.KEYS, "Umber Key", 1, -400_000.0)),
-				List.of(new CorpseValue("Umber", 602_000, -400_000, 1, loot)));
+				new Line(Part.OTHER, "Coal", 640, 1_000.0), new Line(Part.OTHER, "Mithril", 10, 2_000.0), new Line(Part.OTHER, "Glacite", 50, 500.0),
+				new Line(Part.CORPSES, "Bejeweled Handle", 1, 600_000.0), new Line(Part.CORPSES, "Goblin Egg", 4, null),
+				new Line(Part.CORPSES, "Enchanted Umber", 2, 2_000.0), new Line(Part.KEYS, "Umber Key", 1, -400_000.0)),
+				List.of(new CorpseValue("Umber", 602_000, -400_000, 1, loot)), null);
 		List<JournalEntry> entries = List.of(entry(0), entry(120_000));
-		return MoneyStats.of(entries, e -> value, false);
+		return MoneyStats.of(entries, e -> value, List.of(), e -> null, false);
 	}
 
 	@Test

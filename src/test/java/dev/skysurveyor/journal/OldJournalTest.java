@@ -114,7 +114,7 @@ class OldJournalTest {
 	private static String numbers(List<JournalEntry> entries, MoneySettings settings) {
 		ItemIds ids = ItemIds.bundled(Map.of());
 		TextPatterns patterns = TextPatterns.defaults();
-		AllTime all = JournalStats.allTime(entries);
+		AllTime all = JournalStats.allTime(entries, List.of(), List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE);
 		StringBuilder out = new StringBuilder();
 		out.append("shafts ").append(all.shafts()).append('\n');
 		out.append("sessions ").append(all.sessions()).append('\n');

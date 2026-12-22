@@ -68,10 +68,6 @@ public final class MenuGuide {
 		return menu;
 	}
 
-	public Step tick(String container, boolean screen, long now) {
-		return tick(container, List.of(), screen, now);
-	}
-
 	public Step tick(String container, List<String> names, boolean screen, long now) {
 		if (menu == null) return Step.NONE;
 		if (container != null && ours(container, names)) {

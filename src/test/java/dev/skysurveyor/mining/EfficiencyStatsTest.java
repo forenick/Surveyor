@@ -13,6 +13,7 @@ import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Valuer;
 
 import static dev.skysurveyor.journal.EntryBuilder.entry;
+import static dev.skysurveyor.mining.MiningStatsBuilder.stats;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -22,7 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class EfficiencyStatsTest {
 	private static JournalEntry shaft(String id, int percent, long seconds) {
 		int blocks = (int) Math.round(seconds * 20 / 13.0 * percent / 100);
-		return entry().shaftId(id).mining(new MiningStats(seconds * 1000, 30_000, blocks, 0, "magenta_stained_glass", 13.0, null, 0, 0)).build();
+		return entry().shaftId(id).mining(stats().millis(seconds * 1000).setup(30_000).blocks(blocks).spread(0).ticks(13.0).noBoost().blockTicks(null)
+				.build()).build();
 	}
 
 	private static final List<JournalEntry> ENTRIES = List.of(shaft("JASP_1", 70, 700), shaft("JADE_1", 62, 700), shaft("JASP_C", 66, 700),

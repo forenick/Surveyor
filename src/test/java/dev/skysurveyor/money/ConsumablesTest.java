@@ -178,7 +178,7 @@ class ConsumablesTest {
 		assertEquals(before.perShaft(), after.perShaft(), "coins per shaft stays");
 		assertEquals(after.coins() / (before.moneyMillis() / (double) HOUR), after.perHour(), 1e-6);
 		assertNull(money.of(session, "JADE").spent());
-		SessionMoney full = new SessionMoney(Valuer.of(e -> new ShaftValue(List.of(new Line(Part.MINED, "Fine Jade Gemstone", 1, nets.get(e))), List.of()),
+		SessionMoney full = new SessionMoney(Valuer.of(e -> ShaftValues.of(new Line(Part.MINED, "Fine Jade Gemstone", 1, nets.get(e))),
 				m -> List.of(new Line(Part.MINED, "Flawed Jade Gemstone", 1, 1_000_000.0))), Excluded.NONE, spend);
 		MoneyStats stats = full.breakdown(session);
 		assertEquals(List.of(new Spend.Line(Consumable.PRISTINE_POTATO, 1, -250_000.0), new Spend.Line(Consumable.FILET_O_FORTUNE, 2, -200_000.0)),
@@ -219,7 +219,7 @@ class ConsumablesTest {
 		SessionMoney money = new SessionMoney(valuer, Excluded.NONE, spend);
 		Worth live = money.live(START, List.of(), List.of(), List.of(), 120_000, START + 600_000, null);
 		assertEquals(-250_000, live.coins(), 1e-6);
-		Worth saved = new Worth(5_000_000.0, null, null, 1, 1, 0, 0, 0);
+		Worth saved = new Worth(5_000_000.0, null, null, 1, 1, 0, 0, 0, null, null);
 		assertEquals(5_000_000 - 250_000 - 100_000, money.allTime(saved, Set.of(START - 2 * HOUR), START, List.of(), List.of(), null).coins(), 1e-6);
 		assertEquals(5_000_000 - 100_000, money.allTime(saved, Set.of(START - 2 * HOUR), null, List.of(), List.of(), null).coins(), 1e-6);
 	}
@@ -230,7 +230,7 @@ class ConsumablesTest {
 		Spend spend = spend(MoneySettings.DEFAULTS, use(START + 60_000, Consumable.PRISTINE_POTATO, 250_000.0, START),
 				use(START + 61_000, Consumable.FILET_O_FORTUNE, 100_000.0, START), use(START + 62_000, Consumable.FILET_O_FORTUNE, 100_000.0, START),
 				use(START + 63_000, Consumable.FIESTA_FLASK, null, START));
-		MoneyStats stats = new SessionMoney(Valuer.of(e -> new ShaftValue(List.of(new Line(Part.MINED, "Fine Jade Gemstone", 1, nets.get(e))), List.of()),
+		MoneyStats stats = new SessionMoney(Valuer.of(e -> ShaftValues.of(new Line(Part.MINED, "Fine Jade Gemstone", 1, nets.get(e))),
 				m -> List.of()), Excluded.NONE, spend).breakdown(session);
 		String text = String.join("\n", CoinBreakdown.session(stats, null, 0, null, MoneySettings.DEFAULTS, 10_000)).replaceAll("§.", "");
 		assertTrue(text.contains("Spent -3.0M\n  Chilled Pristine Potato -250.0k\n  2x Filet O' Fortune -200.0k\n  Fiesta Flask -2.5M\nNet"), text);
