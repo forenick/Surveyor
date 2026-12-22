@@ -28,7 +28,7 @@ Tests that need real game logs skip without them, because the logs hold chat and
 
 ## Code
 
-- Almost no comments. Write one only where the next edit would likely break something without it: 2 to 5 plain words on one line, no javadoc.
+- Comment the why, not the what: traps, Hypixel quirks, where a formula or number comes from. One or two plain lines, no javadoc.
 - Every call from the game into the mod runs inside `Guard`, so an error gets logged and doesn't crash the game.
 - Parsing and maths stay in classes without Minecraft imports, so the tests can reach them.
 - File and network work stays off the render thread.

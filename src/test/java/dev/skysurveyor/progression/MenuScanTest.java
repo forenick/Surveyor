@@ -80,7 +80,7 @@ class MenuScanTest {
 	@Test
 	void oneSender() throws IOException {
 		Pattern send = Pattern.compile("sendCommand|sendChat|sendUnattendedCommand|sendUnsignedCommand|Serverbound|connection\\.send\\(|getConnection\\(\\)\\.send|handleContainerInput|handleInventoryMouseClick");
-		Pattern open = Pattern.compile("MenuCommands\\.open\\(");
+		Pattern open = Pattern.compile("MENU_COMMANDS\\.open\\(");
 		List<String> senders = new ArrayList<>();
 		List<String> openers = new ArrayList<>();
 		try (Stream<Path> files = Files.walk(Path.of("src/main/java"))) {

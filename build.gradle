@@ -56,6 +56,7 @@ java {
 
 test {
 	useJUnitPlatform()
+	maxParallelForks = 4
 	def gameLogs = providers.gradleProperty('surveyorGameLogs').orNull
 	if (gameLogs) {
 		systemProperty 'skysurveyor.gameLogs', gameLogs

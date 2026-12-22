@@ -8,10 +8,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -41,11 +38,7 @@ public final class LiveMoney {
 	public static final long BAZAAR_MAX_AGE = PriceFeed.BAZAAR_MAX_AGE;
 	public static final long BINS_MAX_AGE = PriceFeed.BINS_MAX_AGE;
 
-	private final ExecutorService io = Executors.newSingleThreadExecutor(task -> {
-		Thread thread = new Thread(task, "Surveyor prices");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private final Executor io;
 	private final AtomicBoolean refreshing = new AtomicBoolean();
 	private final AtomicInteger changes = new AtomicInteger();
 	private final AtomicInteger excludedChanges = new AtomicInteger();
@@ -102,8 +95,9 @@ public final class LiveMoney {
 		}
 	};
 
-	public LiveMoney(LiveSettings config) {
+	public LiveMoney(LiveSettings config, Executor io) {
 		this.config = config;
+		this.io = io;
 		config.onChange((before, after) -> {
 			if (!after.money().equals(before.money())) changes.incrementAndGet();
 		});
@@ -113,7 +107,7 @@ public final class LiveMoney {
 	public void start(Path folder, String version, Supplier<Set<String>> skinIds) {
 		feed = new PriceFeed(folder, version);
 		feed.onStatus(text -> priceStatus.accept(text));
-		run(() -> {
+		io.execute(() -> {
 			feed.skinIds(skinIds.get());
 			config.reloadIfChanged();
 			feed.loadCache();
@@ -121,7 +115,7 @@ public final class LiveMoney {
 			changes.incrementAndGet();
 		});
 		JsonLinesFile<ConsumableUse> consumables = new JsonLinesFile<>(folder.resolve(ConsumableUse.FILE), ConsumableUse.class,
-				ConsumableUse::complete, this::run);
+				ConsumableUse::complete, io);
 		usesFile = consumables;
 		// queued first, order matters
 		consumables.load().thenAccept(read -> {
@@ -129,7 +123,7 @@ public final class LiveMoney {
 			uses.updateAndGet(added -> concat(read, added));
 			usesChanges.incrementAndGet();
 		});
-		JsonLinesFile<Sale> sold = new JsonLinesFile<>(folder.resolve(Sale.FILE), Sale.class, Sale::complete, this::run);
+		JsonLinesFile<Sale> sold = new JsonLinesFile<>(folder.resolve(Sale.FILE), Sale.class, Sale::complete, io);
 		salesFile = sold;
 		sold.load().thenAccept(read -> {
 			if (read.isEmpty()) return;
@@ -137,7 +131,7 @@ public final class LiveMoney {
 			salesChanges.incrementAndGet();
 		});
 		Path file = folder.resolve(Excluded.FILE);
-		run(() -> {
+		io.execute(() -> {
 			Excluded read = SmallFile.read(file, Excluded::fromJson, Excluded.NONE, "excluded shafts");
 			if (read == null) return;
 			excluded = read;
@@ -262,12 +256,12 @@ public final class LiveMoney {
 		Excluded saved = now;
 		excluded = saved;
 		excludedChanges.incrementAndGet();
-		run(() -> SmallFile.write(file, saved.toJson()));
+		io.execute(() -> SmallFile.write(file, saved.toJson()));
 	}
 
 	public void refresh() {
 		if (feed == null || !refreshing.compareAndSet(false, true)) return;
-		run(() -> {
+		io.execute(() -> {
 			try {
 				MoneySettings settings = settings();
 				PriceBook book = feed.book();
@@ -496,23 +490,7 @@ public final class LiveMoney {
 		return Valuation.usesSaved(entry.prices(), settings());
 	}
 
-	// not shutdownNow, queued saves must run
 	public void close() {
 		if (feed != null) feed.close();
-		io.shutdown();
-		try {
-			if (!io.awaitTermination(5, TimeUnit.SECONDS)) io.shutdownNow();
-		} catch (InterruptedException e) {
-			io.shutdownNow();
-			Thread.currentThread().interrupt();
-		}
-	}
-
-	public void run(Runnable task) {
-		try {
-			io.execute(task);
-		} catch (RejectedExecutionException e) {
-			refreshing.set(false);
-		}
 	}
 }

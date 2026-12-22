@@ -78,10 +78,6 @@ public final class Guard {
 		return SHARED.attemptGet(what, task, fallback);
 	}
 
-	public static <T> void each(String what, List<? extends Consumer<? super T>> listeners, T value) {
-		SHARED.attemptEach(what, listeners, value);
-	}
-
 	boolean attempt(String what, Runnable task) {
 		try {
 			task.run();
@@ -99,10 +95,6 @@ public final class Guard {
 			failed(what, e);
 			return fallback.get();
 		}
-	}
-
-	<T> void attemptEach(String what, List<? extends Consumer<? super T>> listeners, T value) {
-		for (Consumer<? super T> listener : listeners) attempt(what, () -> listener.accept(value));
 	}
 
 	private void failed(String what, RuntimeException error) {

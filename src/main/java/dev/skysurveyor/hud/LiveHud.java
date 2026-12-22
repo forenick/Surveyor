@@ -16,7 +16,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
@@ -33,10 +32,11 @@ import net.minecraft.util.Util;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.ability.AbilityTimer;
+import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.GuideText;
+import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.calc.Verdict;
@@ -74,13 +74,17 @@ import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.progression.Goal;
+import dev.skysurveyor.progression.LiveProgression;
 import dev.skysurveyor.progression.ProgressionList;
+import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.screen.ModScreen;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
+import dev.skysurveyor.skills.LiveSkills;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.MissingNote;
+import dev.skysurveyor.util.Threads;
 
 public final class LiveHud {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
@@ -90,7 +94,6 @@ public final class LiveHud {
 	private static final long TOAST_FADE = 300;
 	private static final String DEFAULT_JSON = HudLayout.firstStart().toJson();
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT);
-	private static final String MOD_VERSION = Surveyor.modVersion();
 
 	private final LiveTracker tracker;
 	private final JournalRun journal;
@@ -101,6 +104,15 @@ public final class LiveHud {
 	private final Supplier<AbilityTimer.View> ability;
 	private final BooleanSupplier abilityMissing;
 	private final Supplier<DeployableTimers.Shown> deployable;
+	private final LiveGuide liveGuide;
+	private final LiveSkills skills;
+	private final Supplier<Long> portalLeft;
+	private final Supplier<Long> cooldownLeft;
+	private final Supplier<String> shaftEvent;
+	private final Supplier<Fiesta.State> fiesta;
+	private final LiveProgression progression;
+	private final ProgressionRows progressionRows;
+	private final String version;
 	private String abilityShown;
 	private HudLayout layout = HudLayout.firstStart();
 	private ToastText toast;
@@ -140,8 +152,8 @@ public final class LiveHud {
 	private int preparedWidth;
 	private int preparedHeight;
 	private int preparedLook;
-	private final ExecutorService fileIo = thread("Surveyor HUD file");
-	private final ExecutorService sumsIo = thread("Surveyor HUD");
+	private final ExecutorService fileIo = Threads.single("Surveyor HUD file");
+	private final ExecutorService sumsIo = Threads.single("Surveyor HUD");
 	private boolean inMines;
 	private boolean inShaft;
 	private volatile boolean[] testPlace;
@@ -165,9 +177,20 @@ public final class LiveHud {
 
 	public LiveHud(LiveTracker tracker, JournalRun journal, LiveMoney money, LiveSettings settings,
 			Supplier<Map<Consumable, Long>> consumables, BooleanSupplier effectsMissing, Supplier<AbilityTimer.View> ability,
-			BooleanSupplier abilityMissing, Supplier<DeployableTimers.Shown> deployable) {
+			BooleanSupplier abilityMissing, Supplier<DeployableTimers.Shown> deployable, LiveGuide liveGuide, LiveSkills skills,
+			Supplier<Long> portalLeft, Supplier<Long> cooldownLeft, Supplier<String> shaftEvent, Supplier<Fiesta.State> fiesta,
+			LiveProgression progression, ProgressionRows progressionRows, String version) {
 		this.consumables = consumables;
 		this.deployable = deployable;
+		this.liveGuide = liveGuide;
+		this.skills = skills;
+		this.portalLeft = portalLeft;
+		this.cooldownLeft = cooldownLeft;
+		this.shaftEvent = shaftEvent;
+		this.fiesta = fiesta;
+		this.progression = progression;
+		this.progressionRows = progressionRows;
+		this.version = version;
 		this.effectsMissing = effectsMissing;
 		this.ability = ability;
 		this.abilityMissing = abilityMissing;
@@ -179,15 +202,7 @@ public final class LiveHud {
 		sums = new HudSums(new HudSums.Journal(journal::entryCount, journal::firstEntry, journal::entries, journal::miningCount,
 				journal::firstMining, journal::mining, journal::breakCount, journal::breaks, journal::sessionBook),
 				new HudSums.Money(money::valuer, money::freshValuer, money::excluded, money::spend), sumsIo,
-				task -> Minecraft.getInstance().execute(task), () -> Surveyor.SETTINGS.get().journal().tracking().breakMillis());
-	}
-
-	private static ExecutorService thread(String name) {
-		return Executors.newSingleThreadExecutor(task -> {
-			Thread thread = new Thread(task, name);
-			thread.setDaemon(true);
-			return thread;
-		});
+				task -> Minecraft.getInstance().execute(task), () -> settings.get().journal().tracking().breakMillis());
 	}
 
 	public void onTabList(List<String> lines) {
@@ -357,15 +372,15 @@ public final class LiveHud {
 		List<BreakEntry> breaks = journal.sessionBreaks(session, now);
 		HudSums.AllTime coins = sums.allTime();
 		boolean wantPbs = pbsDrawn || data.pbRead() || client.gui.screen() instanceof EditHudScreen;
-		Surveyor.GUIDE.refresh();
-		ShaftModel.Guide guide = shaft == null || shaft.id() == null ? null : Surveyor.GUIDE.verdictGuide();
-		YourNumbers numbers = guide == null ? null : Surveyor.GUIDE.cachedNumbers();
-		double yellow = Surveyor.SETTINGS.get().calculator().typedOr(NumberId.CLOSE_CALL, GameData.defaults().start(NumberId.CLOSE_CALL.key()));
+		liveGuide.refresh();
+		ShaftModel.Guide guide = shaft == null || shaft.id() == null ? null : liveGuide.verdictGuide();
+		YourNumbers numbers = guide == null ? null : liveGuide.cachedNumbers();
+		double yellow = settings.get().calculator().typedOr(NumberId.CLOSE_CALL, GameData.defaults().start(NumberId.CLOSE_CALL.key()));
 		if (!NumberId.isShare(yellow)) closeCall = yellow;
 		else if (shaft != null) closeCall = Verdict.band(guide, numbers, shaft.id(), shaft.corpses());
 		notes.get(WidgetNote.EFFECTS).update(now, effectsMissing.getAsBoolean());
 		notes.get(WidgetNote.ABILITY).update(now, abilityMissing.getAsBoolean());
-		long breakAfter = Surveyor.SETTINGS.get().journal().tracking().breakMillis();
+		long breakAfter = settings.get().journal().tracking().breakMillis();
 		SessionTotals withBreaks = totals.withBreaks(breaks, breakAfter);
 		data = HudData.live(withBreaks, allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(),
 				metalTier)
@@ -373,13 +388,13 @@ public final class LiveHud {
 				.lastShaft(lastEntry, ShaftNames.defaults())
 				.money(HudData.Money.live(money.sessionMoney(), session == null ? null : session.id(), sessionEntries, sessionMining, breaks,
 						breakAfter, now, shaft != null ? shaftCoins : null, live == null ? null : live.rare(), shaftCoins, coins.worth(), coins.withShaft()))
-				.miningXp(session == null ? null : Surveyor.SKILLS.session(session.id()), Surveyor.SKILLS.allTime(), Surveyor.SKILLS.level())
+				.miningXp(session == null ? null : skills.session(session.id()), skills.allTime(), skills.level())
 				.extra(extra(session, shaft, now, changes, wantPbs, metalTier, breaks))
 				.paused(journal.paused(now))
 				.onBreak(journal.onBreak(now))
 				.pity(pity)
 				.efficiency(journal.efficiency(now))
-				.freezeIn(Surveyor.GUIDE.freezeIn(shaft, now))
+				.freezeIn(liveGuide.freezeIn(shaft, now))
 				.shaftGain(shaftGain(shaft, guide, numbers))
 				.campfireGain(campfireGain(shaft, guide, numbers))
 				.keyCorpses(keyCorpses(shaft, now, guide, numbers, journal.efficiency(now) != null))
@@ -388,13 +403,13 @@ public final class LiveHud {
 				.consumables(consumables.get())
 				.ability(abilityView)
 				.deployable(deployable.get())
-				.portalLeft(Surveyor.PORTAL.ownLeft())
-				.cooldownLeft(Surveyor.ENTRY_COOLDOWN.left())
+				.portalLeft(portalLeft.get())
+				.cooldownLeft(cooldownLeft.get())
 				.notes(notesOn())
 				.closeCall(closeCall)
 				.game(game(client, now));
 		if (shaft != null) {
-			data.shaft(EntryShaft.live(shaft, FossilSpots.defaults()::has, Surveyor.SHAFT_EVENTS.current(), EntryTitleOverlay.fiesta(),
+			data.shaft(EntryShaft.live(shaft, FossilSpots.defaults()::has, shaftEvent.get(), EntryTitleOverlay.fiesta(fiesta.get()),
 					verdictText(shaft, guide, numbers)), ShaftNames.defaults());
 		}
 		goal = goalStatus(session, sessionEntries, sessionMining, shaft != null ? shaftCoins : null, changes);
@@ -408,9 +423,9 @@ public final class LiveHud {
 	}
 
 	private Goal.Status goalStatus(Journal.Session session, List<JournalEntry> saved, List<MiningEntry> mining, Double inside, int changes) {
-		Goal g = Surveyor.PROGRESSION.goal();
+		Goal g = progression.goal();
 		if (g == null) return null;
-		Surveyor.PROGRESSION_ROWS.refresh();
+		progressionRows.refresh();
 		sums.updateGoal(g.setAt(), changes);
 		HudSums.GoalSums sum = sums.goal(g.setAt());
 		if (sum == null) return null;
@@ -419,7 +434,7 @@ public final class LiveHud {
 			made += Goal.running(money.sessionMoney(), session.id(), mining, g.setAt());
 		}
 		if (inside != null) made += inside;
-		ProgressionList.Result rows = Surveyor.PROGRESSION_ROWS.result();
+		ProgressionList.Result rows = progressionRows.result();
 		ProgressionList.Row row = rows.row(g.id());
 		Double price = row != null && row.tier() == g.tier() ? rows.goalPrice() : null;
 		return new Goal.Status(g, price, made, sum.perHour());
@@ -594,7 +609,7 @@ public final class LiveHud {
 	private HudData.Game game(Minecraft client, long now) {
 		// some fonts lack the narrow nbsp
 		String clock = LocalTime.now().format(CLOCK).replace('\u202f', ' ').replace('\u00a0', ' ');
-		return new HudData.Game(client.getFps(), pingTimer.ping(now), tickRate.tps(now), clock, MOD_VERSION,
+		return new HudData.Game(client.getFps(), pingTimer.ping(now), tickRate.tps(now), clock, version,
 				SharedConstants.getCurrentVersion().name());
 	}
 

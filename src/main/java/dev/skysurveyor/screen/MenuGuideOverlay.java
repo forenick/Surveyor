@@ -3,11 +3,11 @@ package dev.skysurveyor.screen;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -30,13 +30,10 @@ public final class MenuGuideOverlay {
 	private MenuGuideOverlay() {
 	}
 
-	public static void register() {
-		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("menu guide tick", () -> tick(client)));
-		// fabric clears these each init
-		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> Guard.run("menu guide init", () -> {
-			if (!(screen instanceof AbstractContainerScreen<?> container)) return;
-			ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> Guard.run("menu guide", () -> draw(container, graphics)));
-		}));
+	// fabric clears these each init
+	public static void onInit(Screen screen) {
+		if (!(screen instanceof AbstractContainerScreen<?> container)) return;
+		ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> Guard.run("menu guide", () -> draw(container, graphics)));
 	}
 
 	public static void started(Menu menu) {
@@ -47,7 +44,7 @@ public final class MenuGuideOverlay {
 		return GUIDE.passed(menu, System.currentTimeMillis());
 	}
 
-	private static void tick(Minecraft client) {
+	public static void onTick(Minecraft client) {
 		if (GUIDE.menu() == null) return;
 		String title = null;
 		List<String> names = new ArrayList<>();

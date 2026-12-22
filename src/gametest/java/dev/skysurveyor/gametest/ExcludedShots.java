@@ -106,10 +106,10 @@ public class ExcludedShots implements FabricClientGameTest {
 
 	private static void report(ClientGameTestContext context, SessionSummary session) {
 		Path zip = context.computeOnClient(mc -> {
-			LiveReport.Gathered gathered = LiveReport.gather(mc, LiveReport.newId(),
+			LiveReport.Gathered gathered = Surveyor.REPORT.gather(mc, LiveReport.newId(),
 					new ReportOptions(null, "excluded shaft check", session.id(), false, false, false, false));
 			try {
-				return LiveReport.zip(LiveReport.build(gathered, DataFolder.in(mc.gameDirectory.toPath())), mc.gameDirectory.toPath());
+				return Surveyor.REPORT.zip(Surveyor.REPORT.build(gathered, DataFolder.in(mc.gameDirectory.toPath())), mc.gameDirectory.toPath());
 			} catch (IOException e) {
 				throw new AssertionError(e);
 			}

@@ -79,7 +79,7 @@ class GuideRunTest {
 
 	@Test
 	void noVerdictAfterAFailedBuild() {
-		LiveGuide live = new LiveGuide(Runnable::run);
+		LiveGuide live = new LiveGuide(Runnable::run, null, null, null, () -> null);
 		try {
 			LiveGuide.Snapshot snapshot = new LiveGuide.Snapshot(null, 0, List.of(), List.of(), List.of(), null, null, SessionBook.NONE);
 			LiveGuide.Built good = new LiveGuide.Built(PLAYER, model(PLAYER), PastShafts.Check.NONE, Set.of(), GuideProgress.DONE, null, null, null,

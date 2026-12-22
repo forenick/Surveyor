@@ -99,7 +99,7 @@ class GuideBacktestPlayerTest {
 		YourNumbers numbers = input(window.of(sessions, at)).values(this::value).outside(outside).typed(typed)
 				.patchStart(Patches.defaults().newest().startMillis()).state(Fiesta.State.NONE).glossy(rules.sell("GLOSSY_GEMSTONE")).allTime(before)
 				.minedShafts(mined).learn();
-		return LiveGuide.withKeyLoot(numbers, rules, KeyLoot.WIKI);
+		return GuideRun.withKeyLoot(numbers, rules, KeyLoot.WIKI);
 	}
 
 	private static double gemsPerBlock(JournalEntry entry) {
@@ -136,7 +136,7 @@ class GuideBacktestPlayerTest {
 				for (Map<String, Double> set : List.of(Map.<String, Double>of(), typed)) {
 					if (rule == 0 && set == typed) continue;
 					YourNumbers n = numbers(entry.enteredAt(), RANGE, set, files.entries(), this::outside, rule);
-					ShaftModel.Guide guide = LiveGuide.run(n, rules);
+					ShaftModel.Guide guide = GuideRun.guide(n, rules);
 					ShaftModel.Shaft cell = guide.row(entry.shaftType(), entry.variant()).lapis().get(looted);
 					row[i++] = cell.fine() / fine;
 					row[i++] = cell.coins() / made;
@@ -146,7 +146,7 @@ class GuideBacktestPlayerTest {
 			errors.add(row);
 			System.out.println(line);
 			YourNumbers n = numbers(entry.enteredAt(), RANGE, Map.of(), files.entries(), this::outside);
-			ShaftModel.Guide guide = LiveGuide.run(n, rules);
+			ShaftModel.Guide guide = GuideRun.guide(n, rules);
 			ShaftModel.Shaft cell = guide.row(entry.shaftType(), entry.variant()).lapis().get(looted);
 			YourNumbers.LayoutNum layout = n.layouts().get(entry.shaftId());
 			GameData.Gem gem = DATA.gem(entry.shaftType());
@@ -282,8 +282,8 @@ class GuideBacktestPlayerTest {
 			if (just != null && Learner.mined(just, DATA)) series.add(gemsPerBlock(just));
 			YourNumbers shown = numbers(at, RANGE, Map.of(), lagging, lagOutside);
 			YourNumbers real = numbers(at, RANGE, Map.of(), truth, trueOutside);
-			ShaftModel.Guide guide = LiveGuide.run(shown, rules);
-			ShaftModel.Guide right = LiveGuide.run(real, rules);
+			ShaftModel.Guide guide = GuideRun.guide(shown, rules);
+			ShaftModel.Guide right = GuideRun.guide(real, rules);
 			long newer = lagging.stream().filter(e -> e.enteredAt() >= jump && e.enteredAt() < at && Learner.mined(e, DATA)).count();
 			StringBuilder cells = new StringBuilder();
 			for (String code : List.of("JASP", "PERI", "AMBE", "SAPP")) {
@@ -321,7 +321,7 @@ class GuideBacktestPlayerTest {
 			JournalEntry just = files.entries().stream().filter(e -> e.endedAt() + 1 == at).findFirst().orElseThrow();
 			for (Window window : List.of(RANGE, ALL)) {
 				YourNumbers n = numbers(at, window, Map.of(), files.entries(), this::outside);
-				ShaftModel.Guide guide = LiveGuide.run(n, rules);
+				ShaftModel.Guide guide = GuideRun.guide(n, rules);
 				StringBuilder line = new StringBuilder();
 				for (NumberId id : List.of(NumberId.SPAWN, NumberId.NOT_MINING, NumberId.BACK_MINED, NumberId.COINS_PER_SPAWN, NumberId.SETUP, NumberId.EFFICIENCY,
 						NumberId.GEMS_PER_BLOCK, NumberId.OTHER, NumberId.FREEZE)) {
@@ -340,8 +340,8 @@ class GuideBacktestPlayerTest {
 		long now = System.currentTimeMillis();
 		YourNumbers range = numbers(now, RANGE, Map.of(), files.entries(), this::outside);
 		YourNumbers all = numbers(now, ALL, Map.of(), files.entries(), this::outside);
-		ShaftModel.Guide guide = LiveGuide.run(range, rules);
-		ShaftModel.Guide wide = LiveGuide.run(all, rules);
+		ShaftModel.Guide guide = GuideRun.guide(range, rules);
+		ShaftModel.Guide wide = GuideRun.guide(all, rules);
 		for (String id : range.layouts().keySet()) {
 			YourNumbers.LayoutNum a = range.layouts().get(id);
 			YourNumbers.LayoutNum b = all.layouts().get(id);

@@ -18,16 +18,13 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 
 import dev.skysurveyor.util.DataFolder;
+import dev.skysurveyor.util.Threads;
 
 final class RecordingWriter implements AutoCloseable {
 	private static final Gson GSON = new Gson();
 	private static final long FLUSH_MILLIS = 1000;
 
-	private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(runnable -> {
-		Thread thread = new Thread(runnable, "Surveyor Recorder");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(Threads.daemon("Surveyor Recorder"));
 	private volatile Path file;
 	private BufferedWriter writer;
 	private volatile String failure;

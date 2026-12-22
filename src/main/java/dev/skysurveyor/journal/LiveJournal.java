@@ -1,13 +1,11 @@
 package dev.skysurveyor.journal;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -28,7 +26,9 @@ import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.Listeners;
 import dev.skysurveyor.util.SmallFile;
+import dev.skysurveyor.util.Threads;
 
 public final class LiveJournal {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
@@ -38,18 +38,14 @@ public final class LiveJournal {
 	private final FirstRunHint firstRun = new FirstRunHint();
 	private final LiveMoney money;
 	private final LiveSettings settings;
-	private final ExecutorService io = Executors.newSingleThreadExecutor(task -> {
-		Thread thread = new Thread(task, "Surveyor journal");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private final ExecutorService io = Threads.single("Surveyor journal");
 	private final Saved<JournalEntry> saved = new Saved<>();
 	private final Saved<MiningEntry> savedMining = new Saved<>();
 	private final Saved<StashEntry> savedStash = new Saved<>();
 	private final Saved<BreakEntry> savedBreaks = new Saved<>();
 	private Consumer<ToastText> toasts = text -> {
 	};
-	private final List<Consumer<JournalEntry>> entryListeners = new ArrayList<>();
+	private final Listeners<JournalEntry> entryListeners = new Listeners<>("entry listener");
 	private Path archivedFile;
 	private volatile boolean canSaveArchived = true;
 	private Path sessionsFile;
@@ -165,6 +161,10 @@ public final class LiveJournal {
 
 	public void addEntryListener(Consumer<JournalEntry> listener) {
 		entryListeners.add(listener);
+	}
+
+	public void addEntryListener(String step, Consumer<JournalEntry> listener) {
+		entryListeners.add(step, listener);
 	}
 
 	public void start(Minecraft client) {
@@ -310,7 +310,7 @@ public final class LiveJournal {
 
 	private void onEntry(JournalEntry entry) {
 		saved.append(entry);
-		Guard.each("entry listener", entryListeners, entry);
+		entryListeners.each(entry);
 		SummarySettings.Show show = settings.get().summary().show();
 		if (show.chat()) {
 			Guard.run("chat summary", () -> {

@@ -18,7 +18,6 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.Learner;
-import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.Unsure;
 import dev.skysurveyor.journal.JournalEntry;
@@ -385,7 +384,7 @@ final class GuideShots {
 		toTop(context);
 		parkCursor(context);
 		if (scale != 2) {
-			context.runOnClient(mc -> LiveGuide.range(StatsRange.LAST_7_DAYS));
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withRange(StatsRange.LAST_7_DAYS))));
 			context.waitTicks(20);
 			shot(context, "guide-grey-scale" + scale);
 			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before.withTyped(NumberId.TICKS_4000.key(), 0.0))));
@@ -438,7 +437,7 @@ final class GuideShots {
 		CalculatorSettings before = context.computeOnClient(mc -> Surveyor.SETTINGS.get().calculator());
 		toTop(context);
 		parkCursor(context);
-		context.runOnClient(mc -> LiveGuide.range(StatsRange.LAST_7_DAYS));
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withRange(StatsRange.LAST_7_DAYS))));
 		context.waitTicks(20);
 		context.takeScreenshot("guide-grey-scale2");
 		clickCell(context, "Peridot", 2);
