@@ -127,6 +127,7 @@ tasks.register('seedGameTestData', Copy) {
 tasks.named('runClientGameTest') {
 	dependsOn 'seedGameTestData'
 	jvmArgs '-Dskysurveyor.gametest=true'
+	jvmArgs '-Xmx2G', '-Dfabric.noGui=true', "-Dskysurveyor.speed=${findProperty('speed') ?: 5}"
 	shotFlags.each { jvmArgs "-Dskysurveyor.${it}=true" }
 	if (onlyShots) jvmArgs "-Dskysurveyor.shots=${onlyShots}"
 	if (onlyScales) jvmArgs "-Dskysurveyor.scales=${onlyScales}"
