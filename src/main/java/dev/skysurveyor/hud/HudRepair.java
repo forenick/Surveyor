@@ -31,13 +31,17 @@ final class HudRepair {
 		layout.cutParts += repairSpot(layout.toast, HudLayout.TOAST_ID);
 		layout.cutParts += repairSpot(layout.alerts, HudLayout.ALERTS_ID);
 		layout.cutParts += repairSpot(layout.entryTitle, HudLayout.ENTRY_TITLE_ID);
+		// a new id may not be one that a later box has, or what sticks to that box follows the wrong one
+		Set<String> taken = new HashSet<>();
+		for (Box box : layout.boxes) taken.add(box.id);
 		for (Box box : layout.boxes) {
 			layout.cutParts += repair(box);
 			if (box.id == null || box.id.isBlank() || !ids.add(box.id)) {
 				int n = 1;
-				while (!ids.add("box" + n)) n++;
+				while (!taken.add("box" + n)) n++;
 				String was = box.id;
 				box.id = "box" + n;
+				ids.add(box.id);
 				// older versions let a box have these ids, what sticks to it has to follow the new one
 				if (HudLayout.ALERTS_ID.equals(was) || HudLayout.ENTRY_TITLE_ID.equals(was)) {
 					for (Box other : layout.boxes) if (was.equals(other.stickTo)) other.stickTo = box.id;

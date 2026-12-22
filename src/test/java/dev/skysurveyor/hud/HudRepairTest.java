@@ -57,6 +57,14 @@ class HudRepairTest {
 	}
 
 	@Test
+	void renamedBoxLeavesLaterBoxesTheirId() {
+		HudLayout read = HudLayout.fromJson("{\"boxes\": [{\"id\": \"alerts\"}, {\"id\": \"box1\"}, "
+				+ "{\"id\": \"child\", \"stickTo\": \"box1\", \"stickSide\": \"BELOW\"}]}");
+		assertEquals(List.of("box2", "box1", "child"), read.boxes.stream().map(b -> b.id).toList());
+		assertEquals("box1", read.boxes.getLast().stickTo);
+	}
+
+	@Test
 	void repairsMissingAndDuplicateIds() {
 		HudLayout read = HudLayout.fromJson("{\"boxes\": [{\"id\": \"box1\"}, {}, {\"id\": \"box1\"}, {\"id\": \" \"}]}");
 		assertEquals(List.of("box1", "box2", "box3", "box4"), read.boxes.stream().map(b -> b.id).toList());
