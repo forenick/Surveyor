@@ -66,6 +66,7 @@ class HotmTreeTest {
 		HotmNow now = read();
 		assertTrue(now.whole());
 		assertEquals(25, now.tokens());
+		assertEquals(10, now.tier());
 		assertEquals(TREE.spent(now.levels()), Map.of("token", 25L, "mithril", 8_517_747L, "gemstone", 20_557_928L, "glacite", 26_453_008L));
 		assertEquals(now.refund(), TREE.spent(now.levels()));
 		assertEquals(Map.of("token", 0L, "mithril", 3_826_609L, "gemstone", 7_907_130L, "glacite", 51_899_589L), now.free());

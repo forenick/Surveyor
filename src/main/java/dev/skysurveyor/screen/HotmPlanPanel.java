@@ -41,11 +41,11 @@ import dev.skysurveyor.progression.LiveHotmPlans.View;
 import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.util.Guard;
 
+import static dev.skysurveyor.progression.HotmTree.TIERS;
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class HotmPlanPanel {
-	private static final int TIERS = 10;
 	private static final int HALF = 5;
 	private static final int COLUMNS = 9;
 	private static final int GAME_HEIGHT = 222;
@@ -154,7 +154,10 @@ final class HotmPlanPanel {
 		int first = tiers == TIERS ? TIERS : top;
 		for (int row = 0; row < tiers; row++) {
 			int tier = first - row;
-			out.add(new HotmChest.Slot(row, 0, Items.STAINED_GLASS_PANE.lime(), tier > 1 ? "" + tier : null, 0, null, () -> List.of("§aTier " + tier), null));
+			boolean open = tier <= plan.now().tier();
+			// locked pane colour unconfirmed
+			Item pane = open ? Items.STAINED_GLASS_PANE.lime() : Items.STAINED_GLASS_PANE.red();
+			out.add(new HotmChest.Slot(row, 0, pane, tier > 1 ? "" + tier : null, 0, null, () -> List.of((open ? "§aTier " : "§cTier ") + tier), null));
 			for (int column = 1; column < COLUMNS; column++) {
 				Perk perk = plan.table().at(tier, column + 1);
 				if (perk != null) out.add(perk(plan, perk, row, column));

@@ -11,6 +11,7 @@ import dev.skysurveyor.util.Resources;
 
 public final class HotmTree {
 	public static final String TOKEN = "token";
+	public static final int TIERS = 10;
 	private static final String UNKNOWN = ", ?";
 	private static final String FILE = "/skysurveyor/hotm_tree.txt";
 	private static final int[][] SIDES = { { 1, 0 }, { -1, 0 }, { 0, -1 }, { 0, 1 } };

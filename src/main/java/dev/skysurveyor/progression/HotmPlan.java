@@ -89,7 +89,7 @@ public final class HotmPlan {
 	}
 
 	public boolean canUnlock(Perk perk) {
-		return level(perk) == 0 && tokens() < now.tokens() && table.canOpen(levels, perk);
+		return level(perk) == 0 && perk.tier() <= now.tier() && tokens() < now.tokens() && table.canOpen(levels, perk);
 	}
 
 	public HotmPlan up(Perk perk, int by) {

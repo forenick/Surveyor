@@ -28,7 +28,7 @@ class HotmPlanTest {
 	private static final Map<String, Integer> START = Map.of("Mining Speed", 10, "Mining Fortune", 1, "Efficient Miner", 1, "Core of the Mountain", 3);
 
 	private static HotmNow now(Map<String, Integer> levels, long tokens, long mithril) {
-		return new HotmNow(levels, Map.of("token", tokens, "mithril", mithril), TREE.spent(levels), true, Set.of());
+		return new HotmNow(levels, Map.of("token", tokens, "mithril", mithril), TREE.spent(levels), true, Set.of(), 7);
 	}
 
 	private static HotmPlan plan(HotmNow now) {
@@ -64,6 +64,15 @@ class HotmPlanTest {
 		assertEquals(140, more.up(perk("Professional"), 1000).level(perk("Professional")));
 		assertEquals(3, more.up(perk("Core of the Mountain"), 1).level(perk("Core of the Mountain")));
 		assertEquals(3, more.down(perk("Core of the Mountain"), 5).level(perk("Core of the Mountain")));
+	}
+
+	@Test
+	void lockedTierStaysShut() {
+		HotmPlan plan = plan(now(Map.of("Core of the Mountain", 3), 25, 0));
+		for (String name : List.of("Keep It Cool", "Powder Buff")) plan = plan.up(perk(name), 1);
+		assertEquals(1, plan.level(perk("Powder Buff")));
+		assertFalse(plan.canUnlock(perk("Steady Hand")));
+		assertEquals("§cRequires Tier 8", HotmText.perk(plan, HotmWorth.NONE, perk("Steady Hand")).getLast());
 	}
 
 	@Test

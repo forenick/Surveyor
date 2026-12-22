@@ -96,6 +96,7 @@ public class HotmPlanShots implements FabricClientGameTest {
 		for (int i = 0; i < 60 && !context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.state() == ProgressionRows.State.READY); i++) context.waitTicks(5);
 		if (context.computeOnClient(mc -> plans.tree() == null)) shot(context, "hotm-open-scale" + scale);
 		context.runOnClient(mc -> {
+			Surveyor.PROGRESSION.gear().hotm(10, 0, AT);
 			feed("HOTM 1", true, SHAFT, List.of("Keep It Cool"), AT);
 			feed("crystaline", false, TUNNEL, List.of(), AT + 1);
 			Surveyor.PROGRESSION.unmark("none");
@@ -161,6 +162,12 @@ public class HotmPlanShots implements FabricClientGameTest {
 		} catch (IOException e) {
 			throw new AssertionError(e);
 		}
+		context.runOnClient(mc -> {
+			Surveyor.PROGRESSION.gear().hotm(7, 8, AT);
+			Surveyor.PROGRESSION.unmark("none");
+		});
+		hover(context, "Rags to Riches");
+		shot(context, "hotm-tier-7-scale" + scale);
 	}
 
 	private void clicks(ClientGameTestContext context, int scale) {
@@ -193,7 +200,7 @@ public class HotmPlanShots implements FabricClientGameTest {
 		Map<String, Gear.Perk> perks = new LinkedHashMap<>();
 		Map<String, Gear.Perk> singles = new LinkedHashMap<>();
 		for (HotmTree.Perk p : table.perks()) {
-			Gear.Perk seen = new Gear.Perk(at, have.getOrDefault(p.name(), 0), p.max(), !off.contains(p.name()));
+			Gear.Perk seen = new Gear.Perk(at, have.getOrDefault(p.name(), 0), p.max(), !off.contains(p.name()), 0);
 			(p.max() == 1 ? singles : perks).put(p.name(), seen);
 		}
 		Gear.Bar bar = new Gear.Bar(at, Map.of("token", 0L, "mithril", 12_342_571L, "gemstone", 22_264_887L, "glacite", 50_301_802L), table.spent(have));

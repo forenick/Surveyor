@@ -68,7 +68,8 @@ public final class HotmText {
 		out.add("§7Cost");
 		out.add("§51 Token of the Mountain");
 		out.add("");
-		if (!plan.table().canOpen(plan.levels(), perk)) out.add("§cRequires " + HotmLore.needs(perk.name()));
+		if (perk.tier() > plan.now().tier()) out.add("§cRequires Tier " + perk.tier());
+		else if (!plan.table().canOpen(plan.levels(), perk)) out.add("§cRequires " + HotmLore.needs(perk.name()));
 		else if (plan.canUnlock(perk)) out.add("§eClick to unlock!");
 		else {
 			out.add("§cYou don't have enough §5Token of the");

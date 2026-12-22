@@ -6,7 +6,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
-public record HotmNow(Map<String, Integer> levels, Map<String, Long> free, Map<String, Long> refund, boolean whole, Set<String> off) {
+public record HotmNow(Map<String, Integer> levels, Map<String, Long> free, Map<String, Long> refund, boolean whole, Set<String> off, int tier) {
 	public static HotmNow of(HotmTree table, Gear gear, String name, long now) {
 		Gear.Tree tree = gear.allTrees().get(name);
 		if (tree == null || tree.bar() == null) return null;
@@ -25,7 +25,13 @@ public record HotmNow(Map<String, Integer> levels, Map<String, Long> free, Map<S
 		}
 		Map<String, Long> refund = tree.bar().refund();
 		if (!table.spent(levels).getOrDefault(HotmTree.TOKEN, 0L).equals(refund.getOrDefault(HotmTree.TOKEN, 0L))) whole = false;
-		return new HotmNow(Collections.unmodifiableMap(levels), free(gear, tree.bar()), refund, whole, Collections.unmodifiableSet(off));
+		return new HotmNow(Collections.unmodifiableMap(levels), free(gear, tree.bar()), refund, whole, Collections.unmodifiableSet(off), tier(gear));
+	}
+
+	private static int tier(Gear gear) {
+		int tier = 0;
+		while (tier < HotmTree.TIERS && Boolean.TRUE.equals(gear.hotm(tier + 1))) tier++;
+		return tier;
 	}
 
 	// trees share one powder pool

@@ -32,7 +32,7 @@ class HotmWorthTest {
 	}
 
 	static HotmPlan plan(Set<String> off, String... maxed) {
-		HotmNow now = new HotmNow(HALF, Map.of("token", 0L, "mithril", 12_342_571L, "gemstone", 22_264_887L, "glacite", 50_301_802L), TREE.spent(HALF), true, off);
+		HotmNow now = new HotmNow(HALF, Map.of("token", 0L, "mithril", 12_342_571L, "gemstone", 22_264_887L, "glacite", 50_301_802L), TREE.spent(HALF), true, off, 10);
 		HotmPlan plan = HotmPlan.of(TREE, now, HALF);
 		for (String name : maxed) plan = plan.up(TREE.perk(name), 1_000);
 		return plan;
