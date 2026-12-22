@@ -17,15 +17,14 @@ class FileSizeTest {
 	private static final Path SOURCES = Path.of("src/main/java/dev/skysurveyor");
 	private static final int LIMIT = 800;
 	private static final Map<String, Integer> OVER_THE_LIMIT = Map.of(
-			"calc/Learner.java", 1066,
+			"calc/Learner.java", 1064,
 			"calc/MathSheet.java", 1189,
-			"hud/EditHudScreen.java", 1999,
-			"hud/HudData.java", 829,
-			"progression/Gear.java", 817,
-			"progression/ProgressionList.java", 1301,
-			"screen/JournalScreen.java", 3092,
-			"screen/ProgressionPanel.java", 1566,
-			"screen/SettingsScreen.java", 1641);
+			"hud/EditHudScreen.java", 1987,
+			"progression/Gear.java", 815,
+			"progression/ProgressionList.java", 1299,
+			"screen/JournalScreen.java", 3086,
+			"screen/ProgressionPanel.java", 1562,
+			"screen/SettingsScreen.java", 1631);
 
 	@Test
 	void noFileGrowsPastItsMaximum() throws IOException {
