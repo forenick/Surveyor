@@ -148,7 +148,7 @@ class HudDataTest {
 	}
 
 	private static List<JournalEntry> realJournal() throws Exception {
-		Path path = Path.of(HudDataTest.class.getResource("/journal-2026-11-11.jsonl").toURI());
+		Path path = Path.of(HudDataTest.class.getResource("/samples/journal-2026-11-11.jsonl").toURI());
 		JournalFile file = new JournalFile(path, Runnable::run);
 		List<JournalEntry> entries = file.load().join();
 		return entries;

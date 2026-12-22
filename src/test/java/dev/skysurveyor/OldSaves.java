@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 public final class OldSaves {
 	public static final Path ROOT = Path.of("src/test/resources/old-saves");
-	public static final Path SAMPLE_JOURNAL = Path.of("src/test/resources/journal-2026-11-11.jsonl");
+	public static final Path SAMPLE_JOURNAL = Path.of("src/test/resources/samples/journal-2026-11-11.jsonl");
 
 	private OldSaves() {
 	}
