@@ -15,14 +15,20 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+
 import dev.skysurveyor.ability.AbilityTimer;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.YourNumbers;
+import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.progression.HotmPlan.Changes;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.SmallFile;
+import dev.skysurveyor.util.TextUtil;
 import dev.skysurveyor.util.Threads;
 
 public final class LiveHotmPlans {
@@ -64,6 +70,7 @@ public final class LiveHotmPlans {
 	private HotmTree table;
 	private int gearSeen = -1;
 	private String tree;
+	private String picked;
 	private HotmPlan plan;
 	private Inputs built;
 	private Valued.Player player;
@@ -113,7 +120,9 @@ public final class LiveHotmPlans {
 			dirty |= plans.follow(table, name, last.put(name, is), is);
 			trees.add(name);
 		}
-		if (!trees.contains(tree)) tree = trees.stream().max(Comparator.comparingLong(name -> live.gear().allTrees().get(name).bar().at())).orElse(null);
+		// right after an unlock the tokens and the perks don't add up for a moment, and the tree is gone until they do
+		if (trees.contains(picked)) tree = picked;
+		else if (!trees.contains(tree)) tree = trees.stream().max(Comparator.comparingLong(name -> live.gear().allTrees().get(name).bar().at())).orElse(null);
 		open();
 	}
 
@@ -143,9 +152,41 @@ public final class LiveHotmPlans {
 
 	public void swap() {
 		if (otherTree() == null) return;
-		tree = otherTree();
-		open();
+		pick(otherTree());
 		refresh();
+	}
+
+	private void pick(String name) {
+		picked = name;
+		if (name.equals(tree)) return;
+		tree = name;
+		open();
+	}
+
+	public HotmMenu.Shown menu(AbstractContainerScreen<?> screen) {
+		TextPatterns patterns = TextPatterns.defaults();
+		if (plans == null || !patterns.matches(Menu.HOTM.title, clean(TextUtil.toLegacy(screen.getTitle())))) return null;
+		Map<Integer, String> names = new HashMap<>();
+		String shown = null;
+		for (Slot s : screen.getMenu().slots) {
+			if (s.container instanceof Inventory || s.getItem().isEmpty()) continue;
+			String name = name(s);
+			names.put(s.index, name);
+			if (patterns.matches("gear.hotm_slot", name)) shown = GearText.tree(patterns, LiveProgression.slot(s.index, s.getItem(), true).lore());
+		}
+		if (shown == null || !trees.contains(shown)) return null;
+		pick(shown);
+		if (plans.get(tree) == null || !shows()) return null;
+		if (view == null || view.worth() == HotmWorth.NONE) refresh();
+		return view == null ? null : HotmMenu.of(patterns, plan, View.of(tree, plan, view.worth()).changes(), names);
+	}
+
+	public static String name(Slot slot) {
+		return clean(TextUtil.toLegacy(slot.getItem().getHoverName()));
+	}
+
+	private static String clean(String text) {
+		return TextPatterns.clean(text).strip();
 	}
 
 	public HotmPlan plan() {

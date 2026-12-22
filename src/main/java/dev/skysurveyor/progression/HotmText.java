@@ -18,7 +18,7 @@ public final class HotmText {
 		return (Math.abs(gain.coins()) < 1 ? ProgressionText.NONE : ProgressionText.gain(gain.coins())) + (gain.unsure() ? "§7?" : "");
 	}
 
-	private static String powder(Perk perk, long cost) {
+	static String powder(Perk perk, long cost) {
 		return ProgressionText.powderColour(perk.powder()) + Format.number(cost) + " " + ProgressionText.powderName(perk.powder());
 	}
 

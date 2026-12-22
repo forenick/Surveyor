@@ -28,8 +28,19 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.progression.Gear;
@@ -147,6 +158,7 @@ public class HotmPlanShots implements FabricClientGameTest {
 		hover(context, "Surveyor");
 		shot(context, "hotm-taken-out-scale" + scale);
 
+		outline(context, scale);
 		context.runOnClient(mc -> plans.swap());
 		park(context);
 		shot(context, "hotm-other-tree-scale" + scale);
@@ -167,6 +179,56 @@ public class HotmPlanShots implements FabricClientGameTest {
 		});
 		hover(context, "Rags to Riches");
 		shot(context, "hotm-tier-7-scale" + scale);
+	}
+
+	private void outline(ClientGameTestContext context, int scale) {
+		menu(context, 5, "hotm-menu-reset-scale" + scale);
+		context.runOnClient(mc -> {
+			plans.startOver();
+			plans.change(plans.plan().up(HotmTree.defaults().perk("Professional"), 5));
+		});
+		menu(context, 5, "hotm-menu-perk-scale" + scale);
+		menu(context, 10, "hotm-menu-arrow-scale" + scale);
+		context.runOnClient(mc -> plans.show(false));
+		menu(context, 5, "hotm-menu-off-scale" + scale);
+		context.runOnClient(mc -> plans.show(true));
+		context.setScreen(JournalScreen::onProgression);
+		context.waitTicks(5);
+	}
+
+	private void menu(ClientGameTestContext context, int top, String shot) {
+		context.setScreen(() -> fakeMenu(top));
+		context.waitTicks(20);
+		context.getInput().setCursorPos(2, 2);
+		context.waitTicks(2);
+		context.takeScreenshot(shot);
+	}
+
+	private Screen fakeMenu(int top) {
+		SimpleContainer box = new SimpleContainer(54);
+		for (int i = 0; i < 54; i++) box.setItem(i, named(Items.STAINED_GLASS_PANE.black(), " "));
+		for (int row = 0; row < 5; row++) {
+			int tier = top - row;
+			box.setItem(row * 9, named(Items.STAINED_GLASS_PANE.lime(), "§aTier " + tier));
+			for (int column = 1; column < 9; column++) {
+				HotmTree.Perk perk = HotmTree.defaults().at(tier, column + 1);
+				if (perk != null) box.setItem(row * 9 + column, named(Items.EMERALD, "§e" + perk.name()));
+			}
+		}
+		if (top == 10) box.setItem(53, named(Items.ARROW, "§aScroll Down"));
+		else box.setItem(8, named(Items.ARROW, "§aScroll Up"));
+		ItemStack slot = named(Items.CHEST, "§aHeart of the Mountain Slot");
+		slot.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("§7Current: §acrystaline"))));
+		box.setItem(47, slot);
+		box.setItem(49, named(Items.BARRIER, "§cClose"));
+		Inventory inventory = Minecraft.getInstance().player.getInventory();
+		return new ContainerScreen(ChestMenu.sixRows(1, inventory, box), inventory, Component.literal("Heart of the Mountain"));
+	}
+
+	private static ItemStack named(Item item, String name) {
+		ItemStack stack = new ItemStack(item);
+		stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+		return stack;
 	}
 
 	private void clicks(ClientGameTestContext context, int scale) {

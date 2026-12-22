@@ -100,6 +100,7 @@ final class Hooks {
 		Guard.run("leap tick", () -> LEAP.onTick(client));
 		Guard.run("entry title chat", () -> ENTRY_TITLE.tick(client));
 		Guard.run("menu guide tick", () -> MenuGuideOverlay.onTick(client));
+		Guard.run("hotm outline tick", () -> HOTM_MENU.onTick(client));
 		Guard.run("error notice", () -> errorNotice(client));
 		Guard.run("mining xp tick", SKILLS::onTick);
 	}
@@ -280,6 +281,7 @@ final class Hooks {
 					() -> ENTRY_COOLDOWN.renderCover(shown, graphics)));
 		});
 		Guard.run("menu guide init", () -> MenuGuideOverlay.onInit(screen));
+		Guard.run("hotm outline init", () -> HOTM_MENU.onInit(screen));
 	}
 
 	// always PASS here and in useItem, anything else changes what the player's own click does

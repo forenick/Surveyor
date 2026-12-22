@@ -144,10 +144,7 @@ public final class GearText {
 				continue;
 			}
 			if (patterns.matches("gear.hotm_slot", TextPatterns.clean(s.name()).strip())) {
-				for (String line : s.lore()) {
-					Matcher t = patterns.match("gear.hotm_tree", TextPatterns.clean(line).strip());
-					if (t != null) tree = t.group("tree").strip();
-				}
+				tree = tree(patterns, s.lore());
 				continue;
 			}
 			String name = TextPatterns.clean(s.name()).strip();
@@ -199,6 +196,14 @@ public final class GearText {
 		if (tree == null || shown.isEmpty()) return;
 		GearTrees.Bar bar = refund == null || !free.containsKey(HotmTree.TOKEN) ? null : new GearTrees.Bar(now, free, refund);
 		if (gear.tree(tree, place == Owned.Place.SHAFT, shown, singles, bar, top, bottom, now)) changed.add(TREES + "." + tree);
+	}
+
+	static String tree(TextPatterns patterns, List<String> lore) {
+		for (String line : lore) {
+			Matcher m = patterns.match("gear.hotm_tree", TextPatterns.clean(line).strip());
+			if (m != null) return m.group("tree").strip();
+		}
+		return null;
 	}
 
 	private Map<String, Long> counts(Slot s, String pattern) {
