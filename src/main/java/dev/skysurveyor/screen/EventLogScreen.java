@@ -9,13 +9,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
@@ -26,7 +24,7 @@ import dev.skysurveyor.debug.EventLog;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-public final class EventLogScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
+public final class EventLogScreen extends OwoScreen {
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss");
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MM-dd");
 	private static final int PADDING = 8;
@@ -37,16 +35,6 @@ public final class EventLogScreen extends BaseOwoScreen<FlowLayout> implements M
 	public EventLogScreen(EventLog log) {
 		super(Component.literal("Surveyor Event Log"));
 		this.log = log;
-	}
-
-	@Override
-	protected OwoUIAdapter<FlowLayout> createAdapter() {
-		return OwoUIAdapter.create(this, UIContainers::verticalFlow);
-	}
-
-	@Override
-	public boolean isPauseScreen() {
-		return false;
 	}
 
 	@Override

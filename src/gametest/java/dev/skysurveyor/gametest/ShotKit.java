@@ -38,7 +38,7 @@ import dev.skysurveyor.screen.JournalScreen;
 
 final class ShotKit {
 	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls",
-			"looks", "portal", "progression", "cooldown", "xp", "gemprice", "leap", "card");
+			"looks", "portal", "progression", "cooldown", "xp", "gemprice", "leap", "card", "guard");
 	private static final Set<String> SHOTS = groups();
 	static final int[] SCALES = scales();
 	static final String STARTING = "Starting values until…";

@@ -21,7 +21,6 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.BoxComponent;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.ItemComponent;
@@ -36,7 +35,6 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.OwoUIGraphics;
 import io.wispforest.owo.ui.core.ParentUIComponent;
 import io.wispforest.owo.ui.core.Positioning;
@@ -139,7 +137,7 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.withTips;
 import static dev.skysurveyor.screen.ScreenParts.wrapped;
 
-public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
+public final class JournalScreen extends OwoScreen {
 	private enum Tab { OVERVIEW, STATS, GUIDE, PROGRESSION }
 
 	private record StatsData(List<SessionSummary> sessions, List<JournalEntry> entries, List<MiningEntry> mining, AllTime stats,
@@ -239,8 +237,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private boolean revealSelected = true;
 	private KeptScroll tableScroll;
 	private FlowLayout root;
-	private int builtWidth;
-	private int builtHeight;
 	private FlowLayout detail;
 	private int detailInner;
 	private final List<KeptScroll> scrolls = new ArrayList<>();
@@ -363,13 +359,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	@Override
-	protected OwoUIAdapter<FlowLayout> createAdapter() {
-		return OwoUIAdapter.create(this, UIContainers::verticalFlow);
-	}
-
-	@Override
-	public void tick() {
-		super.tick();
+	protected void onTick() {
 		if ((picked.dragging() || pickedShafts.dragging()) && tableScroll != null && !Double.isNaN(dragY) && tableScroll.nudge(dragY)) dragPick();
 		// caxton cancels onValueChange, poll
 		pbs.updatePreview();
@@ -409,7 +399,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent key) {
+	protected boolean onKey(KeyEvent key) {
 		if (key.isEscape() && stepBack()) return true;
 		if (key.isSelectAll() && pickAll()) return true;
 		if (key.isConfirmation() && fields.nameFocused()) {
@@ -424,7 +414,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (key.isConfirmation() && tab == Tab.GUIDE && !viewing && guide.enter()) return true;
 		if (key.isConfirmation() && tab == Tab.PROGRESSION && !viewing && progression.enter()) return true;
 		if (arrowKey(key)) return true;
-		return super.keyPressed(key);
+		return super.onKey(key);
 	}
 
 	private boolean arrowKey(KeyEvent key) {
@@ -493,17 +483,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	@Override
-	public void removed() {
+	protected void onRemoved() {
 		rebuildOnReturn = guide.hasFields();
 		guide.saveTyped();
 		fields.save();
 		groupPopup.save();
-		super.removed();
-	}
-
-	@Override
-	public boolean isPauseScreen() {
-		return false;
 	}
 
 	@Override
@@ -515,17 +499,14 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		rebuild();
 	}
 
-	// owo builds once, refill here
 	@Override
-	protected void init() {
-		super.init();
-		if (root == null) return;
+	protected void refill(boolean resized) {
 		boolean back = rebuildOnReturn;
 		rebuildOnReturn = false;
 		boolean journal = journalChanged() && !busy();
 		if (journal) takeChanges();
 		if (byDayChanged()) rebuild();
-		else if (journal || back || width != builtWidth || height != builtHeight) rebuild(true);
+		else if (journal || back || resized) rebuild(true);
 	}
 
 	private boolean byDayChanged() {
@@ -598,8 +579,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			showArchived = false;
 			takeChanges();
 		}
-		builtWidth = width;
-		builtHeight = height;
 		sideScroll = null;
 		pbs.beforeBuild();
 		layout.beforeBuild();
@@ -2729,7 +2708,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	protected void onDraw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		boolean shift = minecraft.hasShiftDown();
 		if (shift != shiftShown) {
 			shiftShown = shift;
@@ -2737,7 +2716,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 		pbs.rehome();
 		boolean drag = layout.dragging();
-		super.extractRenderState(graphics, drag ? -1 : mouseX, drag ? -1 : mouseY, delta);
+		super.onDraw(graphics, drag ? -1 : mouseX, drag ? -1 : mouseY, delta);
 		if (tab == Tab.GUIDE && !viewing) guide.rehome();
 		pbs.drawDrag(graphics);
 		layout.draw(graphics);
@@ -2754,7 +2733,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+	protected boolean onClick(MouseButtonEvent click, boolean doubled) {
 		List<Long> hadUndo = undo;
 		boolean handled = mouseClickedInner(click, doubled);
 		if (hadUndo != null && undo == hadUndo) {
@@ -2772,17 +2751,17 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			return true;
 		}
 		if (pbs.grab(click)) return true;
-		return super.mouseClicked(click, doubled);
+		return super.onClick(click, doubled);
 	}
 
 	@Override
-	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+	protected boolean onScroll(double mouseX, double mouseY, double scrollX, double scrollY) {
 		dropdown.scroll(mouseX, mouseY);
-		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+		return super.onScroll(mouseX, mouseY, scrollX, scrollY);
 	}
 
 	@Override
-	public boolean mouseDragged(MouseButtonEvent drag, double dx, double dy) {
+	protected boolean onDrag(MouseButtonEvent drag, double dx, double dy) {
 		if (layout.busy()) {
 			layout.dragTo(drag.x(), drag.y());
 			return true;
@@ -2792,13 +2771,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			dragPick();
 			return true;
 		}
-		if (!pbs.dragging()) return super.mouseDragged(drag, dx, dy);
+		if (!pbs.dragging()) return super.onDrag(drag, dx, dy);
 		pbs.dragTo(drag.y());
 		return true;
 	}
 
 	@Override
-	public boolean mouseReleased(MouseButtonEvent release) {
+	protected boolean onRelease(MouseButtonEvent release) {
 		if (layout.busy()) {
 			layout.release();
 			return true;
@@ -2822,7 +2801,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			rebuild(true);
 			return true;
 		}
-		if (!pbs.dragging()) return super.mouseReleased(release);
+		if (!pbs.dragging()) return super.onRelease(release);
 		pbs.drop();
 		return true;
 	}

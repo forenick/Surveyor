@@ -11,7 +11,6 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.DiscreteSliderComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -24,7 +23,6 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Size;
 import io.wispforest.owo.ui.core.Sizing;
@@ -52,7 +50,7 @@ import dev.skysurveyor.hud.HudLayout.Line;
 import dev.skysurveyor.hud.HudLayout.ShowAs;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.screen.ItemSprite;
-import dev.skysurveyor.screen.ModScreen;
+import dev.skysurveyor.screen.OwoScreen;
 import dev.skysurveyor.screen.PackButton;
 import dev.skysurveyor.screen.ScreenParts;
 import dev.skysurveyor.screen.Switch;
@@ -88,7 +86,7 @@ import static dev.skysurveyor.hud.EditorParts.undoButton;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.strip;
 
-public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
+public final class EditHudScreen extends OwoScreen {
 	private static final Surface PREVIEW = Surface.flat(0x8C000000)
 			.and((graphics, c) -> graphics.fill(c.x(), c.y(), c.x() + 2, c.y() + c.height(), 0x40FFFFFF));
 	private static final int PANEL_MIN = 204;
@@ -221,16 +219,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	@Override
-	protected OwoUIAdapter<FlowLayout> createAdapter() {
-		return OwoUIAdapter.create(this, UIContainers::verticalFlow);
-	}
-
-	@Override
-	public boolean isPauseScreen() {
-		return false;
-	}
-
-	@Override
 	protected void build(FlowLayout root) {
 		this.root = root;
 		rowLabel = EditorFit.widest(ROW_LABEL_MIN, widths(ROW_NAMES));
@@ -275,7 +263,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	protected void onDraw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		if (hud.layout() != shownLayout) {
 			if (shownLayout != null) {
 				selected = null;
@@ -354,7 +342,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 		placeToolbar();
 		graphics.nextStratum();
-		super.extractRenderState(graphics, mouseX, mouseY, delta);
+		super.onDraw(graphics, mouseX, mouseY, delta);
 		fitPanel();
 		fitList();
 		menu.fit();
@@ -538,7 +526,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+	protected boolean onClick(MouseButtonEvent click, boolean doubled) {
 		try {
 			return clicked(click, doubled);
 		} finally {
@@ -556,7 +544,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		rebuiltByClick = false;
 		if (doubled && rebuilt && overPanel(click.x(), click.y())) return true;
 		if (menu.isOpen()) {
-			if (menu.contains(click.x(), click.y())) return !left || super.mouseClicked(click, doubled);
+			if (menu.contains(click.x(), click.y())) return !left || super.onClick(click, doubled);
 			closeMenu();
 			return true;
 		}
@@ -569,7 +557,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			lineGap = handle;
 			return true;
 		}
-		if (overPanel(click.x(), click.y())) return !left || super.mouseClicked(click, doubled);
+		if (overPanel(click.x(), click.y())) return !left || super.onClick(click, doubled);
 		if (!left) return false;
 		root.focusHandler().focus(null, null);
 		Box hit = EditorLayers.hit(order, box -> {
@@ -608,7 +596,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	@Override
-	public boolean mouseDragged(MouseButtonEvent drag, double dx, double dy) {
+	protected boolean onDrag(MouseButtonEvent drag, double dx, double dy) {
 		try {
 			return dragged(drag, dx, dy);
 		} finally {
@@ -622,7 +610,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			updateLineGap(drag.y());
 			return true;
 		}
-		if (dragging == null) return super.mouseDragged(drag, dx, dy);
+		if (dragging == null) return super.onDrag(drag, dx, dy);
 		HudRenderer.Bounds bounds = drawn.get(dragging);
 		if (bounds == null) return true;
 		adopt(dragging);
@@ -669,7 +657,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	@Override
-	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+	protected boolean onScroll(double mouseX, double mouseY, double horizontal, double vertical) {
 		try {
 			return scrolled(mouseX, mouseY, horizontal, vertical);
 		} finally {
@@ -685,7 +673,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 		HudRenderer.Bounds bounds = selected == null ? null : drawn.get(selected);
 		if (vertical == 0 || bounds == null || overPanel(mouseX, mouseY) || !bounds.contains(mouseX, mouseY)) {
-			return super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
+			return super.onScroll(mouseX, mouseY, horizontal, vertical);
 		}
 		if (Math.signum(vertical) != Math.signum(scrollLeft)) scrollLeft = 0;
 		scrollLeft += vertical;
@@ -702,7 +690,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent key) {
+	protected boolean onKey(KeyEvent key) {
 		try {
 			return pressed(key);
 		} finally {
@@ -752,11 +740,11 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				return true;
 			}
 		}
-		return super.keyPressed(key);
+		return super.onKey(key);
 	}
 
 	@Override
-	public boolean mouseReleased(MouseButtonEvent release) {
+	protected boolean onRelease(MouseButtonEvent release) {
 		try {
 			return released(release);
 		} finally {
@@ -774,7 +762,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			rebuildPanel();
 			return true;
 		}
-		if (dragging == null) return super.mouseReleased(release);
+		if (dragging == null) return super.onRelease(release);
 		dragging = null;
 		guides = List.of();
 		Box from = cycleFrom;
@@ -799,8 +787,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	@Override
-	public void removed() {
-		super.removed();
+	protected void onRemoved() {
 		syncFields();
 		hud.save();
 	}

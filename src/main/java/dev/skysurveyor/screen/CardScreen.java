@@ -230,6 +230,10 @@ public final class CardScreen extends Screen implements ModScreen {
 
 	@Override
 	public void tick() {
+		if (!Guard.run("card tick", this::captureWhenReady)) onClose();
+	}
+
+	private void captureWhenReady() {
 		if (captured || shown == 0 || !ready) return;
 		boolean debug = !minecraft.debugEntries.getCurrentlyEnabled().isEmpty();
 		if (debug || toasts()) {
