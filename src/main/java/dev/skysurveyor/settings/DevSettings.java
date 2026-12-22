@@ -2,10 +2,21 @@ package dev.skysurveyor.settings;
 
 import com.google.gson.annotations.SerializedName;
 
+import static dev.skysurveyor.settings.Records.or;
+
 public record DevSettings(AutoRecord autoRecord, KeepRecordings keepRecordings, Boolean recordScreens, Boolean anonymize,
 		Boolean debugOverlay, Boolean fullLog) {
-	public static final DevSettings DEFAULTS = new DevSettings(AutoRecord.MINING_AREAS, KeepRecordings.DAYS_7, true, true, false, false);
+	public static final DevSettings DEFAULTS = new DevSettings(null, null, null, null, null, null);
 	public static final long MAX_AUTO_BYTES = 50L * 1024 * 1024;
+
+	public DevSettings {
+		autoRecord = or(autoRecord, AutoRecord.MINING_AREAS);
+		keepRecordings = or(keepRecordings, KeepRecordings.DAYS_7);
+		recordScreens = or(recordScreens, true);
+		anonymize = or(anonymize, true);
+		debugOverlay = or(debugOverlay, false);
+		fullLog = or(fullLog, false);
+	}
 
 	public enum AutoRecord {
 		@SerializedName("off")
@@ -33,14 +44,6 @@ public record DevSettings(AutoRecord autoRecord, KeepRecordings keepRecordings, 
 		public int days() {
 			return days;
 		}
-	}
-
-	public DevSettings repaired() {
-		return new DevSettings(autoRecord == null ? DEFAULTS.autoRecord : autoRecord,
-				keepRecordings == null ? DEFAULTS.keepRecordings : keepRecordings,
-				recordScreens == null ? DEFAULTS.recordScreens : recordScreens, anonymize == null ? DEFAULTS.anonymize : anonymize,
-				debugOverlay == null ? DEFAULTS.debugOverlay : debugOverlay,
-				fullLog == null ? DEFAULTS.fullLog : fullLog);
 	}
 
 	public boolean isRecordScreens() {

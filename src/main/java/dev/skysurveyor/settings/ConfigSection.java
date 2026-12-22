@@ -3,58 +3,42 @@ package dev.skysurveyor.settings;
 import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Function;
-import java.util.function.UnaryOperator;
 
 import com.google.gson.JsonElement;
 
-record ConfigSection<T>(String key, Function<Settings, T> get, BiFunction<Settings, T, Settings> with, Function<JsonElement, T> read,
-		boolean whole) {
-	static final ConfigSection<MoneySettings> MONEY = gson("money", MoneySettings.class, Settings::money, Settings::withMoney,
-			MoneySettings::repaired);
-	static final ConfigSection<JournalSettings> JOURNAL = new ConfigSection<>("journal", Settings::journal, Settings::withJournal,
-			JournalSettings::read, false);
-	static final ConfigSection<SummarySettings> SUMMARY = gson("summary", SummarySettings.class, Settings::summary, Settings::withSummary,
-			SummarySettings::repaired);
-	static final ConfigSection<PersonalBestSettings> PERSONAL_BESTS = new ConfigSection<>("personalBests", Settings::personalBests,
-			Settings::withPersonalBests, PersonalBestSettings::read, true);
-	static final ConfigSection<DevSettings> DEV = gson("dev", DevSettings.class, Settings::dev, Settings::withDev, DevSettings::repaired);
-	static final ConfigSection<EntryTitleSettings> ENTRY_TITLE = gson("entryTitle", EntryTitleSettings.class, Settings::entryTitle,
-			Settings::withEntryTitle, EntryTitleSettings::repaired);
-	static final ConfigSection<WaypointSettings> WAYPOINTS = gson("waypoints", WaypointSettings.class, Settings::waypoints,
-			Settings::withWaypoints, WaypointSettings::repaired);
-	static final ConfigSection<CalculatorSettings> CALCULATOR = new ConfigSection<>("calculator", Settings::calculator,
-			Settings::withCalculator, CalculatorSettings::read, true);
-	static final ConfigSection<BadgeSettings> BADGES = gson("badges", BadgeSettings.class, Settings::badges, Settings::withBadges,
-			BadgeSettings::repaired);
-	static final ConfigSection<MiningSettings> MINING = gson("mining", MiningSettings.class, Settings::mining, Settings::withMining,
-			MiningSettings::repaired);
-	static final ConfigSection<SoundSettings> SOUNDS = gson("sounds", SoundSettings.class, Settings::sounds, Settings::withSounds,
-			SoundSettings::repaired);
-	static final ConfigSection<TitleSettings> TITLES = new ConfigSection<>("titles", Settings::titles, Settings::withTitles, json -> {
-		TitleSettings loaded = ConfigFile.GSON.fromJson(json, TitleSettings.class);
-		return loaded == null ? null : loaded.repaired();
-	}, true);
-	static final ConfigSection<JournalLayout> JOURNAL_LAYOUT = new ConfigSection<>("journalLayout", Settings::journalLayout,
-			Settings::withJournalLayout, JournalLayout::read, true);
-	static final ConfigSection<LooksSettings> LOOKS = gson("looks", LooksSettings.class, Settings::looks, Settings::withLooks,
-			LooksSettings::repaired);
-	static final ConfigSection<PortalSettings> PORTAL = gson("portal", PortalSettings.class, Settings::portal, Settings::withPortal,
-			PortalSettings::repaired);
-	static final ConfigSection<SkillSettings> SKILLS = new ConfigSection<>("skills", Settings::skills, Settings::withSkills, json -> {
-		SkillSettings loaded = ConfigFile.GSON.fromJson(json, SkillSettings.class);
-		return loaded == null ? null : loaded.repaired();
-	}, true);
+record ConfigSection<T>(String key, Class<T> type, Function<Settings, T> get, BiFunction<Settings, T, Settings> with, boolean whole) {
+	static final ConfigSection<MoneySettings> MONEY = new ConfigSection<>("money", MoneySettings.class, Settings::money, Settings::withMoney, false);
+	static final ConfigSection<JournalSettings> JOURNAL = new ConfigSection<>("journal", JournalSettings.class, Settings::journal,
+			Settings::withJournal, false);
+	static final ConfigSection<SummarySettings> SUMMARY = new ConfigSection<>("summary", SummarySettings.class, Settings::summary,
+			Settings::withSummary, false);
+	static final ConfigSection<PersonalBestSettings> PERSONAL_BESTS = new ConfigSection<>("personalBests", PersonalBestSettings.class,
+			Settings::personalBests, Settings::withPersonalBests, true);
+	static final ConfigSection<DevSettings> DEV = new ConfigSection<>("dev", DevSettings.class, Settings::dev, Settings::withDev, false);
+	static final ConfigSection<EntryTitleSettings> ENTRY_TITLE = new ConfigSection<>("entryTitle", EntryTitleSettings.class, Settings::entryTitle,
+			Settings::withEntryTitle, false);
+	static final ConfigSection<WaypointSettings> WAYPOINTS = new ConfigSection<>("waypoints", WaypointSettings.class, Settings::waypoints,
+			Settings::withWaypoints, false);
+	static final ConfigSection<CalculatorSettings> CALCULATOR = new ConfigSection<>("calculator", CalculatorSettings.class, Settings::calculator,
+			Settings::withCalculator, true);
+	static final ConfigSection<BadgeSettings> BADGES = new ConfigSection<>("badges", BadgeSettings.class, Settings::badges,
+			Settings::withBadges, false);
+	static final ConfigSection<MiningSettings> MINING = new ConfigSection<>("mining", MiningSettings.class, Settings::mining,
+			Settings::withMining, false);
+	static final ConfigSection<SoundSettings> SOUNDS = new ConfigSection<>("sounds", SoundSettings.class, Settings::sounds,
+			Settings::withSounds, false);
+	static final ConfigSection<TitleSettings> TITLES = new ConfigSection<>("titles", TitleSettings.class, Settings::titles,
+			Settings::withTitles, true);
+	static final ConfigSection<JournalLayout> JOURNAL_LAYOUT = new ConfigSection<>("journalLayout", JournalLayout.class, Settings::journalLayout,
+			Settings::withJournalLayout, true);
+	static final ConfigSection<LooksSettings> LOOKS = new ConfigSection<>("looks", LooksSettings.class, Settings::looks, Settings::withLooks, false);
+	static final ConfigSection<PortalSettings> PORTAL = new ConfigSection<>("portal", PortalSettings.class, Settings::portal,
+			Settings::withPortal, false);
+	static final ConfigSection<SkillSettings> SKILLS = new ConfigSection<>("skills", SkillSettings.class, Settings::skills,
+			Settings::withSkills, true);
 	// load order, new ones last
 	static final List<ConfigSection<?>> ALL = List.of(MONEY, JOURNAL, SUMMARY, PERSONAL_BESTS, DEV, ENTRY_TITLE, WAYPOINTS, CALCULATOR, BADGES,
 			MINING, SOUNDS, TITLES, JOURNAL_LAYOUT, LOOKS, PORTAL, SKILLS);
-
-	private static <T> ConfigSection<T> gson(String key, Class<T> type, Function<Settings, T> get, BiFunction<Settings, T, Settings> with,
-			UnaryOperator<T> repaired) {
-		return new ConfigSection<>(key, get, with, json -> {
-			T loaded = ConfigFile.GSON.fromJson(json, type);
-			return loaded == null ? null : repaired.apply(loaded);
-		}, false);
-	}
 
 	boolean isDefault(Settings settings) {
 		return of(settings).equals(of(Settings.DEFAULTS));
@@ -66,5 +50,9 @@ record ConfigSection<T>(String key, Function<Settings, T> get, BiFunction<Settin
 
 	Settings in(Settings settings, T value) {
 		return with.apply(settings, value);
+	}
+
+	T read(JsonElement json) {
+		return ConfigFile.GSON.fromJson(json, type);
 	}
 }

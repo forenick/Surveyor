@@ -2,15 +2,20 @@ package dev.skysurveyor.settings;
 
 import dev.skysurveyor.util.Format;
 
+import static dev.skysurveyor.settings.Records.or;
+
 public record WaypointSettings(Boolean fossil, String color, Boolean corpse, String corpseColor, Boolean leap, String leapColor,
 		Boolean leapArc) {
-	public static final WaypointSettings DEFAULTS = new WaypointSettings(true, "#FF55FF", true, "#55FFFF", false, "#FFFF55", true);
+	public static final WaypointSettings DEFAULTS = new WaypointSettings(null, null, null, null, null, null, null);
 
-	public WaypointSettings repaired() {
-		return new WaypointSettings(fossil == null ? DEFAULTS.fossil : fossil, Format.rgb(color) == null ? DEFAULTS.color : color,
-				corpse == null ? DEFAULTS.corpse : corpse, Format.rgb(corpseColor) == null ? DEFAULTS.corpseColor : corpseColor,
-				leap == null ? DEFAULTS.leap : leap, Format.rgb(leapColor) == null ? DEFAULTS.leapColor : leapColor,
-				leapArc == null ? DEFAULTS.leapArc : leapArc);
+	public WaypointSettings {
+		fossil = or(fossil, true);
+		color = Format.rgb(color) == null ? "#FF55FF" : color;
+		corpse = or(corpse, true);
+		corpseColor = Format.rgb(corpseColor) == null ? "#55FFFF" : corpseColor;
+		leap = or(leap, false);
+		leapColor = Format.rgb(leapColor) == null ? "#FFFF55" : leapColor;
+		leapArc = or(leapArc, true);
 	}
 
 	public boolean isFossil() {

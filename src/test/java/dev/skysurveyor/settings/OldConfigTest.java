@@ -733,7 +733,7 @@ class OldConfigTest {
 		assertFalse(reloaded.get().mining().isReadyAlert(), "ready sound kept");
 		assertTrue(reloaded.get().mining().isSwapDrillAlert());
 		assertEquals(35, reloaded.get().mining().swapDrillCold());
-		assertEquals(50, new MiningSettings(null, null, null, null, null, null, null, 500).repaired().swapDrillCold(), "out of range = default");
+		assertEquals(50, MiningSettings.DEFAULTS.withSwapDrillCold(500).swapDrillCold(), "out of range = default");
 	}
 
 	@Test
@@ -754,8 +754,7 @@ class OldConfigTest {
 		assertTrue(reloaded.get().mining().isCountdownAlert());
 		assertEquals(10, reloaded.get().mining().countdownSeconds());
 		assertFalse(reloaded.get().mining().isLevelUpAlert());
-		assertEquals(5, new MiningSettings(null, null, null, null, null, null, null, null, null, null, null, null, null, true, 7).repaired()
-				.countdownSeconds(), "only 3, 5 or 10");
+		assertEquals(5, MiningSettings.DEFAULTS.withCountdownSeconds(7).countdownSeconds(), "only 3, 5 or 10");
 	}
 
 	@Test

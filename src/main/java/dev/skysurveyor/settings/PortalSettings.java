@@ -7,6 +7,8 @@ import com.google.gson.annotations.SerializedName;
 
 import dev.skysurveyor.util.Format;
 
+import static dev.skysurveyor.settings.Records.or;
+
 public record PortalSettings(Boolean show, Boolean line, String lineColor, Integer lineWidth, LineStyle lineStyle, Boolean box,
 		String boxColor, String boxFill, Integer boxWidth, Boolean beam, String beamColor, Integer beamHeight, Boolean label,
 		String labelText, LabelSize labelSize, String labelBacking, Whose whose) {
@@ -17,8 +19,8 @@ public record PortalSettings(Boolean show, Boolean line, String lineColor, Integ
 	public static final int MAX_TEXT = 64;
 	public static final String TEXT = "&bPortal &f{distance}";
 
-	public static final PortalSettings DEFAULTS = new PortalSettings(true, true, "#D955FFFF", 2, LineStyle.SOLID, true, "#55FFFF",
-			"#3355FFFF", 2, false, "#4055FFFF", 30, true, TEXT, LabelSize.NORMAL, "#80000000", Whose.YOURS);
+	public static final PortalSettings DEFAULTS = new PortalSettings(null, null, null, null, null, null, null, null, null, null, null, null,
+			null, null, null, null, null);
 
 	public enum LineStyle {
 		@SerializedName("solid")
@@ -65,15 +67,24 @@ public record PortalSettings(Boolean show, Boolean line, String lineColor, Integ
 		}
 	}
 
-	public PortalSettings repaired() {
-		PortalSettings d = DEFAULTS;
-		return new PortalSettings(show == null ? d.show : show, line == null ? d.line : line, argbOr(lineColor, d.lineColor),
-				clamp(lineWidth, d.lineWidth, MIN_WIDTH, MAX_WIDTH), lineStyle == null ? d.lineStyle : lineStyle, box == null ? d.box : box,
-				Format.rgb(boxColor) == null ? d.boxColor : boxColor.toUpperCase(Locale.ROOT), argbOr(boxFill, d.boxFill),
-				clamp(boxWidth, d.boxWidth, MIN_WIDTH, MAX_WIDTH), beam == null ? d.beam : beam, argbOr(beamColor, d.beamColor),
-				clamp(beamHeight, d.beamHeight, MIN_BEAM, MAX_BEAM), label == null ? d.label : label,
-				labelText == null ? d.labelText : labelText.length() > MAX_TEXT ? labelText.substring(0, MAX_TEXT) : labelText,
-				labelSize == null ? d.labelSize : labelSize, argbOr(labelBacking, d.labelBacking), whose == null ? d.whose : whose);
+	public PortalSettings {
+		show = or(show, true);
+		line = or(line, true);
+		lineColor = argbOr(lineColor, "#D955FFFF");
+		lineWidth = clamp(lineWidth, 2, MIN_WIDTH, MAX_WIDTH);
+		lineStyle = or(lineStyle, LineStyle.SOLID);
+		box = or(box, true);
+		boxColor = Format.rgb(boxColor) == null ? "#55FFFF" : boxColor.toUpperCase(Locale.ROOT);
+		boxFill = argbOr(boxFill, "#3355FFFF");
+		boxWidth = clamp(boxWidth, 2, MIN_WIDTH, MAX_WIDTH);
+		beam = or(beam, false);
+		beamColor = argbOr(beamColor, "#4055FFFF");
+		beamHeight = clamp(beamHeight, 30, MIN_BEAM, MAX_BEAM);
+		label = or(label, true);
+		labelText = labelText == null ? TEXT : labelText.length() > MAX_TEXT ? labelText.substring(0, MAX_TEXT) : labelText;
+		labelSize = or(labelSize, LabelSize.NORMAL);
+		labelBacking = argbOr(labelBacking, "#80000000");
+		whose = or(whose, Whose.YOURS);
 	}
 
 	private static String argbOr(String value, String fallback) {
@@ -160,7 +171,7 @@ public record PortalSettings(Boolean show, Boolean line, String lineColor, Integ
 		private PortalSettings done() {
 			return new PortalSettings(show, line, Format.hexArgb(lineColor), lineWidth, lineStyle, box, Format.hex(boxColor),
 					Format.hexArgb(boxFill), boxWidth, beam, Format.hexArgb(beamColor), beamHeight, label, labelText, labelSize,
-					Format.hexArgb(labelBacking), whose).repaired();
+					Format.hexArgb(labelBacking), whose);
 		}
 	}
 }

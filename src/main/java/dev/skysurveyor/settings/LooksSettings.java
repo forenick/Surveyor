@@ -5,10 +5,23 @@ import java.time.Month;
 
 import com.google.gson.annotations.SerializedName;
 
+import static dev.skysurveyor.settings.Records.or;
+
 public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Boolean moves, Integer opacity, Boolean hud, Boolean board) {
-	public static final LooksSettings DEFAULTS = new LooksSettings(Look.AUTO, Style.SNOWFALL, Accent.RED, Snow.LIGHT, true, 85, true, true);
+	public static final LooksSettings DEFAULTS = new LooksSettings(null, null, null, null, null, null, null, null);
 	public static final int MIN_OPACITY = 40;
 	public static final int MAX_OPACITY = 100;
+
+	public LooksSettings {
+		look = or(look, Look.AUTO);
+		style = or(style, Style.SNOWFALL);
+		accent = or(accent, Accent.RED);
+		snow = or(snow, Snow.LIGHT);
+		moves = or(moves, true);
+		opacity = opacity == null ? 85 : Math.clamp(opacity, MIN_OPACITY, MAX_OPACITY);
+		hud = or(hud, true);
+		board = or(board, true);
+	}
 
 	public enum Look {
 		@SerializedName("auto")
@@ -54,13 +67,6 @@ public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Bo
 		HEAVY,
 		@SerializedName("off")
 		OFF
-	}
-
-	public LooksSettings repaired() {
-		int op = opacity == null ? DEFAULTS.opacity : Math.clamp(opacity, MIN_OPACITY, MAX_OPACITY);
-		return new LooksSettings(look == null ? DEFAULTS.look : look, style == null ? DEFAULTS.style : style,
-				accent == null ? DEFAULTS.accent : accent, snow == null ? DEFAULTS.snow : snow, moves == null ? DEFAULTS.moves : moves, op,
-				hud == null ? DEFAULTS.hud : hud, board == null ? DEFAULTS.board : board);
 	}
 
 	public boolean on(LocalDate today) {

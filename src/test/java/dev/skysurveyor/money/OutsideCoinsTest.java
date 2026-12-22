@@ -20,9 +20,6 @@ import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
-import dev.skysurveyor.settings.MoneySettings.MetalTier;
-import dev.skysurveyor.settings.MoneySettings.OldShafts;
-import dev.skysurveyor.settings.MoneySettings.SellPrice;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -37,8 +34,7 @@ class OutsideCoinsTest {
 			"GLOSSY_GEMSTONE", new ItemPrice(50_000.0, 55_000.0, null),
 			"GLACITE", new ItemPrice(8.0, 9.0, null));
 	private static final ItemIds IDS = ItemIds.bundled(Map.of("Glossy Gemstone", "GLOSSY_GEMSTONE", "Glacite", "GLACITE"));
-	private static final MoneySettings NO_TAX = new MoneySettings(SellPrice.INSTA_SELL, GemTier.FLAWLESS, 0.0, OldShafts.THAT_DAY,
-			Crystals.ZERO, false, MetalTier.ENCHANTED, MoneySettings.OwnMetal.INSTA_BUY);
+	private static final MoneySettings NO_TAX = MoneySettings.DEFAULTS.withBazaarTax(0.0).withCrystals(Crystals.ZERO);
 
 	private static MiningEntry mining(long session, long at, Map<String, Long> items) {
 		return new MiningEntry(MiningEntry.VERSION, session, at, items, false, null);

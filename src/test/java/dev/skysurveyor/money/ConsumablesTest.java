@@ -149,7 +149,7 @@ class ConsumablesTest {
 		ConsumableUse potato = use(START + 1000, Consumable.PRISTINE_POTATO, 240_000.0, START);
 		assertSame(Spend.NONE, spend(MoneySettings.DEFAULTS.withConsumables(OwnMetal.DONT_COUNT).withOwnMetal(OwnMetal.INSTA_BUY), potato));
 		assertEquals(1, spend(MoneySettings.DEFAULTS.withOwnMetal(OwnMetal.DONT_COUNT), potato).uses(START).size());
-		MoneySettings old = new MoneySettings(null, null, null, null, null, null, null, OwnMetal.DONT_COUNT).repaired();
+		MoneySettings old = new MoneySettings(null, null, null, null, null, null, null, OwnMetal.DONT_COUNT, null, null, null, null, null, null, null);
 		assertSame(Spend.NONE, spend(old, potato), "old don't count still leaves them out");
 	}
 

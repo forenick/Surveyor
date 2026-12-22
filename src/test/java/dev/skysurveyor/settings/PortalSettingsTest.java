@@ -20,7 +20,6 @@ class PortalSettingsTest {
 	void defaultsAreTheClearLookAndOn() {
 		PortalSettings d = PortalSettings.DEFAULTS;
 		assertTrue(d.isShow());
-		assertEquals(d, d.repaired(), "defaults need no repair");
 		assertEquals("#D955FFFF", d.lineColor());
 		assertEquals(LineStyle.SOLID, d.lineStyle());
 		assertEquals("#55FFFF", d.boxColor());
@@ -40,9 +39,8 @@ class PortalSettingsTest {
 
 	@Test
 	void repairedClampsAndFillsIn() {
-		PortalSettings broken = new PortalSettings(null, false, "red", 9, null, null, "#55ffff", "#3355ffff", 0, null, null, 500, null,
+		PortalSettings fixed = new PortalSettings(null, false, "red", 9, null, null, "#55ffff", "#3355ffff", 0, null, null, 500, null,
 				null, null, null, null);
-		PortalSettings fixed = broken.repaired();
 		assertTrue(fixed.isShow());
 		assertFalse(fixed.line());
 		assertEquals(PortalSettings.DEFAULTS.lineColor(), fixed.lineColor());

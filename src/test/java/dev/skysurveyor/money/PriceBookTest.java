@@ -79,8 +79,7 @@ class PriceBookTest {
 
 	@Test
 	void settingsRepairHandEdits() {
-		MoneySettings broken = new MoneySettings(null, MoneySettings.GemTier.FINE, -3.0, null, null, null, null, null);
-		MoneySettings repaired = broken.repaired();
+		MoneySettings repaired = new MoneySettings(null, MoneySettings.GemTier.FINE, -3.0, null, null, null, null, null, null, null, null, null, null, null, null);
 		assertEquals(MoneySettings.GemTier.FINE, repaired.gemTier());
 		assertEquals(MoneySettings.DEFAULTS.sellPrice(), repaired.sellPrice());
 		assertEquals(1.125, repaired.bazaarTax());

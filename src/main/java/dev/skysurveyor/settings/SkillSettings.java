@@ -5,8 +5,8 @@ import dev.skysurveyor.skills.SkillLevels;
 public record SkillSettings(Long miningXp, Long miningTotal) {
 	public static final SkillSettings DEFAULTS = new SkillSettings(null, null);
 
-	public SkillSettings repaired() {
-		return miningTotal == null || miningTotal >= 0 ? this : withMiningTotal(null);
+	public SkillSettings {
+		if (miningTotal != null && miningTotal < 0) miningTotal = null;
 	}
 
 	public Long total() {

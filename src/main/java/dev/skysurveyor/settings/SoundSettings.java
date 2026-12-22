@@ -2,28 +2,36 @@ package dev.skysurveyor.settings;
 
 import dev.skysurveyor.sound.AlertSound;
 
+import static dev.skysurveyor.settings.Records.or;
+
 public record SoundSettings(String ready, Integer readyVolume, String hold, Integer holdVolume, String pity, Integer pityVolume,
 		String effect, Integer effectVolume, String deployable, Integer deployableVolume, String swapDrill, Integer swapDrillVolume, String goal,
 		Integer goalVolume, String cooldown, Integer cooldownVolume, String levelUp, Integer levelUpVolume, String countdown,
 		Integer countdownVolume) {
-	public static final SoundSettings DEFAULTS = new SoundSettings(AlertSound.READY.fallback().id(), AlertSound.DEFAULT_VOLUME,
-			AlertSound.HOLD.fallback().id(), AlertSound.DEFAULT_VOLUME, AlertSound.PITY.fallback().id(), AlertSound.DEFAULT_VOLUME,
-			AlertSound.EFFECT.fallback().id(), AlertSound.DEFAULT_VOLUME, AlertSound.DEPLOYABLE.fallback().id(), AlertSound.DEFAULT_VOLUME,
-			AlertSound.SWAP_DRILL.fallback().id(), AlertSound.DEFAULT_VOLUME, AlertSound.GOAL.fallback().id(), AlertSound.DEFAULT_VOLUME,
-			AlertSound.COOLDOWN.fallback().id(), AlertSound.DEFAULT_VOLUME, AlertSound.LEVEL_UP.fallback().id(), AlertSound.DEFAULT_VOLUME,
-			AlertSound.COUNTDOWN.fallback().id(), AlertSound.DEFAULT_VOLUME);
+	public static final SoundSettings DEFAULTS = new SoundSettings(null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+			null, null, null, null, null, null);
 
-	public SoundSettings repaired() {
-		SoundSettings d = DEFAULTS;
-		return new SoundSettings(ready == null ? d.ready : ready, readyVolume == null ? d.readyVolume : readyVolume, hold == null ? d.hold : hold,
-				holdVolume == null ? d.holdVolume : holdVolume, pity == null ? d.pity : pity, pityVolume == null ? d.pityVolume : pityVolume,
-				effect == null ? d.effect : effect, effectVolume == null ? d.effectVolume : effectVolume,
-				deployable == null ? d.deployable : deployable, deployableVolume == null ? d.deployableVolume : deployableVolume,
-				swapDrill == null ? d.swapDrill : swapDrill, swapDrillVolume == null ? d.swapDrillVolume : swapDrillVolume,
-				goal == null ? d.goal : goal, goalVolume == null ? d.goalVolume : goalVolume,
-				cooldown == null ? d.cooldown : cooldown, cooldownVolume == null ? d.cooldownVolume : cooldownVolume,
-				levelUp == null ? d.levelUp : levelUp, levelUpVolume == null ? d.levelUpVolume : levelUpVolume,
-				countdown == null ? d.countdown : countdown, countdownVolume == null ? d.countdownVolume : countdownVolume);
+	public SoundSettings {
+		ready = or(ready, AlertSound.READY.fallback().id());
+		readyVolume = or(readyVolume, AlertSound.DEFAULT_VOLUME);
+		hold = or(hold, AlertSound.HOLD.fallback().id());
+		holdVolume = or(holdVolume, AlertSound.DEFAULT_VOLUME);
+		pity = or(pity, AlertSound.PITY.fallback().id());
+		pityVolume = or(pityVolume, AlertSound.DEFAULT_VOLUME);
+		effect = or(effect, AlertSound.EFFECT.fallback().id());
+		effectVolume = or(effectVolume, AlertSound.DEFAULT_VOLUME);
+		deployable = or(deployable, AlertSound.DEPLOYABLE.fallback().id());
+		deployableVolume = or(deployableVolume, AlertSound.DEFAULT_VOLUME);
+		swapDrill = or(swapDrill, AlertSound.SWAP_DRILL.fallback().id());
+		swapDrillVolume = or(swapDrillVolume, AlertSound.DEFAULT_VOLUME);
+		goal = or(goal, AlertSound.GOAL.fallback().id());
+		goalVolume = or(goalVolume, AlertSound.DEFAULT_VOLUME);
+		cooldown = or(cooldown, AlertSound.COOLDOWN.fallback().id());
+		cooldownVolume = or(cooldownVolume, AlertSound.DEFAULT_VOLUME);
+		levelUp = or(levelUp, AlertSound.LEVEL_UP.fallback().id());
+		levelUpVolume = or(levelUpVolume, AlertSound.DEFAULT_VOLUME);
+		countdown = or(countdown, AlertSound.COUNTDOWN.fallback().id());
+		countdownVolume = or(countdownVolume, AlertSound.DEFAULT_VOLUME);
 	}
 
 	public String pick(AlertSound sound) {

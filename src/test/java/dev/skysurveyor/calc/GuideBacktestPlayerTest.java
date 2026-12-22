@@ -43,9 +43,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class GuideBacktestPlayerTest {
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("MM-dd HH:mm").withZone(ZoneId.systemDefault());
-	private static final MoneySettings MONEY = new MoneySettings(MoneySettings.SellPrice.BEST, MoneySettings.GemTier.FLAWLESS, 1.125,
-			MoneySettings.OldShafts.TODAY, MoneySettings.Crystals.PERFECT_MINUS_FLAWLESS, false, MoneySettings.MetalTier.ENCHANTED,
-			MoneySettings.OwnMetal.INSTA_BUY);
+	private static final MoneySettings MONEY = MoneySettings.DEFAULTS.withSellPrice(MoneySettings.SellPrice.BEST)
+			.withOldShafts(MoneySettings.OldShafts.TODAY);
 	private static final GameData DATA = GameData.defaults();
 
 	private int minedShafts = 5;
