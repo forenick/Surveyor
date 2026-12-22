@@ -32,4 +32,24 @@ final class HudFixtures {
 		if (parsed.error() != null) throw new HudExpr.Error(parsed.error());
 		return parsed.node();
 	}
+
+	static String visible(String text) {
+		StringBuilder out = new StringBuilder();
+		char color = 'f';
+		boolean bold = false;
+		for (int i = 0; i < text.length(); i++) {
+			char c = text.charAt(i);
+			if (c == '§' && i + 1 < text.length()) {
+				char code = text.charAt(++i);
+				if (code == 'l') bold = true;
+				else if (code != 'r') {
+					color = code;
+					bold = false;
+				}
+				continue;
+			}
+			out.append(c).append(color).append(bold ? 'B' : '.');
+		}
+		return out.toString();
+	}
 }
