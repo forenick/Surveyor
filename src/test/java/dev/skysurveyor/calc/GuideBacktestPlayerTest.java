@@ -39,13 +39,13 @@ import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Stats;
 
+import static dev.skysurveyor.calc.LearnerInputBuilder.input;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class GuideBacktestPlayerTest {
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("MM-dd HH:mm").withZone(ZoneId.systemDefault());
-	private static final MoneySettings MONEY = new MoneySettings(MoneySettings.SellPrice.BEST, MoneySettings.GemTier.FLAWLESS, 1.125,
-			MoneySettings.OldShafts.TODAY, MoneySettings.Crystals.PERFECT_MINUS_FLAWLESS, false, MoneySettings.MetalTier.ENCHANTED,
-			MoneySettings.OwnMetal.INSTA_BUY);
+	private static final MoneySettings MONEY = MoneySettings.DEFAULTS.withSellPrice(MoneySettings.SellPrice.BEST)
+			.withOldShafts(MoneySettings.OldShafts.TODAY);
 	private static final GameData DATA = GameData.defaults();
 
 	private int minedShafts = 5;
@@ -96,8 +96,9 @@ class GuideBacktestPlayerTest {
 		List<JournalEntry> before = entries.stream().filter(e -> e.enteredAt() < at).toList();
 		List<MiningEntry> mining = files.mining().stream().filter(e -> e.at() < at).toList();
 		List<SessionSummary> sessions = JournalStats.sessions(before, mining, breaks);
-		YourNumbers numbers = Learner.learn(new Learner.Input(window.of(sessions, at), this::value, outside, typed,
-				Patches.defaults().newest().startMillis(), TextPatterns.defaults(), Fiesta.State.NONE, rules.sell("GLOSSY_GEMSTONE"), before, mined), DATA);
+		YourNumbers numbers = input(window.of(sessions, at)).values(this::value).outside(outside).typed(typed)
+				.patchStart(Patches.defaults().newest().startMillis()).state(Fiesta.State.NONE).glossy(rules.sell("GLOSSY_GEMSTONE")).allTime(before)
+				.minedShafts(mined).learn();
 		return LiveGuide.withKeyLoot(numbers, rules, KeyLoot.WIKI);
 	}
 

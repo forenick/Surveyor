@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HudExprTest {
 	private static String show(String expr) {
-		return HudBoxText.tagText(HudExpr.parseOrThrow(expr), HudData.EXAMPLE, false);
+		return HudBoxText.tagText(HudFixtures.parse(expr), HudData.EXAMPLE, false);
 	}
 
 	private static String error(String expr) {
@@ -79,22 +79,22 @@ class HudExprTest {
 		assertEquals(90.0, number("1:30"));
 		assertEquals(90.0, number("90s"));
 		assertEquals(90.0, number("1m 30s"));
-		assertEquals(Type.TIME, HudExpr.eval(HudExpr.parseOrThrow("90s"), HudExpr.NONE).type());
+		assertEquals(Type.TIME, HudExpr.eval(HudFixtures.parse("90s"), HudExpr.NONE).type());
 		assertEquals(2_000_000.0, number("2m"), "2m alone is 2 million");
 	}
 
 	private static double number(String text) {
-		return HudExpr.eval(HudExpr.parseOrThrow(text), HudExpr.NONE).value();
+		return HudExpr.eval(HudFixtures.parse(text), HudExpr.NONE).value();
 	}
 
 	@Test
 	void keysIgnoreFormatsAndDefaults() {
-		assertEquals(HudExpr.key(HudExpr.parseOrThrow("coins / shafts")), HudExpr.key(HudExpr.parseOrThrow("(coins:session / shafts):comma")));
-		assertFalse(HudExpr.key(HudExpr.parseOrThrow("coins")).equals(HudExpr.key(HudExpr.parseOrThrow("coins:per_hour"))));
-		assertEquals("coins / shafts", HudExpr.plain(HudExpr.parseOrThrow("coins:session / session_shafts:session")));
-		assertEquals("spawn / avg_spawn * 100", HudExpr.plain(HudExpr.parseOrThrow("(spawn / avg_spawn) * 100:whole")));
-		assertEquals("coins - (shafts - 1)", HudExpr.plain(HudExpr.parseOrThrow("coins - (shafts - 1)")));
-		assertEquals("cold", HudExpr.plain(HudExpr.parseOrThrow("shaft_cold")), "old ids come out as tags");
+		assertEquals(HudExpr.key(HudFixtures.parse("coins / shafts")), HudExpr.key(HudFixtures.parse("(coins:session / shafts):comma")));
+		assertFalse(HudExpr.key(HudFixtures.parse("coins")).equals(HudExpr.key(HudFixtures.parse("coins:per_hour"))));
+		assertEquals("coins / shafts", HudExpr.plain(HudFixtures.parse("coins:session / session_shafts:session")));
+		assertEquals("spawn / avg_spawn * 100", HudExpr.plain(HudFixtures.parse("(spawn / avg_spawn) * 100:whole")));
+		assertEquals("coins - (shafts - 1)", HudExpr.plain(HudFixtures.parse("coins - (shafts - 1)")));
+		assertEquals("cold", HudExpr.plain(HudFixtures.parse("shaft_cold")), "old ids come out as tags");
 	}
 
 	@Test
@@ -136,7 +136,7 @@ class HudExprTest {
 	@Test
 	void rulesMatch() {
 		HudData data = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, 102_000L, null, 0, ShaftNames.defaults())
-				.set(HudValue.TPS, null, 19.97).set(HudValue.AVERAGE_SPAWN, Range.SESSION, 85_000L);
+				.put(HudValue.TPS, null, 19.97).put(HudValue.AVERAGE_SPAWN, Range.SESSION, 85_000L);
 		HudExpr.Values values = HudBoxText.values(data, false);
 		assertTrue(matches("{tps} = 20 &a", values), "= at the typed precision");
 		assertFalse(matches("{tps} = 20.00 &a", values));
@@ -157,7 +157,7 @@ class HudExprTest {
 	@Test
 	void hintsUnderTheRules() {
 		HudData data = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults()).cold(-63)
-				.set(HudValue.COINS, Range.PER_HOUR, 46_800_000.0);
+				.put(HudValue.COINS, Range.PER_HOUR, 46_800_000.0);
 		HudExpr.Values values = HudBoxText.values(data, false);
 		assertEquals(List.of("§7Now: {cold} §eyellow§7 (rule 2)."),
 				HudRules.hints(HudRules.preset(HudValue.SHAFT_COLD), "Cold: &b{cold}", values));
@@ -204,9 +204,9 @@ class HudExprTest {
 	void barePbFollowsTheListOrder() {
 		List<PersonalBests.Def> list = PersonalBests.DEFAULTS;
 		try {
-			assertEquals("pb:session_rate", HudExpr.key(HudExpr.parseOrThrow("pb")));
+			assertEquals("pb:session_rate", HudExpr.key(HudFixtures.parse("pb")));
 			HudValue.personalBests(List.of(list.get(2), list.get(0)));
-			assertEquals("pb:shaft_powder", HudExpr.key(HudExpr.parseOrThrow("pb")));
+			assertEquals("pb:shaft_powder", HudExpr.key(HudFixtures.parse("pb")));
 		} finally {
 			HudValue.personalBests(list);
 		}
@@ -215,12 +215,12 @@ class HudExprTest {
 	@Test
 	void personalBestTags() {
 		HudData data = HudData.EXAMPLE;
-		assertEquals("+10.0M", HudBoxText.tagText(HudExpr.parseOrThrow("pb:shaft_coins"), data, true));
-		assertEquals("26.5", HudBoxText.tagText(HudExpr.parseOrThrow("pb"), data, true), "first pb in the list");
-		assertEquals("-", HudBoxText.tagText(HudExpr.parseOrThrow("pb:shaft_cold_lowest"), data, true), "no made up example");
+		assertEquals("+10.0M", HudBoxText.tagText(HudFixtures.parse("pb:shaft_coins"), data, true));
+		assertEquals("26.5", HudBoxText.tagText(HudFixtures.parse("pb"), data, true), "first pb in the list");
+		assertEquals("-", HudBoxText.tagText(HudFixtures.parse("pb:shaft_cold_lowest"), data, true), "no made up example");
 		assertNull(error("pb:session_powder_jasp"), "a removed pb isnt a mistake, it shows -");
 		assertEquals("pb has no :shaft_powdr. Did you mean :shaft_powder?", error("pb:shaft_powdr"), "typo, not a pb key");
-		assertEquals("pb:drystreak_jasp", HudExpr.plain(HudExpr.parseOrThrow("pb:drystreak_jasp")));
+		assertEquals("pb:drystreak_jasp", HudExpr.plain(HudFixtures.parse("pb:drystreak_jasp")));
 		assertEquals("Coins / shaft", HudValue.PERSONAL_BEST.targetName("shaft_coins"));
 		assertEquals("PB Jasper drystreak: ", HudValue.PERSONAL_BEST.defaultPrefix(null, "drystreak_jasp"));
 		assertEquals("9 (longest 18)", HudData.pbText(new dev.skysurveyor.journal.PersonalBests.Def("drystreak", "JASP", null, null),
@@ -233,10 +233,10 @@ class HudExprTest {
 	void shaftAndCorpseTypes() {
 		assertEquals("12", show("dry"), "jasper example");
 		assertEquals("-", show("dry:umber"), "no umber number");
-		assertEquals("12", HudBoxText.tagText(HudExpr.parseOrThrow("dry:umber"), HudData.EXAMPLE, true), "editor shows jaspers example");
-		assertEquals("dry:umber", HudExpr.plain(HudExpr.parseOrThrow("dry:umber")));
-		assertEquals("dry", HudExpr.plain(HudExpr.parseOrThrow("dry:jasper")), "default type left out");
-		assertEquals("looted:umber:all_time", HudExpr.plain(HudExpr.parseOrThrow("looted:all_time:umber")), "type, then range");
+		assertEquals("12", HudBoxText.tagText(HudFixtures.parse("dry:umber"), HudData.EXAMPLE, true), "editor shows jaspers example");
+		assertEquals("dry:umber", HudExpr.plain(HudFixtures.parse("dry:umber")));
+		assertEquals("dry", HudExpr.plain(HudFixtures.parse("dry:jasper")), "default type left out");
+		assertEquals("looted:umber:all_time", HudExpr.plain(HudFixtures.parse("looted:all_time:umber")), "type, then range");
 		assertEquals("172", show("looted:all_time"));
 		assertEquals("looted has no :lapiz. Did you mean :lapis?", error("looted:lapiz"));
 		assertEquals("spawn has no :jasper", error("spawn:jasper"));
@@ -259,7 +259,7 @@ class HudExprTest {
 		String padded = "coins" + " ".repeat(HudExpr.MAX_CHARS - 5);
 		assertNull(error(padded));
 		assertEquals("too long", error(padded + " "));
-		assertEquals("coins + 1 + 1", HudExpr.plain(HudExpr.parseOrThrow("coins+1+1")), "long but legal still works");
+		assertEquals("coins + 1 + 1", HudExpr.plain(HudFixtures.parse("coins+1+1")), "long but legal still works");
 	}
 
 	@Test
@@ -280,8 +280,8 @@ class HudExprTest {
 				HudExpr.values(parsed.node());
 			}
 		};
-		HudExpr.key(HudExpr.parseOrThrow("-(coins+1)*2"));
-		HudExpr.plain(HudExpr.parseOrThrow("-(coins+1)*2"));
+		HudExpr.key(HudFixtures.parse("-(coins+1)*2"));
+		HudExpr.plain(HudFixtures.parse("-(coins+1)*2"));
 		Throwable[] thrown = new Throwable[1];
 		Thread small = new Thread(null, () -> {
 			try {

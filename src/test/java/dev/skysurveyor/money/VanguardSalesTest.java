@@ -54,6 +54,8 @@ class VanguardSalesTest {
 	private static final String IN_BOOK = "§r §a§l+ §81x §fEnchanted Book";
 	private static final String IN_ONYX = " + 1x  Flawless Onyx Gemstone";
 
+	private static final Function<String, Double> NO_PRICE = item -> null;
+
 	private final Map<JournalEntry, Double> nets = new HashMap<>();
 
 	private static JournalEntry shaft(long session, long entered, String... corpses) {
@@ -125,11 +127,11 @@ class VanguardSalesTest {
 		sales.onShaftLeft(vanguard);
 		long left = vanguard.endedAt();
 		assertTrue(sales.onMenu(MENU_TITLE, MENU));
-		assertNull(sales.onChat(DONE, left + MIN, 3));
-		assertEquals(new Sale(left + MIN + 2, START, 67, START), sales.onChat(IN_67, left + MIN + 2, 3));
-		assertEquals(new Sale(left + MIN + 3, START, -10_000_000, START), sales.onChat(OUT_10M, left + MIN + 3, 3));
-		assertNull(sales.onChat(DONE, left + 16 * MIN, 3));
-		assertNull(sales.onChat(OUT_6M, left + 16 * MIN + 1, 3));
+		assertNull(sales.onChat(DONE, left + MIN, 3, NO_PRICE));
+		assertEquals(new Sale(left + MIN + 2, START, 67, START), sales.onChat(IN_67, left + MIN + 2, 3, NO_PRICE));
+		assertEquals(new Sale(left + MIN + 3, START, -10_000_000, START), sales.onChat(OUT_10M, left + MIN + 3, 3, NO_PRICE));
+		assertNull(sales.onChat(DONE, left + 16 * MIN, 3, NO_PRICE));
+		assertNull(sales.onChat(OUT_6M, left + 16 * MIN + 1, 3, NO_PRICE));
 	}
 
 	@Test
@@ -138,9 +140,9 @@ class VanguardSalesTest {
 		JournalEntry vanguard = shaft(START, START, "Vanguard");
 		sales.onShaftLeft(vanguard);
 		long at = vanguard.endedAt() + MIN;
-		assertNull(sales.onChat(DONE_187, at, 3));
-		assertNull(sales.onChat(OUT_HIDE, at + 4, 3));
-		assertNull(sales.onChat(IN_BOOK, at + 5, 3));
+		assertNull(sales.onChat(DONE_187, at, 3, NO_PRICE));
+		assertNull(sales.onChat(OUT_HIDE, at + 4, 3, NO_PRICE));
+		assertNull(sales.onChat(IN_BOOK, at + 5, 3, NO_PRICE));
 	}
 
 	@Test
@@ -182,15 +184,15 @@ class VanguardSalesTest {
 		sales.onShaftLeft(first);
 		sales.onShaftLeft(second);
 		sales.onShaftLeft(shaft(START, START + 31 * MIN, "Lapis"));
-		sales.onChat(DONE, second.endedAt() + MIN, 3);
-		assertEquals(second.enteredAt(), sales.onChat(IN_67, second.endedAt() + MIN + 2, 3).shaft());
+		sales.onChat(DONE, second.endedAt() + MIN, 3, NO_PRICE);
+		assertEquals(second.enteredAt(), sales.onChat(IN_67, second.endedAt() + MIN + 2, 3, NO_PRICE).shaft());
 	}
 
 	private static Sale trade(JournalEntry shaft, long at, int minutes) {
 		VanguardSales sales = new VanguardSales(PATTERNS);
 		sales.onShaftLeft(shaft);
-		sales.onChat(DONE, at, minutes);
-		return sales.onChat(IN_67, at + 2, minutes);
+		sales.onChat(DONE, at, minutes, NO_PRICE);
+		return sales.onChat(IN_67, at + 2, minutes, NO_PRICE);
 	}
 
 	@Test
@@ -199,9 +201,9 @@ class VanguardSalesTest {
 		JournalEntry vanguard = shaft(START, START, "Vanguard");
 		sales.onShaftLeft(vanguard);
 		long at = vanguard.endedAt() + MIN;
-		assertNull(sales.onChat(IN_67, at, 3), "no done line");
-		sales.onChat(DONE, at, 3);
-		assertNull(sales.onChat(IN_67, at + VanguardSales.LINES_MILLIS + 1, 3));
+		assertNull(sales.onChat(IN_67, at, 3, NO_PRICE), "no done line");
+		sales.onChat(DONE, at, 3, NO_PRICE);
+		assertNull(sales.onChat(IN_67, at + VanguardSales.LINES_MILLIS + 1, 3, NO_PRICE));
 	}
 
 	@Test
@@ -224,8 +226,8 @@ class VanguardSalesTest {
 		VanguardSales sales = new VanguardSales(PATTERNS);
 		sales.onShaftLeft(shaft);
 		if (title != null) sales.onMenu(title, menu);
-		sales.onChat(DONE, at, 3);
-		return sales.onChat(line, at + 2, 3);
+		sales.onChat(DONE, at, 3, NO_PRICE);
+		return sales.onChat(line, at + 2, 3, NO_PRICE);
 	}
 
 	@Test
@@ -260,7 +262,7 @@ class VanguardSalesTest {
 	}
 
 	private Valuer valuer() {
-		return Valuer.of(e -> new ShaftValue(List.of(new Line(Part.MINED, "Fine Jade Gemstone", 1, nets.get(e))), List.of()), m -> List.of());
+		return Valuer.of(e -> ShaftValues.of(new Line(Part.MINED, "Fine Jade Gemstone", 1, nets.get(e))), m -> List.of());
 	}
 
 	private static Spend sold(MoneySettings settings, Sale... sales) {
@@ -331,7 +333,7 @@ class VanguardSalesTest {
 		SessionMoney money = new SessionMoney(valuer(), Excluded.NONE, spend);
 		Worth live = money.live(START, List.of(), List.of(), List.of(), 120_000, START + 20 * MIN, null);
 		assertEquals(8_000_000, live.coins(), 1e-6);
-		Worth saved = new Worth(5_000_000.0, null, null, 1, 1, 0, 0, 0);
+		Worth saved = new Worth(5_000_000.0, null, null, 1, 1, 0, 0, 0, null, null);
 		assertEquals(14_000_000, money.allTime(saved, Set.of(START - 2 * 3_600_000), START, List.of(), List.of(), null).coins(), 1e-6);
 	}
 

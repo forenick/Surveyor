@@ -28,7 +28,7 @@ class ConsumableRowsTest {
 			"ENCHANTED_GLOWSTONE", new ItemPrice(105091.9, 130279.6, null), "ENCHANTED_GUNPOWDER", new ItemPrice(3333.5, 4099.7, null));
 
 	static Valued.Player player() {
-		return new Valued.Player(ProgressionTest.r19(), ProgressionTest.r19Context(), ProgressionTest.R19_PRICES, ALL.game(), GameData.defaults());
+		return new Valued.Player(ProgressionTest.r19(), ProgressionTest.r19Context(), ProgressionTest.R19_PRICES, ALL.game(), GameData.defaults(), Rules.State.NONE);
 	}
 
 	private static Result build(Valued.Player player, Function<String, ItemPrice> book, Set<String> running) {
@@ -38,8 +38,7 @@ class ConsumableRowsTest {
 	private static Result build(Valued.Player player, Function<String, ItemPrice> book, Set<String> running, Map<String, Double> shares) {
 		Gear gear = new Gear();
 		Owned owned = Owned.of(ALL, gear);
-		ProgressionList.Input in = new ProgressionList.Input(player, ALL, owned.all(Owned.Place.SHAFT, NOW), owned.all(Owned.Place.TUNNELS, NOW), Map.of(),
-				UpgradePrices.of(ALL, book, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of(), null, running, Gear.Trees.NONE, Map.of(), shares);
+		ProgressionList.Input in = ProgressionInputBuilder.input(player, ALL, owned, NOW).book(book).running(running).shares(shares).build();
 		return ProgressionList.build(in);
 	}
 
@@ -182,8 +181,7 @@ class ConsumableRowsTest {
 				""".formatted(numbersJson());
 		Upgrades few = Upgrades.parse(json);
 		Owned owned = Owned.of(few, new Gear());
-		ProgressionList.Input in = new ProgressionList.Input(player(), few, owned.all(Owned.Place.SHAFT, NOW), owned.all(Owned.Place.TUNNELS, NOW), Map.of(),
-				UpgradePrices.of(few, BOOK::get, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of(), null, Set.of());
+		ProgressionList.Input in = ProgressionInputBuilder.input(player(), few, owned, NOW).book(BOOK::get).build();
 		Result small = ProgressionList.build(in);
 		assertEquals(1, small.uses().size());
 		assertEquals("b", small.uses().getFirst().id());

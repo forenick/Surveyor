@@ -178,8 +178,8 @@ class HudDropsTest {
 		drops.setPeriod(HudValue.DROPS.period(Range.SESSION));
 		assertEquals("", drops.prefix, "every default label is empty");
 		assertEquals(Range.SESSION, drops.range());
-		assertEquals("12 items", HudBoxText.text(HudValue.DROPS, Range.SESSION, 0, HudData.EXAMPLE, true));
-		assertEquals("-", HudBoxText.text(HudValue.DROPS, Range.SESSION, 0, empty(), false));
+		assertEquals("12 items", HudBoxText.text(HudValue.DROPS, Range.SESSION, null, 0, HudData.EXAMPLE, true));
+		assertEquals("-", HudBoxText.text(HudValue.DROPS, Range.SESSION, null, 0, empty(), false));
 	}
 
 	@Test

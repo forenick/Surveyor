@@ -13,6 +13,7 @@ import dev.skysurveyor.screen.TableColumns.Column;
 import dev.skysurveyor.settings.JournalLayout;
 
 import static dev.skysurveyor.journal.EntryBuilder.entry;
+import static dev.skysurveyor.mining.MiningStatsBuilder.stats;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -152,7 +153,8 @@ class TableColumnsTest {
 	void addedCells() {
 		JournalEntry full = entry().shaftId("JADE_1").exit("DEATH").mayhemBuffs(List.of("Pickaxe Ability cooldown")).coldAtExit(100)
 				.pristineProcs(1234).scrapFound(2)
-				.mining(new MiningStats(650_000, 0, 1000, 0, "lime_stained_glass", 13.0, null, 0, 0, 13.0, 250)).build();
+				.mining(stats().millis(650_000).setup(0).blocks(1000).spread(0).block("lime_stained_glass").ticks(13.0).noBoost().blockTicks(13.0)
+						.boostBlocks(250).build()).build();
 		assertEquals(List.of("§bFroze", "§eCooldown", "§b100", "§d1,234", "§f2", "§f1,000", "§f25%"),
 				List.of(JournalText.exit(full), TableColumns.mayhem(full), TableColumns.cold(full), TableColumns.pristine(full),
 						TableColumns.scrap(full), TableColumns.blocks(full), TableColumns.boost(full)));
@@ -248,7 +250,7 @@ class TableColumnsTest {
 	}
 
 	private static MiningStats mined(int blocks, long millis) {
-		return new MiningStats(millis, 0, blocks, 0, "magenta_stained_glass", 13.0, null, 0, 0);
+		return stats().millis(millis).setup(0).blocks(blocks).spread(0).ticks(13.0).noBoost().blockTicks(null).build();
 	}
 
 	private static final List<JournalEntry> MINED = List.of(

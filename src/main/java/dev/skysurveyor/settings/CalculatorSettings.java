@@ -16,6 +16,8 @@ import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.StatsRange;
 
+import static dev.skysurveyor.settings.Records.with;
+
 public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, MinedShafts minedShafts, StatsRange range, String spawnGem,
 		List<String> folded, AverageSpawn averageSpawn, LeftOut leftOut, Boolean legacyCells) {
 	public static final CalculatorSettings DEFAULTS = new CalculatorSettings(Map.of(), KeyLoot.WIKI, MinedShafts.NEWEST_5,
@@ -86,7 +88,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 	}
 
 	public CalculatorSettings withLeftOut(LeftOut value) {
-		return new CalculatorSettings(typed, keyLoot, minedShafts, range, spawnGem, folded, averageSpawn, value, legacyCells);
+		return with(this, "leftOut", value);
 	}
 
 	public CalculatorSettings withKnown(List<JournalEntry> journal) {
@@ -148,7 +150,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		Map<String, Double> map = new LinkedHashMap<>(typed);
 		if (value == null) map.remove(key);
 		else map.put(key, value);
-		return new CalculatorSettings(map, keyLoot, minedShafts, range, spawnGem, folded, averageSpawn, leftOut, legacyCells);
+		return with(this, "typed", map);
 	}
 
 	public CalculatorSettings reset() {
@@ -156,7 +158,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		for (NumberId id : NumberId.values()) {
 			if (id.place() == NumberId.Place.SETTINGS && typed.containsKey(id.key())) kept.put(id.key(), typed.get(id.key()));
 		}
-		return new CalculatorSettings(kept, keyLoot, minedShafts, range, null, folded, averageSpawn, null, legacyCells);
+		return with(this, "typed", kept).withSpawnGem(null).withLeftOut(null);
 	}
 
 	public double typedOr(NumberId id, double start) {
@@ -176,23 +178,23 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		List<String> ids = folded == null ? new ArrayList<>() : new ArrayList<>(folded);
 		ids.remove(id);
 		if (fold) ids.add(id);
-		return new CalculatorSettings(typed, keyLoot, minedShafts, range, spawnGem, ids, averageSpawn, leftOut, legacyCells);
+		return with(this, "folded", ids);
 	}
 
 	public CalculatorSettings withKeyLoot(KeyLoot value) {
-		return new CalculatorSettings(typed, value, minedShafts, range, spawnGem, folded, averageSpawn, leftOut, legacyCells);
+		return with(this, "keyLoot", value);
 	}
 
 	public CalculatorSettings withMinedShafts(MinedShafts value) {
-		return new CalculatorSettings(typed, keyLoot, value, range, spawnGem, folded, averageSpawn, leftOut, legacyCells);
+		return with(this, "minedShafts", value);
 	}
 
 	public CalculatorSettings withSpawnGem(String value) {
-		return new CalculatorSettings(typed, keyLoot, minedShafts, range, value, folded, averageSpawn, leftOut, legacyCells);
+		return with(this, "spawnGem", value);
 	}
 
 	public CalculatorSettings withRange(StatsRange value) {
-		return new CalculatorSettings(typed, keyLoot, minedShafts, value, spawnGem, folded, averageSpawn, leftOut, legacyCells);
+		return with(this, "range", value);
 	}
 
 	public boolean legacy() {
@@ -200,10 +202,10 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 	}
 
 	public CalculatorSettings withLegacyCells(boolean value) {
-		return new CalculatorSettings(typed, keyLoot, minedShafts, range, spawnGem, folded, averageSpawn, leftOut, value);
+		return with(this, "legacyCells", value);
 	}
 
 	public CalculatorSettings withAverageSpawn(AverageSpawn value) {
-		return new CalculatorSettings(typed, keyLoot, minedShafts, range, spawnGem, folded, value, leftOut, legacyCells);
+		return with(this, "averageSpawn", value);
 	}
 }

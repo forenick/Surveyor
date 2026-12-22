@@ -19,19 +19,19 @@ jobs:
           distribution: temurin
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v4
-      # recordings arent in git, replay tests skip
+      # tests that need game logs skip here
       - run: ./gradlew build
       - uses: actions/upload-artifact@v4
         with:
           name: jar
           path: build/libs/*.jar
 
-  # tag vX.Y.Z = release w/ that changelog entry, vX.Y.Z-beta.N = pre-release
+  # a vX.Y.Z tag makes a release, vX.Y.Z-beta.N a pre-release
   release:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
-    # only job w/ write access. last 3 = attestation
+    # contents for the release, the rest for the attestation
     permissions:
       contents: write
       id-token: write
@@ -57,10 +57,10 @@ jobs:
           name: Surveyor ${{ steps.notes.outputs.version }}
           prerelease: ${{ contains(github.ref_name, '-') }}
           body_path: notes.md
-          # just the mod jar, not the sources one. fails if the tag doesnt match gradle.properties
+          # only the mod jar, fails when the tag and gradle.properties differ
           files: build/libs/skysurveyor-${{ steps.notes.outputs.version }}.jar
           fail_on_unmatched_files: true
-      # after the release, a failed attestation never blocks one. check: gh attestation verify <jar> --repo forenick/Surveyor
+      # last, so a failed attestation can't block the release
       - name: Attest
         uses: actions/attest@v4
         with:

@@ -39,7 +39,7 @@ class OutsideMiningTest {
 	private final List<MiningEntry> mining = new ArrayList<>();
 	private boolean inMines = true;
 	private long now;
-	private final Journal journal = new Journal(TextPatterns.defaults(), () -> inMines, entries::add);
+	private final Journal journal = new Journal(TextPatterns.defaults(), () -> inMines, entries::add, () -> Journal.SESSION_GAP_MILLIS);
 	private final OutsideMining outside = new OutsideMining(TextPatterns.defaults(), () -> inMines, journal::activeSession,
 			mining::add, block -> block.contains("stained_glass"));
 

@@ -27,10 +27,6 @@ public final class Pauses {
 	private long pausedSince = -1;
 	private String kind;
 
-	public Pauses(BooleanSupplier inMiningArea, LongFunction<Journal.Session> session, Consumer<BreakEntry> listener) {
-		this(inMiningArea, session, listener, () -> SPAWN_DELAY_MILLIS);
-	}
-
 	public Pauses(BooleanSupplier inMiningArea, LongFunction<Journal.Session> session, Consumer<BreakEntry> listener, LongSupplier delay) {
 		this.clock = new MiningClock(MiningClock.Scope.MINES_OR_SHAFT, inMiningArea);
 		this.session = session;

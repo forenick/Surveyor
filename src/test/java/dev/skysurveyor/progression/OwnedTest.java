@@ -51,6 +51,10 @@ class OwnedTest {
 		}
 	}
 
+	private static List<String> hit(Gear gear, Place place, GearText.Slot held, long now) {
+		return TEXT.blockHit(gear, place.key, held, List.of(), null, null, now);
+	}
+
 	static JsonObject screen(String title, String log) {
 		for (JsonObject e : fixtures()) {
 			if (e.get("type").getAsString().equals("screen") && TextPatterns.clean(e.get("title").getAsString()).equals(title)
@@ -90,7 +94,7 @@ class OwnedTest {
 			JsonObject s = e.getAsJsonObject();
 			slots.add(slot(s, s.get("slot").getAsInt()));
 		}
-		return TEXT.screen(gear, screen.get("title").getAsString(), slots, place, now);
+		return TEXT.screen(gear, screen.get("title").getAsString(), slots, place, null, now);
 	}
 
 	private static GearText.Slot drill() {
@@ -115,7 +119,7 @@ class OwnedTest {
 		c.remove("drill_part_upgrade_module");
 		if (module != null) c.addProperty("drill_part_upgrade_module", module);
 		Gear gear = new Gear();
-		TEXT.blockHit(gear, Place.SHAFT.key, new GearText.Slot(-1, real.name(), real.lore(), c), List.of(), null, now);
+		TEXT.blockHit(gear, Place.SHAFT.key, new GearText.Slot(-1, real.name(), real.lore(), c), List.of(), null, null, now);
 		return gear;
 	}
 
@@ -139,7 +143,7 @@ class OwnedTest {
 		for (JsonObject e : screens) feed(gear, e, now);
 		List<String> lines = new ArrayList<>();
 		first("tablist").getAsJsonArray("lines").forEach(l -> lines.add(l.getAsString()));
-		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), TEXT.tabPet(lines, now), now);
+		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), TEXT.tabPet(lines, now), null, now);
 		return gear;
 	}
 
@@ -272,7 +276,7 @@ class OwnedTest {
 	@Test
 	void drillAtABlockHit() {
 		Gear gear = new Gear();
-		List<String> changed = TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), null, NOW);
+		List<String> changed = hit(gear, Place.SHAFT, drill(), NOW);
 		assertEquals(List.of("shaft.drill"), changed);
 		has(gear, "drill_base", Place.SHAFT, 4);
 		has(gear, "drill_lapidary", Place.SHAFT, tierNamed("drill_lapidary", "Lapidary V"));
@@ -301,20 +305,20 @@ class OwnedTest {
 		assertEquals(State.NOT_SEEN, answer(gear, "drill_lapidary", Place.TUNNELS).state());
 		has(gear, "drill_engine", Place.TUNNELS, tierNamed("drill_engine", "Amber-Polished Drill Engine"));
 		Upgrades.Upgrade sunnyRow = UPGRADES.get("drill_sunny_lustrous");
-		Map<String, Double> step = Valued.step(UPGRADES, sunnyRow, 0, Owned.of(UPGRADES, gear).mine(Place.SHAFT, NOW));
+		Map<String, Double> step = Valued.step(UPGRADES, sunnyRow, 0, id -> answer(gear, id, Place.SHAFT).have());
 		assertEquals(Valued.step(sunnyRow.replaces().getFirst().stats(), sunnyRow.tiers().getFirst().stats()), step);
 	}
 
 	@Test
 	void noSpamOnEveryHit() {
 		Gear gear = new Gear();
-		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), null, NOW);
+		hit(gear, Place.SHAFT, drill(), NOW);
 		GearText.Slot burnt = drillWith("drill_fuel", "1");
-		assertEquals(List.of(), TEXT.blockHit(gear, Place.SHAFT.key, burnt, List.of(), null, NOW + 50));
+		assertEquals(List.of(), hit(gear, Place.SHAFT, burnt, NOW + 50));
 		GearText.Slot aotv = new GearText.Slot(-1, "§9Heroic Aspect of the Void", List.of(), custom("{id:\"ASPECT_OF_THE_VOID\",modifier:\"heroic\"}"));
-		assertEquals(List.of(), TEXT.blockHit(gear, Place.SHAFT.key, aotv, List.of(), null, NOW + 100));
+		assertEquals(List.of(), hit(gear, Place.SHAFT, aotv, NOW + 100));
 		has(gear, "drill_base", Place.SHAFT, 4);
-		assertEquals(List.of("shaft.drill"), TEXT.blockHit(gear, Place.SHAFT.key, drillWith("modifier", "lustrous"), List.of(), null, NOW + 150));
+		assertEquals(List.of("shaft.drill"), hit(gear, Place.SHAFT, drillWith("modifier", "lustrous"), NOW + 150));
 	}
 
 	@Test
@@ -322,10 +326,10 @@ class OwnedTest {
 		Gear gear = new Gear();
 		GearText.Slot first = drill();
 		first.custom().addProperty("uuid", "00000000-0000-0000-0000-000000000000");
-		TEXT.blockHit(gear, Place.SHAFT.key, first, List.of(), null, NOW);
+		hit(gear, Place.SHAFT, first, NOW);
 		GearText.Slot lustrous = drillWith("modifier", "lustrous");
 		lustrous.custom().addProperty("uuid", "00000000-0000-0000-0000-000000000001");
-		TEXT.blockHit(gear, Place.TUNNELS.key, lustrous, List.of(), null, NOW);
+		hit(gear, Place.TUNNELS, lustrous, NOW);
 		assertEquals(State.NONE, answer(gear, "drill_lustrous", Place.SHAFT).state());
 		has(gear, "drill_lustrous", Place.TUNNELS, 0);
 		Answer second = answer(gear, "glacial_drill", Place.SHAFT);
@@ -345,12 +349,12 @@ class OwnedTest {
 		assertEquals(State.NOT_SEEN, answer(gear, "wisp", Place.SHAFT).state(), "nothing looked at yet");
 		TEXT.inventory(gear, List.of(drill()), NOW);
 		assertEquals(State.NOT_SEEN, answer(gear, "wisp", Place.SHAFT).state());
-		assertFalse(TEXT.screen(gear, "§rEnder Chest (2/9)", List.of(wisp()), NOW).isEmpty());
+		assertFalse(TEXT.screen(gear, "§rEnder Chest (2/9)", List.of(wisp()), null, null, NOW).isEmpty());
 		has(gear, "wisp", Place.SHAFT, top);
 		has(gear, "wisp", Place.TUNNELS, top);
-		TEXT.screen(gear, "§rEnder Chest (2/9)", List.of(), NOW);
+		TEXT.screen(gear, "§rEnder Chest (2/9)", List.of(), null, null, NOW);
 		has(gear, "wisp", Place.SHAFT, top);
-		TEXT.screen(gear, "§rEnder Chest (2/9)", List.of(new GearText.Slot(0, "§cClose", List.of(), null)), NOW);
+		TEXT.screen(gear, "§rEnder Chest (2/9)", List.of(new GearText.Slot(0, "§cClose", List.of(), null)), null, null, NOW);
 		assertEquals(State.NOT_SEEN, answer(gear, "wisp", Place.SHAFT).state());
 		TEXT.inventory(gear, List.of(drill(), wisp()), NOW);
 		has(gear, "wisp", Place.SHAFT, top);
@@ -378,7 +382,7 @@ class OwnedTest {
 	@Test
 	void universalSlotWithAnotherGem() {
 		Gear gear = new Gear();
-		TEXT.blockHit(gear, Place.SHAFT.key, drillWith("gems.MINING_0_gem", "JADE"), List.of(), null, NOW);
+		hit(gear, Place.SHAFT, drillWith("gems.MINING_0_gem", "JADE"), NOW);
 		Answer a = answer(gear, "drill_jade_3", Place.SHAFT);
 		assertEquals(State.NONE, a.state());
 		Upgrades.Tier jade = UPGRADES.get("drill_jade_3").alt().get("JADE").get(4);
@@ -499,7 +503,7 @@ class OwnedTest {
 		List<GearText.Slot> slots = new ArrayList<>();
 		for (int i = from; i <= to; i++) slots.add(tier(i, i <= has));
 		slots.add(new GearText.Slot(49, "§cClose", List.of(), null));
-		TEXT.screen(gear, "§rHeart of the Mountain", slots, null, NOW);
+		TEXT.screen(gear, "§rHeart of the Mountain", slots, null, null, NOW);
 	}
 
 	@Test
@@ -543,7 +547,7 @@ class OwnedTest {
 		assertEquals(100, pet.level());
 		assertNull(TEXT.tabPet(List.of("§e§lSkills:", " Mining 60"), NOW));
 		Gear gear = new Gear();
-		assertEquals(List.of("tunnels.pet"), TEXT.blockHit(gear, Place.TUNNELS.key, null, List.of(), pet, NOW));
+		assertEquals(List.of("tunnels.pet"), TEXT.blockHit(gear, Place.TUNNELS.key, null, List.of(), pet, null, NOW));
 		assertEquals("Scatha", gear.activePet("tunnels", NOW).name());
 		assertNull(gear.activePet("shaft", NOW));
 	}
@@ -554,7 +558,7 @@ class OwnedTest {
 		feed(gear, screen("Stats & Equipment", "2026-12-01"), NOW);
 		List<GearText.Slot> none = new ArrayList<>();
 		for (int i = 0; i < 4; i++) none.add(null);
-		TEXT.blockHit(gear, Place.TUNNELS.key, null, none, null, NOW);
+		TEXT.blockHit(gear, Place.TUNNELS.key, null, none, null, null, NOW);
 		for (Place p : Place.values()) assertEquals(State.NONE, answer(gear, "divan_helmet", p).state());
 		JsonObject data = new JsonObject();
 		data.addProperty("id", "DIVAN_HELMET");
@@ -585,7 +589,7 @@ class OwnedTest {
 	@Test
 	void thirtyDays() {
 		Gear gear = new Gear();
-		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), null, NOW);
+		hit(gear, Place.SHAFT, drill(), NOW);
 		Owned owned = Owned.of(UPGRADES, gear);
 		assertEquals(State.HAS, owned.answer("drill_lapidary", Place.SHAFT, NOW + 29 * DAY).state());
 		assertEquals(State.NOT_SEEN, owned.answer("drill_lapidary", Place.SHAFT, NOW + 31 * DAY).state());
@@ -597,7 +601,7 @@ class OwnedTest {
 		feed(gear, screen("Stats & Equipment", "2026-12-01"), NOW);
 		feed(gear, screen("(1/3) Pets", "2026-12-10"), NOW);
 		feed(gear, screen("Heart of the Mountain", "2026-12-01"), NOW);
-		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), new Gear.Pet(NOW, "Glacite Golem", 100), NOW);
+		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), new Gear.Pet(NOW, "Glacite Golem", 100), null, NOW);
 		gear.mark("cut_loose", 3, NOW);
 		gear.synced(true);
 		JsonObject json = gear.toJson();
@@ -639,7 +643,7 @@ class OwnedTest {
 	void listing() {
 		Gear gear = new Gear();
 		feed(gear, screen("Stats & Equipment", "2026-12-01"), NOW);
-		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), null, NOW);
+		hit(gear, Place.SHAFT, drill(), NOW);
 		List<String> lines = GearListing.lines(gear, UPGRADES, NOW);
 		assertTrue(lines.get(1).contains("Glacial Divan's Drill"), lines.get(1));
 		assertTrue(lines.get(2).contains("drill not seen"), lines.get(2));
@@ -655,7 +659,7 @@ class OwnedTest {
 	private static final GearText.Slot BARE = leggings("Leather Pants", "{\"id\":\"DIVAN_LEGGINGS\"}");
 
 	private static List<String> wear(Gear gear, Place place, GearText.Slot leggings, long now) {
-		return TEXT.blockHit(gear, place.key, null, Arrays.asList(null, null, leggings), null, now);
+		return TEXT.blockHit(gear, place.key, null, Arrays.asList(null, null, leggings), null, null, now);
 	}
 
 	private static void dyedLeggings(Gear gear) {

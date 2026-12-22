@@ -39,12 +39,8 @@ public final class JournalStats {
 			this(id, entries, mining, breaks, breakAfter, 0);
 		}
 
-		public SessionSummary(long id, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks) {
-			this(id, entries, mining, breaks, Breaks.BREAK_MILLIS);
-		}
-
 		public SessionSummary(long id, List<JournalEntry> entries) {
-			this(id, entries, List.of(), List.of());
+			this(id, entries, List.of(), List.of(), Breaks.BREAK_MILLIS);
 		}
 
 		public SessionSummary withBreaks(List<BreakEntry> breaks) {
@@ -246,14 +242,6 @@ public final class JournalStats {
 
 	public static long powder(List<CorpseLoot> loots, long exitPowder) {
 		return loots.stream().mapToLong(CorpseLoot::powder).sum() + exitPowder;
-	}
-
-	public static AllTime allTime(List<JournalEntry> entries) {
-		return allTime(entries, List.of(), List.of());
-	}
-
-	public static AllTime allTime(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks) {
-		return allTime(entries, mining, breaks, Breaks.BREAK_MILLIS, SessionBook.NONE);
 	}
 
 	public static AllTime allTime(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter, SessionBook ends) {

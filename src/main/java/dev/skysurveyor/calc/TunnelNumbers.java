@@ -24,19 +24,11 @@ import dev.skysurveyor.util.Stats;
 
 public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerBlock, Double boost, String ability, int shafts, int spawns,
 		int blocks, Map<Integer, Long> coldRes, List<Shaft> mix) {
-	public static final TunnelNumbers NONE = new TunnelNumbers(null, null, null, null, null, 0, 0, 0);
+	public static final TunnelNumbers NONE = new TunnelNumbers(null, null, null, null, null, 0, 0, 0, Map.of(), List.of());
 
 	public record Shaft(long from, long to, int blocks, Map<String, Integer> effects) {
 	}
 
-	public TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerBlock, Double boost, String ability, int shafts, int spawns, int blocks,
-			Map<Integer, Long> coldRes) {
-		this(coldShaft, coldTunnel, gemsPerBlock, boost, ability, shafts, spawns, blocks, coldRes, List.of());
-	}
-
-	public TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerBlock, Double boost, String ability, int shafts, int spawns, int blocks) {
-		this(coldShaft, coldTunnel, gemsPerBlock, boost, ability, shafts, spawns, blocks, Map.of());
-	}
 	static final int MIN_SPAWNS = Learner.MIN_SPAWNS;
 
 	static final double MOST_PRISTINE = 0.5;

@@ -91,7 +91,8 @@ class HudLiveMoneyTest {
 		HudSums sums = new HudSums(new HudSums.Journal(all::size, () -> all.isEmpty() ? null : all.getFirst(), from -> all.subList(from, all.size()),
 				allMining::size, () -> allMining.isEmpty() ? null : allMining.getFirst(), from -> allMining.subList(from, allMining.size()), () -> 0,
 				List::of, () -> SessionBook.NONE), new HudSums.Money(() -> Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines),
-						() -> Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines), () -> excluded), Runnable::run, Runnable::run);
+						() -> Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines), () -> excluded, () -> Spend.NONE), Runnable::run, Runnable::run,
+						() -> Breaks.BREAK_MILLIS);
 		sums.update(1);
 		HudSums.AllTime coins = sums.allTime();
 		ShaftValue live = inside == null ? null : value(inside);
@@ -102,9 +103,9 @@ class HudLiveMoneyTest {
 		Set<Long> sessions = new HashSet<>(coins.withShaft());
 		sessions.add(start);
 		Double shaftCoins = inside != null ? MoneyStats.net(live) : lastShaftCoins;
-		SessionTotals withBreaks = SessionTotals.of(saved, PATTERNS).withBreaks(sessionBreaks);
+		SessionTotals withBreaks = SessionTotals.of(saved, PATTERNS).withBreaks(sessionBreaks, Breaks.BREAK_MILLIS);
 		HudData data = HudFixtures.live(withBreaks, Totals.NONE, null, null, null, now, ShaftNames.defaults())
-				.money(HudData.Money.live(money, start, saved, sessionMining, sessionBreaks, Breaks.BREAK_MILLIS, now, inside != null ? shaftCoins : null, shaftCoins,
+				.money(HudData.Money.live(money, start, saved, sessionMining, sessionBreaks, Breaks.BREAK_MILLIS, now, inside != null ? shaftCoins : null, null, shaftCoins,
 						coins.worth(), coins.withShaft()));
 		DropList session = HudSums.sessionLines(money, Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines), start, saved, live, sessionMining)
 				.list(false, PATTERNS);

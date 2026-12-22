@@ -86,14 +86,6 @@ public record Verdict(State state, double gain) {
 		return key(guide, numbers, id, corpses, corpseType, left(guide, numbers, id, insideMillis, placed));
 	}
 
-	public static double left(ShaftModel.Guide guide, YourNumbers numbers, long insideMillis) {
-		return left(guide, numbers, insideMillis, 0);
-	}
-
-	public static double left(ShaftModel.Guide guide, YourNumbers numbers, long insideMillis, int placed) {
-		return left(guide, numbers, insideMillis, placed, Double.POSITIVE_INFINITY);
-	}
-
 	public static double left(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, long insideMillis, int placed) {
 		ShaftModel.Row row = guide == null || id == null || id.type() == null ? null : guide.row(id.type(), id.variant());
 		return left(guide, numbers, insideMillis, placed, row == null ? Double.POSITIVE_INFINITY : row.lapis().getFirst().route());

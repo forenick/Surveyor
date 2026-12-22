@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,7 +18,6 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
-import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.NotMined;
 import dev.skysurveyor.money.Coins;
@@ -217,14 +215,9 @@ class ShareCardTest {
 
 	private static Data data(Path dir) throws Exception {
 		List<JournalEntry> entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).load().join();
-		List<MiningEntry> mining = read(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
-		List<BreakEntry> breaks = read(dir.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from());
+		List<MiningEntry> mining = OldSaves.lines(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
+		List<BreakEntry> breaks = OldSaves.lines(dir.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from());
 		return new Data(entries, mining, JournalStats.sessions(entries, mining, breaks));
-	}
-
-	private static <T> List<T> read(Path file, Class<T> type, Predicate<T> complete) throws Exception {
-		if (!Files.exists(file)) return List.of();
-		return new JsonLinesFile<>(file, type, complete, Runnable::run).load().join();
 	}
 
 	private static List<MiningEntry> inSessions(List<SessionSummary> sessions) {

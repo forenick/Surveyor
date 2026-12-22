@@ -69,39 +69,6 @@ public final class Learner {
 	public record Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
 			Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
 			int minedShafts, String spawnGem, AverageSpawn averageSpawn, Set<Long> without) {
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
-				int minedShafts, String spawnGem, AverageSpawn averageSpawn) {
-			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, spawnGem, averageSpawn, Set.of());
-		}
-
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
-				int minedShafts, String spawnGem) {
-			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, spawnGem, AverageSpawn.AVERAGE);
-		}
-
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
-				int minedShafts) {
-			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, null);
-		}
-
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns) {
-			this(sessions, values, outside, typed, patchStart, patterns, null, null, null, 0);
-		}
-
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy) {
-			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, null, 0);
-		}
-
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime) {
-			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, 0);
-		}
-
 		Input with(List<SessionSummary> sessions, List<JournalEntry> allTime, Set<Long> without) {
 			return new Input(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, spawnGem, averageSpawn, without);
 		}

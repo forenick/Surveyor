@@ -1,0 +1,370 @@
+Coins / Ironman flipped
+  money.ironman: true
+Coins / Sell price = Insta-sell
+Coins / Sell price = Sell offer
+  money.sellPrice: "sell_offer"
+Coins / Sell price = Insta-sell or NPC
+  money.sellPrice: "insta_sell_or_npc"
+Coins / Bazaar tax highest
+  money.bazaarTax: 100.0
+Coins / Bazaar tax lowest
+  money.bazaarTax: 0.0
+Coins / Gem tier = Flawless
+Coins / Gem tier = Fine
+  money.gemTier: "fine"
+Coins / Gemstone Crystals = Perfect minus 5 Flawless
+Coins / Gemstone Crystals = Zero
+  money.crystals: "zero"
+Coins / Metal tier = Enchanted
+Coins / Metal tier = Tungsten or Umber
+  money.metalTier: "raw"
+Coins / Metal tier = Refined
+  money.metalTier: "refined"
+Coins / Metal tier = Plate
+  money.metalTier: "plate"
+Coins / Keys = Insta-buy
+  money.campfires: "insta_buy"
+  money.consumables: "insta_buy"
+Coins / Keys = Craft from your metal
+  money.ownMetal: "craft"
+Coins / Keys = Don't count
+  money.ownMetal: "dont_count"
+Coins / Campfires = Insta-buy
+Coins / Campfires = Craft from your metal
+  money.campfires: "craft"
+Coins / Campfires = Don't count
+  money.campfires: "dont_count"
+Coins / Consumables = Count
+Coins / Consumables = Don't count
+  money.consumables: "dont_count"
+Coins / Upgrade prices = Insta-buy
+Coins / Upgrade prices = Buy order
+  money.upgradePrices: "buy_order"
+Coins / Goal reached alert flipped
+  mining.goalAlert: false
+Coins / Rare corpse drops in Coins / h = At their avg
+Coins / Rare corpse drops in Coins / h = As dropped
+  money.rareDrops: "as_dropped"
+Coins / Vanguard sales flipped
+  money.vanguardSales: true
+Coins / Vanguard sales / Within highest
+  money.vanguardMinutes: 10
+Coins / Vanguard sales / Within lowest
+  money.vanguardMinutes: 1
+Coins / Prices for old shafts = That day's
+Coins / Prices for old shafts = Today's
+  money.oldShafts: "today"
+In a shaft / Entry title flipped
+  entryTitle.show: false
+In a shaft / Entry title / Show in = Title
+In a shaft / Entry title / Show in = Chat
+  entryTitle.showIn: "chat"
+In a shaft / Entry title / Show in = Both
+  entryTitle.showIn: "both"
+In a shaft / Title time highest
+  entryTitle.seconds: 30.0
+In a shaft / Title time lowest
+  entryTitle.seconds: 1.0
+In a shaft / Mine or skip flipped
+  entryTitle.verdict: false
+In a shaft / Fossil waypoints flipped
+  waypoints.fossil: false
+In a shaft / Fossil waypoints colour
+  waypoints.color: "#123456"
+In a shaft / Corpse waypoints flipped
+  waypoints.corpse: false
+In a shaft / Corpse waypoints colour
+  waypoints.corpseColor: "#123456"
+In a shaft / Leap landing flipped
+  waypoints.leap: true
+In a shaft / Leap landing colour
+  waypoints.leapColor: "#123456"
+In a shaft / Leap arc flipped
+  waypoints.leapArc: false
+In a shaft / Shaft summary = Toast
+In a shaft / Shaft summary = Chat
+  summary.show: "chat"
+In a shaft / Shaft summary = Both
+  summary.show: "both"
+In a shaft / Shaft summary = Off
+  summary.show: "off"
+In a shaft / Toast style = Vanilla
+In a shaft / Toast style = Frame
+  summary.style: "frame"
+In a shaft / Toast style = Dark
+  summary.style: "dark"
+In a shaft / Toast position = Top right
+In a shaft / Toast position = Movable
+  summary.position: "movable"
+In a shaft / Toast time highest
+  summary.seconds: 60.0
+In a shaft / Toast time lowest
+  summary.seconds: 1.0
+Mining / Ability ready alert flipped
+  mining.readySound: false
+Mining / Ability countdown flipped
+  mining.countdownAlert: true
+Mining / Ability countdown / Seconds = 3s
+  mining.countdownSeconds: 3
+Mining / Ability countdown / Seconds = 5s
+  mining.countdownSeconds: 5
+Mining / Ability countdown / Seconds = 10s
+  mining.countdownSeconds: 10
+Mining / Hold your boost flipped
+  mining.holdBoostAlert: false
+Mining / Pity stuck alert flipped
+  mining.pityAlert: false
+Mining / Portal waypoint flipped
+  portal.show: false
+Mining / Shaft cooldown flipped
+  mining.cooldownAlert: false
+Mining / Shaft cooldown / Length highest
+  mining.cooldownSeconds: 60
+Mining / Shaft cooldown / Length lowest
+  mining.cooldownSeconds: 1
+Mining / Block early entry flipped
+  mining.blockEarlyEntry: true
+Mining / Mining level up flipped
+  mining.levelUpAlert: false
+Mining / Swap drill alert flipped
+  mining.swapDrillAlert: true
+Mining / Swap drill alert / At Cold highest
+  mining.swapDrillCold: 100
+Mining / Swap drill alert / At Cold lowest
+  mining.swapDrillCold: 1
+Mining / Effect ran out alert flipped
+  mining.effectAlert: false
+Mining / Deployable alert flipped
+  mining.deployableAlert: false
+Journal / Group by day flipped
+  journal.byDay: true
+Journal / Group shafts not mined flipped
+  journal.groupNotMined: false
+Journal / Pause at Base Camp spawn flipped
+  journal.pauseAtSpawn: false
+Journal / Pause at Base Camp spawn / After highest
+  journal.pauseSeconds: 60
+Journal / Pause at Base Camp spawn / After lowest
+  journal.pauseSeconds: 3
+Journal / Break after highest
+  journal.breakSeconds: 600
+Journal / Break after lowest
+  journal.breakSeconds: 30
+Journal / New session after highest
+  journal.sessionMinutes: 60
+Journal / New session after lowest
+  journal.sessionMinutes: 5
+Journal / Key corpse loot = Wiki table
+Journal / Key corpse loot = Common drops only
+  calculator.typed: {}
+  calculator.keyLoot: "common"
+  calculator.minedShafts: "newest_5"
+  calculator.range: "last_5_sessions"
+  calculator.averageSpawn: "average"
+Journal / Key corpse loot = Your own average
+  calculator.keyLoot: "own"
+Journal / Key corpse loot = Pristine only
+  calculator.keyLoot: "pristine_only"
+Journal / Mining numbers from = Newest 5
+Journal / Mining numbers from = Newest 10
+  calculator.minedShafts: "newest_10"
+Journal / Mining numbers from = The range
+  calculator.minedShafts: "range"
+Journal / Yellow up to highest
+  calculator.typed: {"close_call":1.0E9}
+Journal / Yellow up to lowest
+  calculator.typed: {"close_call":0.0}
+Journal / Yellow up to, on keys highest
+  calculator.typed: {"close_call":0.0,"key_close_call":1.0E9}
+Journal / Yellow up to, on keys lowest
+  calculator.typed: {"close_call":0.0,"key_close_call":0.0}
+Journal / Refined Mind highest
+  calculator.typed: {"close_call":0.0,"key_close_call":0.0,"refined_mind":5.0}
+Journal / Refined Mind lowest
+  calculator.typed: {"close_call":0.0,"key_close_call":0.0}
+Journal / Glossy Fortune highest
+  calculator.typed: {"close_call":0.0,"key_close_call":0.0,"glossy_fortune":10.0}
+Journal / Glossy Fortune lowest
+  calculator.typed: {"close_call":0.0,"key_close_call":0.0}
+Badges / Badge place = At the front
+Badges / Badge place = Before the name
+  badges.placement: "before_name"
+Badges / Badge place = After everything
+  badges.placement: "after"
+Looks / Christmas look = Auto
+Looks / Christmas look = On
+  looks.look: "on"
+Looks / Christmas look = Off
+  looks.look: "off"
+Looks / Style = Snowfall
+Looks / Style = Garland
+  looks.style: "garland"
+Looks / Colour = Red
+Looks / Colour = Gold
+  looks.accent: "gold"
+Looks / Colour = Aqua
+  looks.accent: "aqua"
+Looks / Colour = Green
+  looks.accent: "green"
+Looks / Colour = Pink
+  looks.accent: "pink"
+Looks / Colour = White
+  looks.accent: "white"
+Looks / Falling snow = Light
+Looks / Falling snow = Heavy
+  looks.snow: "heavy"
+Looks / Falling snow = Off
+  looks.snow: "off"
+Looks / Snowman moves flipped
+  looks.moves: false
+Looks / Opacity highest
+  looks.opacity: 100
+Looks / Opacity lowest
+  looks.opacity: 40
+Looks / HUD boxes flipped
+  looks.hud: false
+Looks / Scoreboard flipped
+  looks.board: false
+Bug reports / Auto-log = Off
+  dev.autoRecord: "off"
+Bug reports / Auto-log = Mining areas
+  dev.autoRecord: "mining_areas"
+Bug reports / Keep game logs = 7 days
+Bug reports / Keep game logs = 30 days
+  dev.keepRecordings: "30_days"
+Bug reports / Keep game logs = 90 days
+  dev.keepRecordings: "90_days"
+Bug reports / Keep game logs = Forever
+  dev.keepRecordings: "forever"
+Bug reports / Anonymize game logs flipped
+  dev.anonymize: false
+Bug reports / Developer log flipped
+  dev.fullLog: true
+Bug reports / Log screens flipped
+  dev.recordScreens: false
+Bug reports / Debug overlay flipped
+  dev.debugOverlay: true
+spawn chart line
+  journal.spawnChart: "line"
+coin chart line
+  journal.coinChart: "line"
+stats range
+  journal.statsRange: "last_7_days"
+typed spawn
+  calculator.typed: {"close_call":0.0,"key_close_call":0.0,"spawn":92.0}
+typed setup
+  calculator.typed: {"close_call":0.0,"key_close_call":0.0,"spawn":92.0,"setup":30.0}
+typed spawn cleared
+  calculator.typed: {"close_call":0.0,"key_close_call":0.0,"setup":30.0}
+spawn gem
+  calculator.spawnGem: "JADE"
+calculator range
+  calculator.range: "all_time"
+average spawn
+  calculator.averageSpawn: "middle"
+legacy cells
+  calculator.legacyCells: true
+folded
+  calculator.folded: ["past"]
+left out
+  calculator.leftOut: {"sessions":[7],"shafts":[70]}
+left out, none known
+  -calculator.leftOut
+left out again
+  calculator.leftOut: {"sessions":[8],"shafts":[]}
+calculator reset
+  calculator.typed: {"close_call":0.0,"key_close_call":0.0}
+  -calculator.spawnGem
+  -calculator.leftOut
+typed setup again
+  calculator.typed: {"close_call":0.0,"key_close_call":0.0,"setup":45.0}
+item rules
+  money.itemRules: {"part:mined":{"sell":"sell_offer"},"GLOSSY_GEMSTONE":{"count":false}}
+own title
+  titles.texts: {"pity.title":"&cOwn title"}
+own line
+  titles.texts: {"pity.line":"&7Own line","pity.title":"&cOwn title"}
+own goal title
+  titles.texts: {"goal.title":"&6Done","pity.line":"&7Own line","pity.title":"&cOwn title"}
+title reset
+  titles.texts: {"goal.title":"&6Done"}
+sound ready
+  sounds.ready: "bell"
+volume ready
+  sounds.readyVolume: 35
+sound hold
+  sounds.hold: "bell"
+volume hold
+  sounds.holdVolume: 36
+sound pity
+  sounds.pity: "bell"
+volume pity
+  sounds.pityVolume: 37
+sound effect
+  sounds.effect: "bell"
+volume effect
+  sounds.effectVolume: 38
+sound deployable
+  sounds.deployable: "bell"
+volume deployable
+  sounds.deployableVolume: 39
+sound swap_drill
+  sounds.swapDrill: "bell"
+volume swap_drill
+  sounds.swapDrillVolume: 40
+sound goal
+  sounds.goal: "bell"
+volume goal
+  sounds.goalVolume: 41
+sound cooldown
+  sounds.cooldown: "bell"
+volume cooldown
+  sounds.cooldownVolume: 42
+sound level_up
+  sounds.levelUp: "bell"
+volume level_up
+  sounds.levelUpVolume: 43
+sound countdown
+  sounds.countdown: "bell"
+volume countdown
+  sounds.countdownVolume: 44
+portal
+  portal.line: false
+  portal.lineColor: "#80112233"
+  portal.lineWidth: 4
+  portal.lineStyle: "dashed"
+  portal.box: false
+  portal.boxColor: "#112233"
+  portal.boxFill: "#40445566"
+  portal.boxWidth: 3
+  portal.beam: true
+  portal.beamColor: "#60778899"
+  portal.beamHeight: 45
+  portal.label: false
+  portal.labelText: "&aGo {distance}"
+  portal.labelSize: "1.5x"
+  portal.labelBacking: "#20000000"
+  portal.whose: "any"
+own rank
+  badges.ownRank: "gold"
+  badges.ownRankUuid: "0000-1"
+own rank gone
+  -badges.ownRank
+  -badges.ownRankUuid
+own rank again
+  badges.ownRank: "ice"
+  badges.ownRankUuid: "0000-2"
+shaft columns
+  journalLayout.shafts: ["shaft","coins"]
+card stats
+  journalLayout.card: ["coins","rate"]
+session columns
+  journalLayout.sessions: ["date","coins"]
+personal bests
+  personalBests.list: [{"stat":"session_rate"},{"stat":"session_shafts"}]
+entry template
+  entryTitle.title: "&e{shaft_name}"
+  entryTitle.lines: ["&9{corpses:lapis} Lapis","{event}"]
+  entryTitle.rules: "{corpses:lapis} >= 3 &a"
+mining total
+  skills.miningTotal: 622721426

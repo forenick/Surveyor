@@ -13,7 +13,6 @@ import dev.skysurveyor.calc.YourNumbers.Rejected;
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.CorpseLoot;
-import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
@@ -24,7 +23,10 @@ import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.CorpseValue;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.money.ShaftValues;
 
+import static dev.skysurveyor.journal.SessionBuilder.session;
+import static dev.skysurveyor.mining.MiningStatsBuilder.stats;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -35,7 +37,7 @@ class ValidObservationsTest {
 
 	private static Learner.Input input(List<JournalEntry> entries, List<MiningEntry> mining, Function<JournalEntry, ShaftValue> values,
 			Function<MiningEntry, Double> outside, State state, Map<String, Double> typed) {
-		return new Learner.Input(List.of(new SessionSummary(1, entries, mining, List.of())), values, outside, typed, 0, TextPatterns.defaults(), state, null);
+		return LearnerInputBuilder.input(session(1, entries).mining(mining).build()).values(values).outside(outside).typed(typed).state(state).build();
 	}
 
 	private static YourNumbers learn(List<JournalEntry> entries, Map<String, Double> typed) {
@@ -53,7 +55,7 @@ class ValidObservationsTest {
 
 	private static JournalEntry mined(long at, MiningStats mining, double pristine, String shaftId) {
 		long flawed = Math.round(1_000_000 * pristine);
-		return EntryBuilder.entry().sessionId(1).enteredAt(at).shaftId(shaftId).durationMillis(760_000).corpses(List.of())
+		return EntryBuilder.mined(at).shaftId(shaftId).corpses(List.of())
 				.gems(new GemYield("Jasper", 1_000_000 - flawed, flawed, 0, 0, 0)).mining(mining).build();
 	}
 
@@ -62,7 +64,7 @@ class ValidObservationsTest {
 	}
 
 	private static MiningStats mining(int blocks, int spread, double ticks, double blockTicks, long boostMillis) {
-		return new MiningStats(700_000, 60_000, blocks, spread, "magenta_stained_glass", ticks, 4.0, boostMillis, 0, blockTicks);
+		return stats().blocks(blocks).spread(spread).ticks(ticks).boost(4.0, boostMillis).blockTicks(blockTicks).build();
 	}
 
 	private static final MiningStats NORMAL = mining(1_000, 100, 11, 11, 140_000);
@@ -92,7 +94,7 @@ class ValidObservationsTest {
 
 	@Test
 	void anImpossibleDurationTeachesNoOtherDrops() {
-		ShaftValue value = new ShaftValue(List.of(new Line(Part.OTHER, "Suspicious Scrap", 1, 700_000.0)), List.of());
+		ShaftValue value = ShaftValues.of(new Line(Part.OTHER, "Suspicious Scrap", 1, 700_000.0));
 		JournalEntry good = mined(0, NORMAL);
 		for (long millis : new long[] {1, 0, -5}) {
 			JournalEntry bad = EntryBuilder.from(mined(1_000_000, NORMAL)).durationMillis(millis).build();
@@ -214,7 +216,7 @@ class ValidObservationsTest {
 		all.add(EntryBuilder.from(good.getFirst()).enteredAt(6 * 120_000L).build());
 		for (double price : new double[] {Double.NaN, -1}) {
 			Function<JournalEntry, ShaftValue> values = e -> new ShaftValue(List.of(),
-					List.of(new CorpseValue("Lapis", e.enteredAt() > 5 * 120_000L ? price : 150_000 + e.enteredAt(), 0, 0, List.of())));
+					List.of(new CorpseValue("Lapis", e.enteredAt() > 5 * 120_000L ? price : 150_000 + e.enteredAt(), 0, 0, List.of())), null);
 			assertSameNumber(NumberId.LAPIS_LOOT, Learner.learn(input(good, List.of(), values, e -> null, null, Map.of()), DATA),
 					Learner.learn(input(all, List.of(), values, e -> null, null, Map.of()), DATA));
 		}
@@ -262,25 +264,30 @@ class ValidObservationsTest {
 		List<JournalEntry> entries = new ArrayList<>();
 		for (int i = 0; i < 3; i++) entries.add(mined(i * 1_000_000L, NORMAL));
 		entries.add(EntryBuilder.from(mined(9_000_000, NORMAL, 0.15, "PERI_1"))
-				.mining(new MiningStats(700_000, 60_000, 2_000, 100, "green_stained_glass", 11.0, 4.0, 140_000, 0, 11.0)).build());
+				.mining(stats().blocks(2_000).block("green_stained_glass").build()).build());
 		YourNumbers numbers = learn(entries, Map.of());
 		YourNumbers.LayoutNum layout = numbers.layouts().get("PERI_1");
 		assertEquals(Source.CALCULATED, layout.efficiency().source());
 		assertEquals(numbers.scaled(layout), layout.efficiency().value());
 		assertNull(layout.efficiency().tracked());
 		assertEquals(0, layout.efficiency().basis());
-		assertEquals(2_000 / (140_000 / 50.0 / 4 + 560_000 / 50.0 / 11), layout.efficiency().rejected().value(), 1e-9);
+		overNonstop(layout.efficiency());
 		assertNull(numbers.num(NumberId.EFFICIENCY).rejected());
 		assertNull(numbers.layouts().get("JASP_1").efficiency().rejected());
 		assertEquals("Peridot 1 efficiency: Tracked 116.4% from 1 shaft, left out", GuideText.leftOut(numbers));
 		assertNull(GuideText.leftOut(learn(entries, Map.of("efficiency", 0.6))), "a typed efficiency sets every layout");
 	}
 
+	private static void overNonstop(Num efficiency) {
+		assertEquals(2_000 / (140_000 / 50.0 / 4 + 560_000 / 50.0 / 11), efficiency.rejected().value(), 1e-9);
+		assertEquals(1, efficiency.rejected().basis());
+	}
+
 	@Test
 	void anEfficiencyOverNonstopScalesNoRoute() {
 		YourNumbers numbers = learn(mined(0, mining(2_000, 100, 11, 11, 140_000)));
 		assertEquals(Source.START, numbers.num(NumberId.EFFICIENCY).source());
-		assertEquals("Tracked 116.4% from 1 shaft, left out", numbers.num(NumberId.EFFICIENCY).rejected().text(NumberId.EFFICIENCY));
+		overNonstop(numbers.num(NumberId.EFFICIENCY));
 		assertFalse(numbers.ownPace());
 		assertEquals(1, numbers.level().value());
 		YourNumbers.LayoutNum topaz = numbers.layouts().get("TOPA_1");
@@ -297,7 +304,7 @@ class ValidObservationsTest {
 		Num gems = with.num(NumberId.GEMS_PER_BLOCK);
 		assertEquals(Source.CALCULATED, gems.source());
 		assertEquals(without.get(NumberId.GEMS_PER_BLOCK), gems.value());
-		assertEquals("Tracked 1818 from 1 shaft, left out", gems.rejected().text(NumberId.GEMS_PER_BLOCK));
+		assertEquals(new Rejected(2_000_000.0 / 1_100, 1, "shafts"), gems.rejected());
 		assertEquals(List.of(State.NONE), with.fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.COLE).from());
 		assertEquals(without.fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.FLASK), with.fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.FLASK));
 	}
@@ -310,7 +317,7 @@ class ValidObservationsTest {
 		assertEquals(learn().speed(), numbers.speed());
 	}
 
-	private static final MiningStats PERIDOT_OVER = new MiningStats(700_000, 60_000, 2_000, 100, "green_stained_glass", 11.0, 4.0, 140_000, 0, 11.0);
+	private static final MiningStats PERIDOT_OVER = stats().blocks(2_000).block("green_stained_glass").build();
 
 	@Test
 	void aPristineOverHalfTeachesNoGemsPerBlock() {
@@ -361,7 +368,7 @@ class ValidObservationsTest {
 		assertSameNumber(NumberId.EFFICIENCY, without, with);
 		assertEquals(without.level(), with.level());
 		with.layouts().forEach((id, layout) -> assertEquals(without.layouts().get(id).efficiency(), layout.efficiency().withRejected(null), id));
-		assertEquals("Tracked 116.4% from 1 shaft, left out", with.layouts().get("PERI_1").efficiency().rejected().text(NumberId.EFFICIENCY));
+		overNonstop(with.layouts().get("PERI_1").efficiency());
 	}
 
 	@Test
@@ -374,7 +381,7 @@ class ValidObservationsTest {
 
 	private static JournalEntry amber(long at, double ticks) {
 		return EntryBuilder.from(mined(at, NORMAL, 0.15, "AMBE_1"))
-				.mining(new MiningStats(700_000, 60_000, 1_000, 100, "orange_stained_glass", 8.0, 4.0, 140_000, 0, ticks)).build();
+				.mining(stats().block("orange_stained_glass").ticks(8.0).blockTicks(ticks).build()).build();
 	}
 
 	@Test
@@ -447,10 +454,10 @@ class ValidObservationsTest {
 
 	@Test
 	void aBrokenGlossyPriceScalesNoOtherDrops() {
-		ShaftValue value = new ShaftValue(List.of(new Line(Part.OTHER, "Suspicious Scrap", 1, 700_000.0)), List.of());
-		List<SessionSummary> sessions = List.of(new SessionSummary(1, List.of(during(mined(0, NORMAL), true)), List.of(), List.of()));
+		ShaftValue value = ShaftValues.of(new Line(Part.OTHER, "Suspicious Scrap", 1, 700_000.0));
+		List<SessionSummary> sessions = List.of(session(1, List.of(during(mined(0, NORMAL), true))).build());
 		for (double glossy : new double[] {50_000, -1, Double.NaN}) {
-			Learner.Input in = new Learner.Input(sessions, e -> value, e -> null, Map.of(), 0, TextPatterns.defaults(), State.FLASK, glossy);
+			Learner.Input in = LearnerInputBuilder.input(sessions).values(e -> value).state(State.FLASK).glossy(glossy).build();
 			assertEquals(glossy > 0 ? Source.CALCULATED : Source.START, Learner.learn(in, DATA).num(NumberId.OTHER).source());
 		}
 	}

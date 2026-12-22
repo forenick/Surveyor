@@ -9,9 +9,11 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -22,7 +24,11 @@ import dev.skysurveyor.util.SafeWrite;
 
 final class ConfigFile {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
-	static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	// lenient, key by key
+	static final Gson GSON = new GsonBuilder().setPrettyPrinting().registerTypeAdapter(JournalSettings.class, lenient(JournalSettings::read))
+			.registerTypeAdapter(PersonalBestSettings.class, lenient(PersonalBestSettings::read))
+			.registerTypeAdapter(CalculatorSettings.class, lenient(CalculatorSettings::read))
+			.registerTypeAdapter(JournalLayout.class, lenient(JournalLayout::read)).create();
 
 	private final Path file;
 	private final AtomicReference<Settings> memory = new AtomicReference<>(Settings.DEFAULTS);
@@ -31,6 +37,10 @@ final class ConfigFile {
 	private final Set<String> unread = ConcurrentHashMap.newKeySet();
 	private volatile boolean sectionsRead;
 	private long loadedMtime = Long.MIN_VALUE;
+
+	private static <T> JsonDeserializer<T> lenient(Function<JsonElement, T> read) {
+		return (json, type, context) -> read.apply(json);
+	}
 
 	ConfigFile(Path folder) {
 		this.file = folder.resolve("config.json");
@@ -114,7 +124,7 @@ final class ConfigFile {
 	}
 
 	private static <T> T read(ConfigSection<T> section, JsonObject json) {
-		return json.has(section.key()) ? section.read().apply(json.get(section.key())) : null;
+		return json.has(section.key()) ? section.read(json.get(section.key())) : null;
 	}
 
 	void reloadIfChanged() {

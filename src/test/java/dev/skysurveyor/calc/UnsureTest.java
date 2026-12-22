@@ -11,6 +11,7 @@ import java.util.Set;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Corpse;
@@ -21,10 +22,8 @@ import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
-import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.StatsRange;
-import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.money.PriceRules;
@@ -33,6 +32,8 @@ import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.Settings;
 
+import static dev.skysurveyor.calc.LearnerInputBuilder.input;
+import static dev.skysurveyor.mining.MiningStatsBuilder.stats;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -72,8 +73,8 @@ class UnsureTest {
 
 	private static Run saved(Map<String, Double> typed) throws IOException {
 		List<JournalEntry> entries = new JournalFile(SAVE.resolve("journal.jsonl"), Runnable::run).load().join();
-		List<MiningEntry> mining = new JsonLinesFile<>(SAVE.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null, Runnable::run).load().join();
-		List<BreakEntry> breaks = new JsonLinesFile<>(SAVE.resolve("breaks.jsonl"), BreakEntry.class, e -> true, Runnable::run).load().join();
+		List<MiningEntry> mining = OldSaves.lines(SAVE.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
+		List<BreakEntry> breaks = OldSaves.lines(SAVE.resolve("breaks.jsonl"), BreakEntry.class, e -> true);
 		return run(entries, mining, breaks, typed, Fiesta.State.NONE);
 	}
 
@@ -91,7 +92,7 @@ class UnsureTest {
 						.corpses(List.of(new Corpse("Lapis", false), new Corpse("Umber", false))).durationMillis(mined ? 760_000 : 10_000);
 				if (mined) {
 					entry.gems(new GemYield("Jasper", gemsOfEach[s] * 1_100, 0, 0, 0, 0))
-							.mining(new MiningStats(700_000, 60_000, 1_000, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0));
+							.mining(stats().build());
 				}
 				entries.add(entry.build());
 			}
@@ -225,13 +226,13 @@ class UnsureTest {
 	}
 
 	private static JournalEntry shaft(int at, long gems, Boolean fiesta, boolean full) {
-		return EntryBuilder.entry().sessionId(1).enteredAt(at * 1_000_000L).shaftId("JASP_1").durationMillis(760_000).corpses(List.of())
+		return EntryBuilder.mined(at * 1_000_000L).corpses(List.of())
 				.gems(new GemYield("Jasper", gems * 1_100, 0, 0, 0, 0)).pristineItems(full ? Map.of("Flawed Jasper Gemstone", 1_000L) : Map.of())
-				.mining(new MiningStats(700_000, 60_000, 1_000, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0)).fiesta(fiesta, 0L).build();
+				.fiesta(fiesta, 0L).build();
 	}
 
 	private static List<Long> candidates(List<JournalEntry> all, Fiesta.State state) {
-		return Learner.sample(new Learner.Input(List.of(new SessionSummary(1, all)), e -> null, e -> null, Map.of(), 0, TextPatterns.defaults(), state, null, all, 5),
+		return Learner.sample(input(new SessionSummary(1, all)).state(state).allTime(all).minedShafts(5).build(),
 				GameData.defaults()).stream().map(e -> e.enteredAt() / 1_000_000).toList();
 	}
 
