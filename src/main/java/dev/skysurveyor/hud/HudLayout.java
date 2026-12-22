@@ -103,7 +103,7 @@ public final class HudLayout {
 		public String showAs;
 		public Integer rows;
 		public Boolean hideAmounts;
-		// kept so old files load unchanged
+		// not used any more, kept so a hud.json that has it loads unchanged
 		public Boolean hideBars;
 		public Boolean hideSpent;
 		public String view;
@@ -121,7 +121,7 @@ public final class HudLayout {
 			this.prefix = prefix == null ? value.defaultPrefix(range) : prefix;
 			this.shown = shown;
 			this.format = format;
-			// not in Line(), gson uses that
+			// not in Line(): gson starts from there, so old lines without a colour would get this one
 			this.valueColor = value.defaultColor();
 			if (value.pinsTarget()) this.target = value.defaultTarget();
 		}
@@ -152,7 +152,7 @@ public final class HudLayout {
 			range = period.range();
 		}
 
-		// kept null so old files stay
+		// lines from before ranges have null, left like that so loading does not change the file
 		public Range range() {
 			HudValue value = hudValue();
 			if (value == null) return range;
@@ -259,7 +259,7 @@ public final class HudLayout {
 		BOTH("both"),
 		GRAPH("graph");
 
-		// saved in hud.json, never rename
+		// what hud.json has, never rename one
 		private final String saved;
 
 		ShowAs(String saved) {
@@ -272,7 +272,7 @@ public final class HudLayout {
 		SOURCES("sources"),
 		BOTH("both");
 
-		// saved in hud.json, never rename
+		// what hud.json has, never rename one
 		private final String saved;
 
 		DropsView(String saved) {
@@ -286,7 +286,7 @@ public final class HudLayout {
 		}
 
 		public When when = When.OVER;
-		public double value;
+		public double value; // seconds for times
 		public String than;
 		public String color = "c";
 	}
@@ -307,10 +307,11 @@ public final class HudLayout {
 		public boolean valueBold;
 		public Anchor anchorX = Anchor.START;
 		public Anchor anchorY = Anchor.START;
+		// inwards from the edge for START and END, right or down from the centre for MIDDLE
 		public int offsetX;
 		public int offsetY;
 		public List<Line> lines = new ArrayList<>();
-		// old saves only, never written
+		// only read from older files, HudRepair converts them and nulls them so they are never written
 		Float x;
 		Float y;
 		Visibility visibility;
@@ -319,6 +320,7 @@ public final class HudLayout {
 		public Boolean hint;
 		public String stickTo;
 		public HudPlace.Side stickSide;
+		// the own spot on the axis that follows the other box, for when that box is gone
 		public Anchor freeAnchor;
 		public Integer freeOffset;
 

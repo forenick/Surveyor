@@ -9,9 +9,12 @@ import java.util.Set;
 import dev.skysurveyor.data.CorpseSpots.Spot;
 import dev.skysurveyor.detection.Shaft;
 
+// the pitch of a ping is the distance to the nearest unlooted corpse, so a spot closer than that is empty
+// a spot is proven once it is the only one left that fits a ping
 public final class PingFinder {
-	// hypixel rounds pitch to 63 steps
+	// pitch 2 is right on the corpse, 1 is this far away. measured, like the formula in distance()
 	static final double RANGE = 20;
+	// Hypixel sends the pitch rounded down to 1/63, so a ping gives a range and not one distance
 	static final int STEPS = 63;
 	static final double SLACK = 0.5;
 	static final int MAX_PINGS = 40;
@@ -45,6 +48,7 @@ public final class PingFinder {
 		confirmed.addAll(prove(candidates.stream().filter(spot -> !ruledOut.contains(spot)).toList(), pings));
 	}
 
+	// another corpse is the nearest now, older pings point at the looted one
 	public void onLoot(Shaft shaft) {
 		forShaft(shaft);
 		pings.clear();

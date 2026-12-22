@@ -409,6 +409,7 @@ public final class ShaftRecorder {
 	}
 
 	private void tickBody(Minecraft client) {
+		// counts while off too, so it reads the scoreboard and tab list on the same ticks as LiveTracker
 		tick++;
 		if (writer != null && writer.failure() != null) {
 			String why = writer.failure();
@@ -660,7 +661,7 @@ public final class ShaftRecorder {
 		if (slim && slimLog.keep(event) == null) return;
 		if (anonymize) {
 			updateNames(Minecraft.getInstance());
-			// uuids first, order matters
+			// uuids first: a player name can match one part of a uuid, and then the rest is no longer seen as one
 			uuids.apply(event);
 			names.apply(event);
 		}

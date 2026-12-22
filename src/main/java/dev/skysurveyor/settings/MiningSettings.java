@@ -12,7 +12,6 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 		Boolean swapDrillAlert, Integer swapDrillCold, Boolean goalAlert, Boolean cooldownAlert, Integer cooldownSeconds,
 		Boolean blockEarlyEntry, Boolean levelUpAlert, Boolean countdownAlert, Integer countdownSeconds) {
 	public static final int MIN_COLD = 1;
-	// before DEFAULTS, constructor reads it
 	public static final List<Integer> COUNTDOWN_SECONDS = List.of(3, 5, 10);
 	public static final int MAX_COLD = 100;
 
@@ -35,6 +34,7 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 		countdownSeconds = countdownSeconds == null || !COUNTDOWN_SECONDS.contains(countdownSeconds) ? 5 : countdownSeconds;
 	}
 
+	// saved as readySound since it was only a sound, now it's the title too
 	public boolean isReadyAlert() {
 		return readySound;
 	}

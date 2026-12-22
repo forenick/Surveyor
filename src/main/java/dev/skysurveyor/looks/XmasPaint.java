@@ -14,6 +14,7 @@ import static dev.skysurveyor.looks.Pix.mul;
 import static dev.skysurveyor.looks.Pix.q;
 import static dev.skysurveyor.looks.Pix.rgb;
 
+// patterns go by the screen x (e.x + x), so they run on from one box to the next
 public final class XmasPaint {
 	public record Opts(Style style, int accent, double opacity, Snow snow, long t) {
 	}

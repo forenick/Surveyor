@@ -44,7 +44,7 @@ public final class LiveSkills {
 		xp.onShaftSaved(entry.enteredAt(), entry.sessionId(), System.currentTimeMillis());
 	}
 
-	// call after the journal
+	// after the journal: it saves the shaft first, else the shaft's XP is written as mined outside
 	public void onWorldChange() {
 		xp.onWorldChange(System.currentTimeMillis());
 		saveTotal();

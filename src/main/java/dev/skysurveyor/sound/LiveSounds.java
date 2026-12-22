@@ -29,7 +29,7 @@ import dev.skysurveyor.settings.SoundSettings;
 import dev.skysurveyor.util.DataFolder;
 
 public final class LiveSounds {
-	// fabric empty sound, stream fed here
+	// sounds.json points this at Fabric's empty sound, getAudioStream plays the player's file instead
 	private static final Identifier FILE_SOUND = Identifier.fromNamespaceAndPath("skysurveyor", "alert_file");
 
 	private final Supplier<SoundSettings> settings;

@@ -13,6 +13,7 @@ import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+// a throw in a packet handler disconnects, one in a tick crashes the game, so every hook goes through here
 public final class Guard {
 	static final int LOG_EVERY = 1000;
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
@@ -24,7 +25,7 @@ public final class Guard {
 			try {
 				listener.accept(failure);
 			} catch (RuntimeException e) {
-				// not via guard, would loop
+				// not through Guard, that would call this listener again
 				LOGGER.warn("Error listener failed: {}", e.toString());
 			}
 		}
@@ -98,6 +99,7 @@ public final class Guard {
 	}
 
 	private void failed(String what, RuntimeException error) {
+		// per place it threw, so two bugs under one name both get their stack logged
 		String key = what + "|" + error.getClass().getName() + "|" + ownFrame(error.getStackTrace());
 		long count = counts.computeIfAbsent(key, k -> new AtomicLong()).incrementAndGet();
 		if (count == 1) {

@@ -9,7 +9,7 @@ import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.journal.PersonalBests;
 
-// saved in hud.json, never rename
+// ids are saved in hud.json and tags are in saved texts, never rename one
 public enum HudValue {
 	SESSION_SHAFTS("session_shafts", "Shafts", Group.SESSION, Kind.INTEGER, "Shafts: ", Range.SESSION, Range.ALL_TIME),
 	SHAFTS_PER_HOUR("shafts_per_hour", "Shafts per hour", Group.SESSION, Kind.DECIMAL, "Shafts/h: "),
@@ -101,7 +101,7 @@ public enum HudValue {
 		}
 	}
 
-	// saved in hud.json, never rename
+	// hud.json has these names, never rename one
 	public enum Range {
 		SHAFT("This shaft", "The shaft you're in. Outside a shaft, the last one"),
 		SESSION("Session", "This session. It ends after a gap without mining in the Dwarven Mines or shafting, set in Journal settings"),
@@ -171,13 +171,14 @@ public enum HudValue {
 		}
 	}
 
+	// volatile because the HUD file thread reads it while it loads hud.json
 	private static volatile PbList personalBests = PbList.of(PersonalBests.DEFAULTS);
 
 	public static void personalBests(List<PersonalBests.Def> list) {
 		if (!list.equals(personalBests.list())) personalBests = PbList.of(list);
 	}
 
-	// enum constants init before statics
+	// an enum sets its constants up before its static fields, in here the lists are built on first use
 	private static final class Fixed {
 		static final List<String> SHAFTS = shafts();
 		static final List<String> CORPSES = CorpseType.ORDER.stream().map(HudValue::targetTag).toList();
@@ -449,6 +450,7 @@ public enum HudValue {
 
 	public boolean acceptsTarget(String target) {
 		if (target() != Target.PERSONAL_BEST) return hasTarget(target);
+		// looser than hasTarget: a removed personal best stays on its line, and settings may load after hud.json
 		if (target == null) return false;
 		for (PersonalBests.Stat stat : PersonalBests.Stat.values()) {
 			if (target.equals(stat.id()) || target.startsWith(stat.id() + "_")) return true;
@@ -456,6 +458,7 @@ public enum HudValue {
 		return false;
 	}
 
+	// always saves the target: the first personal best can change, and {corpses} alone is another value
 	public boolean pinsTarget() {
 		return target() == Target.PERSONAL_BEST || this == CORPSES_LEFT;
 	}
@@ -644,6 +647,7 @@ public enum HudValue {
 	}
 
 	public Range defaultRange() {
+		// session first, because lines and tags from before ranges all meant the session
 		return hasRange(Range.SESSION) ? Range.SESSION : ranges.isEmpty() ? null : ranges.getFirst();
 	}
 

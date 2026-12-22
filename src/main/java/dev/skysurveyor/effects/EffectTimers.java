@@ -11,12 +11,16 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 public final class EffectTimers {
+	// the tab list lags behind eating, its old time would undo the fresh one
 	static final long FOOTER_IGNORE_MILLIS = 5_000;
 	static final long ENDING_MILLIS = 30_000;
+	// the splash message comes after the potion left your hand
 	static final long BUFF_ITEM_MILLIS = 10_000;
 	static final long SAME_USE_MILLIS = 2_000;
 	static final long SAVE_CHANGE_MILLIS = 2_000;
+	// swapped to another slot before the server took the item off the stack
 	static final long SWAP_MILLIS = 2_000;
+	// a hang or a sleeping PC must not eat the timers
 	static final long MAX_STEP_MILLIS = 10_000;
 
 	private final EffectText text;
@@ -115,6 +119,7 @@ public final class EffectTimers {
 		start(item.consumable(), item.duration().millis(), now, item.splash());
 	}
 
+	// a new player has an empty inventory for a moment, that isn't eating
 	public void onNewPlayer() {
 		swapped.clear();
 		held = null;
@@ -137,6 +142,7 @@ public final class EffectTimers {
 		if (footer == null) return;
 		correctAll(footer.shown(), now);
 		Integer count = footer.count();
+		// the widget sees the same effect end, so only one of the two may count it
 		if (count != null && footerCount != null && count < footerCount && widgetCount == null) ended(footerCount - count, footer.shown().keySet());
 		if (count != null) footerCount = count;
 	}
@@ -174,7 +180,7 @@ public final class EffectTimers {
 
 	public void onScreen(Map<Consumable, EffectTime> shown) {
 		if (shown == null) return;
-		// polled while open, clamp
+		// this runs all the time while the menu is open, so correct() clamps or the timer would never count down
 		shown.forEach(this::correct);
 	}
 

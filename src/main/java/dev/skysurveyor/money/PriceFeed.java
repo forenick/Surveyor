@@ -30,6 +30,7 @@ import dev.skysurveyor.util.Backoff;
 import dev.skysurveyor.util.Net;
 import dev.skysurveyor.util.SafeWrite;
 
+// fetches run on the io thread, other threads only read the volatile fields
 final class PriceFeed {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 	static final long BAZAAR_MAX_AGE = 5 * 60_000L;
@@ -42,7 +43,7 @@ final class PriceFeed {
 			URI.create("https://api.eliteskyblock.com/resources/auctions/neu?mode=smooth"),
 			URI.create("https://hysky.de/api/auctions/lowestbins"));
 	private static final URI ITEMS = URI.create("https://api.hypixel.net/v2/resources/skyblock/items");
-	// shafts save this, keep short
+	// every shaft saves whether Fiesta was on, so a new mayor has to show up soon
 	static final long ELECTION_MAX_AGE = 10 * 60_000L;
 	private static final URI ELECTION = URI.create("https://api.hypixel.net/v2/resources/skyblock/election");
 
@@ -125,6 +126,7 @@ final class PriceFeed {
 				Map<String, String> loaded = map(cached, "names", JsonElement::getAsString);
 				book = book.withNpc(PriceBook.parseBins(cached.getAsJsonObject("npc")));
 				names = loaded;
+				// older caches have no tiers or models, 0 fetches them again
 				namesAt = cached.has("at") && cached.has("tiers") && cached.has("models") ? cached.get("at").getAsLong() : 0;
 				if (cached.has("tiers")) tiers = map(cached, "tiers", JsonElement::getAsString);
 				if (cached.has("models")) models = map(cached, "models", JsonElement::getAsString);
@@ -202,7 +204,7 @@ final class PriceFeed {
 					});
 				}
 			}
-			// a working fallback never pauses
+			// one working source is enough, so it only counts as failed when none answered
 			if (last != null) {
 				long at = clock.getAsLong();
 				failed(BINS_NAME, last, binsWait.values().stream().mapToLong(wait -> wait.left(at)).min().orElse(0));
@@ -258,7 +260,7 @@ final class PriceFeed {
 		}
 	}
 
-	// error body parses empty, never wipe cache
+	// an error can come as a 200 and parse to nothing, that must not wipe the cached prices
 	private static <T extends Map<?, ?>> T nonEmpty(T parsed, String what) throws IOException {
 		if (parsed.isEmpty()) throw new IOException(what + " sent no prices");
 		return parsed;

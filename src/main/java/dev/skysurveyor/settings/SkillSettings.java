@@ -13,6 +13,7 @@ public record SkillSettings(Long miningXp, Long miningTotal) {
 
 	public Long total() {
 		if (miningTotal != null) return miningTotal;
+		// miningXp is the old key: once maxed it leaves out the XP up to 60. too low to be maxed = can't tell
 		long capped = SkillLevels.total(SkillLevels.CAP);
 		return miningXp != null && miningXp >= capped ? (Long) (miningXp + capped) : null;
 	}

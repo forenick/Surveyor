@@ -52,8 +52,8 @@ public final class LiveGuide {
 	private Unsure unsure = Unsure.NONE;
 	private TableChecks checks = TableChecks.NONE;
 	private int checksVersion;
-	// worker only, money cache isn't
 	private boolean failed;
+	// these are only for the worker, LiveMoney's own cache belongs to the client thread
 	private final Map<JournalEntry, ShaftValue> values = new IdentityHashMap<>();
 	private final Map<MiningEntry, Double> outside = new IdentityHashMap<>();
 	private int valuedAt = -1;
@@ -224,6 +224,7 @@ public final class LiveGuide {
 
 	void land(Snapshot snapshot, Built result) {
 		pending = false;
+		// also after a failed build, or it would run again every tick
 		built = snapshot.inputs();
 		builtAt = snapshot.millis();
 		failed = result == null;
@@ -244,7 +245,7 @@ public final class LiveGuide {
 		}
 		PriceRules rules = s.rules();
 		Valuer fresh = money.freshValuer();
-		// null values are cached too
+		// null = no price, that's kept too, so computeIfAbsent won't do
 		Function<JournalEntry, ShaftValue> value = entry -> {
 			if (values.containsKey(entry)) return values.get(entry);
 			ShaftValue worth = fresh.value(entry);
@@ -256,6 +257,7 @@ public final class LiveGuide {
 		Function<MiningEntry, Double> total = entry -> {
 			if (outside.containsKey(entry)) return outside.get(entry);
 			Double worth = fresh.total(entry);
+			// the learner also prices one-item entries it makes itself, those would only pile up in here
 			if (saved.contains(entry)) outside.put(entry, worth);
 			return worth;
 		};

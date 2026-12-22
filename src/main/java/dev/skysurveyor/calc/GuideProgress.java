@@ -67,6 +67,7 @@ public record GuideProgress(int spawns, boolean spawnsIn, int mined, boolean min
 	}
 
 	private String minedCount() {
+		// not the mined count: a shaft from before the newest patch teaches no ticks, it'd read 1 of 1 and still wait
 		return (minedIn ? 1 : 0) + " of 1 mined shaft";
 	}
 

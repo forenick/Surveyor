@@ -24,9 +24,11 @@ public final class Gear {
 	public static final String DRILL = "drill";
 	public static final String DEPLOYABLE = "deployable";
 	public static final String INVENTORY = "inventory";
+	// only what the rules read: fuel, compact counts and timestamps change on every block and would save each time
 	private static final List<String> KEEP = List.of("id", "uuid", "modifier", "rarity_upgrades", "enchantments", "gems", "drill_part_engine",
 			"drill_part_fuel_tank", "drill_part_upgrade_module", "polarvoid", "divan_powder_coating", "petInfo");
 	private static final List<String> PET_KEEP = List.of("type", "tier", "heldItem");
+	// a new top level key goes in here too, else the value from the last load overwrites the new one on every save
 	private static final Set<String> KNOWN = Set.of("version", "tiers", "slots", "pages", "perks", "active_pet", "marks", "goal", "trees", "loadouts", "loadout_place",
 			"loadouts_read", "attributes", "essence", "consumed", "hotm", "synced");
 	public static final String LOADOUT = "loadout";
@@ -46,6 +48,7 @@ public final class Gear {
 	public record Page(long at, int of, List<Item> items) {
 	}
 
+	// max 0 = maxed. next = the level the menu offers to buy, without the Blue Cheese omelette's +1, 0 = none
 	public record Perk(long at, int level, int max, boolean enabled, int next) {
 	}
 
@@ -87,7 +90,7 @@ public final class Gear {
 	private Hotm hotm;
 	private Goal goal;
 	private boolean synced;
-	// keeps keys from newer versions
+	// top level keys a newer version wrote, saved back as they were
 	private final JsonObject unknown = new JsonObject();
 
 	public static boolean fresh(long at, long now) {
@@ -280,7 +283,7 @@ public final class Gear {
 		return s == null || !fresh(s.at(), now) ? null : new Seen(s.at(), full(key, s.item(), now));
 	}
 
-	// animated dyes swap in an id only copy
+	// an animated dye swaps a worn item for a copy with only its id, so take the last full look at that item
 	public Item full(String key, Item item, long now) {
 		if (item == null || item.data().size() > 1) return item;
 		String slot = key.substring(key.lastIndexOf('.') + 1);
@@ -350,6 +353,7 @@ public final class Gear {
 	public void hotm(int unlocked, int locked, long at) {
 		reads++;
 		Hotm was = hotm == null ? new Hotm(at, 0, 0) : hotm;
+		// a tier that was unlocked is locked now, so this is another profile
 		boolean other = locked > 0 && was.unlocked() >= locked;
 		int has = other ? unlocked : Math.max(was.unlocked(), unlocked);
 		int known = !other && was.locked() > has ? was.locked() : 0;
@@ -401,6 +405,7 @@ public final class Gear {
 		return out;
 	}
 
+	// an item is in one place only, so its uuid goes from all others. prune only when the whole place was shown
 	public List<String> loose(String kind, String where, Map<String, Item> shown, boolean prune, long at) {
 		List<String> changed = new ArrayList<>();
 		String prefix = kind + "." + where + ".";
@@ -793,6 +798,7 @@ public final class Gear {
 		}
 	}
 
+	// new tiers came in at the bottom of a ladder, so tiers saved before that move up
 	private static int moved(Upgrades all, int from, String id, int tier) {
 		Upgrades.Upgrade u = all.get(id);
 		return u == null || tier < 0 || from >= u.addedIn() ? tier : tier + u.added();

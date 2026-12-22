@@ -160,6 +160,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		for (String key : keys) {
 			double a = from.getOrDefault(key, 0.0);
 			double b = to.getOrDefault(key, 0.0);
+			// cooldown cuts multiply: 10% and 10% make 19%, not 20%
 			double x = Upgrades.name(key).equals("cooldown_reduction") ? 100 * (1 - (1 - b / 100) / (1 - a / 100)) : b - a;
 			if (x != 0) out.put(key, x);
 		}

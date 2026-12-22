@@ -39,7 +39,7 @@ public record EntryTemplate(String title, List<String> lines, String rules) {
 
 	public EntryTemplate {
 		title = title == null ? "" : title;
-		// hand edits can hold nulls
+		// a hand-edited config.json can have nulls in the list
 		lines = lines == null ? List.of() : lines.stream().map(l -> l == null ? "" : l).toList();
 		rules = rules == null ? "" : rules;
 	}

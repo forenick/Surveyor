@@ -15,6 +15,7 @@ import dev.skysurveyor.settings.PortalSettings.Whose;
 public final class PortalStands {
 	static final long KEEP_MILLIS = 10 * 60_000;
 	static final long SPAWN_MILLIS = 5_000;
+	// portals really last a bit over 30 s, so the timer can be early but never late
 	public static final long LIFE_MILLIS = 30_000;
 
 	public record Stand(int id, String legacyName, double x, double y, double z) {
@@ -107,7 +108,7 @@ public final class PortalStands {
 		entered.addAll(firstSeen.keySet());
 	}
 
-	// stand ids reset per server
+	// stand ids start over on every server
 	public void onWorldChange() {
 		keyById.clear();
 		portals = List.of();

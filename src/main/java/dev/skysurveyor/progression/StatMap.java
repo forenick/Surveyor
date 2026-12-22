@@ -16,6 +16,8 @@ public final class StatMap {
 	private StatMap() {
 	}
 
+	// null = not measured, the player's shaft numbers stand in
+	// carry = leftover break time goes to the next block, else whole ticks. lost = keep the ticks lost per block
 	public record Context(boolean carry, double fiesta, Double coldShaft, double coldTunnel, Double gpbTunnel, double gemShare, Double handShare,
 			Double speedTunnel, double pityBlock, double chance, int boostLevel, double boostGemSpeed, Double flawedTunnel, Double boostTunnel,
 			Double boostRate, boolean lost, double wholeX) {
@@ -87,7 +89,7 @@ public final class StatMap {
 		double minTicks = data.value("min_ticks");
 
 		double coldShaft = c.coldShaft() == null ? meanCold(n) : c.coldShaft();
-		// read before fortune goes in
+		// read before this upgrade's fortune goes in, the coins per spawn below are measured against the old number
 		double gpbTunnel = c.gpbTunnel() == null ? v.get(NumberId.GEMS_PER_BLOCK) : c.gpbTunnel();
 		v.put(NumberId.GEMS_PER_BLOCK, v.get(NumberId.GEMS_PER_BLOCK) + game.baseDrops() * fortune(s.shaft(), coldShaft, c) / 100);
 		double spawnCoins = v.get(NumberId.COINS_PER_SPAWN) * (1 + c.gemShare() * game.baseDrops() * fortune(s.tunnel(), c.coldTunnel(), c) / 100 / gpbTunnel);
@@ -96,7 +98,7 @@ public final class StatMap {
 		spawnCoins *= 1 + c.gemShare() * tiers * s.tunnel("pristine") / 100 / (1 + tiers * flawedTunnel);
 		v.put(NumberId.COINS_PER_SPAWN, spawnCoins);
 		v.put(NumberId.FLAWED, v.get(NumberId.FLAWED) + s.shaft("pristine") / 100);
-		// spread per point unconfirmed
+		// unconfirmed: 1 Gemstone Spread taken as 1% more blocks
 		v.put(NumberId.SPREAD, v.get(NumberId.SPREAD) + s.shaft("gemstone_spread") / 100);
 		double exposure = ColdModel.exposure(v.get(NumberId.FREEZE));
 		double perPoint = (ColdModel.perCold(1) - ColdModel.perCold(0)) * ColdModel.FREEZE_COLD;
@@ -201,6 +203,7 @@ public final class StatMap {
 		return Math.max(floor, carry ? raw : Math.floor(raw + 0.5));
 	}
 
+	// a block's chance is chance / pity left, added up over all blocks that comes to this
 	static double blocksToPortal(double chance, double pityBlock, Upgrades.Game game) {
 		return game.pityFull() / (chance + pityBlock);
 	}
@@ -218,6 +221,7 @@ public final class StatMap {
 		return Math.min(v.get(YourNumbers.ticksOf(strength)), scaled);
 	}
 
+	// finds the lost ticks per block that give the old efficiency, then the efficiency at the new speed with those
 	static double rebase(double eff, Map<NumberId, Double> old, Map<NumberId, Double> now, int strength, GameData data) {
 		double lo = 0;
 		double hi = 200;

@@ -34,6 +34,8 @@ import dev.skysurveyor.hud.FossilWaypoint;
 import dev.skysurveyor.settings.WaypointSettings;
 import dev.skysurveyor.util.GameText;
 
+// through walls only what is proven: by ping, by count, or a corpse the player really saw
+// the small cubes are spots from our own data, not from the world
 public final class LiveCorpses {
 	private static final int LOOK_TICKS = 5;
 	private static final double SEE_RANGE = 64;
@@ -88,7 +90,7 @@ public final class LiveCorpses {
 			Vec3 to = stand.getBoundingBox().getCenter().subtract(eye);
 			double ahead = to.dot(forward);
 			boolean onScreen = ahead > 0 && Math.abs(to.dot(right)) <= ahead * tanH && Math.abs(to.dot(up)) <= ahead * tanV;
-			// see check before reading the stand
+			// nothing on the stand may be read before it is on screen and in sight, or the mod would see through walls
 			if (!onScreen || !sees(player.level(), eye, stand) || stand.isInvisible()) continue;
 			CorpseType type = CorpseType.ofHelmet(GameText.skyblockId(stand.getItemBySlot(EquipmentSlot.HEAD)));
 			if (type == null) continue;
@@ -96,7 +98,7 @@ public final class LiveCorpses {
 		}
 	}
 
-	// vanilla line of sight blocks on ice
+	// vanilla's hasLineOfSight stops at ice and glass, and corpses sit in ice
 	private static boolean sees(Level level, Vec3 eye, ArmorStand stand) {
 		AABB box = stand.getBoundingBox();
 		for (Vec3 to : List.of(stand.getEyePosition(), box.getCenter(), new Vec3(box.getCenter().x, box.maxY - 0.1, box.getCenter().z))) {

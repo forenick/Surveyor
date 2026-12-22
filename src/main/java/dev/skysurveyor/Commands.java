@@ -22,7 +22,7 @@ import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.util.Guard;
 
 final class Commands {
-	// /st is hypixel's storage
+	// no /st, that's Hypixel's /storage
 	static final List<String> NAMES = List.of("surveyor", "shaftjournal", "sj", "sv");
 
 	private Commands() {

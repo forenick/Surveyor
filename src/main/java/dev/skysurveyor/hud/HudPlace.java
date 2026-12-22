@@ -10,6 +10,8 @@ import dev.skysurveyor.hud.HudLayout.Anchor;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudRenderer.Bounds;
 
+// a box with stickTo hangs on that box instead of the screen. a hidden box takes no room,
+// so what is stuck to it takes its place
 public final class HudPlace {
 	public enum Side {
 		BELOW, ABOVE, RIGHT, LEFT;

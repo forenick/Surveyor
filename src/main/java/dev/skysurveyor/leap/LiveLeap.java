@@ -26,7 +26,7 @@ import dev.skysurveyor.util.GameText;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.SmallFile;
 
-// depth tested, hard rule
+// only from your own look and your own earlier leaps, and drawn with depth: never through walls
 public final class LiveLeap {
 	private static final String FILE = "leaps.json";
 	private static final Set<String> SWORDS = Set.of("LEAPING_SWORD", "SILK_EDGE_SWORD");
@@ -74,7 +74,7 @@ public final class LiveLeap {
 		this.io = io;
 		io.accept(() -> {
 			LeapBook read = SmallFile.read(file, LeapBook::read, LeapBook::json, LeapBook.EMPTY, "learned leaps");
-			// broken file, never save over
+			// broken and could not be moved aside, stays unloaded so it is never saved over
 			if (read == null) return;
 			Minecraft.getInstance().execute(() -> Guard.run("leaps load", () -> {
 				LeapBook merged = read;

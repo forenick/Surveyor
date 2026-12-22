@@ -23,6 +23,7 @@ public final class NameMask {
 	private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_]{3,16}");
 	private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_]+");
 	private static final Pattern OWN_MASK = Pattern.compile("You|Player\\d+");
+	// our own fields, a player called mark would break the replay if these were masked
 	private static final Set<String> STRUCTURE = Set.of("type", "auto", "category", "version", "event", "sound", "source", "color", "item",
 			"block", "particle");
 	private static final List<String> VOCABULARY_FILES = List.of("/skysurveyor/patterns.txt", "/skysurveyor/skyblock_items.txt",

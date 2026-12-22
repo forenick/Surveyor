@@ -10,9 +10,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-// bound key must always register
+// Options.save drops the line of a key that is not registered, so a bound key always has to be
 public final class MarkKey {
-	// options file name, never rename
+	// options.txt saves the key under this name, never rename it
 	public static final String NAME = "key.skysurveyor.mark";
 	private static final String OPTION = "key_" + NAME + ":";
 	private static final String UNBOUND = "key.keyboard.unknown";

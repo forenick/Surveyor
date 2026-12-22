@@ -51,6 +51,7 @@ public final class HudData {
 
 	private final Map<Key, Object> values = new HashMap<>();
 	private final Set<Key> placeholders = new HashSet<>();
+	// colours inside a value: HudBoxText turns PAINT and a code into §code, BACK into the line's own colour
 	static final char PAINT = '\uE003';
 	static final char BACK = '\uE002';
 
@@ -150,6 +151,7 @@ public final class HudData {
 	}
 
 	public HudData shaft(EntryShaft shaft, ShaftNames names) {
+		// put() skips nulls, so another shaft's values would stay in a copy
 		for (HudValue value : List.of(HudValue.CORPSE_COUNT, HudValue.CORPSE_LIST, HudValue.MAYHEM, HudValue.SHAFT_EVENT, HudValue.FIESTA,
 				HudValue.FOSSIL, HudValue.GEM_PRICE, HudValue.VERDICT)) {
 			values.remove(key(value, null, null));

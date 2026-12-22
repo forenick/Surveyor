@@ -3,6 +3,7 @@ package dev.skysurveyor.leap;
 import java.util.ArrayList;
 import java.util.List;
 
+// vanilla's player movement step by step (LivingEntity.travelInAir), numbers and order have to match it
 public final class LeapPath {
 	public static final float AIR_DRAG = 0.91F;
 	public static final float VERTICAL_DRAG = 0.98F;

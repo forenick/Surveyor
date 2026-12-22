@@ -67,7 +67,7 @@ final class Hooks {
 	}
 
 	private static void tick(Minecraft client) {
-		// recorder first, then tracker
+		// the recorder writes a line before the tracker reads it, so a log has it above the live events it caused
 		Guard.run("recorder tick", () -> RECORDER.onTick(client));
 		Guard.run("tracker tick", () -> TRACKER.onTick(client));
 		Guard.run("block watch tick", () -> {
@@ -77,19 +77,15 @@ final class Hooks {
 		Guard.run("open journal", () -> KEYS.onTick(client));
 		Guard.run("effects tick", () -> EFFECTS.onTick(client));
 		Guard.run("progression tick", () -> PROGRESSION.onTick(client));
-		// after effects tick
 		Guard.run("ran out tick", () -> RAN_OUT.onTick(client));
 		Guard.run("deployables tick", () -> DEPLOYABLES.onTick(client));
 		Guard.run("ability tick", () -> ABILITY.onTick(client));
 		Guard.run("pity stall tick", () -> PITY_STALL.onTick(client));
-		// after deployables and ability
 		Guard.run("hud tick", () -> HUD.onTick(client));
-		// after hud tick
 		Guard.run("goal alert tick", () -> GOAL_ALERT.onTick(client, PROGRESSION, PROGRESSION_ROWS));
 		Guard.run("auto record", () -> AUTO_RECORD.onTick(client));
 		Guard.run("session log", LIVE_EVENT_LOG::onTick);
 		Guard.run("first run hint", () -> LIVE_JOURNAL.onTick(inMines()));
-		// these two after effects
 		Guard.run("journal tick", () -> LIVE_JOURNAL.tick(atSpawn(client), flaskRunning()));
 		Guard.run("consumables tick", () -> MONEY.tickConsumables(runningSession(System.currentTimeMillis()), c -> EFFECTS.left(c) != null));
 		Guard.run("vanguard trade menu", () -> TRADE_MENU.onTick(client));
@@ -97,7 +93,6 @@ final class Hooks {
 		Guard.run("pending chat", () -> PATTERNS.onTick(client));
 		Guard.run("fossil waypoint tick", () -> FOSSIL_WAYPOINT.tick(client));
 		Guard.run("portal tick", () -> PORTAL.onTick(client));
-		// after portal tick
 		Guard.run("entry cooldown tick", () -> ENTRY_COOLDOWN.onTick(client, PORTAL.ownLeft() != null));
 		Guard.run("corpses tick", () -> CORPSES.onTick(client));
 		Guard.run("leap tick", () -> LEAP.onTick(client));
@@ -114,7 +109,8 @@ final class Hooks {
 		Guard.run("hud start", () -> HUD.start(client));
 	}
 
-	// money reads the settings on the io thread, deleteOld keeps every log until they are read
+	// MONEY.start reads config.json on the io thread and needs SETTINGS.start for it
+	// deleteOld queues behind that read, before it every old log would be kept
 	private static void startFiles(Minecraft client) {
 		Path folder = DataFolder.in(client.gameDirectory.toPath());
 		long started = System.currentTimeMillis();
@@ -136,19 +132,18 @@ final class Hooks {
 		EFFECTS.start(folder, IO::execute);
 		LEAP.start(folder, IO::execute);
 		PROGRESSION.start(folder, IO::execute);
-		// after progression start
 		UpgradeFeed.start(folder, version(), () -> client.execute(() -> Guard.run("upgrade data", PROGRESSION::upgradesChanged)));
 	}
 
 	private static void stopping() {
-		// before journal close
+		// quitting ends the shaft you are in, and the game log and journal have to be open to save it
 		Guard.run("quit", TRACKER::onQuit);
 		Guard.run("recorder stop", () -> RECORDER.stop(true));
 		Guard.run("journal close", LIVE_JOURNAL::close);
 		Guard.run("hud close", HUD::close);
 		Guard.run("guide close", GUIDE::close);
 		Guard.run("progression rows close", PROGRESSION_ROWS::close);
-		// before io thread closes
+		// effects and progression queue a last save on the io thread, money stops a download it would wait for
 		Guard.run("effects close", EFFECTS::close);
 		Guard.run("progression close", PROGRESSION::close);
 		Guard.run("money close", MONEY::close);
@@ -156,7 +151,7 @@ final class Hooks {
 	}
 
 	private static void events() {
-		// recorder before the journal
+		// the journal makes the recorder write live_entry, and that line belongs below the event it came from
 		TRACKER.addListener(RECORDER::onLiveEvent);
 		TRACKER.addListener("portal event", PORTAL::onEvent);
 		TRACKER.addListener("entry cooldown event", ENTRY_COOLDOWN::onEvent);
@@ -197,7 +192,7 @@ final class Hooks {
 		TRACKER.addPollListener("checks tab", poll -> CHECKS.onTabList(poll.tab()));
 		TRACKER.addPollListener(poll -> HUD.onTabList(poll.tab()));
 		TRACKER.addPollListener(EFFECTS::onPoll);
-		// after effects poll
+		// EFFECTS reads this tab list first, else breaks are saved with the effects of the poll before
 		TRACKER.addPollListener("journal effects", poll -> LIVE_JOURNAL.onEffects(EFFECTS.running()));
 		TRACKER.addPollListener("pity stall tab", PITY_STALL::onPoll);
 		TRACKER.addPollListener("deployables scoreboard", DEPLOYABLES::onPoll);
@@ -234,7 +229,8 @@ final class Hooks {
 	private static void errors() {
 		Guard.addListener(ERROR_NOTICE::onFailure);
 		Guard.addListener(LIVE_EVENT_LOG::onFailure);
-		// no guard, would loop
+		// errors come from any thread, the recorder lives on the client thread
+		// no Guard inside: a failure there would come straight back to this listener
 		Guard.addListener(failure -> Minecraft.getInstance().execute(() -> {
 			try {
 				RECORDER.onError(failure);
@@ -260,7 +256,7 @@ final class Hooks {
 		Guard.run("leap landing", LEAP::render);
 	}
 
-	// draw order
+	// the later one lands next to the vanilla element: debug draws over the HUD, the entry title over alerts
 	private static void hudElements() {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
 				(graphics, delta) -> Guard.run("hud render", () -> HUD.render(graphics, delta)));
@@ -272,7 +268,6 @@ final class Hooks {
 				(graphics, delta) -> Guard.run("debug overlay render", () -> DEBUG_OVERLAY.render(graphics, delta)));
 	}
 
-	// cover before the guide outline
 	private static void screenInit(Screen screen) {
 		Guard.run("screen log", () -> LIVE_EVENT_LOG.onScreen(screen));
 		Guard.run("entry cooldown menu", () -> {
@@ -283,6 +278,7 @@ final class Hooks {
 		Guard.run("menu guide init", () -> MenuGuideOverlay.onInit(screen));
 	}
 
+	// always PASS here and in useItem, anything else changes what the player's own click does
 	private static InteractionResult attackBlock(Player player, Level level, InteractionHand hand, BlockPos pos) {
 		if (level.isClientSide()) {
 			Guard.run("tracker block hit", TRACKER::onBlockHit);

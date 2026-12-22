@@ -71,12 +71,12 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 	}
 
 	public CalculatorSettings {
-		// keeps file order, not copyOf
+		// Map.copyOf has another order on every start, this keeps the file's
 		typed = Collections.unmodifiableMap(new LinkedHashMap<>(typed));
 		if (keyLoot == null) keyLoot = KeyLoot.WIKI;
 		if (minedShafts == null) minedShafts = MinedShafts.NEWEST_5;
 		if (range == null) range = StatsRange.LAST_5_SESSIONS;
-		// null so gson leaves it out
+		// null, not an empty list, so gson leaves it out of the file
 		folded = folded == null || folded.isEmpty() ? null : List.copyOf(folded);
 		if (averageSpawn == null) averageSpawn = AverageSpawn.AVERAGE;
 		if (leftOut != null && leftOut.isEmpty()) leftOut = null;
@@ -122,7 +122,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 				pick(json.getAsJsonObject().get("legacyCells"), Boolean.class));
 	}
 
-	// titles old saves used
+	// older versions saved the panel titles, now it's ids that never change
 	private static final Map<String, String> FOLDED_TITLES = Map.of("How you play", "play", "Your gear", "gear", "Your shafts", "shafts",
 			"Efficiency per layout", "layouts", "Route blocks per layout", "routes", "Past shafts", "past");
 
@@ -137,7 +137,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		return ids;
 	}
 
-	// a throw here drops typed numbers
+	// null for a bad value: a throw resets the section, and the next save would lose the typed numbers
 	private static <T> T pick(JsonElement json, Class<T> type) {
 		try {
 			return ConfigFile.GSON.fromJson(json, type);
@@ -166,6 +166,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		return value == null || !id.valid(value) ? start : value;
 	}
 
+	// the start value isn't saved, so a better one still reaches the player
 	public CalculatorSettings withSetting(NumberId id, double value, double start) {
 		return withTyped(id.key(), value == start ? null : value);
 	}

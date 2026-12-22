@@ -39,14 +39,15 @@ public final class MiningMeter {
 	private final List<Span> pauses = new ArrayList<>();
 	private long boostSince = -1;
 	private long lastHitAt = -1;
-	private int cold = -1;
-	private int coldRes = -1;
+	private int cold = -1; // -1 = not seen since the world change
+	private int coldRes = -1; // -1 = not in the tab list, players can hide it
 	private Set<String> effects;
 
 	public void onWorldChange() {
 		breaks.clear();
 		boosts.clear();
 		pauses.clear();
+		// after a warp no message says that the boost ended
 		boostSince = -1;
 		lastHitAt = -1;
 		cold = -1;
@@ -195,6 +196,7 @@ public final class MiningMeter {
 		return sum;
 	}
 
+	// by time and not by count, insta-mined Hard Stone would win that
 	private String mainBlock() {
 		Map<String, Long> time = new LinkedHashMap<>();
 		Set<String> slow = new HashSet<>();

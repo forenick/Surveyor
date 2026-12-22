@@ -11,15 +11,18 @@ public final class GameData {
 	public record Gem(String code, String name, int strength, int breakingPower) {
 	}
 
+	// group = layouts that share one efficiency: crystals per breaking power, any other layout is its own
+	// route = own blocks until the simulated route is done, 0 = no limit
 	public record Layout(String id, String gem, String variant, String group, double route, Card card) {
 	}
 
+	// ticks lost per own block on the simulated route: on close steps, on those in boost, and on moves
 	public record Card(double close, double closeBoost, double moves) {
 	}
 
-	// must match ShaftNames
+	// same letter as ShaftNames.CRYSTAL
 	static final String CRYSTAL = "C";
-	// config keys use this, never rename
+	// in saved config keys (efficiency_CRYS_9), never rename
 	static final String CRYSTAL_GROUP = "CRYS_";
 
 	private static GameData defaults;
@@ -76,6 +79,7 @@ public final class GameData {
 				int split = id.indexOf('_');
 				String code = id.substring(0, split);
 				String variant = id.substring(split + 1);
+				// the gem lines have to come first in the file, or a crystal layout gets no group
 				Gem gem = gems.stream().filter(g -> g.code().equals(code)).findFirst().orElse(null);
 				boolean crystal = variant.equals(CRYSTAL) && gem != null;
 				String[] parts = value.split(",");

@@ -27,6 +27,7 @@ public final class CorpseMap {
 	private int lootedCount;
 	private final Map<Spot, Box> seen = new LinkedHashMap<>();
 	private final Set<Integer> seenIds = new HashSet<>();
+	// stays proven, else the late tab list makes them flicker after a loot
 	private final Set<Spot> counted = new LinkedHashSet<>();
 
 	public List<Spot> candidates(Shaft shaft, List<Spot> fixed) {
@@ -57,10 +58,12 @@ public final class CorpseMap {
 		return seenIds.contains(id);
 	}
 
+	// as many open spots as unlooted corpses means every one of them holds a corpse
+	// only on a complete list, and not once a corpse was seen off it: a wrong spot would show through walls
 	public List<Spot> counted(Shaft shaft, List<Spot> fixed, boolean complete, Set<Spot> ruledOut) {
 		forShaft(shaft);
 		if (shaft == null || shaft.id() == null || !complete || allLooted(shaft.corpses())) return List.of();
-		// stale tab list overcounts
+		// a late tab list still has the looted one as unlooted, that would prove one spot too many
 		int unlooted = shaft.corpses().size() - Math.max(lootedCount, tabLooted(shaft));
 		boolean offList = seen.keySet().stream().anyMatch(spot -> !fixed.contains(spot));
 		List<Spot> open = fixed.stream().filter(spot -> !looted.contains(spot) && !ruledOut.contains(spot)).toList();

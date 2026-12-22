@@ -121,6 +121,7 @@ public final class Picked<K> {
 		if (i < 0 || j < 0) return j < 0 ? List.of() : row(b);
 		int from = Math.min(i, j);
 		int to = Math.max(i, j);
+		// one row can stand for several keys, so both ends grow to the whole row
 		for (K key : row(order.get(from))) {
 			if (order.contains(key)) from = Math.min(from, order.indexOf(key));
 		}

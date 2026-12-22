@@ -8,7 +8,7 @@ import com.google.gson.JsonObject;
 
 import static dev.skysurveyor.settings.Records.with;
 
-// saved ids, never rename
+// saved ids, never rename. what comes after "right" sits on the right side of the table
 public record JournalLayout(List<String> shafts, List<String> card, List<String> sessions) {
 	public static final List<String> SHAFTS = List.of("number", "shaft", "time", "spawn", "inside", "corpses", "powder", "mined", "eff",
 			"right", "coins");

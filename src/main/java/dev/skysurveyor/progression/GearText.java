@@ -59,6 +59,7 @@ public final class GearText {
 		Matcher m = patterns.match(menu, clean);
 		switch (menu) {
 			case "gear.loadouts_screen" -> {
+				// only page 1 is known to show the worn set
 				if (Integer.parseInt(m.group("page")) == 1) loadouts(gear, slots, loadout, now, changed);
 			}
 			case "gear.attributes_screen" -> attributes(gear, slots, Integer.parseInt(m.group("page")), Integer.parseInt(m.group("of")), now, changed);
@@ -98,6 +99,7 @@ public final class GearText {
 		return changed;
 	}
 
+	// no page in the title: 1 = everything fits on one page, 0 = a search
 	private int page(Matcher title, String group, List<Slot> slots) {
 		if (title.group(group) != null) return Integer.parseInt(title.group(group));
 		return slots.stream().anyMatch(s -> says(s, "gear.search_off")) ? 1 : 0;
@@ -132,7 +134,7 @@ public final class GearText {
 			Matcher tier = patterns.match("gear.hotm_tier", TextPatterns.clean(s.name()).strip());
 			if (tier != null) {
 				int n = (int) TextPatterns.number(tier.group("tier"));
-				// locked tier text unconfirmed
+				// the text on a locked tier is unconfirmed, so anything not UNLOCKED counts as locked
 				if (says(s, "gear.perk_unlocked")) unlocked = Math.max(unlocked, n);
 				else locked = locked == 0 ? n : Math.min(locked, n);
 				continue;
@@ -169,7 +171,7 @@ public final class GearText {
 			int n = (int) TextPatterns.number(level.group("level"));
 			int max = level.group("max") == null ? 0 : (int) TextPatterns.number(level.group("max"));
 			String name = TextPatterns.clean(s.name()).strip();
-			// locked perks show a level too
+			// a locked perk shows Level 1 too
 			Gear.Perk p = new Gear.Perk(now, owned ? n : 0, max, enabled, owned ? next : 0);
 			shown.put(name, p);
 			if (gear.perk(name, p)) changed.add(HOTM + "." + name);
@@ -178,7 +180,8 @@ public final class GearText {
 		if (tree != null && !shown.isEmpty() && gear.tree(tree, place == Owned.Place.SHAFT, shown, top, bottom, now)) changed.add(TREES + "." + tree);
 	}
 
-	// menu can show set before chat
+	// the menu can show the next loadout before its chat line is in, so a set is only kept when the lore names the
+	// same pieces
 	private void loadouts(Gear gear, List<Slot> slots, String loadout, long now, List<String> changed) {
 		Map<String, Gear.Item> worn = new LinkedHashMap<>();
 		for (Slot s : slots) {
@@ -208,6 +211,7 @@ public final class GearText {
 				String want = lines.get(e.getKey());
 				String have = e.getValue() == null ? null : plain(e.getValue().name());
 				boolean same = java.util.Objects.equals(want, have);
+				// Autopet swaps the pet, the rest of the set still counts
 				if (e.getKey().equals("pet")) {
 					if (same) set.put("pet", e.getValue());
 					continue;
@@ -274,7 +278,7 @@ public final class GearText {
 		}
 	}
 
-	// next page arrow blinks mid turn
+	// the title has no page number and Next Page is gone for a moment while the page turns, so 0 = can't tell
 	static int consumablesPage(TextPatterns patterns, List<String> names) {
 		if (names.stream().anyMatch(n -> patterns.matches("gear.previous_page", TextPatterns.clean(n).strip()))) return 2;
 		return names.stream().anyMatch(n -> patterns.matches("gear.next_page", TextPatterns.clean(n).strip())) ? 1 : 0;

@@ -19,7 +19,7 @@ import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.McCompat;
 
 final class Keys {
-	// options.txt saves this name
+	// options.txt saves the key under this name, renaming it drops what players bound
 	private final KeyMapping journal = new KeyMapping("key.shaftjournal.journal", McCompat.KEYBOARD, InputConstants.UNKNOWN.getValue(),
 			KeyMapping.Category.register(Identifier.fromNamespaceAndPath(Surveyor.MOD_ID, "main")));
 	private final KeyMapping calc = new KeyMapping("key.skysurveyor.calculator", McCompat.KEYBOARD, InputConstants.UNKNOWN.getValue(),
@@ -30,7 +30,7 @@ final class Keys {
 	void register() {
 		KeyMappingHelper.registerKeyMapping(journal);
 		KeyMappingHelper.registerKeyMapping(calc);
-		// fabric throws once options exist
+		// key mappings can only be registered at startup, so a change to whether the mark key shows needs a restart
 		Path gameDir = FabricLoader.getInstance().getGameDir();
 		if (!MarkKey.inControls(gameDir, DataFolder.in(gameDir))) return;
 		mark = KeyMappingHelper.registerKeyMapping(new KeyMapping(MarkKey.NAME, McCompat.KEYBOARD, InputConstants.UNKNOWN.getValue(),

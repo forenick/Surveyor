@@ -7,6 +7,7 @@ public final class AutoRecordRule {
 
 	private Long skipped;
 
+	// recordingAuto null = a recording started by hand, never touched
 	public Action next(boolean on, boolean recording, Long recordingAuto, Long session, boolean inArea, boolean switched) {
 		if (recording && recordingAuto == null) return Action.NONE;
 		if (recordingAuto != null) {

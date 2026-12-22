@@ -8,6 +8,8 @@ import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
 
+// a rare drop would swing Coins / h, so the rate counts what a corpse gives on average
+// totals keep what really dropped
 public record RareDrops(double dropped, double avg) {
 	public double shift() {
 		return avg - dropped;

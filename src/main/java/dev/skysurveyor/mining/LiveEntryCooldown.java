@@ -78,6 +78,7 @@ public final class LiveEntryCooldown {
 		title.show(AlertText.COOLDOWN_OVER, title.titles().text(AlertText.COOLDOWN_OVER, null), now);
 	}
 
+	// true = the click is swallowed. only Enter Mineshaft with the setting on, never anything else
 	public boolean onSlotClick(Screen screen, Slot slot) {
 		if (slot == null || slot.container instanceof Inventory || !slot.hasItem()) return false;
 		String menu = TextUtil.toLegacy(screen.getTitle());

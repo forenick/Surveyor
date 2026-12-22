@@ -25,7 +25,7 @@ public final class HudFile {
 	static final String OLD = ".old";
 
 	private final Path file;
-	// single thread keeps saves in order
+	// has to be a single thread, so the load is done before the first save and saves stay in order
 	private final Executor io;
 	private final Supplier<LocalDateTime> clock;
 	private final Function<String, HudLayout> parse;
@@ -55,7 +55,7 @@ public final class HudFile {
 		loaded = true;
 	}
 
-	// defaults would overwrite the file
+	// false = still loading: this is only the default layout and would overwrite the player's file
 	public boolean save(String json, BooleanSupplier unchanged) {
 		if (!loaded && unchanged.getAsBoolean()) return false;
 		Runnable write = () -> {
@@ -68,18 +68,20 @@ public final class HudFile {
 		try {
 			io.execute(write);
 		} catch (RejectedExecutionException e) {
+			// the game is closing and the io thread is already gone
 			write.run();
 		}
 		return true;
 	}
 
-	// throwable on purpose, stack overflow
+	// catches Throwable because a broken file can overflow the stack while it is parsed
 	HudLayout read() {
 		String json;
 		try {
 			if (Files.notExists(file)) return null;
 			json = Files.readString(file, StandardCharsets.UTF_8);
 		} catch (Throwable e) {
+			// may just be locked, so leave it there and back it up before the first save
 			backupSuffix = BAD;
 			LOGGER.warn("Could not read {}, using the default HUD", file, e);
 			return null;
@@ -92,7 +94,7 @@ public final class HudFile {
 			}
 			return layout;
 		} catch (Throwable e) {
-			// else next save overwrites hand edit
+			// out of the way, or the next save would wipe a hand edit over one typo
 			try {
 				Path backup = Files.move(file, backupPath(BAD));
 				LOGGER.warn("Could not read {}, moved it to {} and using the default HUD", file, backup, e);
@@ -112,7 +114,7 @@ public final class HudFile {
 		SafeWrite.write(file, json);
 	}
 
-	// never overwrite an older backup
+	// the time only goes down to seconds, so a second backup within one gets a number
 	private Path backupPath(String suffix) {
 		String name = file.getFileName() + "." + clock.get().format(BACKUP_TIME);
 		Path path = file.resolveSibling(name + suffix);

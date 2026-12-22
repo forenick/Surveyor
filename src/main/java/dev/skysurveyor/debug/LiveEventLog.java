@@ -31,7 +31,7 @@ public final class LiveEventLog {
 		this.recorder = recorder;
 	}
 
-	// same io thread keeps order
+	// the file is read before the first new line goes in, both on the one io thread
 	public void start(Path folder, Executor io, String version, long started) {
 		EventFile events = new EventFile(folder);
 		io.execute(() -> log.load(events.load(EventLog.SIZE), started));
@@ -91,7 +91,7 @@ public final class LiveEventLog {
 		add(EventLog.Kind.ERROR, "Alert sound " + file + " didn't play: " + why);
 	}
 
-	// class only, message holds game text
+	// only the class: the message can hold the chat line it failed on, and this goes to disk
 	public void onFailure(Guard.Failure failure) {
 		add(EventLog.Kind.ERROR, failure.what() + ": " + DebugInfo.errorClass(failure.error()) + " at " + failure.frame());
 	}

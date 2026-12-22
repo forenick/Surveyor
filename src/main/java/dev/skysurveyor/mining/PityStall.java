@@ -2,9 +2,11 @@ package dev.skysurveyor.mining;
 
 import dev.skysurveyor.detection.TabListParser;
 
+// a game bug: pity sometimes stops going up in the tunnels until you swap lobbies
 public final class PityStall {
 	static final int BLOCKS = 30;
 	static final long MILLIS = 15_000;
+	// your portal is open for 30 s and pity sits at 0 meanwhile, plus some margin
 	static final long PORTAL_MILLIS = 45_000;
 
 	private long pity = -1;

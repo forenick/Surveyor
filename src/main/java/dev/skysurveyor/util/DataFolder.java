@@ -12,7 +12,7 @@ import org.slf4j.LoggerFactory;
 
 public final class DataFolder {
 	public static final String NAME = "skysurveyor";
-	// order matters, newest first
+	// newest first, the first one found is moved and a leftover older one stays
 	static final List<String> OLD_NAMES = List.of("shaftjournal", "shafttools");
 	public static final String LOGS = "logs";
 	static final String OLD_LOGS = "recordings";
@@ -36,6 +36,7 @@ public final class DataFolder {
 		}
 	}
 
+	// the old folder while the move has not worked, so logs never end up in two places
 	public static Path logs(Path dataFolder) {
 		Path logs = dataFolder.resolve(LOGS);
 		Path old = dataFolder.resolve(OLD_LOGS);

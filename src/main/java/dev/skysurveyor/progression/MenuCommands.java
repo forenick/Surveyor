@@ -6,7 +6,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 
-// only sender, one command per click
+// the only place that sends anything to Hypixel: one command from Menu's fixed list per click on Open,
+// never from a key, a timer or a retry, and never a click inside the menu
 public final class MenuCommands {
 	private static final boolean OFF = Boolean.getBoolean("skysurveyor.gametest");
 

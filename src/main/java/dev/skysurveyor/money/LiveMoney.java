@@ -41,6 +41,7 @@ public final class LiveMoney {
 	private final Executor io;
 	private final AtomicBoolean refreshing = new AtomicBoolean();
 	private final AtomicInteger changes = new AtomicInteger();
+	// apart from changes: leaving a shaft out redraws the screens but keeps the value caches
 	private final AtomicInteger excludedChanges = new AtomicInteger();
 	private final LiveSettings config;
 	private volatile Consumer<JsonObject> election = json -> {
@@ -48,6 +49,7 @@ public final class LiveMoney {
 	private volatile Consumer<String> priceStatus = text -> {
 	};
 	private volatile PriceFeed feed;
+	// client thread, saved entries only: these keep every entry until prices or settings change
 	private final Map<JournalEntry, ShaftValue> values = new IdentityHashMap<>();
 	private final Map<MiningEntry, List<ShaftValue.Line>> miningValues = new IdentityHashMap<>();
 	private final Map<JournalEntry, ShaftValue> untaxedValues = new IdentityHashMap<>();
@@ -58,6 +60,7 @@ public final class LiveMoney {
 	private int liveAt = -1;
 	private ShaftValue liveValue;
 	private volatile Excluded excluded = Excluded.NONE;
+	// null = not loaded yet, or broken and couldn't be moved aside, then nothing may overwrite it
 	private volatile Path excludedFile;
 	private final AtomicReference<List<ConsumableUse>> uses = new AtomicReference<>(List.of());
 	private final AtomicInteger usesChanges = new AtomicInteger();
@@ -103,7 +106,7 @@ public final class LiveMoney {
 		});
 	}
 
-	// call after config start
+	// config.start() goes first, reloadIfChanged() does nothing before it
 	public void start(Path folder, String version, Supplier<Set<String>> skinIds) {
 		feed = new PriceFeed(folder, version);
 		feed.onStatus(text -> priceStatus.accept(text));
@@ -117,7 +120,7 @@ public final class LiveMoney {
 		JsonLinesFile<ConsumableUse> consumables = new JsonLinesFile<>(folder.resolve(ConsumableUse.FILE), ConsumableUse.class,
 				ConsumableUse::complete, io);
 		usesFile = consumables;
-		// queued first, order matters
+		// queue the load before any append, else a new line is read back and counts twice
 		consumables.load().thenAccept(read -> {
 			if (read.isEmpty()) return;
 			uses.updateAndGet(added -> concat(read, added));
@@ -368,7 +371,8 @@ public final class LiveMoney {
 		return book.hasBazaar() && end - book.bazaarAt() <= SNAPSHOT_MAX_AGE;
 	}
 
-	// plain get saves npc price for ah items
+	// with old BINs only Bazaar items are saved: book.get() would save an auction item
+	// with just its NPC price, and the shaft would keep that
 	static ShaftValue.Prices forSnapshot(PriceBook book, long end) {
 		if (!freshForSnapshot(book, end)) return null;
 		if (end - book.binsAt() <= SNAPSHOT_MAX_AGE) return book::get;
@@ -400,7 +404,7 @@ public final class LiveMoney {
 		return Valuation.untaxedSettings(settings());
 	}
 
-	// containsKey, null is cached too
+	// containsKey, because null (no prices yet) is a cached answer too
 	private <K, V> V cached(Map<K, V> map, K key, Function<K, V> compute) {
 		clearIfChanged();
 		if (map.containsKey(key)) return map.get(key);

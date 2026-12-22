@@ -153,7 +153,7 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 				Double value = reads.parse(text);
 				return value != null && value >= min && value <= max ? value : null;
 			}
-			// comma is thousands here
+			// in coins 750,000 is 750k, in every other box a comma is a decimal point
 			if (COINS.equals(unit)) {
 				Double value = NumberId.coins(text);
 				return value != null && Double.isFinite(value) && value >= min && value <= max ? value : null;
@@ -172,7 +172,7 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		public String show(double value) {
 			if (reads == null) return format(value);
 			if (NumberId.isShare(value)) return format(BigDecimal.valueOf(value).movePointRight(2).doubleValue()) + "%";
-			// bare 50 would parse as percent
+			// a bare 50 would be read back as 50%, so it shows as 0.05k
 			return value < 100 ? format(BigDecimal.valueOf(value).movePointLeft(3).doubleValue()) + "k" : format(value);
 		}
 

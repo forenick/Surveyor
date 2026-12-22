@@ -47,7 +47,7 @@ public final class PowderList {
 
 	static PerkRow row(Valued.Player player, Upgrades.Perk perk, Gear.Perk seen, String tree, String side) {
 		if (seen == null || seen.level() <= 0 || !seen.enabled() || seen.max() == 0) return null;
-		// shown level has omelette plus one
+		// the shown level has the +1 of a held drill with a Blue Cheese omelette, the level it offers to buy doesn't
 		int level = seen.next() > 0 ? seen.next() - 1 : seen.level();
 		int max = seen.max();
 		if (level >= max) return null;

@@ -12,10 +12,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.util.Guard;
 
-// only badges the shown nametag
+// only adds a badge to a nametag vanilla already shows, a hidden one stays hidden
 @Mixin(AvatarRenderer.class)
 public abstract class AvatarRendererMixin {
-	// full descriptor, bridge methods exist
+	// full descriptor, there are bridge methods with the same name
 	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
 			at = @At("TAIL"), require = 0)
 	private void skysurveyor$badge(Avatar entity, AvatarRenderState state, float partialTick, CallbackInfo ci) {

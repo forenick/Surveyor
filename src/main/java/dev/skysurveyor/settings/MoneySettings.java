@@ -26,7 +26,7 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		metalTier = or(metalTier, MetalTier.ENCHANTED);
 		ownMetal = or(ownMetal, OwnMetal.INSTA_BUY);
 		upgradePrices = or(upgradePrices, UpgradePrice.INSTA_BUY);
-		// empty as null, matches old files
+		// no rules is null, the same as a file from before there were rules
 		if (itemRules != null && itemRules.isEmpty()) itemRules = null;
 		rareDrops = or(rareDrops, RareDrops.AT_AVG);
 		vanguardSales = or(vanguardSales, false);
@@ -130,7 +130,7 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 	}
 
 	public MoneySettings withOwnMetal(OwnMetal value) {
-		// pin both, else they follow keys
+		// until they're set, campfires and consumables follow this one, so pin them before it changes
 		MoneySettings pinned = withCampfires(campfiresUsed()).withConsumables(consumablesUsed());
 		return with(pinned, "ownMetal", value);
 	}

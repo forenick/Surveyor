@@ -26,14 +26,13 @@ public final class MiningNow {
 	private final List<Double> points = new ArrayList<>();
 	private long pointsKey = -1;
 	private long lastPoint = -1;
-	private String portalBlock;
+	private String portalBlock; // taken when the portal spawns, the world change clears the loop
 	private String spawnBlock;
 
 	public MiningNow(BooleanSupplier inMines) {
 		this.inMines = inMines;
 	}
 
-	// before the journal, order matters
 	public void onEvent(ShaftEvent event, long now) {
 		shaft.onEvent(event, now);
 		loop.onEvent(event, now);

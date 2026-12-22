@@ -9,6 +9,8 @@ import java.util.regex.Matcher;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
 
+// a full sack sends items to the stash without a Sacks message, so watch the count in the reminder
+// not a ShaftEvent: older game logs never had one, and their replay would no longer match
 public final class Stash {
 	private final TextPatterns patterns;
 	private final MiningClock clock;

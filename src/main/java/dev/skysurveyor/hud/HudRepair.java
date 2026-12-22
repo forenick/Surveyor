@@ -38,6 +38,7 @@ final class HudRepair {
 				while (!ids.add("box" + n)) n++;
 				String was = box.id;
 				box.id = "box" + n;
+				// older versions let a box have these ids, what sticks to it has to follow the new one
 				if (HudLayout.ALERTS_ID.equals(was) || HudLayout.ENTRY_TITLE_ID.equals(was)) {
 					for (Box other : layout.boxes) if (was.equals(other.stickTo)) other.stickTo = box.id;
 				}
@@ -148,6 +149,7 @@ final class HudRepair {
 		box.visibility = null;
 	}
 
+	// x and y were fractions of any screen. 480x270 is 1080p at auto scale, others can be a few pixels off
 	private static void convertVersion1(Box box) {
 		float fx = clamp(box.x == null ? 0 : box.x, 0, 1);
 		float fy = clamp(box.y == null ? 0 : box.y, 0, 1);

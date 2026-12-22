@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.util.Guard;
 
-// only badges the drawn name
+// only adds a badge to the name drawn, getNameForDisplay stays clean for detection and the recorder
 @Mixin(PlayerTabOverlay.class)
 public abstract class PlayerTabOverlayMixin {
 	@ModifyExpressionValue(method = "extractRenderState", require = 0, at = @At(value = "INVOKE",

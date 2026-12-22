@@ -47,6 +47,7 @@ public final class LiveJournal {
 	};
 	private final Listeners<JournalEntry> entryListeners = new Listeners<>("entry listener");
 	private Path archivedFile;
+	// false = the file is broken and couldn't be moved aside, so never write over it
 	private volatile boolean canSaveArchived = true;
 	private Path sessionsFile;
 	private boolean sessionsLoaded;
@@ -170,7 +171,7 @@ public final class LiveJournal {
 	public void start(Minecraft client) {
 		Path folder = DataFolder.in(client.gameDirectory.toPath());
 		archivedFile = folder.resolve(Archived.FILE);
-		// same io thread, order matters
+		// queued before the lists on the same thread, so archived sessions never flash up
 		io.execute(() -> {
 			Archived read = SmallFile.read(archivedFile, Archived::fromJson, Archived.NONE, "archived sessions");
 			canSaveArchived = read != null;
@@ -183,7 +184,7 @@ public final class LiveJournal {
 			canSaveSessions = read != null;
 			SessionBook loaded = read == null ? SessionBook.NONE : read;
 			client.execute(() -> Guard.run("load sessions", () -> {
-				// before the merge, it saves
+				// the merge below can save, and saveSessions() does nothing until this is set
 				sessionsLoaded = true;
 				run.loadedSessionBook(loaded);
 			}));

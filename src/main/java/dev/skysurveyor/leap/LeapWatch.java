@@ -52,6 +52,7 @@ public final class LeapWatch {
 		return leap;
 	}
 
+	// each cooldown line answers one click. spam clicks go first, only then was the motion no leap
 	public boolean onCooldown(long now) {
 		forget(now);
 		boolean waiting = open != null && now - openAt < CONFIRM_MILLIS;

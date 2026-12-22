@@ -20,6 +20,7 @@ public final class Snowman {
 	private static final String[] SPRITE = { ".prr.....", "..rrrr...", "..wwwww..", "..WWkWkS.", "..WWWWnn.", "..aaaaaA.", "..WaWkWS.",
 			".WWaWWWWS", ".WWWWkWWS", ".WWWWWWWS", "..SWWWWS." };
 	static final int PERIOD = 26000;
+	// his moves follow the clock, missed ones are replayed to find where he stands. past this many he starts at home
 	private static final int REPLAY = 8;
 	private static final int[] JUMP_HEIGHTS = { 14, 22, 30, 40, 52 };
 	private static final double[] ARM = rgb(104, 72, 44);

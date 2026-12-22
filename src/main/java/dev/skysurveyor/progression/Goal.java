@@ -9,6 +9,8 @@ import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Worth;
 
+// from = the tier owned when the goal was set, -1 = none. UNKNOWN = saved before that was kept
+// gems = the gem rows owned then, only for power accessories, else null
 public record Goal(String id, int tier, long setAt, double saved, boolean reached, int from, List<String> gems) {
 	public static final long RATE_MILLIS = 5 * 3_600_000L;
 	public static final int UNKNOWN = -2;

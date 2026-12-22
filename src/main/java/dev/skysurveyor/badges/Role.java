@@ -3,7 +3,7 @@ package dev.skysurveyor.badges;
 import java.util.ArrayList;
 import java.util.List;
 
-// badges.json ids, never rename
+// the ids are in badges.json, renaming one takes that badge off everyone
 public enum Role {
 	DEVELOPER("developer", "minecraft:item/spyglass", "§cSurveyor Developer", "§7Makes the Surveyor mod.", "§c§lSPECIAL BADGE"),
 	CONTRIBUTOR("contributor", "minecraft:item/golden_apple", "§6Surveyor Contributor", "§7Helped make Surveyor.", "§6§lLEGENDARY BADGE"),

@@ -14,6 +14,7 @@ import dev.skysurveyor.detection.PlayerChat;
 import dev.skysurveyor.detection.TextPatterns;
 
 public final class SlimLog {
+	// lines the mod makes itself. a new type that is not in here only reaches the Developer log
 	private static final Set<String> OURS = Set.of("start", "stop", "settings", "patterns", "world_change", "mark", "error", "live", "live_entry",
 			"gear_seen", "enter_click", "entry_failed", "leap");
 	private static final List<String> NAMES = List.of("chat.", "badge.", "recorder.");
@@ -91,7 +92,7 @@ public final class SlimLog {
 		barKept = reads(line.get("legacy").getAsString());
 		if (barKept) return line;
 		if (!before) return null;
-		// replay skips repeated bars
+		// a blank bar in place of the dropped one, else the replay takes the next equal bar for a repeat and skips it
 		line.addProperty("text", "");
 		line.addProperty("legacy", "");
 		line.remove("hover");

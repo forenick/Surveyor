@@ -5,7 +5,6 @@ import com.google.gson.annotations.SerializedName;
 import static dev.skysurveyor.settings.Records.or;
 import static dev.skysurveyor.settings.Records.with;
 
-// field names are saved
 public record BadgeSettings(Placement placement, String ownRank, String ownRankUuid) {
 	public static final BadgeSettings DEFAULTS = new BadgeSettings(null, null, null);
 

@@ -24,6 +24,7 @@ public final class LiveOwnRank {
 		if (rank == null) return;
 		String uuid = user.getProfileId().toString();
 		seen = new Seen(rank, uuid);
+		// a badges section that could not be read is not saved over, the rank then only stays in memory
 		if (!settings.badgesReadCleanly() || rank.equals(settings.get().badges().ownRank(uuid))) return;
 		settings.change(s -> s.withBadges(s.badges().withOwnRank(rank, uuid)));
 	}

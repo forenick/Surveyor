@@ -43,6 +43,7 @@ public final class Efficiency {
 		return stats == null || stats.blocks() < MIN_BLOCKS || broken(stats) ? null : of(stats);
 	}
 
+	// an early version counted Hard Stone too, those shafts are saved but not shown
 	static boolean broken(MiningStats stats) {
 		return stats.spread() > stats.blocks();
 	}

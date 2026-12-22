@@ -2,7 +2,6 @@ package dev.skysurveyor.sound;
 
 import dev.skysurveyor.settings.SettingsList;
 
-// ids are config keys, never rename
 public enum AlertSound {
 	READY("ready", SettingsList.READY_ALERT, BuiltInSound.PLING),
 	HOLD("hold", SettingsList.HOLD_BOOST, BuiltInSound.BASS),

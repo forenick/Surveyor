@@ -50,6 +50,7 @@ final class RecordingWriter implements AutoCloseable {
 					continue;
 				}
 				try {
+					// sync flush, so a file cut off by a crash still opens up to the last flush
 					writer = new BufferedWriter(new OutputStreamWriter(new GZIPOutputStream(out, 1 << 16, true), StandardCharsets.UTF_8));
 				} catch (IOException e) {
 					out.close();
@@ -115,6 +116,7 @@ final class RecordingWriter implements AutoCloseable {
 		executor.shutdown();
 	}
 
+	// only when the game closes: the thread is a daemon and would die before the end of the gzip is written
 	void awaitClosed(long millis) {
 		try {
 			executor.awaitTermination(millis, TimeUnit.MILLISECONDS);
