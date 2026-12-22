@@ -346,7 +346,7 @@ class ShaftValueTest {
 		MoneySettings campfiresOnly = MoneySettings.DEFAULTS.withOwnMetal(MoneySettings.OwnMetal.DONT_COUNT);
 		assertEquals(0, value(campfiresOnly).total(Part.KEYS), 1e-6);
 		assertEquals(-(2_500_000 + 16 * 900), value(campfiresOnly).total(Part.CAMPFIRES), 1e-6);
-		MoneySettings old = new MoneySettings(null, null, null, null, null, null, null, MoneySettings.OwnMetal.DONT_COUNT, null, null, null, null, null, null, null);
+		MoneySettings old = new Gson().fromJson("{\"ownMetal\": \"dont_count\"}", MoneySettings.class);
 		assertEquals(0, value(old).total(Part.CAMPFIRES), 1e-6, "old don't count still covers campfires");
 	}
 

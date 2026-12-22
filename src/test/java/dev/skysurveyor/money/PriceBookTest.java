@@ -6,6 +6,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
+import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
@@ -79,7 +80,7 @@ class PriceBookTest {
 
 	@Test
 	void settingsRepairHandEdits() {
-		MoneySettings repaired = new MoneySettings(null, MoneySettings.GemTier.FINE, -3.0, null, null, null, null, null, null, null, null, null, null, null, null);
+		MoneySettings repaired = new Gson().fromJson("{\"gemTier\": \"fine\", \"bazaarTax\": -3.0}", MoneySettings.class);
 		assertEquals(MoneySettings.GemTier.FINE, repaired.gemTier());
 		assertEquals(MoneySettings.DEFAULTS.sellPrice(), repaired.sellPrice());
 		assertEquals(1.125, repaired.bazaarTax());

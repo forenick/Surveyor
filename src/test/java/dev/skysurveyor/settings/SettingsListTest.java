@@ -92,9 +92,9 @@ class SettingsListTest {
 
 	@Test
 	void everyMoneyFieldHasASetting() {
-		MoneySettings changed = new MoneySettings(MoneySettings.SellPrice.SELL_OFFER, MoneySettings.GemTier.FINE, 2.0,
-				MoneySettings.OldShafts.TODAY, MoneySettings.Crystals.ZERO, true, MoneySettings.MetalTier.REFINED,
-				MoneySettings.OwnMetal.CRAFT, null, null, null, null, null, null, null);
+		MoneySettings changed = MoneySettings.DEFAULTS.withSellPrice(MoneySettings.SellPrice.SELL_OFFER).withGemTier(MoneySettings.GemTier.FINE)
+				.withBazaarTax(2.0).withOldShafts(MoneySettings.OldShafts.TODAY).withCrystals(MoneySettings.Crystals.ZERO).withIronman(true)
+				.withMetalTier(MoneySettings.MetalTier.REFINED).withOwnMetal(MoneySettings.OwnMetal.CRAFT);
 		Settings all = Settings.DEFAULTS.withMoney(changed);
 		assertFalse(money().isDefault(all));
 		Settings reset = money().reset(all);
