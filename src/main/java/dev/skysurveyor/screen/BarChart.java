@@ -22,6 +22,7 @@ import net.minecraft.network.chat.Component;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.settings.JournalSettings.ChartType;
 
+import static dev.skysurveyor.screen.JournalText.day;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class BarChart {
@@ -134,12 +135,12 @@ final class BarChart {
 
 		StackLayout dates = UIContainers.stack(Sizing.fill(100), Sizing.fixed(DATES));
 		int left = axisWidth + AXIS_GAP + ChartAxis.LEFT;
-		String firstText = "§8" + JournalScreen.day(shown.getFirst().session().start());
+		String firstText = "§8" + day(shown.getFirst().session().start());
 		LabelComponent first = label(firstText);
 		first.positioning(Positioning.absolute(left, 1));
 		dates.child(first);
 		if (shown.size() > 1) {
-			String lastText = "§8" + JournalScreen.day(shown.getLast().session().start());
+			String lastText = "§8" + day(shown.getLast().session().start());
 			int lastX = left + (shown.size() - 1) * (barWidth + barGap) + barWidth - font.width(lastText);
 			if (lastX > left + font.width(firstText) + 6) {
 				LabelComponent last = label(lastText);

@@ -122,8 +122,10 @@ import static dev.skysurveyor.screen.JournalTable.barCell;
 import static dev.skysurveyor.screen.JournalTable.cell;
 import static dev.skysurveyor.screen.JournalTable.tableRow;
 import static dev.skysurveyor.screen.JournalText.cardValue;
+import static dev.skysurveyor.screen.JournalText.clock;
 import static dev.skysurveyor.screen.JournalText.coinText;
 import static dev.skysurveyor.screen.JournalText.corpses;
+import static dev.skysurveyor.screen.JournalText.day;
 import static dev.skysurveyor.screen.JournalText.efficiency;
 import static dev.skysurveyor.screen.JournalText.minedColor;
 import static dev.skysurveyor.screen.JournalText.sessionNumber;
@@ -131,9 +133,13 @@ import static dev.skysurveyor.screen.JournalText.shaftCell;
 import static dev.skysurveyor.screen.JournalText.slowestSpawn;
 import static dev.skysurveyor.screen.JournalText.spawn;
 import static dev.skysurveyor.screen.JournalText.spawnCell;
+import static dev.skysurveyor.screen.ScreenParts.OVERLAY;
+import static dev.skysurveyor.screen.ScreenParts.PADDING;
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.applyTooltip;
+import static dev.skysurveyor.screen.ScreenParts.divider;
 import static dev.skysurveyor.screen.ScreenParts.label;
+import static dev.skysurveyor.screen.ScreenParts.panelWith;
 import static dev.skysurveyor.screen.ScreenParts.withTips;
 import static dev.skysurveyor.screen.ScreenParts.wrapped;
 
@@ -154,7 +160,6 @@ public final class JournalScreen extends OwoScreen {
 	private record ShiftTip(FlowLayout row, List<ClientTooltipComponent> normal, List<ClientTooltipComponent> shifted) {
 	}
 
-	static final Surface OVERLAY = Surface.flat(0xFF141414).and(Surface.outline(0x50FFFFFF));
 	private static final Surface ROW_EVEN = Surface.flat(0x0DFFFFFF);
 	private static final Surface ROW_DAY = Surface.flat(0x1CFFFFFF);
 	private static final Surface ROW_HOVER = Surface.flat(HoverFlow.ROW);
@@ -166,8 +171,6 @@ public final class JournalScreen extends OwoScreen {
 	private static final int BAR_GOLD = 0xCCFFAA00;
 	private static final int BAR_RED = 0xCCFF5555;
 	private static final int ROW_HEIGHT = JournalTable.ROW_HEIGHT;
-	static final int PADDING = 8;
-	static final int CONTENT_TOP = 68;
 	private static final int GAP = 5;
 	private static final int COLUMN_PADDING = 6;
 	private static final int SECTION_GAP = 6;
@@ -2957,18 +2960,6 @@ public final class JournalScreen extends OwoScreen {
 		return scroll;
 	}
 
-	static FlowLayout panelWith(UIComponent child, Sizing width, Sizing height) {
-		FlowLayout panel = UIContainers.verticalFlow(width, height);
-		panel.surface(PANEL);
-		panel.padding(Insets.of(8));
-		panel.child(child);
-		return panel;
-	}
-
-	static BoxComponent divider() {
-		return UIComponents.box(Sizing.fill(100), Sizing.fixed(1)).color(Color.ofArgb(0x1FFFFFFF)).fill(true);
-	}
-
 	static String minutes(long millis) {
 		long seconds = millis / 1000;
 		return seconds % 60 != 0 ? Format.duration(millis) : seconds / 60 + " min";
@@ -3052,20 +3043,12 @@ public final class JournalScreen extends OwoScreen {
 		return UIComponents.box(Sizing.fixed(1), Sizing.fixed(height)).color(Color.ofArgb(0));
 	}
 
-	static String clock(long millis) {
-		return DayText.clock(millis, ZONE);
-	}
-
 	private static String time(long millis) {
 		return TIME.format(Instant.ofEpochMilli(millis).atZone(ZONE));
 	}
 
 	private static LocalDate date(long millis) {
 		return DayText.date(millis, ZONE);
-	}
-
-	static String day(long millis) {
-		return DayText.day(millis, ZONE, System.currentTimeMillis());
 	}
 
 	private String sessionRange(SessionSummary session, int room) {

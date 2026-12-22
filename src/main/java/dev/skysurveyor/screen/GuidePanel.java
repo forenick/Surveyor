@@ -30,8 +30,10 @@ import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.util.Guard;
 
+import static dev.skysurveyor.screen.ScreenParts.PADDING;
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
+import static dev.skysurveyor.screen.ScreenParts.panelWith;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
 final class GuidePanel {
@@ -41,6 +43,7 @@ final class GuidePanel {
 	private static final int PAD = GuideSide.PAD;
 	private static final int PART_GAP = 3;
 	private static final int VIEWS_GAP = 6;
+	private static final int CONTENT_TOP = 68;
 	private static final int ROOMY = 300;
 	private static final int LINE = 9;
 	private static final int ICON = 5;
@@ -121,7 +124,7 @@ final class GuidePanel {
 			yours = checks.numbers();
 			worth = checks.guide();
 		}
-		int inner = width - 2 * JournalScreen.PADDING;
+		int inner = width - 2 * PADDING;
 		boolean side = width >= SIDE_FROM;
 		int sideWidth = Math.min(SIDE_MAX, side ? width * SIDE_SHARE / 100 : inner * OVERLAY_SHARE / 100);
 		int mainWidth = side ? inner - sideWidth - GAP : inner;
@@ -218,7 +221,7 @@ final class GuidePanel {
 	}
 
 	private static int contentHeight() {
-		return Minecraft.getInstance().getWindow().getGuiScaledHeight() - JournalScreen.CONTENT_TOP - JournalScreen.PADDING;
+		return Minecraft.getInstance().getWindow().getGuiScaledHeight() - CONTENT_TOP - PADDING;
 	}
 
 	private FlowLayout right(GuideSide parts, ShaftModel.Guide worth, GuideTable table, ShaftModel.Row pick, boolean side, int width) {
@@ -363,7 +366,7 @@ final class GuidePanel {
 	}
 
 	static FlowLayout failedRow() {
-		FlowLayout row = JournalScreen.panelWith(label(FAILED), Sizing.fill(100), Sizing.content());
+		FlowLayout row = panelWith(label(FAILED), Sizing.fill(100), Sizing.content());
 		row.padding(Insets.of(4, 4, 6, 6));
 		return row;
 	}

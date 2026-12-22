@@ -7,9 +7,13 @@ import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.wispforest.owo.ui.component.BoxComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
+import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.container.UIContainers;
+import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.ParentUIComponent;
@@ -27,6 +31,8 @@ import dev.skysurveyor.util.Guard;
 public final class ScreenParts {
 	public static final Surface PANEL = Surface.flat(0xE8141414).and(Surface.outline(0x30FFFFFF));
 	public static final Surface OPAQUE_PANEL = Surface.flat(0xFF141414).and(Surface.outline(0x30FFFFFF));
+	static final Surface OVERLAY = Surface.flat(0xFF141414).and(Surface.outline(0x50FFFFFF));
+	static final int PADDING = 8;
 	public static final int TIP_MARGIN = 5;
 	// owo tooltips leave the screen
 	public static final ClientTooltipPositioner FIT = (screenW, screenH, x, y, w, h) -> new Vector2i(
@@ -131,6 +137,18 @@ public final class ScreenParts {
 		x.child(label(text));
 		clickable(x, what, close);
 		return x;
+	}
+
+	static FlowLayout panelWith(UIComponent child, Sizing width, Sizing height) {
+		FlowLayout panel = UIContainers.verticalFlow(width, height);
+		panel.surface(PANEL);
+		panel.padding(Insets.of(8));
+		panel.child(child);
+		return panel;
+	}
+
+	static BoxComponent divider() {
+		return UIComponents.box(Sizing.fill(100), Sizing.fixed(1)).color(Color.ofArgb(0x1FFFFFFF)).fill(true);
 	}
 
 	static void applyTooltip(UIComponent component, List<Component> tooltip) {

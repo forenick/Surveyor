@@ -21,6 +21,7 @@ import dev.skysurveyor.hud.ColorGrid;
 import dev.skysurveyor.hud.FreeTextArea;
 import dev.skysurveyor.journal.SessionBook;
 
+import static dev.skysurveyor.screen.ScreenParts.OVERLAY;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class GroupPopup {
@@ -82,7 +83,7 @@ final class GroupPopup {
 		int noteHeight = SessionFields.noteHeight();
 		boolean edit = member != null;
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(WIDTH + 2 * PAD), Sizing.content());
-		panel.surface(JournalScreen.OVERLAY);
+		panel.surface(OVERLAY);
 		panel.padding(Insets.of(PAD));
 		panel.gap(GAP);
 		panel.mouseDown().subscribe((event, doubleClick) -> true);

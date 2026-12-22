@@ -270,7 +270,7 @@ final class ProgressionPanel {
 		levelFor = null;
 		savedBox = null;
 		Font font = font();
-		int inner = width - 2 * JournalScreen.PADDING;
+		int inner = width - 2 * ScreenParts.PADDING;
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
 		column.gap(GAP);
 		GuideProgress progress = Surveyor.GUIDE.cachedProgress();
@@ -298,7 +298,7 @@ final class ProgressionPanel {
 				case FAILED -> "§cCouldn't work out your numbers";
 				default -> "§7Working out your numbers";
 			};
-			column.child(JournalScreen.panelWith(label(text), Sizing.fill(100), Sizing.content()));
+			column.child(ScreenParts.panelWith(label(text), Sizing.fill(100), Sizing.content()));
 			content.child(column);
 			return;
 		}
@@ -1401,7 +1401,7 @@ final class ProgressionPanel {
 			screen.rebuild(true);
 		}));
 		body.child(head);
-		body.child(JournalScreen.divider());
+		body.child(ScreenParts.divider());
 		return body;
 	}
 
@@ -1483,7 +1483,7 @@ final class ProgressionPanel {
 	}
 
 	private void savedRow(FlowLayout body, Goal goal) {
-		body.child(JournalScreen.divider());
+		body.child(ScreenParts.divider());
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(6);
 		row.verticalAlignment(VerticalAlignment.CENTER);

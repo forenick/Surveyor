@@ -36,11 +36,13 @@ import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.McCompat;
 
+import static dev.skysurveyor.screen.JournalText.clock;
+import static dev.skysurveyor.screen.JournalText.day;
+import static dev.skysurveyor.screen.ScreenParts.PADDING;
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 public final class ReportScreen extends OwoScreen {
-	private static final int PADDING = 8;
 	private static final int BUTTON = 16;
 	private static final int SESSIONS = 5;
 	private static final int NOTE_WAIT = 10;
@@ -305,7 +307,7 @@ public final class ReportScreen extends OwoScreen {
 	}
 
 	private static String when(long start) {
-		return JournalScreen.day(start) + " " + JournalScreen.clock(start);
+		return day(start) + " " + clock(start);
 	}
 
 	private FlowLayout switchRow(String name, String what, boolean on, Consumer<Boolean> changed) {
