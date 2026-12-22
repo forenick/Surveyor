@@ -286,9 +286,7 @@ final class PbPanel {
 	}
 
 	private ButtonComponent smallButton(String text, String tip, Runnable action) {
-		ButtonComponent button = PackButton.button(Component.literal(text), b -> action.run());
-		button.verticalSizing(Sizing.fixed(SMALL_BUTTON));
-		button.horizontalSizing(Sizing.fixed(font().width(text) + 8));
+		ButtonComponent button = PackButton.sized(text, 8, SMALL_BUTTON, b -> action.run());
 		applyTooltip(button, List.of(Component.literal("§f" + tip)));
 		return button;
 	}
@@ -399,11 +397,8 @@ final class PbPanel {
 		return row;
 	}
 
-	private ButtonComponent choice(String text, boolean on, Consumer<ButtonComponent> action) {
-		ButtonComponent button = PackButton.button(Component.literal((on ? "§e" : "§f") + text), action);
-		button.verticalSizing(Sizing.fixed(14));
-		button.horizontalSizing(Sizing.fixed(font().width(text) + 12));
-		return button;
+	private static ButtonComponent choice(String text, boolean on, Consumer<ButtonComponent> action) {
+		return PackButton.choice(text, on, 12, 14, action);
 	}
 
 	private static String builderHint(Def def) {

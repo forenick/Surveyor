@@ -596,16 +596,12 @@ public final class EntryTitleScreen extends OwoScreen {
 		EntryTitleOverlay.draw(graphics, font, previewText, width / 2f, centerY, width - 20, size);
 	}
 
-	private ButtonComponent chip(String name, boolean on, Runnable click) {
-		ButtonComponent chip = PackButton.sized((on ? "§e" : "§f") + name, CHIP_PAD, b -> click.run());
-		chip.verticalSizing(Sizing.fixed(CHIP));
-		return chip;
+	private static ButtonComponent chip(String name, boolean on, Runnable click) {
+		return PackButton.choice(name, on, CHIP_PAD, CHIP, b -> click.run());
 	}
 
-	private ButtonComponent button(String name, Runnable click) {
-		ButtonComponent button = PackButton.sized(name, CHIP_PAD, b -> click.run());
-		button.verticalSizing(Sizing.fixed(FIELD));
-		return button;
+	private static ButtonComponent button(String name, Runnable click) {
+		return PackButton.sized(name, CHIP_PAD, FIELD, b -> click.run());
 	}
 
 	private void tip(UIComponent c, String text) {

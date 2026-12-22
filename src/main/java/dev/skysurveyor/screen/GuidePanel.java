@@ -329,7 +329,7 @@ final class GuidePanel {
 		bar.verticalAlignment(VerticalAlignment.CENTER);
 		int used = 0;
 		for (View v : View.values()) {
-			ButtonComponent button = PackButton.sized((v == view && !helpOpen ? "§e" : "§f") + v.label, PageBar.BUTTON_PAD, b -> Guard.run("guide view", () -> show(v)));
+			ButtonComponent button = PackButton.choice(v.label, v == view && !helpOpen, PageBar.BUTTON_PAD, PackButton.HEIGHT, b -> Guard.run("guide view", () -> show(v)));
 			used += button.horizontalSizing().get().value + BUTTON_GAP;
 			bar.child(button);
 		}

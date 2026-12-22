@@ -222,7 +222,7 @@ public final class ReportScreen extends OwoScreen {
 		bar.padding(Insets.of(4));
 		bar.gap(4);
 		bar.verticalAlignment(VerticalAlignment.CENTER);
-		if (parent != null) bar.child(button(narrow() ? "◀" : parent instanceof SettingsScreen ? "◀ Bug reports" : "◀ Progression", b -> onClose()));
+		if (parent != null) bar.child(PackButton.sized(narrow() ? "◀" : parent instanceof SettingsScreen ? "◀ Bug reports" : "◀ Progression", b -> onClose()));
 		FlowLayout title = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		title.gap(3);
 		title.verticalAlignment(VerticalAlignment.CENTER);
@@ -231,7 +231,7 @@ public final class ReportScreen extends OwoScreen {
 		title.child(label("§fReport" + (narrow() ? "" : " §7" + id)));
 		bar.child(title);
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-		ButtonComponent close = button(closeArmed ? "§cNot sent, close?" : "Close", b -> leave(parent instanceof SettingsScreen ? null : parent));
+		ButtonComponent close = PackButton.sized(closeArmed ? "§cNot sent, close?" : "Close", b -> leave(parent instanceof SettingsScreen ? null : parent));
 		if (closeArmed) ScreenParts.tip(close, List.of("§fNot sent yet", "§7Save it and send the file to @forenick first.", "§7Click again to close anyway"));
 		bar.child(close);
 		return bar;
@@ -387,7 +387,7 @@ public final class ReportScreen extends OwoScreen {
 		zipText.child(line(written ? "§f" + zip.getFileName() : "§7Saving the file..."));
 		if (written) zipText.child(line("§7" + size(zipBytes) + ", in skysurveyor/reports"));
 		zipRow.child(zipText);
-		zipRow.child(button("Open folder", b -> Guard.run("report folder", this::openFolder)));
+		zipRow.child(PackButton.sized("Open folder", b -> Guard.run("report folder", this::openFolder)));
 		steps.child(zipRow);
 		send.child(steps);
 		send.child(rule());
@@ -439,8 +439,8 @@ public final class ReportScreen extends OwoScreen {
 		info = label("");
 		FlowLayout infoBox = UIContainers.horizontalFlow(Sizing.expand(), Sizing.content());
 		infoBox.child(info);
-		copy = button("Copy text", b -> Guard.run("report copy", this::copyReport));
-		save = button("Save report", b -> Guard.run("report save", this::saveReport));
+		copy = PackButton.sized("Copy text", b -> Guard.run("report copy", this::copyReport));
+		save = PackButton.sized("Save report", b -> Guard.run("report save", this::saveReport));
 		if (!narrow()) {
 			bar.child(meter);
 			bar.child(size);
@@ -613,10 +613,6 @@ public final class ReportScreen extends OwoScreen {
 				updateBottom();
 			}));
 		});
-	}
-
-	private static ButtonComponent button(String text, Consumer<ButtonComponent> onPress) {
-		return PackButton.sized(text, 20, onPress);
 	}
 
 	private static FlowLayout rule() {

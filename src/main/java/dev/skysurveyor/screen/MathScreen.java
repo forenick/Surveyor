@@ -296,13 +296,13 @@ public final class MathScreen extends OwoScreen {
 		copied = label(copyShown ? "§aCopied" : "");
 		bar.child(copied);
 		if (sheet != null) {
-			bar.child(button("Copy", b -> Guard.run("math copy", () -> {
+			bar.child(PackButton.sized("Copy", b -> Guard.run("math copy", () -> {
 				minecraft.keyboardHandler.setClipboard(sheet.plain(Surveyor.GUIDE.failed() ? GuidePanel.FAILED : null));
 				copyShown = true;
 				copied.text(Component.literal("§aCopied"));
 			})));
 		}
-		bar.child(button("Done", b -> onClose()));
+		bar.child(PackButton.sized("Done", b -> onClose()));
 		return bar;
 	}
 
@@ -355,15 +355,8 @@ public final class MathScreen extends OwoScreen {
 		return ChipButton.of(text, on, tip, () -> Guard.run("math chip", click));
 	}
 
-	private static ButtonComponent button(String text, Consumer<ButtonComponent> onPress) {
-		return PackButton.sized(text, 20, onPress);
-	}
-
-	private ButtonComponent small(String text, Consumer<ButtonComponent> onPress) {
-		ButtonComponent button = PackButton.button(Component.literal(text), onPress);
-		button.horizontalSizing(Sizing.fixed(font.width(text) + 10));
-		button.verticalSizing(Sizing.fixed(SMALL));
-		return button;
+	private static ButtonComponent small(String text, Consumer<ButtonComponent> onPress) {
+		return PackButton.sized(text, 10, SMALL, onPress);
 	}
 
 	private FlowLayout index() {

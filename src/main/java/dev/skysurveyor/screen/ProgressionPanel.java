@@ -1108,7 +1108,7 @@ final class ProgressionPanel {
 	}
 
 	private ButtonComponent chipButton(String name, boolean on, Runnable click) {
-		return PackButton.sized((on ? "§e" : "§f") + name, BUTTON_PAD, b -> Guard.run("progression chip", () -> {
+		return PackButton.choice(name, on, BUTTON_PAD, PackButton.HEIGHT, b -> Guard.run("progression chip", () -> {
 			click.run();
 			picked = null;
 			screen.rebuild(true);

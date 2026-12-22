@@ -16,6 +16,9 @@ public class PackButton extends ButtonComponent {
 	static final WidgetSprites SPRITES = new WidgetSprites(Identifier.withDefaultNamespace("widget/button"),
 			Identifier.withDefaultNamespace("widget/button_disabled"), Identifier.withDefaultNamespace("widget/button_highlighted"));
 
+	static final int HEIGHT = 16;
+	private static final int PAD = 20;
+
 	public static final ButtonComponent.Renderer RENDERER = tinted(-1);
 	public static final ButtonComponent.Renderer ALERT = tinted(0xFFFF7A6E);
 
@@ -35,8 +38,20 @@ public class PackButton extends ButtonComponent {
 		return new PackButton(text, onPress);
 	}
 
+	public static ButtonComponent sized(String text, Consumer<ButtonComponent> onPress) {
+		return sized(text, PAD, onPress);
+	}
+
 	public static ButtonComponent sized(String text, int pad, Consumer<ButtonComponent> onPress) {
-		return sized(button(Component.literal(text), onPress), text, pad);
+		return sized(text, pad, HEIGHT, onPress);
+	}
+
+	public static ButtonComponent sized(String text, int pad, int height, Consumer<ButtonComponent> onPress) {
+		return sized(button(Component.literal(text), onPress), text, pad, height);
+	}
+
+	public static ButtonComponent choice(String text, boolean on, int pad, int height, Consumer<ButtonComponent> onPress) {
+		return sized((on ? "§e" : "§f") + text, pad, height, onPress);
 	}
 
 	// focus stays, enter repeats press
@@ -46,12 +61,12 @@ public class PackButton extends ButtonComponent {
 			public boolean keyPressed(KeyEvent event) {
 				return false;
 			}
-		}, text, pad);
+		}, text, pad, HEIGHT);
 	}
 
-	private static ButtonComponent sized(ButtonComponent button, String text, int pad) {
+	private static ButtonComponent sized(ButtonComponent button, String text, int pad, int height) {
 		button.horizontalSizing(Sizing.fixed(Minecraft.getInstance().font.width(text) + pad));
-		button.verticalSizing(Sizing.fixed(16));
+		button.verticalSizing(Sizing.fixed(height));
 		return button;
 	}
 }

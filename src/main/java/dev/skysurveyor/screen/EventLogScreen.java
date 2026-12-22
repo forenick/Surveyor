@@ -7,9 +7,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Consumer;
 
-import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
@@ -54,11 +52,11 @@ public final class EventLogScreen extends OwoScreen {
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.content()));
 		copied = label("");
 		bar.child(copied);
-		bar.child(button("Copy", b -> {
+		bar.child(PackButton.sized("Copy", b -> {
 			minecraft.keyboardHandler.setClipboard(text(lines));
 			copied.text(Component.literal("§aCopied"));
 		}));
-		bar.child(button("Done", b -> onClose()));
+		bar.child(PackButton.sized("Done", b -> onClose()));
 		root.child(bar);
 
 		int textWidth = width - 2 * PADDING - 2 * 6 - 4;
@@ -72,10 +70,6 @@ public final class EventLogScreen extends OwoScreen {
 		scroll.surface(ScreenParts.PANEL);
 		scroll.padding(Insets.of(6));
 		root.child(scroll);
-	}
-
-	private static ButtonComponent button(String text, Consumer<ButtonComponent> onPress) {
-		return PackButton.sized(text, 20, onPress);
 	}
 
 	private static String line(EventLog.Line line) {
