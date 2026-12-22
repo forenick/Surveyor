@@ -25,7 +25,13 @@ import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.settings.MoneySettings;
 
 record PlayerFiles(List<JournalEntry> entries, List<MiningEntry> mining, PriceBook prices, List<SessionSummary> sessions, ItemIds ids) {
-	static final Path FOLDER = Path.of(System.getProperty("user.home"), ".local/share/PrismLauncher/instances/26.2/minecraft/skysurveyor");
+	static final Path FOLDER = prism().resolve("instances/26.2/minecraft/skysurveyor");
+
+	private static Path prism() {
+		String appData = System.getenv("APPDATA");
+		if (appData != null) return Path.of(appData, "PrismLauncher");
+		return Path.of(System.getProperty("user.home"), ".local/share/PrismLauncher");
+	}
 
 	static PlayerFiles load() throws IOException {
 		if (!Files.exists(FOLDER.resolve("journal.jsonl"))) return null;
