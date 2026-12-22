@@ -207,7 +207,7 @@ final class SetupChart {
 	}
 
 	private static String name(SetupCost.Point p) {
-		if (p.row() != null) return ProgressionPanel.title(p.row());
+		if (p.row() != null) return ProgressionCells.title(p.row());
 		return ("§f" + p.plain().name() + " §7" + p.plain().where()).strip();
 	}
 }
