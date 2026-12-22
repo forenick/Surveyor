@@ -11,7 +11,7 @@ import java.util.zip.CRC32;
 // two letters a perk and its level (none = 1): fits in one chat line and survives a perk moving in the menu
 public final class HotmCode {
 	private static final int VERSION = 1;
-	private static final Pattern CODE = Pattern.compile("SVHOTM(\\d{1,3})-(?:([A-Z0-9]+)-([0-9A-F]{2})(?![A-Z0-9]))?");
+	private static final Pattern CODE = Pattern.compile("SVHOTM(\\d{1,3})-(?:((?:[A-Z]{2}(?:[1-9]\\d{0,2})?)+)-([0-9A-F]{4})(?![A-Z0-9]))?");
 	private static final Pattern PERK = Pattern.compile("([A-Z]{2})(\\d{0,3})");
 
 	public enum State {
@@ -51,7 +51,7 @@ public final class HotmCode {
 		while (perk.find()) {
 			String name = names.get(perk.group(1));
 			if (name == null) return new Read(State.NEWER, Map.of());
-			levels.put(name, perk.group(2).isEmpty() ? 1 : Integer.parseInt(perk.group(2)));
+			if (levels.put(name, perk.group(2).isEmpty() ? 1 : Integer.parseInt(perk.group(2))) != null) return new Read(State.CUT_OFF, Map.of());
 		}
 		return new Read(State.READ, levels);
 	}
@@ -59,6 +59,6 @@ public final class HotmCode {
 	private static String check(String perks) {
 		CRC32 sum = new CRC32();
 		sum.update(perks.getBytes(StandardCharsets.UTF_8));
-		return String.format(Locale.ROOT, "%02X", sum.getValue() & 0xFF);
+		return String.format(Locale.ROOT, "%04X", sum.getValue() & 0xFFFF);
 	}
 }

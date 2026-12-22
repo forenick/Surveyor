@@ -37,8 +37,16 @@ class HotmTreeTest {
 	}
 
 	private static JsonObject cleared() throws IOException {
+		return clearedMenu(0);
+	}
+
+	private static JsonObject firstPerkBought() throws IOException {
+		return clearedMenu(1);
+	}
+
+	private static JsonObject clearedMenu(int line) throws IOException {
 		try (InputStream in = HotmTreeTest.class.getResourceAsStream("/progression/hotm-cleared.jsonl")) {
-			return JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+			return JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")[line]).getAsJsonObject();
 		}
 	}
 
@@ -58,12 +66,36 @@ class HotmTreeTest {
 	}
 
 	@Test
+	void firstPerkAfterAResetKeepsTheTree() throws IOException {
+		for (Gear gear : List.of(fed(), new Gear())) {
+			OwnedTest.feed(gear, cleared(), NOW + 1);
+			OwnedTest.feed(gear, firstPerkBought(), NOW + 2);
+			HotmNow now = HotmNow.of(TREE, gear, "crystaline", NOW + 2);
+			assertTrue(now.whole());
+			assertEquals(Map.of("Core of the Mountain", 10, "Mining Speed", 1), now.levels());
+			assertEquals(25, now.tokens());
+			assertEquals(0, gear.allTrees().get("crystaline").perks().get("Speedy Mineman").bought());
+		}
+	}
+
+	@Test
 	void halfLoadedMenuIsNotAClearedTree() throws IOException {
-		Gear gear = fed();
-		JsonObject menu = cleared();
-		menu.getAsJsonArray("slots").asList().removeIf(s -> s.getAsJsonObject().get("slot").getAsInt() == 52);
-		OwnedTest.feed(gear, menu, NOW + 1);
-		assertFalse(HotmNow.of(TREE, gear, "crystaline", NOW + 1).whole());
+		for (int missing : new int[] {52, 31}) {
+			Gear gear = fed();
+			JsonObject menu = cleared();
+			menu.getAsJsonArray("slots").asList().removeIf(s -> s.getAsJsonObject().get("slot").getAsInt() == missing);
+			OwnedTest.feed(gear, menu, NOW + 1);
+			assertFalse(HotmNow.of(TREE, gear, "crystaline", NOW + 1).whole());
+			assertTrue(gear.allTrees().get("crystaline").perks().get("Speedy Mineman").bought() > 0);
+		}
+	}
+
+	@Test
+	void treeFromSomeoneWithTheCoreKeepsItsPerks() {
+		Map<String, Integer> levels = Map.of("Mining Speed", 1, "Keep It Cool", 1);
+		assertEquals(levels, TREE.connected(levels));
+		assertFalse(TREE.canOpen(levels, TREE.perk("Keep It Cool")));
+		assertEquals(Map.of(), TREE.connected(Map.of("Mole", 1)));
 	}
 
 	@Test

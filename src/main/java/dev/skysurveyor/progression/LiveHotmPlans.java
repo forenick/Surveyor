@@ -232,7 +232,11 @@ public final class LiveHotmPlans {
 		return plans.trees();
 	}
 
-	public boolean canSave() {
+	public boolean canWrite() {
+		return canWrite;
+	}
+
+	public boolean picksAny() {
 		return plan != null && !plan.picked().isEmpty();
 	}
 
@@ -246,8 +250,10 @@ public final class LiveHotmPlans {
 		dirty = true;
 	}
 
-	public void load(Map<String, Integer> levels) {
+	// false = Hypixel moved perks since the tree was made and some don't connect anymore
+	public boolean load(Map<String, Integer> levels) {
 		change(HotmPlan.of(table, plan.now(), levels));
+		return plan.picked().keySet().containsAll(levels.keySet());
 	}
 
 	public boolean planned(Map<String, Integer> levels) {

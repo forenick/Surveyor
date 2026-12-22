@@ -135,7 +135,8 @@ public final class HotmTree {
 		while (!todo.isEmpty()) {
 			Perk p = todo.pop();
 			int level = levels.getOrDefault(p.name(), 0);
-			if (level <= 0 || out.putIfAbsent(p.name(), level) != null) continue;
+			// a tree from someone who has the core keeps its perks for a player who doesn't yet
+			if (level <= 0 ? p.kind() != Kind.CORE : out.putIfAbsent(p.name(), level) != null) continue;
 			for (Perk next : around(p)) {
 				if (opens(p, next)) todo.add(next);
 			}

@@ -2,6 +2,7 @@ package dev.skysurveyor.progression;
 
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -14,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HotmCodeTest {
 	private static final HotmTree TREE = HotmTree.defaults();
-	private static final String SMALL = "SVHOTM1-MS50MF3OS-D7";
+	private static final String SMALL = "SVHOTM1-MS50MF3OS-1AD7";
 
 	private static State state(String text) {
 		return HotmCode.read(TREE, text).state();
@@ -54,7 +55,8 @@ class HotmCodeTest {
 		assertEquals(State.NONE, state("H1CgYuZAAAZAMCAAMAAgOYAgMoAAACFAAAAgAAAAAAZABkAAMAAGQoAgMAAwBkyAEUZGQA"));
 		for (int cut = 8; cut < SMALL.length(); cut++) assertEquals(State.CUT_OFF, state(SMALL.substring(0, cut)), SMALL.substring(0, cut));
 		assertEquals(State.CUT_OFF, state(SMALL.replace("50", "40")));
+		for (String odd : List.of("SVHOTM1-MS50MS-D10F", "SVHOTM1-1-EFB7", "SVHOTM1-MS0-F9BA", "SVHOTM1--0000")) assertEquals(State.CUT_OFF, state(odd), odd);
 		assertEquals(State.NEWER, state("SVHOTM2-whatever"));
-		assertEquals(State.NEWER, state("SVHOTM1-MS50ZZ4-C4"));
+		assertEquals(State.NEWER, state("SVHOTM1-MS50ZZ4-94C4"));
 	}
 }

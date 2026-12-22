@@ -48,7 +48,6 @@ class HotmReplayTest {
 		assertTrue(seen.size() > 100, "whole readings " + seen.size());
 		HotmNow end = seen.getLast();
 		int steps = 0;
-		int outlined = 0;
 		for (int i = 0; i < seen.size(); i++) {
 			HotmNow now = seen.get(i);
 			HotmPlan plan = HotmPlan.of(TREE, now, end.levels());
@@ -56,8 +55,10 @@ class HotmReplayTest {
 			HotmMenu.Shown shown = HotmMenu.of(TextPatterns.defaults(), plan, plan.changes(s -> 0), null, screens.get(i));
 			if (next == null) continue;
 			steps++;
-			if (shown != null && shown.slot() != HotmMenu.NO_SLOT) {
-				outlined++;
+			boolean outlined = shown != null && shown.slot() != HotmMenu.NO_SLOT;
+			// one slot short = the clicked perk is on the cursor
+			if (screens.get(i).size() == 54) assertTrue(outlined, next.toString());
+			if (outlined) {
 				assertEquals(shown.name(), screens.get(i).getOrDefault(shown.slot(), next.perk().name()));
 				if (!shown.name().startsWith("Scroll ")) assertEquals(next.perk().name(), shown.name());
 			}
@@ -66,7 +67,6 @@ class HotmReplayTest {
 			if (level == 0) assertTrue(TREE.canOpen(now.levels(), next.perk()), next.toString());
 		}
 		assertEquals(end.refund(), TREE.spent(end.levels()));
-		assertTrue(steps > 50, "steps " + steps);
-		assertTrue(outlined > steps * 0.95, outlined + " of " + steps + " outlined");
+		assertTrue(steps > 150, "steps " + steps);
 	}
 }

@@ -13,12 +13,8 @@ public record HotmNow(Map<String, Integer> levels, Map<String, Long> free, Map<S
 		Map<String, Integer> levels = new LinkedHashMap<>();
 		Set<String> off = new LinkedHashSet<>();
 		boolean whole = true;
-		Map<String, Long> refund = tree.bar().refund();
-		boolean cleared = refund.getOrDefault(HotmTree.TOKEN, 0L) == 0;
 		for (HotmTree.Perk p : table.perks()) {
 			Gear.Perk seen = p.max() == 1 ? tree.singles().get(p.name()) : tree.perks().get(p.name());
-			// a reset clears the half of the menu that isn't on screen too
-			if (cleared && p.kind() != HotmTree.Kind.CORE && (seen == null || seen.at() < tree.bar().at())) continue;
 			if (seen == null || !Gear.fresh(seen.at(), now)) {
 				whole = false;
 				continue;
@@ -27,6 +23,7 @@ public record HotmNow(Map<String, Integer> levels, Map<String, Long> free, Map<S
 			if (level > 0) levels.put(p.name(), level);
 			if (level > 0 && !seen.enabled()) off.add(p.name());
 		}
+		Map<String, Long> refund = tree.bar().refund();
 		if (!table.spent(levels).getOrDefault(HotmTree.TOKEN, 0L).equals(refund.getOrDefault(HotmTree.TOKEN, 0L))) whole = false;
 		return new HotmNow(Collections.unmodifiableMap(levels), free(gear, tree.bar()), refund, whole, Collections.unmodifiableSet(off), tier(gear));
 	}

@@ -24,7 +24,15 @@ public final class GearTrees {
 		Map<String, Perk> all = new LinkedHashMap<>(was == null ? Map.of() : was.perks());
 		Map<String, Perk> singles = new LinkedHashMap<>(was == null ? Map.of() : was.singles());
 		Bar bar = shownBar != null ? shownBar : was == null ? null : was.bar();
-		boolean moved = putAll(all, shown) | putAll(singles, shownSingles);
+		boolean moved = false;
+		if (shownBar != null && shownBar.refund().getOrDefault(HotmTree.TOKEN, 0L) == 0) {
+			// nothing is spent, so the half of the menu that isn't on screen is locked too
+			for (HotmTree.Perk p : HotmTree.defaults().perks()) {
+				if (p.kind() == HotmTree.Kind.CORE || shown.containsKey(p.name()) || shownSingles.containsKey(p.name())) continue;
+				moved |= putAll(p.max() == 1 ? singles : all, Map.of(p.name(), new Perk(at, 0, p.max(), false, 0)));
+			}
+		}
+		moved |= putAll(all, shown) | putAll(singles, shownSingles);
 		moved |= was == null || !sameCounts(was.bar(), bar);
 		long shaft = inShaft ? at : was == null ? 0 : was.shaft();
 		long outside = inShaft ? was == null ? 0 : was.outside() : at;

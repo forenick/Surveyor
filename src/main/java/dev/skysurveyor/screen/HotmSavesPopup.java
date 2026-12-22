@@ -51,6 +51,7 @@ final class HotmSavesPopup {
 		Dropdown.Anchor anchor = Dropdown.Anchor.of(button);
 		forget();
 		typed = "";
+		if (!plans.canWrite()) said = "Can't save hotm-plans.json";
 		dropdown.toggle(KEY, button, () -> build(x, width, anchor), () -> name = null);
 	}
 
@@ -95,7 +96,9 @@ final class HotmSavesPopup {
 		FlowLayout codes = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(BUTTON));
 		codes.gap(GAP);
 		int half = (inner - GAP) / 2;
-		codes.child(button(copied ? "§aCopied" : "Copy code", half, this::copy));
+		ButtonComponent copy = button(copied ? "§aCopied" : "Copy code", half, this::copy);
+		copy.active(plans.picksAny());
+		codes.child(copy);
 		codes.child(button(PASTE.equals(armed) ? "§cReplace?" : "Paste code", half, this::paste));
 		panel.child(codes);
 		if (said != null) {
@@ -134,10 +137,23 @@ final class HotmSavesPopup {
 				dropdown.refresh();
 				return;
 			}
-			plans.load(levels);
-			dropdown.close();
+			load(levels);
 		});
 		return row;
+	}
+
+	private void load(Map<String, Integer> levels) {
+		forget();
+		if (plans.load(levels)) {
+			dropdown.close();
+			return;
+		}
+		said = "Some perks don't connect";
+		dropdown.refresh();
+	}
+
+	private boolean canSave() {
+		return plans.canWrite() && plans.picksAny();
 	}
 
 	private boolean sure(String what) {
@@ -170,8 +186,7 @@ final class HotmSavesPopup {
 			forget();
 			said = wrong;
 		} else if (!plans.unsaved() || sure(PASTE)) {
-			plans.load(read.levels());
-			dropdown.close();
+			load(read.levels());
 			return;
 		}
 		dropdown.refresh();
@@ -181,7 +196,7 @@ final class HotmSavesPopup {
 	void poll() {
 		if (name == null) return;
 		String text = SessionBook.name(name.getValue());
-		save.active(text != null && plans.canSave());
+		save.active(text != null && canSave());
 		save.setMessage(Component.literal(text != null && plans.saved().containsKey(text) ? "Replace" : "Save"));
 	}
 
@@ -193,7 +208,7 @@ final class HotmSavesPopup {
 
 	private void save() {
 		String text = SessionBook.name(name.getValue());
-		if (text == null || !plans.canSave()) return;
+		if (text == null || !canSave()) return;
 		plans.saveTree(text);
 		forget();
 		name.text("");

@@ -30,6 +30,7 @@ public final class GearText {
 	private static final int HELD = 2;
 
 	private static final int RESET_SLOT = 52;
+	private static final int HOTM_SLOTS = 54;
 
 	public record Slot(int index, String name, List<String> lore, JsonObject custom) {
 	}
@@ -133,11 +134,11 @@ public final class GearText {
 		Map<String, Gear.Perk> singles = new LinkedHashMap<>();
 		Map<String, Long> free = Map.of();
 		Map<String, Long> refund = null;
+		boolean blank = false;
 		int unlocked = 0;
 		int locked = 0;
 		for (Slot s : slots) {
-			// a cleared tree has a blank pane here and no reset button, a half loaded menu has nothing here
-			if (s.index() == RESET_SLOT && s.lore().isEmpty()) refund = Map.of();
+			if (s.index() == RESET_SLOT && s.lore().isEmpty() && TextPatterns.clean(s.name()).isBlank()) blank = true;
 			if (s.lore().isEmpty()) continue;
 			Matcher tier = patterns.match("gear.hotm_tier", TextPatterns.clean(s.name()).strip());
 			if (tier != null) {
@@ -158,6 +159,7 @@ public final class GearText {
 			}
 			if (patterns.matches("gear.hotm_reset", name)) {
 				refund = counts(s, "gear.hotm_refund");
+				if (refund.isEmpty()) refund = null;
 				continue;
 			}
 			Gear.Perk p = perk(s, name, now);
@@ -171,8 +173,14 @@ public final class GearText {
 		}
 		if (unlocked > 0 || locked > 0) gear.hotm(unlocked, locked, now);
 		if (tree == null || shown.isEmpty()) return;
+		// a cleared tree has a blank pane instead of the reset button, a menu that is still loading has empty slots
+		if (blank && slots.size() == HOTM_SLOTS && locked(shown) && locked(singles)) refund = Map.of();
 		GearTrees.Bar bar = refund == null || !free.containsKey(HotmTree.TOKEN) ? null : new GearTrees.Bar(now, free, refund);
 		if (gear.tree(tree, place == Owned.Place.SHAFT, shown, singles, bar, top, bottom, now)) changed.add(TREES + "." + tree);
+	}
+
+	private static boolean locked(Map<String, Gear.Perk> perks) {
+		return perks.entrySet().stream().allMatch(e -> e.getValue().bought() == 0 || HotmTree.defaults().perk(e.getKey()).kind() == HotmTree.Kind.CORE);
 	}
 
 	private static boolean single(String name) {
