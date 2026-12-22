@@ -240,10 +240,7 @@ public final class HudSums {
 			List<BreakEntry> breaks, long breakAfter, SessionBook ends, int changes) {
 		keep(all, mining, changes);
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks, breakAfter, ends);
-		Excluded excluded = money.excluded().get();
-		Valuer fresh = money.fresh().get();
-		SessionMoney worth = new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> rare(fresh, entry), entry -> outsideNet(fresh, entry)), excluded,
-				money.spend().get());
+		SessionMoney worth = worth();
 		Map<String, PersonalBests.Result> results = new HashMap<>();
 		for (PersonalBests.Def def : list) results.put(PersonalBests.key(def), PersonalBests.best(def, all, sessions, worth));
 		return results;
@@ -285,10 +282,14 @@ public final class HudSums {
 			int changes) {
 		keep(all, mining, changes);
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks, breakAfter, ends);
-		Valuer fresh = money.fresh().get();
-		SessionMoney worth = new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> rare(fresh, entry), entry -> outsideNet(fresh, entry)), money.excluded().get(),
-				money.spend().get());
+		SessionMoney worth = worth();
 		return new GoalSums(setAt, Goal.made(worth, sessions, setAt), Goal.perHour(worth, sessions));
+	}
+
+	private SessionMoney worth() {
+		Valuer fresh = money.fresh().get();
+		return new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> rare(fresh, entry), entry -> outsideNet(fresh, entry)),
+				money.excluded().get(), money.spend().get());
 	}
 
 	private void keep(List<JournalEntry> all, List<MiningEntry> mining, int changes) {

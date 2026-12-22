@@ -5,7 +5,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import dev.skysurveyor.hud.HudExpr.Node;
 import dev.skysurveyor.hud.HudExpr.Val;
@@ -16,7 +15,6 @@ public record EntryTemplate(String title, List<String> lines, String rules) {
 	public static final int MAX_LINES = 8;
 	public static final int TEXT_LIMIT = AdvancedText.TEXT_LIMIT;
 	public static final int RULES_LIMIT = AdvancedText.RULES_LIMIT;
-	private static final Pattern TAG = Pattern.compile("\\{([^{}]*)}");
 	private static final Box BOX = box();
 	private static final Line LINE = new Line();
 
@@ -148,14 +146,14 @@ public record EntryTemplate(String title, List<String> lines, String rules) {
 
 	static List<String> parts(String text) {
 		List<String> parts = new ArrayList<>();
-		Matcher tags = TAG.matcher(text);
+		Matcher tags = HudBoxText.TAG.matcher(text);
 		int start = 0;
 		int i = 0;
 		while (i < text.length()) {
 			char c = text.charAt(i);
 			if (c == '&' && i + 1 < text.length()) {
 				char next = Character.toLowerCase(text.charAt(i + 1));
-				if (next == '&' || next == '{') {
+				if (HudBoxText.escaped(next)) {
 					i += 2;
 					continue;
 				}

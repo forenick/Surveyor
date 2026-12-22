@@ -60,7 +60,6 @@ public final class HudData {
 	private boolean onBreak;
 	private Set<WidgetNote> notes = Set.of();
 	private Character shaftColor;
-	private SessionTotals session = SessionTotals.NONE;
 	private final Map<HudValue, Long> maxes = new EnumMap<>(HudValue.class);
 	private List<Spawn> recentSpawns = List.of();
 	private List<Double> efficiencyTrack = List.of();
@@ -70,6 +69,27 @@ public final class HudData {
 	private HudData readFor;
 	private Long rateMillis;
 	Map<String, Double> gemPrices = Map.of();
+
+	HudData() {
+	}
+
+	private HudData(HudData from) {
+		values.putAll(from.values);
+		placeholders.addAll(from.placeholders);
+		now = from.now;
+		inShaft = from.inShaft;
+		paused = from.paused;
+		onBreak = from.onBreak;
+		notes = from.notes;
+		shaftColor = from.shaftColor;
+		maxes.putAll(from.maxes);
+		recentSpawns = from.recentSpawns;
+		efficiencyTrack = from.efficiencyTrack;
+		usualEfficiency = from.usualEfficiency;
+		drops.putAll(from.drops);
+		rateMillis = from.rateMillis;
+		gemPrices = from.gemPrices;
+	}
 
 	public long now() {
 		return now;
@@ -117,21 +137,7 @@ public final class HudData {
 	}
 
 	public HudData withShaft(EntryShaft shaft, ShaftNames names) {
-		HudData copy = new HudData();
-		copy.values.putAll(values);
-		copy.placeholders.addAll(placeholders);
-		copy.maxes.putAll(maxes);
-		copy.drops.putAll(drops);
-		copy.now = now;
-		copy.paused = paused;
-		copy.onBreak = onBreak;
-		copy.notes = notes;
-		copy.shaftColor = shaftColor;
-		copy.session = session;
-		copy.recentSpawns = recentSpawns;
-		copy.efficiencyTrack = efficiencyTrack;
-		copy.usualEfficiency = usualEfficiency;
-		copy.gemPrices = gemPrices;
+		HudData copy = new HudData(this);
 		copy.inShaft = true;
 		copy.readFor = this;
 		return copy.shaft(shaft, names);
@@ -319,7 +325,6 @@ public final class HudData {
 		double perTier = MetalYield.rawPer(metalTier);
 		HudData data = new HudData();
 		data.now = now;
-		data.session = session;
 		Totals totals = session.totals();
 		data.put(HudValue.SESSION_SHAFTS, totals.shafts());
 		data.put(HudValue.SESSION_POWDER, totals.powder());

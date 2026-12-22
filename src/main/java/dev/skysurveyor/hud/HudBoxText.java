@@ -22,7 +22,7 @@ import dev.skysurveyor.money.DropList;
 import dev.skysurveyor.skills.SkillLevels;
 
 public final class HudBoxText {
-	private static final Pattern TAG = Pattern.compile("\\{([^{}]*)}");
+	static final Pattern TAG = Pattern.compile("\\{([^{}]*)}");
 	private static final String STYLES = "lonm";
 	private static final long WAIT_STEP_MILLIS = 600;
 	static final String HIDE_START = "§";
@@ -82,7 +82,7 @@ public final class HudBoxText {
 		if (graph == null) return HudRow.text(text);
 		if (as == ShowAs.BOTH) return new HudRow(text, graph);
 		String name = line.advancedMode() ? "" : graphLabel(line.range() == Range.SHAFT && !data.inShaft() ? lastShaft(line.prefix) : line.prefix);
-		String label = "§" + (line.labelColor != null ? line.labelColor : box.labelColor) + (box.labelBold ? "§l" : "");
+		String label = labelStyle(box, line);
 		return new HudRow(name.isEmpty() ? null : label + name, graph);
 	}
 
@@ -168,7 +168,7 @@ public final class HudBoxText {
 		return switch (value.graph(line.range())) {
 			case BAR -> {
 				Object now = value(value, line.range(), line.target(), data, example);
-				int rgb = HudColor.argb(line.valueColor != null ? line.valueColor : box.valueColor);
+				int rgb = HudColor.argb(valueColor(box, line));
 				if (now instanceof SkillLevels.Level level) yield level.need() <= 0 ? null : new HudGraph.Bar((double) level.done() / level.need(), rgb);
 				Long max = data.max(value, example);
 				if (!(now instanceof Number n) || max == null || max <= 0) yield null;
@@ -181,7 +181,7 @@ public final class HudBoxText {
 			case LINE -> {
 				List<Double> points = data.efficiencyTrack(example);
 				yield points.size() < 2 ? null
-						: HudGraph.Line.of(points, data.usualEfficiency(example), HudColor.argb(line.valueColor != null ? line.valueColor : box.valueColor));
+						: HudGraph.Line.of(points, data.usualEfficiency(example), HudColor.argb(valueColor(box, line)));
 			}
 			case NONE -> null;
 		};
@@ -223,8 +223,8 @@ public final class HudBoxText {
 			Map<String, String> colors = HudRules.colors(HudRules.parse(line.advancedRules()), values);
 			return free(box, line, line.advancedText(box), colors, data, example) + paused(line, data, example);
 		}
-		String label = "§" + (line.labelColor != null ? line.labelColor : box.labelColor) + (box.labelBold ? "§l" : "");
-		String color = line.valueColor != null ? line.valueColor : box.valueColor;
+		String label = labelStyle(box, line);
+		String color = valueColor(box, line);
 		String styles = box.valueBold ? "§l" : "";
 		Range range = line.range();
 		String prefix = range == Range.SHAFT && !data.inShaft() ? lastShaft(line.prefix) : line.prefix;
@@ -237,6 +237,14 @@ public final class HudBoxText {
 		String text = line.dash() && !data.inShaft() && hudValue.followsShaft(range) ? HudFormat.MISSING
 				: oncePerHour(line.prefix, text(shown, range, line.target(), line.format, data, example));
 		return label + prefix + "§" + color + styles + paint(text, color, styles) + paused(line, data, example);
+	}
+
+	private static String labelStyle(Box box, Line line) {
+		return "§" + (line.labelColor != null ? line.labelColor : box.labelColor) + (box.labelBold ? "§l" : "");
+	}
+
+	private static String valueColor(Box box, Line line) {
+		return line.valueColor != null ? line.valueColor : box.valueColor;
 	}
 
 	static String paused(Line line, HudData data, boolean example) {
@@ -437,7 +445,7 @@ public final class HudBoxText {
 		return nodes;
 	}
 
-	private static boolean escaped(char next) {
+	static boolean escaped(char next) {
 		return next == '&' || next == '{';
 	}
 
