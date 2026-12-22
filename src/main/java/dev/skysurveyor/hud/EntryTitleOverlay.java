@@ -13,8 +13,8 @@ import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 
-import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.Fiesta;
+import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.Verdict;
 import dev.skysurveyor.data.FossilSpots;
 import dev.skysurveyor.data.ShaftNames;
@@ -31,30 +31,38 @@ public final class EntryTitleOverlay {
 
 	private final EntryTitle title = new EntryTitle(this::look);
 	private final Supplier<EntryTitleSettings> settings;
+	private final LiveGuide guide;
+	private final Supplier<String> shaftEvent;
+	private final Supplier<Fiesta.State> fiesta;
+	private final Supplier<HudData> data;
 	private EntryTitleSettings exampleFor;
 	private EntryTitle.Text example;
 
-	public EntryTitleOverlay(Supplier<EntryTitleSettings> settings) {
+	public EntryTitleOverlay(Supplier<EntryTitleSettings> settings, LiveGuide guide, Supplier<String> shaftEvent, Supplier<Fiesta.State> fiesta,
+			Supplier<HudData> data) {
 		this.settings = settings;
+		this.guide = guide;
+		this.shaftEvent = shaftEvent;
+		this.fiesta = fiesta;
+		this.data = data;
 	}
 
 	private EntryTitle.Look look(Shaft shaft) {
 		EntryTitleSettings shown = settings.get();
-		String verdict = shaft.corpses().isEmpty() ? null : verdict(shaft, shown);
-		EntryShaft facts = EntryShaft.atEntry(shaft, FossilSpots.defaults()::has, Surveyor.SHAFT_EVENTS.current(), fiesta(), verdict);
-		return EntryTitle.look(shown.template(), Surveyor.HUD.data(), facts, ShaftNames.defaults());
+		String verdict = shaft.corpses().isEmpty() ? null : verdict(guide, shaft, shown);
+		EntryShaft facts = EntryShaft.atEntry(shaft, FossilSpots.defaults()::has, shaftEvent.get(), fiesta(fiesta.get()), verdict);
+		return EntryTitle.look(shown.template(), data.get(), facts, ShaftNames.defaults());
 	}
 
-	public static String fiesta() {
-		Fiesta.State state = Surveyor.fiestaState();
+	public static String fiesta(Fiesta.State state) {
 		return state == null || state == Fiesta.State.NONE ? null : state.displayName();
 	}
 
-	public static String verdict(Shaft shaft, EntryTitleSettings shown) {
+	public static String verdict(LiveGuide guide, Shaft shaft, EntryTitleSettings shown) {
 		if (!shown.isVerdict()) return null;
-		Verdict verdict = Verdict.of(Surveyor.GUIDE.verdictGuide(), Surveyor.GUIDE.cachedNumbers(), shaft.id(), shaft.corpses());
+		Verdict verdict = Verdict.of(guide.verdictGuide(), guide.cachedNumbers(), shaft.id(), shaft.corpses());
 		if (verdict != null) return verdict.text();
-		return Verdict.waiting(Surveyor.GUIDE.verdictGuide(), Surveyor.GUIDE.cachedNumbers(), shaft.id(), shaft.corpses());
+		return Verdict.waiting(guide.verdictGuide(), guide.cachedNumbers(), shaft.id(), shaft.corpses());
 	}
 
 	public void onEvent(ShaftEvent event) {

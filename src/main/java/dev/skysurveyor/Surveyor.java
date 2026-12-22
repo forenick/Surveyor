@@ -62,15 +62,16 @@ import dev.skysurveyor.util.IoThread;
 public class Surveyor implements ClientModInitializer {
 	public static final String MOD_ID = "skysurveyor";
 
-	static final String VERSION = modVersion();
+	static final String VERSION = FabricLoader.getInstance().getModContainer(MOD_ID)
+			.map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse(null);
 	public static final IoThread IO = new IoThread("Surveyor IO");
 	public static final LiveTracker TRACKER = new LiveTracker();
-	public static final ShaftEventWatch SHAFT_EVENTS = new ShaftEventWatch(TextPatterns.defaults());
 	public static final LiveSettings SETTINGS = new LiveSettings();
-	public static final ShaftRecorder RECORDER = new ShaftRecorder(SETTINGS::get, TRACKER, VERSION);
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS, IO);
 	static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, MONEY, SETTINGS);
 	public static final JournalRun JOURNAL = LIVE_JOURNAL.run();
+	public static final ShaftRecorder RECORDER = new ShaftRecorder(SETTINGS::get, TRACKER, VERSION);
+	public static final ShaftEventWatch SHAFT_EVENTS = new ShaftEventWatch(TextPatterns.defaults());
 	public static final LiveEffects EFFECTS = new LiveEffects();
 	public static final EventLog EVENT_LOG = new EventLog();
 	static final LiveEventLog LIVE_EVENT_LOG = new LiveEventLog(EVENT_LOG, JOURNAL::activeSession, RECORDER);
@@ -82,29 +83,31 @@ public class Surveyor implements ClientModInitializer {
 			RECORDER::onAbilityWidget, () -> SETTINGS.get().mining().isCountdownAlert(), () -> SETTINGS.get().mining().countdownSeconds());
 	public static final LiveDeployables DEPLOYABLES = new LiveDeployables(TRACKER, () -> SETTINGS.get().mining().isDeployableAlert(),
 			ALERT_TITLE);
+	public static final LiveSkills SKILLS = new LiveSkills(SETTINGS, ALERT_TITLE);
+	public static final LiveEntryCooldown ENTRY_COOLDOWN = new LiveEntryCooldown(() -> SETTINGS.get().mining(), ALERT_TITLE, RECORDER);
+	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal(), ENTRY_COOLDOWN::left);
+	public static final LiveProgression PROGRESSION = new LiveProgression(Surveyor::gearPlace, EFFECTS::onSkyblock, RECORDER::onGearSeen);
+	public static final ProgressionRows PROGRESSION_ROWS = new ProgressionRows(task -> Minecraft.getInstance().execute(task));
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing, ABILITY::view,
-			ABILITY::widgetMissing, DEPLOYABLES::view);
+			ABILITY::widgetMissing, DEPLOYABLES::view, GUIDE, SKILLS, PORTAL::ownLeft, ENTRY_COOLDOWN::left, SHAFT_EVENTS::current,
+			Surveyor::fiestaState, PROGRESSION, PROGRESSION_ROWS, VERSION);
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
 	public static final LiveLooks LOOKS = new LiveLooks(() -> SETTINGS.get().looks(), () -> HUD.layout().boxes);
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);
 	public static final LiveRanOut RAN_OUT = new LiveRanOut(EFFECTS, Surveyor::inMines, () -> SETTINGS.get().mining().isEffectAlert(),
 			ALERT_TITLE);
-	public static final LiveSkills SKILLS = new LiveSkills(SETTINGS, ALERT_TITLE);
 	public static final LiveSwapDrill SWAP_DRILL = new LiveSwapDrill(() -> SETTINGS.get().mining().isSwapDrillAlert(),
 			() -> SETTINGS.get().mining().swapDrillCold(), ALERT_TITLE);
-	static final EntryTitleOverlay ENTRY_TITLE = new EntryTitleOverlay(() -> SETTINGS.get().entryTitle());
+	static final EntryTitleOverlay ENTRY_TITLE = new EntryTitleOverlay(() -> SETTINGS.get().entryTitle(), GUIDE, SHAFT_EVENTS::current,
+			Surveyor::fiestaState, HUD::data);
 	static final FossilWaypointRenderer FOSSIL_WAYPOINT = new FossilWaypointRenderer(TRACKER::currentShaft,
 			() -> SETTINGS.get().waypoints());
-	public static final LiveEntryCooldown ENTRY_COOLDOWN = new LiveEntryCooldown(() -> SETTINGS.get().mining(), ALERT_TITLE, RECORDER);
-	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal(), ENTRY_COOLDOWN::left);
 	public static final LiveCorpses CORPSES = new LiveCorpses(TRACKER::currentShaft, () -> SETTINGS.get().waypoints());
 	public static final LiveLeap LEAP = new LiveLeap(() -> SETTINGS.get().waypoints(), RECORDER::onLeap);
 	public static volatile CrashPickup.Crash lastCrash;
 	public static final LiveChecks CHECKS = new LiveChecks(EFFECTS::onSkyblock, MONEY, GUIDE, EVENT_LOG, JOURNAL, LIVE_JOURNAL::skippedLines, SETTINGS,
 			() -> lastCrash);
 	public static final LiveGear GEAR = new LiveGear();
-	public static final LiveProgression PROGRESSION = new LiveProgression(Surveyor::gearPlace, EFFECTS::onSkyblock, RECORDER::onGearSeen);
-	public static final ProgressionRows PROGRESSION_ROWS = new ProgressionRows(task -> Minecraft.getInstance().execute(task));
 	public static final LiveGoalAlert GOAL_ALERT = new LiveGoalAlert(HUD::goal, LiveHud::modScreenOpen, () -> SETTINGS.get().mining().isGoalAlert(),
 			ALERT_TITLE);
 	public static final ErrorNotice ERROR_NOTICE = new ErrorNotice();
@@ -159,10 +162,5 @@ public class Surveyor implements ClientModInitializer {
 
 	public static Map<String, Integer> journalSkippedLines() {
 		return LIVE_JOURNAL.skippedLines();
-	}
-
-	public static String modVersion() {
-		return FabricLoader.getInstance().getModContainer(MOD_ID)
-				.map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse(null);
 	}
 }
