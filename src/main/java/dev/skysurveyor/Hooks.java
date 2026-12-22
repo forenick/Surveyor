@@ -114,7 +114,7 @@ final class Hooks {
 		Guard.run("hud start", () -> HUD.start(client));
 	}
 
-	// one io thread, order matters
+	// money reads the settings on the io thread, deleteOld keeps every log until they are read
 	private static void startFiles(Minecraft client) {
 		Path folder = DataFolder.in(client.gameDirectory.toPath());
 		long started = System.currentTimeMillis();
