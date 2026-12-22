@@ -34,7 +34,6 @@ class WithersTest {
 
 	private static final Map<String, Set<String>> WIDER = Map.of(
 			"MoneySettings.withOwnMetal", Set.of("ownMetal", "campfires", "consumables"),
-			"MiningSettings.withReadyAlert", Set.of("readySound", "readyTitle"),
 			"EntryTitleSettings.withTemplate", Set.of("title", "lines", "rules"));
 
 	private static final Set<String> NEEDS_A_JOURNAL = Set.of("CalculatorSettings.withKnown");

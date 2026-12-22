@@ -102,7 +102,6 @@ In a shaft / Toast time lowest
   summary.seconds: 1.0
 Mining / Ability ready alert flipped
   mining.readySound: false
-  mining.readyTitle: false
 Mining / Ability countdown flipped
   mining.countdownAlert: true
 Mining / Ability countdown / Seconds = 3s

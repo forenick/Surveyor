@@ -9,15 +9,14 @@ import static dev.skysurveyor.settings.Records.with;
 import static dev.skysurveyor.settings.Records.within;
 
 public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effectAlert, Boolean deployableAlert, Boolean holdBoostAlert,
-		Boolean readyTitle, Boolean swapDrillAlert, Integer swapDrillCold, Boolean goalAlert, Boolean cooldownAlert, Integer cooldownSeconds,
+		Boolean swapDrillAlert, Integer swapDrillCold, Boolean goalAlert, Boolean cooldownAlert, Integer cooldownSeconds,
 		Boolean blockEarlyEntry, Boolean levelUpAlert, Boolean countdownAlert, Integer countdownSeconds) {
 	public static final int MIN_COLD = 1;
 	// before DEFAULTS, constructor reads it
 	public static final List<Integer> COUNTDOWN_SECONDS = List.of(3, 5, 10);
 	public static final int MAX_COLD = 100;
 
-	public static final MiningSettings DEFAULTS = new MiningSettings(null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-			null);
+	public static final MiningSettings DEFAULTS = new MiningSettings(null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
 	public MiningSettings {
 		readySound = or(readySound, true);
@@ -25,7 +24,6 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 		effectAlert = or(effectAlert, true);
 		deployableAlert = or(deployableAlert, true);
 		holdBoostAlert = or(holdBoostAlert, true);
-		readyTitle = or(readyTitle, true);
 		swapDrillAlert = or(swapDrillAlert, false);
 		swapDrillCold = within(swapDrillCold, MIN_COLD, MAX_COLD, 50);
 		goalAlert = or(goalAlert, true);
@@ -58,7 +56,7 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 	}
 
 	public MiningSettings withReadyAlert(boolean value) {
-		return with(with(this, "readySound", value), "readyTitle", value);
+		return with(this, "readySound", value);
 	}
 
 	public MiningSettings withPityAlert(boolean value) {

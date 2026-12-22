@@ -80,7 +80,6 @@
     "effectAlert": false,
     "deployableAlert": false,
     "holdBoostAlert": false,
-    "readyTitle": false,
     "swapDrillAlert": true,
     "swapDrillCold": 1,
     "goalAlert": false,

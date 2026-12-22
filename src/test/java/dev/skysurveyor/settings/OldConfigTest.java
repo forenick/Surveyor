@@ -393,7 +393,6 @@ class OldConfigTest {
 				    "effectAlert": true,
 				    "deployableAlert": true,
 				    "holdBoostAlert": true,
-				    "readyTitle": true,
 				    "swapDrillAlert": false,
 				    "swapDrillCold": 50,
 				    "goalAlert": true,
