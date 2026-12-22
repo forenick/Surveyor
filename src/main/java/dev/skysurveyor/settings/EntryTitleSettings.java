@@ -8,6 +8,7 @@ import com.google.gson.annotations.SerializedName;
 import dev.skysurveyor.hud.EntryTemplate;
 
 import static dev.skysurveyor.settings.Records.or;
+import static dev.skysurveyor.settings.Records.with;
 import static dev.skysurveyor.settings.Records.within;
 
 public record EntryTitleSettings(Boolean show, Double seconds, Boolean verdict, ShowIn showIn, String title, List<String> lines,
@@ -71,19 +72,19 @@ public record EntryTitleSettings(Boolean show, Double seconds, Boolean verdict, 
 	}
 
 	public EntryTitleSettings withShow(boolean value) {
-		return new EntryTitleSettings(value, seconds, verdict, showIn, title, lines, rules);
+		return with(this, "show", value);
 	}
 
 	public EntryTitleSettings withSeconds(double value) {
-		return new EntryTitleSettings(show, value, verdict, showIn, title, lines, rules);
+		return with(this, "seconds", value);
 	}
 
 	public EntryTitleSettings withVerdict(boolean value) {
-		return new EntryTitleSettings(show, seconds, value, showIn, title, lines, rules);
+		return with(this, "verdict", value);
 	}
 
 	public EntryTitleSettings withShowIn(ShowIn value) {
-		return new EntryTitleSettings(show, seconds, verdict, value, title, lines, rules);
+		return with(this, "showIn", value);
 	}
 
 	public EntryTitleSettings withTemplate(EntryTemplate template) {

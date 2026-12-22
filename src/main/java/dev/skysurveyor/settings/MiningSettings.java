@@ -5,6 +5,7 @@ import java.util.List;
 import dev.skysurveyor.mining.EntryCooldown;
 
 import static dev.skysurveyor.settings.Records.or;
+import static dev.skysurveyor.settings.Records.with;
 import static dev.skysurveyor.settings.Records.within;
 
 public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effectAlert, Boolean deployableAlert, Boolean holdBoostAlert,
@@ -57,23 +58,23 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 	}
 
 	public MiningSettings withReadyAlert(boolean value) {
-		return new MiningSettings(value, pityAlert, effectAlert, deployableAlert, holdBoostAlert, value, swapDrillAlert, swapDrillCold, goalAlert, cooldownAlert, cooldownSeconds, blockEarlyEntry, levelUpAlert, countdownAlert, countdownSeconds);
+		return with(with(this, "readySound", value), "readyTitle", value);
 	}
 
 	public MiningSettings withPityAlert(boolean value) {
-		return new MiningSettings(readySound, value, effectAlert, deployableAlert, holdBoostAlert, readyTitle, swapDrillAlert, swapDrillCold, goalAlert, cooldownAlert, cooldownSeconds, blockEarlyEntry, levelUpAlert, countdownAlert, countdownSeconds);
+		return with(this, "pityAlert", value);
 	}
 
 	public MiningSettings withEffectAlert(boolean value) {
-		return new MiningSettings(readySound, pityAlert, value, deployableAlert, holdBoostAlert, readyTitle, swapDrillAlert, swapDrillCold, goalAlert, cooldownAlert, cooldownSeconds, blockEarlyEntry, levelUpAlert, countdownAlert, countdownSeconds);
+		return with(this, "effectAlert", value);
 	}
 
 	public MiningSettings withDeployableAlert(boolean value) {
-		return new MiningSettings(readySound, pityAlert, effectAlert, value, holdBoostAlert, readyTitle, swapDrillAlert, swapDrillCold, goalAlert, cooldownAlert, cooldownSeconds, blockEarlyEntry, levelUpAlert, countdownAlert, countdownSeconds);
+		return with(this, "deployableAlert", value);
 	}
 
 	public MiningSettings withHoldBoostAlert(boolean value) {
-		return new MiningSettings(readySound, pityAlert, effectAlert, deployableAlert, value, readyTitle, swapDrillAlert, swapDrillCold, goalAlert, cooldownAlert, cooldownSeconds, blockEarlyEntry, levelUpAlert, countdownAlert, countdownSeconds);
+		return with(this, "holdBoostAlert", value);
 	}
 
 	public boolean isSwapDrillAlert() {
@@ -81,11 +82,11 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 	}
 
 	public MiningSettings withSwapDrillAlert(boolean value) {
-		return new MiningSettings(readySound, pityAlert, effectAlert, deployableAlert, holdBoostAlert, readyTitle, value, swapDrillCold, goalAlert, cooldownAlert, cooldownSeconds, blockEarlyEntry, levelUpAlert, countdownAlert, countdownSeconds);
+		return with(this, "swapDrillAlert", value);
 	}
 
 	public MiningSettings withSwapDrillCold(int value) {
-		return new MiningSettings(readySound, pityAlert, effectAlert, deployableAlert, holdBoostAlert, readyTitle, swapDrillAlert, value, goalAlert, cooldownAlert, cooldownSeconds, blockEarlyEntry, levelUpAlert, countdownAlert, countdownSeconds);
+		return with(this, "swapDrillCold", value);
 	}
 
 	public boolean isGoalAlert() {
@@ -93,8 +94,7 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 	}
 
 	public MiningSettings withGoalAlert(boolean value) {
-		return new MiningSettings(readySound, pityAlert, effectAlert, deployableAlert, holdBoostAlert, readyTitle, swapDrillAlert, swapDrillCold, value,
-				cooldownAlert, cooldownSeconds, blockEarlyEntry, levelUpAlert, countdownAlert, countdownSeconds);
+		return with(this, "goalAlert", value);
 	}
 
 	public boolean isCooldownAlert() {
@@ -106,18 +106,15 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 	}
 
 	public MiningSettings withCooldownAlert(boolean value) {
-		return new MiningSettings(readySound, pityAlert, effectAlert, deployableAlert, holdBoostAlert, readyTitle, swapDrillAlert, swapDrillCold, goalAlert, value,
-				cooldownSeconds, blockEarlyEntry, levelUpAlert, countdownAlert, countdownSeconds);
+		return with(this, "cooldownAlert", value);
 	}
 
 	public MiningSettings withCooldownSeconds(int value) {
-		return new MiningSettings(readySound, pityAlert, effectAlert, deployableAlert, holdBoostAlert, readyTitle, swapDrillAlert, swapDrillCold, goalAlert,
-				cooldownAlert, value, blockEarlyEntry, levelUpAlert, countdownAlert, countdownSeconds);
+		return with(this, "cooldownSeconds", value);
 	}
 
 	public MiningSettings withBlockEarlyEntry(boolean value) {
-		return new MiningSettings(readySound, pityAlert, effectAlert, deployableAlert, holdBoostAlert, readyTitle, swapDrillAlert, swapDrillCold, goalAlert,
-				cooldownAlert, cooldownSeconds, value, levelUpAlert, countdownAlert, countdownSeconds);
+		return with(this, "blockEarlyEntry", value);
 	}
 
 	public boolean isCountdownAlert() {
@@ -125,13 +122,11 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 	}
 
 	public MiningSettings withCountdownAlert(boolean value) {
-		return new MiningSettings(readySound, pityAlert, effectAlert, deployableAlert, holdBoostAlert, readyTitle, swapDrillAlert, swapDrillCold, goalAlert,
-				cooldownAlert, cooldownSeconds, blockEarlyEntry, levelUpAlert, value, countdownSeconds);
+		return with(this, "countdownAlert", value);
 	}
 
 	public MiningSettings withCountdownSeconds(int value) {
-		return new MiningSettings(readySound, pityAlert, effectAlert, deployableAlert, holdBoostAlert, readyTitle, swapDrillAlert, swapDrillCold, goalAlert,
-				cooldownAlert, cooldownSeconds, blockEarlyEntry, levelUpAlert, countdownAlert, value);
+		return with(this, "countdownSeconds", value);
 	}
 
 	public boolean isLevelUpAlert() {
@@ -139,7 +134,6 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 	}
 
 	public MiningSettings withLevelUpAlert(boolean value) {
-		return new MiningSettings(readySound, pityAlert, effectAlert, deployableAlert, holdBoostAlert, readyTitle, swapDrillAlert, swapDrillCold, goalAlert,
-				cooldownAlert, cooldownSeconds, blockEarlyEntry, value, countdownAlert, countdownSeconds);
+		return with(this, "levelUpAlert", value);
 	}
 }

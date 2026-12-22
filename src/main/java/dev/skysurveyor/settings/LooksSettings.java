@@ -6,6 +6,7 @@ import java.time.Month;
 import com.google.gson.annotations.SerializedName;
 
 import static dev.skysurveyor.settings.Records.or;
+import static dev.skysurveyor.settings.Records.with;
 
 public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Boolean moves, Integer opacity, Boolean hud, Boolean board) {
 	public static final LooksSettings DEFAULTS = new LooksSettings(null, null, null, null, null, null, null, null);
@@ -90,34 +91,34 @@ public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Bo
 	}
 
 	public LooksSettings withLook(Look value) {
-		return new LooksSettings(value, style, accent, snow, moves, opacity, hud, board);
+		return with(this, "look", value);
 	}
 
 	public LooksSettings withStyle(Style value) {
-		return new LooksSettings(look, value, accent, snow, moves, opacity, hud, board);
+		return with(this, "style", value);
 	}
 
 	public LooksSettings withAccent(Accent value) {
-		return new LooksSettings(look, style, value, snow, moves, opacity, hud, board);
+		return with(this, "accent", value);
 	}
 
 	public LooksSettings withSnow(Snow value) {
-		return new LooksSettings(look, style, accent, value, moves, opacity, hud, board);
+		return with(this, "snow", value);
 	}
 
 	public LooksSettings withMoves(boolean value) {
-		return new LooksSettings(look, style, accent, snow, value, opacity, hud, board);
+		return with(this, "moves", value);
 	}
 
 	public LooksSettings withOpacity(int value) {
-		return new LooksSettings(look, style, accent, snow, moves, Math.clamp(value, MIN_OPACITY, MAX_OPACITY), hud, board);
+		return with(this, "opacity", value);
 	}
 
 	public LooksSettings withHud(boolean value) {
-		return new LooksSettings(look, style, accent, snow, moves, opacity, value, board);
+		return with(this, "hud", value);
 	}
 
 	public LooksSettings withBoard(boolean value) {
-		return new LooksSettings(look, style, accent, snow, moves, opacity, hud, value);
+		return with(this, "board", value);
 	}
 }

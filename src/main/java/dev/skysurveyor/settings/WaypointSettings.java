@@ -3,6 +3,7 @@ package dev.skysurveyor.settings;
 import dev.skysurveyor.util.Format;
 
 import static dev.skysurveyor.settings.Records.or;
+import static dev.skysurveyor.settings.Records.with;
 
 public record WaypointSettings(Boolean fossil, String color, Boolean corpse, String corpseColor, Boolean leap, String leapColor,
 		Boolean leapArc) {
@@ -37,19 +38,19 @@ public record WaypointSettings(Boolean fossil, String color, Boolean corpse, Str
 	}
 
 	public WaypointSettings withFossil(boolean value) {
-		return new WaypointSettings(value, color, corpse, corpseColor, leap, leapColor, leapArc);
+		return with(this, "fossil", value);
 	}
 
 	public WaypointSettings withColor(int rgb) {
-		return new WaypointSettings(fossil, Format.hex(rgb), corpse, corpseColor, leap, leapColor, leapArc);
+		return with(this, "color", Format.hex(rgb));
 	}
 
 	public WaypointSettings withCorpse(boolean value) {
-		return new WaypointSettings(fossil, color, value, corpseColor, leap, leapColor, leapArc);
+		return with(this, "corpse", value);
 	}
 
 	public WaypointSettings withCorpseColor(int rgb) {
-		return new WaypointSettings(fossil, color, corpse, Format.hex(rgb), leap, leapColor, leapArc);
+		return with(this, "corpseColor", Format.hex(rgb));
 	}
 
 	public boolean isLeap() {
@@ -57,7 +58,7 @@ public record WaypointSettings(Boolean fossil, String color, Boolean corpse, Str
 	}
 
 	public WaypointSettings withLeap(boolean value) {
-		return new WaypointSettings(fossil, color, corpse, corpseColor, value, leapColor, leapArc);
+		return with(this, "leap", value);
 	}
 
 	public int leapRgb() {
@@ -66,7 +67,7 @@ public record WaypointSettings(Boolean fossil, String color, Boolean corpse, Str
 	}
 
 	public WaypointSettings withLeapColor(int rgb) {
-		return new WaypointSettings(fossil, color, corpse, corpseColor, leap, Format.hex(rgb), leapArc);
+		return with(this, "leapColor", Format.hex(rgb));
 	}
 
 	public boolean isLeapArc() {
@@ -74,6 +75,6 @@ public record WaypointSettings(Boolean fossil, String color, Boolean corpse, Str
 	}
 
 	public WaypointSettings withLeapArc(boolean value) {
-		return new WaypointSettings(fossil, color, corpse, corpseColor, leap, leapColor, value);
+		return with(this, "leapArc", value);
 	}
 }

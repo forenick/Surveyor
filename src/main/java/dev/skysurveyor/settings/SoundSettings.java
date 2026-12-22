@@ -66,19 +66,25 @@ public record SoundSettings(String ready, Integer readyVolume, String hold, Inte
 	}
 
 	public SoundSettings with(AlertSound sound, String pick) {
-		return new SoundSettings(sound == AlertSound.READY ? pick : ready, readyVolume, sound == AlertSound.HOLD ? pick : hold, holdVolume,
-				sound == AlertSound.PITY ? pick : pity, pityVolume, sound == AlertSound.EFFECT ? pick : effect, effectVolume,
-				sound == AlertSound.DEPLOYABLE ? pick : deployable, deployableVolume, sound == AlertSound.SWAP_DRILL ? pick : swapDrill,
-				swapDrillVolume, sound == AlertSound.GOAL ? pick : goal, goalVolume, sound == AlertSound.COOLDOWN ? pick : cooldown, cooldownVolume,
-				sound == AlertSound.LEVEL_UP ? pick : levelUp, levelUpVolume, sound == AlertSound.COUNTDOWN ? pick : countdown, countdownVolume);
+		return Records.with(this, key(sound), pick);
 	}
 
 	public SoundSettings withVolume(AlertSound sound, int volume) {
-		return new SoundSettings(ready, sound == AlertSound.READY ? volume : readyVolume, hold, sound == AlertSound.HOLD ? volume : holdVolume,
-				pity, sound == AlertSound.PITY ? volume : pityVolume, effect, sound == AlertSound.EFFECT ? volume : effectVolume, deployable,
-				sound == AlertSound.DEPLOYABLE ? volume : deployableVolume, swapDrill,
-				sound == AlertSound.SWAP_DRILL ? volume : swapDrillVolume, goal, sound == AlertSound.GOAL ? volume : goalVolume, cooldown,
-				sound == AlertSound.COOLDOWN ? volume : cooldownVolume, levelUp, sound == AlertSound.LEVEL_UP ? volume : levelUpVolume, countdown,
-				sound == AlertSound.COUNTDOWN ? volume : countdownVolume);
+		return Records.with(this, key(sound) + "Volume", volume);
+	}
+
+	private static String key(AlertSound sound) {
+		return switch (sound) {
+			case READY -> "ready";
+			case HOLD -> "hold";
+			case PITY -> "pity";
+			case EFFECT -> "effect";
+			case DEPLOYABLE -> "deployable";
+			case SWAP_DRILL -> "swapDrill";
+			case GOAL -> "goal";
+			case COOLDOWN -> "cooldown";
+			case LEVEL_UP -> "levelUp";
+			case COUNTDOWN -> "countdown";
+		};
 	}
 }

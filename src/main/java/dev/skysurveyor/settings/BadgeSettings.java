@@ -3,6 +3,7 @@ package dev.skysurveyor.settings;
 import com.google.gson.annotations.SerializedName;
 
 import static dev.skysurveyor.settings.Records.or;
+import static dev.skysurveyor.settings.Records.with;
 
 // field names are saved
 public record BadgeSettings(Placement placement, String ownRank, String ownRankUuid) {
@@ -22,7 +23,7 @@ public record BadgeSettings(Placement placement, String ownRank, String ownRankU
 	}
 
 	public BadgeSettings withPlacement(Placement value) {
-		return new BadgeSettings(value, ownRank, ownRankUuid);
+		return with(this, "placement", value);
 	}
 
 	public BadgeSettings withOwnRank(String rank, String uuid) {

@@ -3,6 +3,7 @@ package dev.skysurveyor.settings;
 import com.google.gson.annotations.SerializedName;
 
 import static dev.skysurveyor.settings.Records.or;
+import static dev.skysurveyor.settings.Records.with;
 import static dev.skysurveyor.settings.Records.within;
 
 public record SummarySettings(Show show, Style style, Position position, Double seconds) {
@@ -57,18 +58,18 @@ public record SummarySettings(Show show, Style style, Position position, Double 
 	}
 
 	public SummarySettings withShow(Show value) {
-		return new SummarySettings(value, style, position, seconds);
+		return with(this, "show", value);
 	}
 
 	public SummarySettings withStyle(Style value) {
-		return new SummarySettings(show, value, position, seconds);
+		return with(this, "style", value);
 	}
 
 	public SummarySettings withPosition(Position value) {
-		return new SummarySettings(show, style, value, seconds);
+		return with(this, "position", value);
 	}
 
 	public SummarySettings withSeconds(double value) {
-		return new SummarySettings(show, style, position, value);
+		return with(this, "seconds", value);
 	}
 }

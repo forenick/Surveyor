@@ -3,6 +3,7 @@ package dev.skysurveyor.settings;
 import com.google.gson.annotations.SerializedName;
 
 import static dev.skysurveyor.settings.Records.or;
+import static dev.skysurveyor.settings.Records.with;
 
 public record DevSettings(AutoRecord autoRecord, KeepRecordings keepRecordings, Boolean recordScreens, Boolean anonymize,
 		Boolean debugOverlay, Boolean fullLog) {
@@ -63,26 +64,26 @@ public record DevSettings(AutoRecord autoRecord, KeepRecordings keepRecordings, 
 	}
 
 	public DevSettings withAutoRecord(AutoRecord value) {
-		return new DevSettings(value, keepRecordings, recordScreens, anonymize, debugOverlay, fullLog);
+		return with(this, "autoRecord", value);
 	}
 
 	public DevSettings withKeepRecordings(KeepRecordings value) {
-		return new DevSettings(autoRecord, value, recordScreens, anonymize, debugOverlay, fullLog);
+		return with(this, "keepRecordings", value);
 	}
 
 	public DevSettings withRecordScreens(boolean value) {
-		return new DevSettings(autoRecord, keepRecordings, value, anonymize, debugOverlay, fullLog);
+		return with(this, "recordScreens", value);
 	}
 
 	public DevSettings withAnonymize(boolean value) {
-		return new DevSettings(autoRecord, keepRecordings, recordScreens, value, debugOverlay, fullLog);
+		return with(this, "anonymize", value);
 	}
 
 	public DevSettings withDebugOverlay(boolean value) {
-		return new DevSettings(autoRecord, keepRecordings, recordScreens, anonymize, value, fullLog);
+		return with(this, "debugOverlay", value);
 	}
 
 	public DevSettings withFullLog(boolean value) {
-		return new DevSettings(autoRecord, keepRecordings, recordScreens, anonymize, debugOverlay, value);
+		return with(this, "fullLog", value);
 	}
 }
