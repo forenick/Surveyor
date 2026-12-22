@@ -1,9 +1,14 @@
 package dev.skysurveyor.progression;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.progression.HotmTree.Kind;
@@ -29,6 +34,49 @@ class HotmTreeTest {
 
 	static HotmNow read() {
 		return HotmNow.of(TREE, fed(), "crystaline", NOW);
+	}
+
+	private static JsonObject cleared() throws IOException {
+		try (InputStream in = HotmTreeTest.class.getResourceAsStream("/progression/hotm-cleared.jsonl")) {
+			return JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+		}
+	}
+
+	@Test
+	void clearedTreeCanBePlannedFromTheHalfOnScreen() throws IOException {
+		Gear gear = fed();
+		OwnedTest.feed(gear, cleared(), NOW + 1);
+		HotmNow now = HotmNow.of(TREE, gear, "crystaline", NOW + 1);
+		assertTrue(now.whole());
+		assertEquals(Map.of("Core of the Mountain", 10), now.levels());
+		assertEquals(25, now.tokens());
+		Gear fresh = new Gear();
+		OwnedTest.feed(fresh, cleared(), NOW);
+		assertEquals(now.levels(), HotmNow.of(TREE, fresh, "crystaline", NOW).levels());
+		HotmPlan plan = HotmPlan.of(TREE, now, now.levels()).up(TREE.perk("Mining Speed"), 5);
+		assertEquals("Mining Speed", plan.next(plan.changes(s -> 0), null).perk().name());
+	}
+
+	@Test
+	void halfLoadedMenuIsNotAClearedTree() throws IOException {
+		Gear gear = fed();
+		JsonObject menu = cleared();
+		menu.getAsJsonArray("slots").asList().removeIf(s -> s.getAsJsonObject().get("slot").getAsInt() == 52);
+		OwnedTest.feed(gear, menu, NOW + 1);
+		assertFalse(HotmNow.of(TREE, gear, "crystaline", NOW + 1).whole());
+	}
+
+	@Test
+	void planStaysThroughAReset() throws IOException {
+		Gear gear = fed();
+		HotmNow before = HotmNow.of(TREE, gear, "crystaline", NOW);
+		HotmPlans plans = new HotmPlans();
+		HotmPlan plan = HotmPlan.of(TREE, before, before.levels()).up(TREE.perk("Mining Speed"), 5);
+		plans.put("crystaline", true, plan);
+		Map<String, Integer> planned = plans.get("crystaline").levels();
+		OwnedTest.feed(gear, cleared(), NOW + 1);
+		assertFalse(plans.follow(TREE, "crystaline", before, HotmNow.of(TREE, gear, "crystaline", NOW + 1)));
+		assertEquals(planned, plans.get("crystaline").levels());
 	}
 
 	@Test

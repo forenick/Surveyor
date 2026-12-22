@@ -167,6 +167,16 @@ public class HotmPlanShots implements FabricClientGameTest {
 		});
 		hover(context, "Rags to Riches");
 		shot(context, "hotm-tier-7-scale" + scale);
+		context.runOnClient(mc -> {
+			Surveyor.PROGRESSION.gear().hotm(10, 0, AT + 2);
+			feed("crystaline", false, "Core of the Mountain=10", List.of(), AT + 2);
+			Surveyor.PROGRESSION.unmark("none");
+		});
+		context.waitTicks(20);
+		context.runOnClient(mc -> plans.startOver());
+		park(context);
+		shot(context, "hotm-cleared-scale" + scale);
+		check(context.computeOnClient(mc -> plans.plan() != null && plans.plan().levels().size() == 1), "cleared tree has no page");
 	}
 
 	private void outline(ClientGameTestContext context, int scale) {
@@ -260,7 +270,8 @@ public class HotmPlanShots implements FabricClientGameTest {
 			Gear.Perk seen = new Gear.Perk(at, have.getOrDefault(p.name(), 0), p.max(), !off.contains(p.name()), 0);
 			(p.max() == 1 ? singles : perks).put(p.name(), seen);
 		}
-		GearTrees.Bar bar = new GearTrees.Bar(at, Map.of("token", 0L, "mithril", 12_342_571L, "gemstone", 22_264_887L, "glacite", 50_301_802L), table.spent(have));
+		long tokens = 25 - table.spent(have).getOrDefault(HotmTree.TOKEN, 0L);
+		GearTrees.Bar bar = new GearTrees.Bar(at, Map.of("token", tokens, "mithril", 12_342_571L, "gemstone", 22_264_887L, "glacite", 50_301_802L), table.spent(have));
 		Surveyor.PROGRESSION.gear().tree(name, shaft, perks, singles, bar, true, true, at);
 	}
 

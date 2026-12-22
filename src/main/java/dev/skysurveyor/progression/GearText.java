@@ -29,6 +29,8 @@ public final class GearText {
 			"gear.xp_consumables_screen", "gear.equipment_screen", "gear.pets_screen", "gear.bag_screen", "gear.hotm_screen");
 	private static final int HELD = 2;
 
+	private static final int RESET_SLOT = 52;
+
 	public record Slot(int index, String name, List<String> lore, JsonObject custom) {
 	}
 
@@ -134,6 +136,8 @@ public final class GearText {
 		int unlocked = 0;
 		int locked = 0;
 		for (Slot s : slots) {
+			// a cleared tree has a blank pane here and no reset button, a half loaded menu has nothing here
+			if (s.index() == RESET_SLOT && s.lore().isEmpty()) refund = Map.of();
 			if (s.lore().isEmpty()) continue;
 			Matcher tier = patterns.match("gear.hotm_tier", TextPatterns.clean(s.name()).strip());
 			if (tier != null) {
