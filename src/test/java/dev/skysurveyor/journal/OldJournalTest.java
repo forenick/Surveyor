@@ -108,7 +108,7 @@ class OldJournalTest {
 		Path config = dir.resolve("config.json");
 		if (!Files.exists(config)) return MoneySettings.DEFAULTS;
 		JsonObject json = JsonParser.parseString(OldSaves.read(config)).getAsJsonObject();
-		return new Gson().fromJson(json.get("money"), MoneySettings.class).repaired();
+		return new Gson().fromJson(json.get("money"), MoneySettings.class);
 	}
 
 	private static String numbers(List<JournalEntry> entries, MoneySettings settings) {

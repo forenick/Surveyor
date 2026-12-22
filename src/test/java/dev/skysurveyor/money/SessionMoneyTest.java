@@ -34,9 +34,6 @@ import dev.skysurveyor.report.SessionView;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
-import dev.skysurveyor.settings.MoneySettings.MetalTier;
-import dev.skysurveyor.settings.MoneySettings.OldShafts;
-import dev.skysurveyor.settings.MoneySettings.SellPrice;
 
 import static dev.skysurveyor.journal.SessionBuilder.session;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -54,8 +51,7 @@ class SessionMoneyTest {
 			"GLOSSY_GEMSTONE", new ItemPrice(50_000.0, 55_000.0, null),
 			"GLACITE", new ItemPrice(8.0, 9.0, null));
 	private static final ItemIds IDS = ItemIds.bundled(Map.of("Glossy Gemstone", "GLOSSY_GEMSTONE", "Glacite", "GLACITE"));
-	private static final MoneySettings FINE = new MoneySettings(SellPrice.INSTA_SELL, GemTier.FINE, 1.125, OldShafts.THAT_DAY, Crystals.ZERO,
-			false, MetalTier.ENCHANTED, MoneySettings.OwnMetal.INSTA_BUY);
+	private static final MoneySettings FINE = MoneySettings.DEFAULTS.withGemTier(GemTier.FINE).withCrystals(Crystals.ZERO);
 
 	private static final long START = 1_794_754_944_000L;
 	private static final long LAST_EXIT = START + 68 * 60_000L + 13_000;
