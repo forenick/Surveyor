@@ -59,6 +59,7 @@ public final class SellPanel {
 	private static final int FOCUS = 0x26FFFFFF;
 	private static final int DIM = 0xA6131313;
 	private static final int GREEN = 0xFF55FF55;
+	private static final Map<Integer, Boolean> marks = new HashMap<>();
 	private static final int TIP_GAP = 12;
 	private static final long RECHECK_MS = 250;
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
@@ -106,6 +107,10 @@ public final class SellPanel {
 	private SellPanel() {
 	}
 
+	public static Boolean mark(Slot slot) {
+		return marks.get(slot.index);
+	}
+
 	public static void register() {
 		// fabric clears these each init
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> Guard.run("sell panel init", () -> {
@@ -115,6 +120,7 @@ public final class SellPanel {
 			}
 			// under the deferred tooltip
 			ScreenEvents.afterBackground(screen).register((s, graphics, mouseX, mouseY, delta) -> {
+				marks.clear();
 				shown = null;
 				tip = null;
 				Guard.run("sell panel", () -> draw(container, graphics, mouseX, mouseY));
@@ -245,6 +251,7 @@ public final class SellPanel {
 				SellAdvice.Shop edge = edges.get(SackText.item(TextUtil.toLegacy(slot.getItem().getHoverName())));
 				if (edge == null) continue;
 				edge(graphics, a, slot, edge.sell());
+				marks.put(slot.index, edge.sell());
 				if (edge.sell()) green += slot.getItem().getCount();
 			}
 			if (money.isIronman()) return;
@@ -291,8 +298,8 @@ public final class SellPanel {
 		Map<String, SackBook.Count> sacks = Surveyor.SACKS.book().sacks();
 		counts.forEach((item, count) -> {
 			boolean planned = ADVICE.gemId(item) != null || sacks.containsKey(item);
-			SellAdvice.Shop shop = ADVICE.shop(item, count, view.tax(), view.market(), ADVICE.ways(item, SellPlan.Ways.of(money), money.rules(), view.market()));
-			if (shop != null && shop.sell() && view.plan().soldElsewhere(item)) return;
+			SellAdvice.Shop shop = ADVICE.shop(view.plan(), item, count, view.tax(), view.market(),
+					ADVICE.ways(item, SellPlan.Ways.of(money), money.rules(), view.market()));
 			if (shop != null && (planned || shop.sell() && !money.isIronman())) edges.put(item, shop);
 		});
 		return edges;

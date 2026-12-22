@@ -127,9 +127,9 @@ final class SellShots {
 		context.takeScreenshot("sell-recipe-after-craft-scale2");
 		context.runOnClient(mc -> {
 			for (int i = 0; i < 18; i++) Surveyor.TRACKER.onGameMessage(Component.literal("§eYou Supercrafted §5\ue007 Flawless Onyx Gemstone§e!"), false);
-			for (int i = 0; i < 18; i++) mc.player.getInventory().setItem(9 + i, gem(Items.AMETHYST_SHARD, "§5\ue007 Flawless Onyx Gemstone"));
-			for (int i = 0; i < 5; i++) mc.player.getInventory().setItem(27 + i, gem(Items.EMERALD, "§5\ue053 Flawless Jade Gemstone"));
-			for (int i = 0; i < 3; i++) mc.player.getInventory().setItem(33 + i, gem(Items.PRISMARINE_CRYSTALS, "§9Glacite Jewel"));
+			for (int i = 0; i < 18; i++) mc.player.getInventory().setItem(9 + i, gem(Items.AMETHYST_SHARD, "§5\ue007 Flawless Onyx Gemstone §8x1"));
+			for (int i = 0; i < 5; i++) mc.player.getInventory().setItem(27 + i, gem(Items.EMERALD, "§5\ue053 Flawless Jade Gemstone §8x1"));
+			for (int i = 0; i < 3; i++) mc.player.getInventory().setItem(33 + i, gem(Items.PRISMARINE_CRYSTALS, "§9Glacite Jewel §8x1"));
 			Surveyor.SACKS.book().inventory(Map.of("Flawless Onyx Gemstone", 18L, "Flawless Jade Gemstone", 5L, "Glacite Jewel", 3L));
 			SellPanel.market = () -> withJewel(market);
 		});

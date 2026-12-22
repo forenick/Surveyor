@@ -20,3 +20,4 @@
 - Sell plan sells the whole round before it sends you back to craft
 - Sell plan counts correct themselves on a gem's recipe page and in the Bazaar
 - Sell plan says to claim a sell offer only once it filled
+- Every gem you hold gets a green or red edge in the NPC sell menu

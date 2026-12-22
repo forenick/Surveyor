@@ -347,17 +347,6 @@ class SellPlanTest {
 		assertEquals(122_786, p.gain(), 1);
 	}
 
-	@Test
-	void shopLeavesGemsForOffersAndCrafts() {
-		Plan p = plan.plan(Map.of("Flawless Jade Gemstone", 11L, "Flawless Onyx Gemstone", 18L, "Fine Onyx Gemstone", 160L), null, false, market, SETTING_TAX,
-				OFFERS, ItemRules.NONE);
-		assertEquals(Way.OFFER, row(p, "Jade").best().way());
-		assertTrue(p.soldElsewhere("Flawless Jade Gemstone"));
-		assertTrue(p.soldElsewhere("Fine Onyx Gemstone"));
-		assertFalse(p.soldElsewhere("Flawless Onyx Gemstone"));
-		assertFalse(p.soldElsewhere("Flawless Ruby Gemstone"));
-	}
-
 	private SellSacks lore(String... lines) {
 		List<String> all = new ArrayList<>(List.of("§7Instantly sell everything in your", "§7sacks on the Bazaar.", ""));
 		all.addAll(List.of(lines));

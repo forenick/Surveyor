@@ -69,7 +69,7 @@ public final class SackText {
 	}
 
 	public static String item(String legacy) {
-		return TextPatterns.strip(legacy).replaceAll("[\\ue000-\\uf8ff]", "").replaceAll("\\s+", " ").strip();
+		return TextPatterns.strip(legacy).replaceAll("[\\ue000-\\uf8ff]", "").replaceAll("\\s+", " ").strip().replaceFirst(" x[\\d,]+$", "");
 	}
 
 	public boolean gemSack(String title) {

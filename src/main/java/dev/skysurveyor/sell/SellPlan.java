@@ -118,10 +118,6 @@ public final class SellPlan {
 			for (Row row : rows) after += row.leavesSacks() ? row.best().rest() - (row.baseline() - row.inInventory()) : row.best().coins() - row.baseline();
 			return after;
 		}
-
-		public boolean soldElsewhere(String item) {
-			return rows.stream().anyMatch(row -> row.held().containsKey(item) && !(row.best().way() == Way.NPC && item.equals(row.best().item())));
-		}
 	}
 
 	private final TextPatterns patterns;

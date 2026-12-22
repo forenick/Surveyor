@@ -68,9 +68,13 @@ public final class SellAdvice {
 	public record Line(String text, boolean good) {
 	}
 
-	public record Shop(boolean sell, double more) {
+	public record Shop(boolean sell, double more, String better) {
+		public Shop(boolean sell, double more) {
+			this(sell, more, "Bazaar pays");
+		}
+
 		public Line line() {
-			return sell ? new Line("sell here", true) : new Line("Bazaar pays " + Coins.format(more) + " more", false);
+			return sell ? new Line("sell here", true) : new Line(better + " " + Coins.format(more) + " more", false);
 		}
 	}
 
@@ -238,6 +242,22 @@ public final class SellAdvice {
 		double more = book.walk(count) * tax - count * npc;
 		if (Math.round(more) > 0) return new Shop(false, more);
 		return ways.npc() ? new Shop(true, -more) : null;
+	}
+
+	public Shop shop(Plan plan, String item, long count, double tax, Market market, Ways ways) {
+		Shop here = shop(item, count, tax, market, ways);
+		String id = gemId(item);
+		if (here == null || !here.sell() || id == null) return here;
+		for (Row row : plan.rows()) {
+			Option best = row.best();
+			if (!row.held().containsKey(item) || best.count() == 0) continue;
+			Ladder ladder = Ladder.gem();
+			double each = (best.coins() - best.rest()) / best.count() * ladder.base(ladder.anyTier(item, row.gem())) / ladder.base(best.tier());
+			double more = count * (each - market.npc().apply(id));
+			if (Math.round(more) <= 0) return here;
+			return new Shop(false, more, !item.equals(best.item()) ? "Crafting it up pays" : best.way() == Way.OFFER ? "Sell offer pays" : "Bazaar pays");
+		}
+		return here;
 	}
 
 	public Ways ways(String item, Ways base, ItemRules rules, Market market) {

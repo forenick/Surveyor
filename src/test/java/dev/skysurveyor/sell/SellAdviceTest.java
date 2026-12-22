@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.money.ItemRules;
+import dev.skysurveyor.money.OrderBook;
 import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.sell.SackBook.Round;
 import dev.skysurveyor.sell.SackText.Slot;
@@ -19,6 +20,7 @@ import dev.skysurveyor.sell.SellPlan.Ways;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -261,6 +263,39 @@ class SellAdviceTest {
 		assertFalse(advice.shop("Flawless Jade Gemstone", 11, tax, market, NO_NPC).sell());
 		assertNull(advice.shop("Sword of Bad Health", 1, tax, market, NPC));
 		assertEquals("Sell the 33 green here", SellAdvice.shopStep(33).text());
+	}
+
+	@Test
+	void shopMenuNamesCarryACount() {
+		assertEquals("Flawless Onyx Gemstone", SackText.item("§5\ue007 Flawless Onyx Gemstone §8x1"));
+		assertEquals("Enchanted Glacite", SackText.item("§9Enchanted Glacite §8x1,024"));
+	}
+
+	@Test
+	void everyHeldGemGetsAnEdgeInAShop() {
+		Plan p = offers(Map.of("Flawless Jade Gemstone", 11L, "Fine Jade Gemstone", 160L, "Flawless Onyx Gemstone", 1L, "Fine Onyx Gemstone", 160L));
+		Ways ways = new Ways(true, true, 24, 100_000);
+		assertTrue(advice.shop(p, "Flawless Onyx Gemstone", 1, 0.98875, market, NPC).sell());
+		assertTrue(advice.shop(p, "Fine Onyx Gemstone", 160, 0.98875, market, NPC).sell());
+		assertFalse(advice.shop(p, "Flawless Jade Gemstone", 11, 0.98875, market, ways).sell());
+		assertFalse(advice.shop(p, "Fine Jade Gemstone", 160, 0.98875, market, ways).sell());
+		for (String gem : List.of("Jade", "Amber", "Topaz", "Sapphire", "Onyx", "Aquamarine", "Peridot")) {
+			for (String tier : List.of("Flawless", "Fine")) {
+				String item = tier + " " + gem + " Gemstone";
+				Plan alone = new SellPlan(patterns).plan(Map.of(item, 1L), null, false, market, 0.98875, NPC, ItemRules.NONE);
+				assertNotNull(advice.shop(alone, item, 1, 0.98875, market, NPC), item);
+			}
+		}
+	}
+
+	@Test
+	void shopSaysWhenASellOfferPaysMore() {
+		Market calm = new Market(id -> new OrderBook(List.of(new OrderBook.Order(2_900_000, 50)), 3_400_000.0), id -> 3_072_000.0, id -> 50_000.0, market.ids());
+		Ways ways = new Ways(true, true, 24, 100_000);
+		Plan p = new SellPlan(patterns).plan(Map.of("Flawless Onyx Gemstone", 5L), null, false, calm, 0.98875, ways, ItemRules.NONE);
+		SellAdvice.Shop onyx = advice.shop(p, "Flawless Onyx Gemstone", 5, 0.98875, calm, ways);
+		assertFalse(onyx.sell());
+		assertTrue(onyx.line().text().startsWith("Sell offer pays "), onyx.line().text());
 	}
 
 	@Test

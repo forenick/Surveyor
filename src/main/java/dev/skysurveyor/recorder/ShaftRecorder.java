@@ -57,6 +57,7 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.leap.LeapWatch;
 import dev.skysurveyor.mixin.BossHealthOverlayAccessor;
 import dev.skysurveyor.mixin.PlayerTabOverlayAccessor;
+import dev.skysurveyor.screen.SellPanel;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.Settings;
 import dev.skysurveyor.util.GameText;
@@ -105,6 +106,7 @@ public final class ShaftRecorder {
 	private final Map<Integer, String> knownStands = new HashMap<>();
 	private AbstractContainerScreen<?> lastScreen;
 	private String lastScreenSignature = "";
+	private String lastInventory = "";
 
 	public boolean isRecording() {
 		return writer != null;
@@ -446,8 +448,10 @@ public final class ShaftRecorder {
 			if (lastScreen != null) write(event("screen_close"));
 			lastScreen = shown;
 			lastScreenSignature = "";
+			lastInventory = "";
 		}
 		if (shown == null) return;
+		recordInventory(shown);
 		JsonArray slots = new JsonArray();
 		for (Slot slot : shown.getMenu().slots) {
 			if (slot.container instanceof Inventory) continue;
@@ -464,6 +468,26 @@ public final class ShaftRecorder {
 		JsonObject event = event("screen");
 		event.addProperty("title", title);
 		if (update) event.addProperty("update", true);
+		event.add("slots", slots);
+		write(event);
+	}
+
+	private void recordInventory(AbstractContainerScreen<?> screen) {
+		JsonArray slots = new JsonArray();
+		for (Slot slot : screen.getMenu().slots) {
+			if (!(slot.container instanceof Inventory) || slot.getItem().isEmpty()) continue;
+			JsonObject item = new JsonObject();
+			item.addProperty("slot", slot.index);
+			item.addProperty("name", TextUtil.toLegacy(slot.getItem().getHoverName()));
+			item.addProperty("count", slot.getItem().getCount());
+			Boolean mark = SellPanel.mark(slot);
+			if (mark != null) item.addProperty("edge", mark ? "green" : "red");
+			slots.add(item);
+		}
+		String signature = slots.toString();
+		if (signature.equals(lastInventory)) return;
+		lastInventory = signature;
+		JsonObject event = event("inventory");
 		event.add("slots", slots);
 		write(event);
 	}
