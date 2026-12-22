@@ -8,7 +8,7 @@ import java.util.Set;
 
 public record HotmNow(Map<String, Integer> levels, Map<String, Long> free, Map<String, Long> refund, boolean whole, Set<String> off, int tier) {
 	public static HotmNow of(HotmTree table, Gear gear, String name, long now) {
-		Gear.Tree tree = gear.allTrees().get(name);
+		GearTrees.Tree tree = gear.allTrees().get(name);
 		if (tree == null || tree.bar() == null) return null;
 		Map<String, Integer> levels = new LinkedHashMap<>();
 		Set<String> off = new LinkedHashSet<>();
@@ -35,9 +35,9 @@ public record HotmNow(Map<String, Integer> levels, Map<String, Long> free, Map<S
 	}
 
 	// trees share one powder pool
-	private static Map<String, Long> free(Gear gear, Gear.Bar own) {
-		Gear.Bar newest = own;
-		for (Gear.Tree t : gear.allTrees().values()) {
+	private static Map<String, Long> free(Gear gear, GearTrees.Bar own) {
+		GearTrees.Bar newest = own;
+		for (GearTrees.Tree t : gear.allTrees().values()) {
 			if (t.bar() != null && t.bar().at() > newest.at()) newest = t.bar();
 		}
 		Map<String, Long> out = new LinkedHashMap<>(newest.free());

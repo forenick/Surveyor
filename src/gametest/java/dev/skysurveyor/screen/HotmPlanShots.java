@@ -33,6 +33,7 @@ import net.minecraft.client.input.MouseButtonInfo;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.progression.Gear;
+import dev.skysurveyor.progression.GearTrees;
 import dev.skysurveyor.progression.HotmTree;
 import dev.skysurveyor.progression.LiveHotmPlans;
 import dev.skysurveyor.progression.ProgressionRows;
@@ -203,7 +204,7 @@ public class HotmPlanShots implements FabricClientGameTest {
 			Gear.Perk seen = new Gear.Perk(at, have.getOrDefault(p.name(), 0), p.max(), !off.contains(p.name()), 0);
 			(p.max() == 1 ? singles : perks).put(p.name(), seen);
 		}
-		Gear.Bar bar = new Gear.Bar(at, Map.of("token", 0L, "mithril", 12_342_571L, "gemstone", 22_264_887L, "glacite", 50_301_802L), table.spent(have));
+		GearTrees.Bar bar = new GearTrees.Bar(at, Map.of("token", 0L, "mithril", 12_342_571L, "gemstone", 22_264_887L, "glacite", 50_301_802L), table.spent(have));
 		Surveyor.PROGRESSION.gear().tree(name, shaft, perks, singles, bar, true, true, at);
 	}
 

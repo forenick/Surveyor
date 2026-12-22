@@ -203,7 +203,7 @@ public final class GearText {
 		}
 		if (unlocked > 0 || locked > 0) gear.hotm(unlocked, locked, now);
 		if (tree == null || shown.isEmpty()) return;
-		Gear.Bar bar = refund == null || !free.containsKey(HotmTree.TOKEN) ? null : new Gear.Bar(now, free, refund);
+		GearTrees.Bar bar = refund == null || !free.containsKey(HotmTree.TOKEN) ? null : new GearTrees.Bar(now, free, refund);
 		if (gear.tree(tree, place == Owned.Place.SHAFT, shown, singles, bar, top, bottom, now)) changed.add(TREES + "." + tree);
 	}
 

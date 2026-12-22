@@ -80,8 +80,8 @@ class HotmTreeTest {
 	@Test
 	void treesShareOnePool() {
 		Gear gear = new Gear();
-		gear.tree("a", true, Map.of(), Map.of(), new Gear.Bar(NOW, Map.of("token", 0L, "mithril", 100L), Map.of("token", 25L, "mithril", 900L)), true, true, NOW);
-		gear.tree("b", true, Map.of(), Map.of(), new Gear.Bar(NOW + 1, Map.of("token", 5L, "mithril", 850L), Map.of("token", 20L, "mithril", 200L)), true, true,
+		gear.tree("a", true, Map.of(), Map.of(), new GearTrees.Bar(NOW, Map.of("token", 0L, "mithril", 100L), Map.of("token", 25L, "mithril", 900L)), true, true, NOW);
+		gear.tree("b", true, Map.of(), Map.of(), new GearTrees.Bar(NOW + 1, Map.of("token", 5L, "mithril", 850L), Map.of("token", 20L, "mithril", 200L)), true, true,
 				NOW + 1);
 		assertEquals(Map.of("token", 0L, "mithril", 150L), HotmNow.of(TREE, gear, "a", NOW).free());
 		assertEquals(Map.of("token", 5L, "mithril", 850L), HotmNow.of(TREE, gear, "b", NOW).free());
