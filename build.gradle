@@ -99,7 +99,7 @@ def gameTestData = gameTestRun.map { it.dir('skysurveyor') }
 tasks.register('cleanGameTestRun', Delete) {
 	delete gameTestRun.map { it.dir('screenshots') }, gameTestRun.map { it.dir('saves') }, gameTestData
 }
-def shotFlags = ['fresh', 'badges', 'pity', 'calc', 'picked', 'sessions', 'howto'].findAll { project.hasProperty(it) }
+def shotFlags = ['fresh', 'badges', 'pity', 'calc', 'picked', 'sessions', 'howto', 'clipboard'].findAll { project.hasProperty(it) }
 // findProperty finds the report task
 def reportDir = providers.gradleProperty('report').orNull
 def reportShots = new Properties()
