@@ -78,8 +78,9 @@ public final class ProgressionText {
 		return coins == null ? NONE : GOLD + (coins == 0 ? "Free" : price(coins));
 	}
 
+	// under 50 coins the text says 0.0k, and that is no loss
 	public static String gain(double coins) {
-		return (coins < 0 ? LOSS + "-" : GAIN + "+") + two(coins);
+		return (coins <= -50 ? LOSS + "-" : GAIN + "+") + two(coins);
 	}
 
 	public static String perMillion(Valued v) {
