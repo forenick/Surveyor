@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -133,6 +134,9 @@ public final class GearText {
 		boolean bottom = slots.stream().anyMatch(s -> patterns.matches("gear.hotm_bottom", TextPatterns.clean(s.name()).strip()));
 		String tree = null;
 		Map<String, Gear.Perk> shown = new LinkedHashMap<>();
+		Map<String, Gear.Perk> singles = new LinkedHashMap<>();
+		Map<String, Long> free = Map.of();
+		Map<String, Long> refund = null;
 		int unlocked = 0;
 		int locked = 0;
 		for (Slot s : slots) {
@@ -150,6 +154,22 @@ public final class GearText {
 					Matcher t = patterns.match("gear.hotm_tree", TextPatterns.clean(line).strip());
 					if (t != null) tree = t.group("tree").strip();
 				}
+				continue;
+			}
+			String name = TextPatterns.clean(s.name()).strip();
+			if (patterns.matches("gear.hotm_screen", name)) {
+				free = counts(s, "gear.hotm_powder");
+				continue;
+			}
+			if (patterns.matches("gear.hotm_reset", name)) {
+				refund = counts(s, "gear.hotm_refund");
+				continue;
+			}
+			HotmTree.Perk known = HotmTree.defaults().perk(name);
+			if (known != null && known.max() == 1) {
+				boolean on = says(s, "gear.perk_enabled") || says(s, "gear.perk_unlocked") || says(s, "gear.perk_selected");
+				// unlocked but not selected unconfirmed
+				singles.put(name, new Gear.Perk(now, says(s, "gear.perk_cost") ? 0 : 1, 1, on, 0));
 				continue;
 			}
 			Matcher level = patterns.match("gear.perk_level", TextPatterns.clean(s.lore().getFirst()));
@@ -176,14 +196,24 @@ public final class GearText {
 			}
 			int n = (int) TextPatterns.number(level.group("level"));
 			int max = level.group("max") == null ? 0 : (int) TextPatterns.number(level.group("max"));
-			String name = TextPatterns.clean(s.name()).strip();
 			// locked perks show a level too
 			Gear.Perk p = new Gear.Perk(now, owned ? n : 0, max, enabled, owned ? next : 0);
 			shown.put(name, p);
 			if (gear.perk(name, p)) changed.add(HOTM + "." + name);
 		}
 		if (unlocked > 0 || locked > 0) gear.hotm(unlocked, locked, now);
-		if (tree != null && !shown.isEmpty() && gear.tree(tree, place == Owned.Place.SHAFT, shown, top, bottom, now)) changed.add(TREES + "." + tree);
+		if (tree == null || shown.isEmpty()) return;
+		Gear.Bar bar = refund == null || !free.containsKey(HotmTree.TOKEN) ? null : new Gear.Bar(now, free, refund);
+		if (gear.tree(tree, place == Owned.Place.SHAFT, shown, singles, bar, top, bottom, now)) changed.add(TREES + "." + tree);
+	}
+
+	private Map<String, Long> counts(Slot s, String pattern) {
+		Map<String, Long> out = new LinkedHashMap<>();
+		for (String line : s.lore()) {
+			Matcher m = patterns.match(pattern, TextPatterns.clean(line).strip());
+			if (m != null) out.put(m.group("kind").toLowerCase(Locale.ROOT), TextPatterns.number(m.group("count")));
+		}
+		return out;
 	}
 
 	// menu can show set before chat

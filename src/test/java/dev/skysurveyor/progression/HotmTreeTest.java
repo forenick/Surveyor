@@ -1,0 +1,97 @@
+package dev.skysurveyor.progression;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+
+import dev.skysurveyor.progression.HotmTree.Kind;
+import dev.skysurveyor.progression.HotmTree.Perk;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class HotmTreeTest {
+	private static final HotmTree TREE = HotmTree.defaults();
+	private static final long NOW = 1_797_300_000_000L;
+
+	private static Gear fed() {
+		Gear gear = new Gear();
+		OwnedTest.feed(gear, OwnedTest.screen("Heart of the Mountain", "2026-12-14"), NOW);
+		assertFalse(HotmNow.of(TREE, gear, "crystaline", NOW).whole());
+		OwnedTest.feed(gear, MenuScanTest.top(), NOW);
+		return gear;
+	}
+
+	static HotmNow read() {
+		return HotmNow.of(TREE, fed(), "crystaline", NOW);
+	}
+
+	@Test
+	void table() {
+		assertEquals(46, TREE.perks().size());
+		assertEquals(List.of("Old-School", "Mole"), TREE.around(TREE.perk("Professional")).stream().map(Perk::name).toList());
+		assertEquals(6, TREE.perks().stream().filter(p -> p.kind() == Kind.ABILITY).count());
+		assertNull(TREE.at(3, 4));
+	}
+
+	@Test
+	void sameCostsAsPowderPage() {
+		for (Upgrades.Perk p : Upgrades.defaults().perks()) {
+			Perk mine = TREE.perk(p.name());
+			assertNotNull(mine, p.name());
+			assertEquals(p.max(), mine.max(), p.name());
+			assertEquals(p.powder(), mine.powder(), p.name());
+			for (int level = 2; level <= p.max(); level++) assertEquals(p.cost(level), mine.cost(level), p.name() + " " + level);
+		}
+	}
+
+	@Test
+	void whatOpens() {
+		Map<String, Integer> levels = new LinkedHashMap<>(Map.of("Core of the Mountain", 10));
+		assertTrue(TREE.canOpen(levels, TREE.perk("Mining Speed")));
+		assertTrue(TREE.canOpen(levels, TREE.perk("Keep It Cool")));
+		assertFalse(TREE.canOpen(levels, TREE.perk("Mole")));
+		levels.put("Efficient Miner", 1);
+		assertTrue(TREE.canOpen(levels, TREE.perk("Mole")));
+		assertFalse(TREE.canOpen(levels, TREE.perk("Luck of the Cave")));
+	}
+
+	@Test
+	void menuMatchesTheTable() {
+		HotmNow now = read();
+		assertTrue(now.whole());
+		assertEquals(25, now.tokens());
+		assertEquals(TREE.spent(now.levels()), Map.of("token", 25L, "mithril", 8_517_747L, "gemstone", 20_557_928L, "glacite", 26_453_008L));
+		assertEquals(now.refund(), TREE.spent(now.levels()));
+		assertEquals(Map.of("token", 0L, "mithril", 3_826_609L, "gemstone", 7_907_130L, "glacite", 51_899_589L), now.free());
+		assertEquals(now.levels(), TREE.connected(now.levels()));
+		assertEquals(1, now.levels().get("Mining Speed Boost"));
+		assertEquals(1, now.levels().get("Mineshaft Mayhem"));
+		assertNull(now.levels().get("Pickobulus"));
+		assertNull(now.levels().get("Daily Powder"));
+	}
+
+	@Test
+	void treesShareOnePool() {
+		Gear gear = new Gear();
+		gear.tree("a", true, Map.of(), Map.of(), new Gear.Bar(NOW, Map.of("token", 0L, "mithril", 100L), Map.of("token", 25L, "mithril", 900L)), true, true, NOW);
+		gear.tree("b", true, Map.of(), Map.of(), new Gear.Bar(NOW + 1, Map.of("token", 5L, "mithril", 850L), Map.of("token", 20L, "mithril", 200L)), true, true,
+				NOW + 1);
+		assertEquals(Map.of("token", 0L, "mithril", 150L), HotmNow.of(TREE, gear, "a", NOW).free());
+		assertEquals(Map.of("token", 5L, "mithril", 850L), HotmNow.of(TREE, gear, "b", NOW).free());
+		assertNull(HotmNow.of(TREE, gear, "c", NOW));
+	}
+
+	@Test
+	void savedAndReadBack() {
+		Gear gear = fed();
+		Gear back = Gear.fromJson(gear.toJson().toString());
+		assertEquals(gear.toJson(), back.toJson());
+		assertEquals(read(), HotmNow.of(TREE, back, "crystaline", NOW));
+	}
+}

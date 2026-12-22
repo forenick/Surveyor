@@ -1,0 +1,46 @@
+package dev.skysurveyor.progression;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+public record HotmNow(Map<String, Integer> levels, Map<String, Long> free, Map<String, Long> refund, boolean whole) {
+	public static HotmNow of(HotmTree table, Gear gear, String name, long now) {
+		Gear.Tree tree = gear.allTrees().get(name);
+		if (tree == null || tree.bar() == null) return null;
+		Map<String, Integer> levels = new LinkedHashMap<>();
+		boolean whole = true;
+		for (HotmTree.Perk p : table.perks()) {
+			Gear.Perk seen = p.max() == 1 ? tree.singles().get(p.name()) : tree.perks().get(p.name());
+			if (seen == null || !Gear.fresh(seen.at(), now)) {
+				whole = false;
+				continue;
+			}
+			int level = Math.min(seen.bought(), p.max());
+			if (level > 0) levels.put(p.name(), level);
+		}
+		Map<String, Long> refund = tree.bar().refund();
+		if (!table.spent(levels).getOrDefault(HotmTree.TOKEN, 0L).equals(refund.getOrDefault(HotmTree.TOKEN, 0L))) whole = false;
+		return new HotmNow(Collections.unmodifiableMap(levels), free(gear, tree.bar()), refund, whole);
+	}
+
+	// trees share one powder pool
+	private static Map<String, Long> free(Gear gear, Gear.Bar own) {
+		Gear.Bar newest = own;
+		for (Gear.Tree t : gear.allTrees().values()) {
+			if (t.bar() != null && t.bar().at() > newest.at()) newest = t.bar();
+		}
+		Map<String, Long> out = new LinkedHashMap<>(newest.free());
+		newest.refund().forEach((kind, n) -> out.merge(kind, n, Long::sum));
+		own.refund().forEach((kind, n) -> out.merge(kind, -n, Long::sum));
+		return Collections.unmodifiableMap(out);
+	}
+
+	public int level(HotmTree.Perk perk) {
+		return levels.getOrDefault(perk.name(), 0);
+	}
+
+	public long tokens() {
+		return free.getOrDefault(HotmTree.TOKEN, 0L) + refund.getOrDefault(HotmTree.TOKEN, 0L);
+	}
+}
