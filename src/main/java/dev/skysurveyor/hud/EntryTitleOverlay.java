@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -69,13 +68,12 @@ public final class EntryTitleOverlay {
 		if (line != null) client.gui.hud.getChat().addClientSystemMessage(Component.literal(line));
 	}
 
-	public void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+	public void render(GuiGraphicsExtractor graphics, Box spot) {
 		Minecraft client = Minecraft.getInstance();
 		EntryTitleSettings shown = settings.get();
 		if (!shown.isShow() || !shown.showIn().title() || client.gui.hud.isHidden()) return;
 		EntryTitle.Text text = title.text(System.currentTimeMillis(), shown.seconds());
 		if (text == null || LiveHud.modScreenOpen()) return;
-		Box spot = Surveyor.HUD.layout().entryTitle;
 		if (spot == null) {
 			draw(graphics, client.font, text);
 			return;

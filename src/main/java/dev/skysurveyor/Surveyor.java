@@ -131,47 +131,37 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS);
 	private static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, MONEY, SETTINGS);
 	public static final JournalRun JOURNAL = LIVE_JOURNAL.run();
-
-	public static void archive(Archived now) {
-		LIVE_JOURNAL.archive(now);
-	}
-
-	public static boolean sessionBook(SessionBook now) {
-		return LIVE_JOURNAL.sessionBook(now);
-	}
 	public static final LiveEffects EFFECTS = new LiveEffects();
+	public static final EventLog EVENT_LOG = new EventLog();
 	public static final LiveSounds SOUNDS = new LiveSounds(() -> SETTINGS.get().sounds(),
-			(file, why) -> Surveyor.EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR, "Alert sound " + file + " didn't play: " + why));
-	// static init order matters
-	private static final AlertTitle ALERT_TITLE = new AlertTitle(() -> SETTINGS.get().titles());
+			(file, why) -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR, "Alert sound " + file + " didn't play: " + why));
+	private static final AlertTitle ALERT_TITLE = new AlertTitle(() -> SETTINGS.get().titles(), SOUNDS::play);
+	public static final LiveGuide GUIDE = new LiveGuide(task -> Minecraft.getInstance().execute(task));
 	public static final LiveAbility ABILITY = new LiveAbility(TRACKER, () -> SETTINGS.get().mining().isReadyAlert(),
-			() -> Surveyor.GUIDE.freezeIn(TRACKER.currentShaft(), System.currentTimeMillis()), () -> SETTINGS.get().mining().isHoldBoostAlert(), ALERT_TITLE,
+			() -> GUIDE.freezeIn(TRACKER.currentShaft(), System.currentTimeMillis()), () -> SETTINGS.get().mining().isHoldBoostAlert(), ALERT_TITLE,
 			RECORDER::onAbilityWidget, () -> SETTINGS.get().mining().isCountdownAlert(), () -> SETTINGS.get().mining().countdownSeconds());
+	public static final LiveDeployables DEPLOYABLES = new LiveDeployables(TRACKER, () -> SETTINGS.get().mining().isDeployableAlert(),
+			ALERT_TITLE);
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing, ABILITY::view,
-			ABILITY::widgetMissing, () -> Surveyor.DEPLOYABLES.view());
+			ABILITY::widgetMissing, DEPLOYABLES::view);
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
 	public static final LiveLooks LOOKS = new LiveLooks(() -> SETTINGS.get().looks(), () -> HUD.layout().boxes);
-	public static final LiveGuide GUIDE = new LiveGuide(task -> Minecraft.getInstance().execute(task));
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);
 	public static final LiveRanOut RAN_OUT = new LiveRanOut(EFFECTS, Surveyor::inMines, () -> SETTINGS.get().mining().isEffectAlert(),
 			ALERT_TITLE);
 	public static final LiveSkills SKILLS = new LiveSkills(SETTINGS, ALERT_TITLE);
 	public static final LiveSwapDrill SWAP_DRILL = new LiveSwapDrill(() -> SETTINGS.get().mining().isSwapDrillAlert(),
 			() -> SETTINGS.get().mining().swapDrillCold(), ALERT_TITLE);
-	public static final LiveDeployables DEPLOYABLES = new LiveDeployables(TRACKER, () -> SETTINGS.get().mining().isDeployableAlert(),
-			ALERT_TITLE);
 	private static final EntryTitleOverlay ENTRY_TITLE = new EntryTitleOverlay(() -> SETTINGS.get().entryTitle());
 	private static final FossilWaypointRenderer FOSSIL_WAYPOINT = new FossilWaypointRenderer(TRACKER::currentShaft,
 			() -> SETTINGS.get().waypoints());
-	public static final LiveEntryCooldown ENTRY_COOLDOWN = new LiveEntryCooldown(() -> SETTINGS.get().mining(), () -> Surveyor.PORTAL.ownLeft() != null,
-			ALERT_TITLE, RECORDER);
+	public static final LiveEntryCooldown ENTRY_COOLDOWN = new LiveEntryCooldown(() -> SETTINGS.get().mining(), ALERT_TITLE, RECORDER);
 	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal(), ENTRY_COOLDOWN::left);
 	public static final LiveCorpses CORPSES = new LiveCorpses(TRACKER::currentShaft, () -> SETTINGS.get().waypoints());
 	public static final LiveLeap LEAP = new LiveLeap(() -> SETTINGS.get().waypoints(), RECORDER::onLeap);
-	public static final EventLog EVENT_LOG = new EventLog();
 	public static final LiveChecks CHECKS = new LiveChecks();
 	public static final LiveGear GEAR = new LiveGear();
-	public static final LiveProgression PROGRESSION = new LiveProgression(Surveyor::gearPlace, () -> Surveyor.EFFECTS.onSkyblock(), RECORDER::onGearSeen);
+	public static final LiveProgression PROGRESSION = new LiveProgression(Surveyor::gearPlace, EFFECTS::onSkyblock, RECORDER::onGearSeen);
 	public static final ProgressionRows PROGRESSION_ROWS = new ProgressionRows(task -> Minecraft.getInstance().execute(task));
 	public static final LiveGoalAlert GOAL_ALERT = new LiveGoalAlert(HUD::goal, LiveHud::modScreenOpen, () -> SETTINGS.get().mining().isGoalAlert(),
 			ALERT_TITLE);
@@ -207,6 +197,14 @@ public class Surveyor implements ClientModInitializer {
 	}
 
 	private static volatile SeenRank seenRank;
+
+	public static void archive(Archived now) {
+		LIVE_JOURNAL.archive(now);
+	}
+
+	public static boolean sessionBook(SessionBook now) {
+		return LIVE_JOURNAL.sessionBook(now);
+	}
 
 	private static void noteOwnRank(String legacy) {
 		User user = Minecraft.getInstance().getUser();
@@ -329,7 +327,7 @@ public class Surveyor implements ClientModInitializer {
 		RECORDER.particlesNear(PORTAL::near);
 		TRACKER.addListener(event -> Guard.run("entry cooldown event", () -> ENTRY_COOLDOWN.onEvent(event)));
 		TRACKER.addChatListener(legacy -> Guard.run("entry cooldown chat", () -> ENTRY_COOLDOWN.onChat(legacy)));
-		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("entry cooldown tick", () -> ENTRY_COOLDOWN.onTick(client)));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("entry cooldown tick", () -> ENTRY_COOLDOWN.onTick(client, PORTAL.ownLeft() != null)));
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> Guard.run("entry cooldown menu", () -> {
 			if (!ENTRY_COOLDOWN.isMenu(screen)) return;
 			ScreenEvents.afterExtract(screen).register((shown, graphics, mouseX, mouseY, delta) -> Guard.run("entry cooldown cover",
@@ -342,9 +340,9 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.onWorldChange(() -> Guard.run("leap world", LEAP::onWorldChange));
 		TRACKER.addChatListener(legacy -> Guard.run("leap chat", () -> LEAP.onChat(legacy)));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "entry_title"),
-				(graphics, delta) -> Guard.run("entry title render", () -> ENTRY_TITLE.render(graphics, delta)));
+				(graphics, delta) -> Guard.run("entry title render", () -> ENTRY_TITLE.render(graphics, HUD.layout().entryTitle)));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "pity_stall"),
-				(graphics, delta) -> Guard.run("alert title render", () -> ALERT_TITLE.render(graphics)));
+				(graphics, delta) -> Guard.run("alert title render", () -> ALERT_TITLE.render(graphics, HUD.layout().alerts)));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "debug"),
 				(graphics, delta) -> Guard.run("debug overlay render", () -> DEBUG_OVERLAY.render(graphics, delta)));
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
