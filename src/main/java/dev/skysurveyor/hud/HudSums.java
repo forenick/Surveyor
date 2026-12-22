@@ -20,7 +20,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.journal.BreakEntry;
-import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.MiningEntry;
@@ -47,9 +46,6 @@ public final class HudSums {
 	}
 
 	public record Money(Supplier<Valuer> valuer, Supplier<Valuer> fresh, Supplier<Excluded> excluded, Supplier<Spend> spend) {
-		public Money(Supplier<Valuer> valuer, Supplier<Valuer> fresh, Supplier<Excluded> excluded) {
-			this(valuer, fresh, excluded, () -> Spend.NONE);
-		}
 	}
 
 	public record AllTime(Worth worth, int shafts, int mining, Set<Long> withShaft, List<MiningEntry> waiting, DropList.Lines shaftLines,
@@ -100,10 +96,6 @@ public final class HudSums {
 	private final Map<MiningEntry, Double> outsideNets = new IdentityHashMap<>();
 	private final Map<JournalEntry, RareDrops> rares = new IdentityHashMap<>();
 	private int valuedAt = -1;
-
-	public HudSums(Journal journal, Money money, Executor io, Executor client) {
-		this(journal, money, io, client, () -> Breaks.BREAK_MILLIS);
-	}
 
 	public HudSums(Journal journal, Money money, Executor io, Executor client, LongSupplier breakAfter) {
 		this.journal = journal;

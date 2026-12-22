@@ -79,10 +79,6 @@ public final class HudRenderer {
 				Math.round((measured.height() + rim.height()) * box.scale));
 	}
 
-	public static void draw(GuiGraphicsExtractor graphics, Font font, Box box, List<HudRow> rows, Bounds bounds) {
-		draw(graphics, font, box, measure(font, box, rows), bounds);
-	}
-
 	public static void draw(GuiGraphicsExtractor graphics, Font font, Box box, Measured measured, Bounds bounds) {
 		List<HudRow> rows = measured.rows();
 		float hintScale = measured.hintScale();

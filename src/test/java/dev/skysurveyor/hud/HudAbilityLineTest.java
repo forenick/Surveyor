@@ -59,10 +59,10 @@ class HudAbilityLineTest {
 		line.text = "{pickaxe_ability}";
 		Box box = box(line);
 		HudData cooldown = data(new View(BOOST, Phase.COOLDOWN, 23_000L));
-		assertEquals("§7Mining Speed Boost: 23s", HudBoxText.lines(box, cooldown, false).getFirst());
+		assertEquals("§7Mining Speed Boost: 23s", HudFixtures.lines(box, cooldown, false).getFirst());
 		line.text = "&e{ability_name} &v{ability_time}";
-		assertEquals("§7§eMining Speed Boost §f23s", HudBoxText.lines(box, cooldown, false).getFirst());
-		assertEquals("§7§eMining Speed Boost §f§aReady§f", HudBoxText.lines(box, data(new View(BOOST, Phase.READY, null)), false).getFirst());
+		assertEquals("§7§eMining Speed Boost §f23s", HudFixtures.lines(box, cooldown, false).getFirst());
+		assertEquals("§7§eMining Speed Boost §f§aReady§f", HudFixtures.lines(box, data(new View(BOOST, Phase.READY, null)), false).getFirst());
 	}
 
 	@Test
@@ -79,6 +79,6 @@ class HudAbilityLineTest {
 		assertSame(HudValue.ABILITY_TIME, HudValue.byTag("ability_time"));
 		assertFalse(HudValue.ABILITY_NAME.inAddLine());
 		assertFalse(HudValue.ABILITY_TIME.inAddLine());
-		assertEquals("23s", HudData.EXAMPLE.getOrExample(HudValue.ABILITY_TIME, null));
+		assertEquals("23s", HudData.EXAMPLE.getOrExample(HudValue.ABILITY_TIME, null, null));
 	}
 }

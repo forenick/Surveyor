@@ -43,7 +43,7 @@ class AdvancedTextTest {
 	@Test
 	void typedNumberLooksTyped() {
 		HudData data = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, 102_000L, null, 0, ShaftNames.defaults()).cold(-63)
-				.set(HudValue.TPS, null, 19.97).set(HudValue.COINS, Range.PER_HOUR, 46_800_000.0);
+				.put(HudValue.TPS, null, 19.97).put(HudValue.COINS, Range.PER_HOUR, 46_800_000.0);
 		HudExpr.Values values = HudBoxText.values(data, false);
 		assertEquals("-63", AdvancedText.typedNumber("cold", values));
 		assertEquals("1:42", AdvancedText.typedNumber("spawn", values));

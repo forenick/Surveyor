@@ -37,14 +37,6 @@ public final class HudBoxText {
 	private HudBoxText() {
 	}
 
-	public static List<String> lines(Box box, HudData data, boolean example) {
-		List<String> lines = new ArrayList<>();
-		for (HudRow row : rows(box, data, example)) {
-			if (row.text() != null) lines.add(row.text());
-		}
-		return lines;
-	}
-
 	public static List<HudRow> rows(Box box, HudData data, boolean example) {
 		List<HudRow> rows = new ArrayList<>();
 		if (box.showTitle) {
@@ -500,10 +492,6 @@ public final class HudBoxText {
 		StringBuilder out = new StringBuilder();
 		for (int i = 0; i < styles.length(); i++) out.append('§').append(styles.charAt(i));
 		return out.toString();
-	}
-
-	static String text(HudValue value, Range range, int format, HudData data, boolean example) {
-		return text(value, range, null, format, data, example);
 	}
 
 	static String text(HudValue value, Range range, String target, int format, HudData data, boolean example) {

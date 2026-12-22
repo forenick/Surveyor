@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ValueListingTest {
 	@Test
 	void addLineHidesPeriodsOfShafts() {
-		List<HudValue> session = ValueListing.addLine(Group.SESSION);
+		List<HudValue> session = ValueListing.addLine(Group.SESSION, "");
 		assertTrue(session.contains(HudValue.SESSION_SHAFTS));
 		assertFalse(session.contains(HudValue.SHAFTS_TODAY), "a period of shafts, not its own row");
 		assertEquals(HudValue.listed().stream().filter(v -> v.group() == Group.SESSION && v.inAddLine()).toList(), session,
@@ -26,8 +26,8 @@ class ValueListingTest {
 	@Test
 	void efficiencyListedUnderSpawn() {
 		assertEquals(List.of(HudValue.SPAWN_TIMER, HudValue.AVERAGE_SPAWN, HudValue.EFFICIENCY),
-				ValueListing.addLine(Group.SPAWN).subList(0, 3), "next to the spawn timer");
-		assertFalse(ValueListing.addLine(Group.OTHER).contains(HudValue.EFFICIENCY));
+				ValueListing.addLine(Group.SPAWN, "").subList(0, 3), "next to the spawn timer");
+		assertFalse(ValueListing.addLine(Group.OTHER, "").contains(HudValue.EFFICIENCY));
 		assertTrue(ValueListing.tags(Group.SPAWN, "").contains(HudValue.EFFICIENCY), "value list too");
 		assertEquals(Group.OTHER, HudValue.EFFICIENCY.group());
 		assertFalse(HudValue.EFFICIENCY.followsShaft(Range.SESSION));
