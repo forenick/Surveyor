@@ -10,6 +10,7 @@ import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.ShaftEvent.SacksChanged;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.sell.SackBook.Count;
+import dev.skysurveyor.sell.SackBook.Round;
 import dev.skysurveyor.sell.SackBook.Source;
 import dev.skysurveyor.sell.SackText.SellSacks;
 import dev.skysurveyor.sell.SackText.Slot;
@@ -312,6 +313,96 @@ class SackBookTest {
 		assertEquals(3_863, book.sack("Fine Onyx Gemstone").count());
 		book.bazaarSold("Fine Onyx Gemstone", 597, 3_000);
 		assertEquals(3_863 - 597, book.sack("Fine Onyx Gemstone").count());
+	}
+
+	private static List<Slot> supercraft(String name, String... lore) {
+		return List.of(new Slot(name, List.of(lore)));
+	}
+
+	@Test
+	void recipePageCorrectsTheCount() {
+		List<Slot> max = supercraft("§aSupercraft §b(905x crafts)", "§r §c✖ §e7§c/72,400 §8(-72,393) §a\ue051 Flawed Peridot Gemstone", "§r  §87x from §bSacks", "",
+				"§bRight-Click to set amount!", "§cMissing ingredients!");
+		SackText.Tier before = text.ingredient(supercraft("§aSupercraft", "§r §a✔ §a72,407§a/80 §8(905x) §a\ue051 Flawed Peridot Gemstone",
+				"§r  §880x from §bSacks", "", "§aCrafting §21 §aitem into your sacks!", "", "§bRight-Click to set amount!", "§eClick to craft!"));
+		assertEquals(new SackText.Tier("Flawed Peridot Gemstone", 72_407), before);
+		assertEquals(new SackText.Tier("Flawed Peridot Gemstone", 7), text.ingredient(max));
+		assertNull(text.ingredient(GEM_SACK));
+		SackBook book = new SackBook();
+		book.gemSack(List.of(new SackText.Tier("Flawed Peridot Gemstone", 72_478), new SackText.Tier("Fine Peridot Gemstone", 1_104)), 9_161);
+		book.crafted(new SackText.Crafted("Flawed Peridot Gemstone", 249, "Rough Peridot Gemstone", 80, false), 15_969);
+		assertEquals(72_478, book.sack("Flawed Peridot Gemstone").count());
+		book.ingredient(before, 17_413);
+		book.crafted((SackText.Crafted) text.chat("§eYou Supercrafted §9 Fine Peridot Gemstone §8x905§e!"), 18_571);
+		assertEquals(7, book.sack("Flawed Peridot Gemstone").count());
+		book.ingredient(before, 18_600);
+		assertEquals(7, book.sack("Flawed Peridot Gemstone").count());
+		book.sacksMessage(9, List.of(new ItemCount("Fine Peridot Gemstone", 909), new ItemCount("Flawed Peridot Gemstone", 249)),
+				List.of(new ItemCount("Flawed Peridot Gemstone", 72_720), new ItemCount("Rough Peridot Gemstone", 19_920)), 24_479);
+		assertEquals(7, book.sack("Flawed Peridot Gemstone").count());
+		assertEquals(2_013, book.sack("Fine Peridot Gemstone").count());
+	}
+
+	@Test
+	void sacksMessageLateByNearlyASecond() {
+		SackBook book = new SackBook();
+		book.gemSack(List.of(new SackText.Tier("Rough Aquamarine Gemstone", 328_771)), 0);
+		book.crafted((SackText.Crafted) text.chat("§eYou Supercrafted §a Flawed Aquamarine Gemstone§e!"), 43_498);
+		book.crafted((SackText.Crafted) text.chat("§eYou Supercrafted §a Flawed Aquamarine Gemstone §8x4,108§e!"), 46_194);
+		book.sacksMessage(11, List.of(), List.of(new ItemCount("Rough Aquamarine Gemstone", 328_720)), 55_600);
+		assertEquals(51, book.sack("Rough Aquamarine Gemstone").count());
+	}
+
+	@Test
+	void fullLoreCorrectsASackCount() {
+		SackBook book = new SackBook();
+		book.gemSack(List.of(new SackText.Tier("Fine Onyx Gemstone", 1_245), new SackText.Tier("Flawed Jade Gemstone", 72_423)), 1_000);
+		List<String> lines = List.of("§r §a1,165§7x §9\ue007 Fine Onyx Gemstone §7for §643,105,350 coins", "§r §a71,680§7x §a Flawed Jade Gemstone §7for §621,813,512 coins",
+				"", "§7You earn: §664,188,440 coins", "");
+		List<String> shortLines = new java.util.ArrayList<>(lines);
+		shortLines.addAll(List.of("§cSome items can't be sold!", "§7(Not enough orders)"));
+		book.sellSacks(text.sellLore(shortLines), 50_000);
+		assertEquals(1_245, book.sack("Fine Onyx Gemstone").count());
+		book.sellSacks(text.sellLore(lines), 51_000);
+		assertEquals(1_165, book.sack("Fine Onyx Gemstone").count());
+		assertEquals(72_423, book.sack("Flawed Jade Gemstone").count());
+		assertTrue(book.counted());
+	}
+
+	@Test
+	void roundFollowsCraftsAndSales() {
+		SackBook book = new SackBook();
+		assertEquals(Round.NONE, book.round());
+		book.crafted((SackText.Crafted) text.chat("§eYou Supercrafted §5\ue007 Flawless Onyx Gemstone§e!"), 1);
+		assertEquals(Round.CRAFTING, book.round());
+		book.inventory(Map.of("Flawless Onyx Gemstone", 2L, "Raw Iron", 64L));
+		book.npcSold("Raw Iron", 64);
+		assertEquals(Round.CRAFTING, book.round());
+		book.npcSold("Flawless Onyx Gemstone", 1);
+		assertEquals(Round.SELLING, book.round());
+	}
+
+	private static List<Slot> orders(String... lore) {
+		return List.of(new Slot("§aManage Orders", List.of(lore)));
+	}
+
+	@Test
+	void claimOnlyOnceFilled() {
+		SackText.Offer filled = (SackText.Offer) text.chat("§r§6[Bazaar] §eYour §6Sell Offer §efor §a1§7x §6\ue007 Perfect Onyx Gemstone §ewas filled!");
+		assertEquals(new SackText.Offer(SackText.OfferChange.FILLED, "Perfect Onyx Gemstone", 1), filled);
+		assertNull(text.chat("§r§6[Bazaar] §eYour §aBuy Order §efor §a3§7x §5Umber Key §ewas filled!"));
+		assertEquals(true, text.toClaim(orders("§7Orders: §e1", "", "§eYou have §677.7 coins §eto claim!", "", "§eClick to manage!")));
+		assertEquals(false, text.toClaim(orders("§7You don't have any ongoing orders.", "", "§eClick to manage!")));
+		assertNull(text.toClaim(orders("§8Loading...")));
+		assertNull(text.toClaim(orders("§7You don't have any ongoing orders", "§7for this product.", "", "§8You have 1 other order.", "", "§eClick to manage!")));
+		SackBook book = new SackBook();
+		book.offer(new SackText.Offer(SackText.OfferChange.SETUP, "Flawless Jade Gemstone", 15));
+		book.offer(filled);
+		assertFalse(book.toClaim());
+		book.offer(new SackText.Offer(SackText.OfferChange.FILLED, "Flawless Jade Gemstone", 15));
+		assertTrue(book.toClaim());
+		book.offer(new SackText.Offer(SackText.OfferChange.CLAIMED, "Flawless Jade Gemstone", 15));
+		assertFalse(book.toClaim());
 	}
 
 	@Test

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.PriceBook;
+import dev.skysurveyor.sell.SackBook.Round;
 import dev.skysurveyor.sell.SackText.Slot;
 import dev.skysurveyor.sell.SellAdvice.Kind;
 import dev.skysurveyor.sell.SellAdvice.Step;
@@ -109,6 +110,32 @@ class SellAdviceTest {
 	}
 
 	@Test
+	void sellsTheWholeRoundBeforeCraftingAgain() {
+		Plan p = plan();
+		Map<String, Long> held = Map.of("Flawless Onyx Gemstone", 12L, "Flawless Peridot Gemstone", 10L);
+		assertEquals("Sell 22 to an NPC", next(p, held, 1, Round.SELLING).text());
+		assertEquals("Sell 22 to an NPC", next(p, held, 25, Round.SELLING).text());
+		assertEquals("Supercraft 11 of 67 Flawless", next(crafted(held), held, 11, Round.CRAFTING).text());
+		assertEquals("Supercraft 33 of 67 Flawless", next(p, Map.of(), 33, Round.SELLING).text());
+		assertEquals("Sell 22 to an NPC", next(p, held, 3, Round.NONE).text());
+		assertEquals(Kind.SUPERCRAFT, next(p, held, 25, Round.NONE).kind());
+		assertEquals("Sell 22 to an NPC", next(p, held, 0, Round.CRAFTING).text());
+	}
+
+	private static Step next(Plan p, Map<String, Long> held, int free, Round round) {
+		return SellAdvice.next(p, item -> held.getOrDefault(item, 0L), free, true, Map.of(), item -> false, round);
+	}
+
+	private Plan crafted(Map<String, Long> held) {
+		SackBook sacks = new SackBook();
+		sacks.sellSacks(lore, 1);
+		held.forEach((item, count) -> {
+			for (int i = 0; i < count; i++) sacks.crafted(new SackText.Crafted(item, 1, item.replace("Flawless", "Fine"), 0, true), 1);
+		});
+		return new SellPlan(patterns).plan(sacks.held(), lore, false, market, SellPlan.tax(lore, 0.98875), new Ways(true, false, 24, 100_000), ItemRules.NONE);
+	}
+
+	@Test
 	void sacksLineCountsGemsNotCrafted() {
 		Plan p = plan();
 		assertEquals(p.gain(), SellAdvice.sacksLoss(p, item -> 0L), 1);
@@ -181,6 +208,7 @@ class SellAdviceTest {
 		SellAdvice.Recipe flawless = advice.recipe(p, "Flawless Onyx Gemstone", 10);
 		assertEquals("Supercraft 896 Fine, then 10 of 18 Flawless", flawless.text());
 		assertFalse(flawless.edge());
+		assertEquals("Supercraft 896 Fine", advice.recipe(p, "Fine Onyx Gemstone", 0).text());
 		assertNull(advice.recipe(p, "Fine Ruby Gemstone", 33));
 		assertNull(advice.recipe(p, "Enchanted Glacite", 33));
 	}
@@ -251,7 +279,7 @@ class SellAdviceTest {
 		Plan done = offers(Map.of());
 		assertEquals("Claim the Flawless Amber offer",
 				SellAdvice.next(done, item -> 0L, 30, true, Map.of("Flawless Amber Gemstone", 8L)).text());
-		assertEquals("Claim 2 sell offers",
+		assertEquals("Claim your sell offers",
 				SellAdvice.next(done, item -> 0L, 30, true, Map.of("Flawless Amber Gemstone", 8L, "Flawless Jade Gemstone", 11L)).text());
 		assertEquals(Kind.SELL_SACKS, SellAdvice.next(done, item -> 0L, 30, true).kind());
 		assertEquals(Kind.SELL_SACKS, SellAdvice.next(offers(jade), item -> 0L, 30, true, Map.of("Flawless Amber Gemstone", 8L)).kind());

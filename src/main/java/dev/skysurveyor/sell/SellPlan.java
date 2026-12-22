@@ -25,7 +25,6 @@ import dev.skysurveyor.settings.MoneySettings;
 public final class SellPlan {
 	public static final int ROUGH = 0;
 	public static final int FLAWLESS = 3;
-	// unconfirmed
 	public static final int FLAWLESS_PER_SLOT = 1;
 	public static final long FRESH = 5 * 60_000L;
 	static final double OFFER_UNDERCUT = 0.1;

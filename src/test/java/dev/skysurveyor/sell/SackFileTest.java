@@ -104,6 +104,22 @@ class SackFileTest {
 	}
 
 	@Test
+	void sackReadBeforeTheProfileKeepsTheRest() {
+		SackBook book = new SackBook();
+		SackKeeper keeper = new SackKeeper(book);
+		keeper.load(SackFile.NONE.with(filled("a1").saved()));
+		book.sellSacks(text.sellLore(List.of("§r §a71,680§7x §a Flawed Jade Gemstone §7for §621,813,512 coins", "§r §a90§7x §9 Fine Onyx Gemstone §7for §63,285,000 coins",
+				"", "§7You earn: §624,816,136 coins")), 500);
+		keeper.profile("a1");
+		assertEquals(72_423, book.held("Flawed Jade Gemstone"));
+		assertEquals(90, book.held("Fine Onyx Gemstone"));
+		assertEquals(568_486, book.held("Rough Jade Gemstone"));
+		assertEquals(filled("a1").counted(), book.counted());
+		assertEquals(Map.of("Flawless Onyx Gemstone", 3L), book.offers());
+		assertEquals(568_486, keeper.toSave(1_000_000, true).get("a1").sacks().get("Rough Jade Gemstone").count());
+	}
+
+	@Test
 	void profileBeforeLoadStillRestores() {
 		SackBook book = new SackBook();
 		SackKeeper keeper = new SackKeeper(book);

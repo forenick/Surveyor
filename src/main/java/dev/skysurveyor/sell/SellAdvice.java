@@ -17,6 +17,7 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.OrderBook;
+import dev.skysurveyor.sell.SackBook.Round;
 import dev.skysurveyor.sell.SackText.SellLine;
 import dev.skysurveyor.sell.SackText.SellSacks;
 import dev.skysurveyor.sell.SellPlan.Craft;
@@ -49,7 +50,7 @@ public final class SellAdvice {
 				case SELL_OFFER -> "Sell offer " + Format.number(count) + " " + shortName(item);
 				case CRAFT_IN_SACKS -> "Supercraft " + Coins.whole(count) + " " + shortName(item);
 				case SELL_SACKS -> "Sell Sacks Now";
-				case CLAIM -> item == null ? "Claim " + count + " sell offers" : "Claim the " + shortName(item) + " offer";
+				case CLAIM -> item == null ? "Claim your sell offers" : "Claim the " + shortName(item) + " offer";
 				case SELL_INSTANTLY -> "Sell " + Format.number(count) + " " + shortName(item) + " with Sell Instantly";
 			};
 		}
@@ -95,8 +96,14 @@ public final class SellAdvice {
 	}
 
 	public static Step next(Plan plan, Function<String, Long> inventory, int freeSlots, boolean counted, Map<String, Long> offers, Predicate<String> ignored) {
+		return next(plan, inventory, freeSlots, counted, offers, ignored, Round.NONE);
+	}
+
+	public static Step next(Plan plan, Function<String, Long> inventory, int freeSlots, boolean counted, Map<String, Long> offers, Predicate<String> ignored,
+			Round round) {
 		if (!counted) return new Step(Kind.OPEN_SACK, 0, 0, null);
 		long toCraft = 0;
+		long ready = 0;
 		long npc = 0;
 		long insta = 0;
 		Step offer = null;
@@ -106,6 +113,7 @@ public final class SellAdvice {
 			if (!row.flawless()) continue;
 			toCraft += row.toCraft();
 			long held = Math.min(inventory.apply(row.best().item()), row.best().count());
+			ready += held;
 			switch (row.best().way()) {
 				case NPC -> npc += held;
 				case INSTA -> {
@@ -127,7 +135,12 @@ public final class SellAdvice {
 				else if (instantly == null && held > 0) instantly = new Step(Kind.SELL_INSTANTLY, held, 0, item);
 			}
 		}
-		if (toCraft > 0 && freeSlots > 0) return new Step(Kind.SUPERCRAFT, Math.min((long) freeSlots * SellPlan.FLAWLESS_PER_SLOT, toCraft), toCraft, null);
+		boolean craftOn = switch (round) {
+			case CRAFTING -> true;
+			case SELLING -> ready == 0;
+			case NONE -> ready <= freeSlots;
+		};
+		if (toCraft > 0 && freeSlots > 0 && craftOn) return new Step(Kind.SUPERCRAFT, Math.min((long) freeSlots * SellPlan.FLAWLESS_PER_SLOT, toCraft), toCraft, null);
 		if (npc > 0) return new Step(Kind.SELL_NPC, npc, 0, null);
 		// before sell inventory now
 		if (offer != null) return offer;
@@ -218,7 +231,10 @@ public final class SellAdvice {
 				count = row.toCraft();
 				if (count <= 0) continue;
 				long now = Math.min(count, (long) freeSlots * SellPlan.FLAWLESS_PER_SLOT);
-				if (parts.isEmpty() && now <= 0) return new Recipe(row, Step.of(Kind.FREE_SLOTS).text(), false);
+				if (now <= 0) {
+					if (parts.isEmpty()) return new Recipe(row, Step.of(Kind.FREE_SLOTS).text(), false);
+					break;
+				}
 				parts.add(now < count ? Format.number(now) + " of " + Format.number(count) + " " + tier : Format.number(count) + " " + tier);
 			} else {
 				parts.add(Format.number(count) + " " + tier);

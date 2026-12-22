@@ -9,7 +9,7 @@
 - Sell plan steps tick off from Supercraft and sale messages
 - Hover a Sell plan row to see every way to sell that gem
 - Sack items like Enchanted Glacite get a Sell plan row when an NPC pays more
-- Sell plan picks sell offers for Flawless that fill within your Sell offers within time, then says when to claim them
+- Sell plan picks sell offers for Flawless that fill within your Sell offers within time
 - Ironman: shops get a green edge on what the NPC buys
 - Sell plan Open button: opens the menu for the next step (sacks, recipe, NPC sell menu, Bazaar)
 - Click a Sell plan row to open that gem's recipe
@@ -17,3 +17,6 @@
 - Sell plan remembers your sack contents between restarts, per profile
 - Sell plan stays in a shop after you sell something there
 - In a shop, the Sell plan also marks anything else the NPC pays more for
+- Sell plan sells the whole round before it sends you back to craft
+- Sell plan counts correct themselves on a gem's recipe page and in the Bazaar
+- Sell plan says to claim a sell offer only once it filled

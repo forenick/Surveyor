@@ -131,6 +131,10 @@ public final class LiveSackBook {
 			book.gemSack(text.gemSack(slots), now);
 			return;
 		}
+		SackText.Tier ingredient = text.recipe(TextUtil.toLegacy(shown.getTitle()), slots) == null ? null : text.ingredient(slots);
+		if (ingredient != null) book.ingredient(ingredient, now);
+		Boolean toClaim = text.toClaim(slots);
+		if (toClaim != null) book.toClaim(toClaim);
 		SackText.SellSacks lore = text.sellSacks(slots);
 		if (lore != null) book.sellSacks(lore, now);
 		SackText.Ignore ignore = text.ignore(slots);

@@ -210,17 +210,21 @@ sell.gem_sack_tier          ^ (?<tier>[A-Z][a-z]+): (?<count>[\d,]+) \([\d,]+\)$
 sell.sell_sacks             ^Sell Sacks Now$
 sell.sell_sacks_other       ^ (?<count>[\d,]+)x Other items for (?<coins>[\d,]+(?:\.\d+)?) coins$
 sell.sell_sacks_line        ^ (?<count>[\d,]+)x (?<item>.+) for (?<coins>[\d,]+(?:\.\d+)?) coins$
+sell.sell_sacks_short       ^Some items can't be sold!$
 sell.sell_sacks_earn        ^You earn: (?<coins>[\d,]+(?:\.\d+)?) coins$
 sell.ignore                 ^Instasell Ignore$
 sell.ignore_state           ^Bulk Instasell: (?<state>Allowed|Ignored)!$
 sell.product                ^(?:Buy Instantly|Sell Instantly|Create Buy Order|Create Sell Offer)$
 sell.bazaar                 ^Manage Orders$
+sell.orders_seen            ^(?:Orders: [\d,]+|You don't have any ongoing orders\.)$
+sell.orders_claim           ^You have [\d,]+(?:\.\d+)? coins to claim!$
 sell.sack_item              ^(?:(?:Small|Medium|Large) Gemstone Sack|Gemstones Sack)$
 sell.sell_inventory         ^Sell Inventory Now$
 sell.sell_instantly         ^Sell Instantly$
 sell.instantly_count        ^Inventory: (?<count>[\d,]+) items?$
 sell.instantly_total        ^Total: (?<coins>[\d,]+(?:\.\d+)?) coins$
 sell.recipe_supercraft      ^Supercraft(?: \([\d,]+x crafts?\))?$
+sell.recipe_have            ^ \S (?<have>[\d,]+)/[\d,]+ \([^)]*\) (?<item>.+)$
 sell.recipe_table           ^Crafting Table$
 sell.shop_sell              ^Sell Item$
 sell.shop_lore              ^Click items in your inventory to sell them to this Shop!$
@@ -230,6 +234,7 @@ sell.npc_sold               ^You sold (?:\p{Co} )?(?<item>.+?) x(?<count>[\d,]+)
 sell.bazaar_sold            ^\[Bazaar\] Sold (?<count>[\d,]+)x (?:\p{Co} )?(?<item>.+) for (?<coins>[\d,]+(?:\.\d+)?) coins!$
 sell.profile                ^Profile ID: (?<id>\S+)$
 sell.offer_setup            ^\[Bazaar\] Sell Offer Setup! (?<count>[\d,]+)x (?:\p{Co} )?(?<item>.+) for (?<coins>[\d,]+(?:\.\d+)?) coins\.$
+sell.offer_filled           ^\[Bazaar\] Your Sell Offer for (?<count>[\d,]+)x (?:\p{Co} )?(?<item>.+) was filled!$
 sell.offer_claimed          ^\[Bazaar\] Claimed (?<coins>[\d,]+(?:\.\d+)?) coins from selling (?<count>[\d,]+)x (?:\p{Co} )?(?<item>.+) at (?<each>[\d,]+(?:\.\d+)?) each!$
 sell.offer_cancelled        ^\[Bazaar\] Cancelled! Refunded (?<count>[\d,]+)x (?:\p{Co} )?(?<item>.+) from cancelling Sell Offer!$
 

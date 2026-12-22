@@ -17,7 +17,7 @@ public final class SackText {
 	public record SellLine(String item, long count, double coins) {
 	}
 
-	public record SellSacks(List<SellLine> lines, long otherCount, double otherCoins, double earn) {
+	public record SellSacks(List<SellLine> lines, long otherCount, double otherCoins, double earn, boolean shortOfOrders) {
 		public double before() {
 			double sum = otherCoins;
 			for (SellLine line : lines) sum += line.coins();
@@ -52,7 +52,7 @@ public final class SackText {
 	}
 
 	public enum OfferChange {
-		SETUP, CLAIMED, CANCELLED
+		SETUP, FILLED, CLAIMED, CANCELLED
 	}
 
 	public record Offer(OfferChange change, String item, long count) implements Chat {
@@ -120,6 +120,7 @@ public final class SackText {
 		long otherCount = 0;
 		double otherCoins = 0;
 		Double earn = null;
+		boolean shortOfOrders = false;
 		for (String raw : lore) {
 			String line = TextPatterns.clean(raw);
 			Matcher m;
@@ -130,9 +131,11 @@ public final class SackText {
 				lines.add(new SellLine(item(m.group("item")), TextPatterns.number(m.group("count")), coins(m.group("coins"))));
 			} else if ((m = patterns.match("sell.sell_sacks_earn", line)) != null) {
 				earn = coins(m.group("coins"));
+			} else if (patterns.matches("sell.sell_sacks_short", line)) {
+				shortOfOrders = true;
 			}
 		}
-		return earn == null ? null : new SellSacks(List.copyOf(lines), otherCount, otherCoins, earn);
+		return earn == null ? null : new SellSacks(List.copyOf(lines), otherCount, otherCoins, earn, shortOfOrders);
 	}
 
 	public Chat chat(String legacy) {
@@ -151,6 +154,7 @@ public final class SackText {
 		if ((m = patterns.match("sell.bazaar_sold", line)) != null) return new BazaarSold(item(m.group("item")), TextPatterns.number(m.group("count")));
 		if ((m = patterns.match("sell.profile", line)) != null) return new Profile(m.group("id"));
 		if ((m = patterns.match("sell.offer_setup", line)) != null) return offer(OfferChange.SETUP, m);
+		if ((m = patterns.match("sell.offer_filled", line)) != null) return offer(OfferChange.FILLED, m);
 		if ((m = patterns.match("sell.offer_claimed", line)) != null) return offer(OfferChange.CLAIMED, m);
 		if ((m = patterns.match("sell.offer_cancelled", line)) != null) return offer(OfferChange.CANCELLED, m);
 		return null;
@@ -164,6 +168,27 @@ public final class SackText {
 		String item = item(title);
 		if (!patterns.matches("gem.any_tier", item)) return null;
 		for (Slot slot : slots) if (supercraft(slot.name()) || patterns.matches("sell.recipe_table", item(slot.name()))) return item;
+		return null;
+	}
+
+	public Tier ingredient(List<Slot> slots) {
+		for (Slot slot : slots) {
+			if (!supercraft(slot.name())) continue;
+			for (String line : slot.lore()) {
+				Matcher m = patterns.match("sell.recipe_have", TextPatterns.clean(line));
+				if (m != null) return new Tier(item(m.group("item")), TextPatterns.number(m.group("have")));
+			}
+		}
+		return null;
+	}
+
+	public Boolean toClaim(List<Slot> slots) {
+		for (Slot slot : slots) {
+			if (!manageOrders(slot.name())) continue;
+			List<String> lines = slot.lore().stream().map(TextPatterns::clean).toList();
+			if (lines.stream().anyMatch(line -> patterns.matches("sell.orders_claim", line))) return true;
+			return lines.stream().anyMatch(line -> patterns.matches("sell.orders_seen", line)) ? false : null;
+		}
 		return null;
 	}
 

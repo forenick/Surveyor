@@ -20,7 +20,6 @@ public final class SackKeeper {
 		saved = read;
 		loaded = true;
 		restore(book.profile());
-		savedChanges = book.changes();
 	}
 
 	public void profile(String id) {
@@ -32,9 +31,10 @@ public final class SackKeeper {
 	}
 
 	private void restore(String profile) {
-		if (!loaded || profile == null || !book.sacks().isEmpty()) return;
-		SackBook.Saved mine = saved.get(profile);
-		if (mine != null) book.restore(mine);
+		SackBook.Saved mine = loaded ? saved.get(profile) : null;
+		if (mine == null) return;
+		if (book.sacks().isEmpty()) book.restore(mine);
+		else book.fill(mine);
 	}
 
 	public SackFile toSave(long now, boolean force) {

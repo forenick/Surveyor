@@ -149,6 +149,18 @@ final class SellShots {
 		park(context);
 		context.waitTicks(5);
 		context.takeScreenshot("sell-shop-buyback-scale2");
+		context.runOnClient(mc -> {
+			Surveyor.TRACKER.onGameMessage(Component.literal("§aYou sold §5\ue007 Flawless Onyx Gemstone§8 x1 §afor §63,072,000 Coins§a!"), false);
+			mc.player.getInventory().setItem(9, ItemStack.EMPTY);
+		});
+		context.setScreen(SellShots::bazaar);
+		for (int scale : scales) {
+			scale(context, scale);
+			park(context);
+			context.waitTicks(5);
+			context.takeScreenshot("sell-round-scale" + scale);
+		}
+		scale(context, 2);
 		context.setScreen(SellShots::shop);
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withIronman(true))));
 		park(context);
@@ -222,6 +234,7 @@ final class SellShots {
 		context.runOnClient(mc -> {
 			Surveyor.TRACKER.onGameMessage(Component.literal("§6[Bazaar] §eSell Offer Setup! §a8§7x §5\ue007 Flawless Amber Gemstone §7for §621,356,778 coins§7."), false);
 			Surveyor.TRACKER.onGameMessage(Component.literal("§6[Bazaar] §eSell Offer Setup! §a11§7x §5\ue053 Flawless Jade Gemstone §7for §627,660,523 coins§7."), false);
+			filled(8, "\ue007 Flawless Amber");
 		});
 		for (int scale : scales) {
 			scale(context, scale);
@@ -231,6 +244,7 @@ final class SellShots {
 		}
 		context.runOnClient(mc -> Surveyor.TRACKER.onGameMessage(
 				Component.literal("§6[Bazaar] §7Claimed §621,356,778 coins §7from selling §a8§7x §5\ue007 Flawless Amber Gemstone §7at §62,699,992.1 §7each!"), false));
+		context.runOnClient(mc -> filled(11, "\ue053 Flawless Jade"));
 		for (int scale : scales) {
 			scale(context, scale);
 			park(context);
@@ -258,6 +272,10 @@ final class SellShots {
 		context.takeScreenshot("sell-per-item-npc-offer-scale2");
 		context.setScreen(() -> null);
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withSellTo(true, false))));
+	}
+
+	private static void filled(int count, String gem) {
+		Surveyor.TRACKER.onGameMessage(Component.literal("§6[Bazaar] §eYour §6Sell Offer §efor §a" + count + "§7x §5" + gem + " Gemstone §ewas filled!"), false);
 	}
 
 	private static void hoverRow(ClientGameTestContext context, int row) {

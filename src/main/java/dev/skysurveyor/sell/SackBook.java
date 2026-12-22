@@ -14,9 +14,15 @@ import dev.skysurveyor.sell.SackText.Tier;
 public final class SackBook {
 	public static final long SELL_SACKS_CAP = 71_680;
 	static final long WINDOW_SLACK = 1_000;
+	static final long PENDING_SLACK = 5_000;
+	static final long SETTLE_MS = 1_000;
 
 	public enum Source {
 		GEM_SACK, SELL_SACKS
+	}
+
+	public enum Round {
+		NONE, CRAFTING, SELLING
 	}
 
 	public record Count(long count, boolean atLeast, Source source, long at) {
@@ -38,6 +44,8 @@ public final class SackBook {
 	private SellSacks soldFrom;
 	private long sellSacksAt;
 	private String profile;
+	private Round round = Round.NONE;
+	private boolean toClaim;
 	private int changes;
 
 	public void gemSack(List<Tier> tiers, long now) {
@@ -60,15 +68,29 @@ public final class SackBook {
 			if (line.count() == 0) continue;
 			boolean capped = line.count() >= SELL_SACKS_CAP;
 			Count known = sacks.get(line.item());
-			boolean floor = capped || known != null && known.source() == Source.GEM_SACK;
-			if (floor && known != null && known.count() >= line.count()) continue;
-			sacks.put(line.item(), new Count(line.count(), capped, Source.SELL_SACKS, now));
+			boolean fromSack = known != null && known.source() == Source.GEM_SACK;
+			if (known != null && known.count() >= line.count() && (capped || fromSack && lore.shortOfOrders())) continue;
+			if (fromSack && known.count() == line.count() || justChanged(line.item(), now)) continue;
+			sacks.put(line.item(), new Count(line.count(), capped, fromSack ? Source.GEM_SACK : Source.SELL_SACKS, now));
 		}
+	}
+
+	public void ingredient(Tier shown, long now) {
+		String item = shown.item();
+		Count known = sacks.get(item);
+		if (inventory(item) > 0 || justChanged(item, now)) return;
+		if (known != null && known.count() == shown.count() && !known.atLeast()) return;
+		sacks.put(item, new Count(shown.count(), false, known == null ? Source.SELL_SACKS : known.source(), now));
+		changes++;
+	}
+
+	private boolean justChanged(String item, long now) {
+		return pending.stream().anyMatch(p -> p.item().equals(item) && now - p.at() < SETTLE_MS);
 	}
 
 	public void sacksMessage(int windowSeconds, List<ItemCount> added, List<ItemCount> removed, long now) {
 		long since = now - windowSeconds * 1000L - WINDOW_SLACK;
-		pending.removeIf(p -> p.at() < since);
+		pending.removeIf(p -> p.at() < since - PENDING_SLACK);
 		for (ItemCount item : added) change(item, item.count(), since);
 		for (ItemCount item : removed) change(item, -item.count(), since);
 	}
@@ -98,6 +120,7 @@ public final class SackBook {
 
 	public void crafted(SackText.Crafted craft, long now) {
 		if (craft.from() == null) return;
+		if (craft.toInventory()) round = Round.CRAFTING;
 		Count from = sacks.get(craft.from());
 		if (from == null) return;
 		long used = craft.count() * craft.per();
@@ -114,6 +137,7 @@ public final class SackBook {
 
 	public void npcSold(String item, long count) {
 		if (inventory(item) <= 0) return;
+		if (item.startsWith("Flawless ")) round = Round.SELLING;
 		inventory = plus(inventory, item, -count);
 		changes++;
 	}
@@ -136,8 +160,13 @@ public final class SackBook {
 			case SETUP -> {
 				offers = plus(offers, offer.item(), offer.count());
 				inventory = plus(inventory, offer.item(), -offer.count());
+				round = Round.SELLING;
 			}
-			case CLAIMED -> offers = plus(offers, offer.item(), -offer.count());
+			case FILLED -> toClaim |= offers.containsKey(offer.item());
+			case CLAIMED -> {
+				offers = plus(offers, offer.item(), -offer.count());
+				toClaim = false;
+			}
 			case CANCELLED -> {
 				offers = plus(offers, offer.item(), -offer.count());
 				inventory = plus(inventory, offer.item(), offer.count());
@@ -148,6 +177,20 @@ public final class SackBook {
 
 	public Map<String, Long> offers() {
 		return offers;
+	}
+
+	public void toClaim(boolean claim) {
+		if (claim == toClaim) return;
+		toClaim = claim;
+		changes++;
+	}
+
+	public boolean toClaim() {
+		return toClaim;
+	}
+
+	public Round round() {
+		return round;
 	}
 
 	private boolean shownInSellSacks(String item, long count) {
@@ -180,6 +223,14 @@ public final class SackBook {
 		offers = Map.copyOf(saved.offers());
 	}
 
+	public void fill(Saved saved) {
+		saved.sacks().forEach((item, old) -> sacks.merge(item, old, (now, was) -> now.atLeast() && was.count() > now.count() ? was : now));
+		gemSackItems.addAll(saved.gemSack());
+		saved.ignored().forEach(ignored::putIfAbsent);
+		if (offers.isEmpty()) offers = Map.copyOf(saved.offers());
+		changes++;
+	}
+
 	public void clear() {
 		sacks.clear();
 		ignored.clear();
@@ -190,6 +241,8 @@ public final class SackBook {
 		sellSacks = null;
 		soldFrom = null;
 		sellSacksAt = 0;
+		round = Round.NONE;
+		toClaim = false;
 		changes++;
 	}
 

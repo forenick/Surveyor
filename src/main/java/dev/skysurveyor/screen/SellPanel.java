@@ -205,9 +205,10 @@ public final class SellPanel {
 		double tax = SellPlan.tax(book.sellSacks(), money.taxFactor());
 		boolean fresh = fixed == null && SellPlan.fresh(book.sellSacksAt(), prices.bazaarAt());
 		Plan plan = PLAN.plan(book.sackCounts(), book.inventory(), book.sellSacks(), fresh, now, tax, SellPlan.Ways.of(money), money.rules());
-		Map<String, Long> offers = new HashMap<>(book.offers());
+		Map<String, Long> offers = book.toClaim() ? new HashMap<>(book.offers()) : new HashMap<>();
 		offers.keySet().removeIf(item -> ADVICE.flawlessId(item) == null);
-		SellAdvice.Step next = SellAdvice.next(plan, book::inventory, key.free(), book.counted(), offers, item -> Boolean.TRUE.equals(book.ignored(item)));
+		SellAdvice.Step next = SellAdvice.next(plan, book::inventory, key.free(), book.counted(), offers, item -> Boolean.TRUE.equals(book.ignored(item)),
+				book.round());
 		cachedKey = key;
 		cached = new View(plan, next, now, tax, priced);
 		return cached;
@@ -242,7 +243,7 @@ public final class SellPanel {
 			SellAdvice.Recipe recipe = ADVICE.recipe(view.plan(), at.recipe(), freeSlots());
 			if (recipe != null) {
 				look = new Look(recipe.row(), false, view.next(), crafting(view.next()) ? recipe.text() : null, go);
-				if (recipe.edge()) for (Slot slot : screen.getMenu().slots) {
+				if (recipe.edge() && crafting(view.next())) for (Slot slot : screen.getMenu().slots) {
 					if (!(slot.container instanceof Inventory) && TEXT.supercraft(TextUtil.toLegacy(slot.getItem().getHoverName()))) edge(graphics, a, slot, true);
 				}
 			}
