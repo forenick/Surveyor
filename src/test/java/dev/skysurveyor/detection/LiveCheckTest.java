@@ -141,10 +141,12 @@ class LiveCheckTest {
 	void recordingsMatchLive() throws IOException {
 		List<Path> files = logs();
 		assumeTrue(!files.isEmpty(), "No recordings");
+		int checked = 0;
 		for (Path file : files) {
 			List<JsonObject> records = RecordingReplay.read(file);
 			LiveCheck check = RecordingReplay.liveCheck(records);
 			if (!check.hasLive()) continue;
+			checked++;
 			String run = ", run ./gradlew replay --args=\"" + file + "\"";
 			int diff = check.firstDifference();
 			assertEquals(-1, diff, file.getFileName() + " differs at live event " + (diff + 1) + run);
@@ -155,6 +157,7 @@ class LiveCheckTest {
 				assertTrue(row.ok(), file.getFileName() + " live entry " + row.live() + " replayed as " + row.replayed() + run);
 			}
 		}
+		assumeTrue(checked > 0, "No recordings with live lines");
 	}
 
 	static List<Path> logs() throws IOException {
