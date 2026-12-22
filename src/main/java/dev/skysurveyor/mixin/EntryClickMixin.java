@@ -14,7 +14,7 @@ import dev.skysurveyor.util.Guard;
 // only cancels this one click
 @Mixin(AbstractContainerScreen.class)
 public abstract class EntryClickMixin {
-	@Inject(method = "slotClicked", require = 0, cancellable = true, at = @At("HEAD"))
+	@Inject(method = "slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V", require = 0, cancellable = true, at = @At("HEAD"))
 	private void skysurveyor$entryClick(Slot slot, int slotId, int button, ContainerInput input, CallbackInfo ci) {
 		AbstractContainerScreen<?> self = (AbstractContainerScreen<?>) (Object) this;
 		if (Guard.get("entry click", () -> Surveyor.ENTRY_COOLDOWN.onSlotClick(self, slot), () -> false)) ci.cancel();

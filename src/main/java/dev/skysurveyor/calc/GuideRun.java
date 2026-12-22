@@ -37,10 +37,6 @@ public final class GuideRun {
 				long millis, long patchStart, AverageSpawn averageSpawn) {
 			this(typed, keyLoot, range, minedShafts, spawnGem, fiesta, millis, patchStart, averageSpawn, LeftOut.NONE);
 		}
-
-		public Setup withLeftOut(LeftOut value) {
-			return new Setup(typed, keyLoot, range, minedShafts, spawnGem, fiesta, millis, patchStart, averageSpawn, value);
-		}
 	}
 
 	public record Result(Learner.Input input, YourNumbers learned, YourNumbers numbers, ShaftModel.Guide guide, TunnelNumbers tunnel) {

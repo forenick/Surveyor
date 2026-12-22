@@ -53,16 +53,8 @@ final class JournalTable {
 		return TableColumns.fitAll(columns, defaults, available, COLUMN_GAP, editing);
 	}
 
-	List<Column> measured(List<Column> columns, String key, List<String> texts) {
-		return measured(columns, key, widest(texts));
-	}
-
 	Column measure(Column column, int widest) {
 		return TableColumns.measure(column, Math.max(widest, font.width(column.title())));
-	}
-
-	List<Column> measured(List<Column> columns, String key, int widest) {
-		return columns.stream().map(c -> c.key().equals(key) ? TableColumns.measure(c, Math.max(widest, font.width(c.title()))) : c).toList();
 	}
 
 	int barCellWidth(List<String> texts) {

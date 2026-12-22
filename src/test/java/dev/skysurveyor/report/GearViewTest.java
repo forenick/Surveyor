@@ -13,7 +13,7 @@ import dev.skysurveyor.recorder.NameMask;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
-class GearTest {
+class GearViewTest {
 	private static final ZoneId ZONE = ZoneId.of("Europe/Amsterdam");
 	private static final List<String> TAB = List.of(
 			"§r         §a§lPlayers §f(23)",
@@ -37,14 +37,14 @@ class GearTest {
 	@Test
 	void widgetsAsTheTabListHasThem() {
 		assertEquals(List.of("Pet:", "  [Lvl 92] Tarantula", "  936,276.5/1.1M XP (85%)", "Stats:", "  Mining Speed: 3715", "  Pristine: 2",
-				"  Cold Resistance: 18", "  Gemstone Spread: 2"), Gear.widgets(TAB, TextPatterns.defaults()));
+				"  Cold Resistance: 18", "  Gemstone Spread: 2"), GearView.widgets(TAB, TextPatterns.defaults()));
 	}
 
 	@Test
 	void toolArmorAndWidgets() {
 		long at = ZonedDateTime.of(2026, 12, 4, 19, 42, 0, 0, ZONE).toInstant().toEpochMilli();
-		Gear.Item drill = new Gear.Item("§5Titanium Drill DR-X655", List.of("§7Breaking Power 9", "", "§7Mining Speed: §a+1,580"), at);
-		List<String> lines = Gear.lines(drill, Arrays.asList("§6Divan's Helmet", null, "§6Divan's Leggings", "§6Divan's Boots"), TAB,
+		GearView.Item drill = new GearView.Item("§5Titanium Drill DR-X655", List.of("§7Breaking Power 9", "", "§7Mining Speed: §a+1,580"), at);
+		List<String> lines = GearView.lines(drill, Arrays.asList("§6Divan's Helmet", null, "§6Divan's Leggings", "§6Divan's Boots"), TAB,
 				TextPatterns.defaults(), ZONE);
 		assertEquals(List.of("Read when the report was made", "Tool: Titanium Drill DR-X655 (last mined w/ at 19:42)", "  Breaking Power 9",
 				"  Mining Speed: +1,580", "Armor: Divan's Helmet, none, Divan's Leggings, Divan's Boots"), lines.subList(0, 5));
@@ -56,9 +56,9 @@ class GearTest {
 	void heldNowOrNothing() {
 		List<String> none = List.of();
 		List<String> armor = Arrays.asList(null, null, null, null);
-		assertEquals("Tool: none in hand, no block mined since the game started", Gear.lines(null, armor, none, TextPatterns.defaults(), ZONE).get(1));
-		Gear.Item held = new Gear.Item("§aStonk", List.of(), -1);
-		List<String> lines = Gear.lines(held, armor, none, TextPatterns.defaults(), ZONE);
+		assertEquals("Tool: none in hand, no block mined since the game started", GearView.lines(null, armor, none, TextPatterns.defaults(), ZONE).get(1));
+		GearView.Item held = new GearView.Item("§aStonk", List.of(), -1);
+		List<String> lines = GearView.lines(held, armor, none, TextPatterns.defaults(), ZONE);
 		assertEquals("Tool: Stonk (in hand, no block mined since the game started)", lines.get(1));
 		assertEquals("Armor: none, none, none, none", lines.get(2));
 		assertEquals("Pet and Stats: not in the tab list", lines.get(3));
@@ -69,8 +69,8 @@ class GearTest {
 		NameMask mask = NameMask.defaults();
 		mask.update("Steve_42", List.of("Alex_99"));
 		Scrub scrub = new Scrub(mask);
-		Gear.Item gift = new Gear.Item("§6Steve_42's Drill", List.of("§8Gifted by Alex_99"), 0);
-		String text = String.join("\n", Gear.lines(gift, Arrays.asList(null, null, null, null), TAB, TextPatterns.defaults(), ZONE).stream()
+		GearView.Item gift = new GearView.Item("§6Steve_42's Drill", List.of("§8Gifted by Alex_99"), 0);
+		String text = String.join("\n", GearView.lines(gift, Arrays.asList(null, null, null, null), TAB, TextPatterns.defaults(), ZONE).stream()
 				.map(scrub::line).toList());
 		assertFalse(text.contains("Steve_42") || text.contains("Alex_99"), text);
 	}

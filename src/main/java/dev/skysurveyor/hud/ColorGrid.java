@@ -16,8 +16,6 @@ import static dev.skysurveyor.hud.EditorParts.MENU_SWATCH;
 import static dev.skysurveyor.hud.EditorParts.OUTLINE_SELECTED;
 
 public final class ColorGrid {
-	public static final int WIDTH = 8 * MENU_SWATCH + 7 * 2 + 6;
-
 	private ColorGrid() {
 	}
 

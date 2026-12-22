@@ -9,8 +9,6 @@ import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
 
 public record RareDrops(double dropped, double avg) {
-	public static final RareDrops NONE = new RareDrops(0, 0);
-
 	public double shift() {
 		return avg - dropped;
 	}

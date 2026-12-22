@@ -46,6 +46,7 @@ import dev.skysurveyor.mixin.ToastManagerAccessor;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.McCompat;
 
 public final class CardScreen extends Screen implements ModScreen {
 	public static final int W = 1200;
@@ -316,7 +317,7 @@ public final class CardScreen extends Screen implements ModScreen {
 	private void openFolderButton() {
 		Path folder = notCopied;
 		int y = (originY + H * shown / 2) / minecraft.getWindow().getGuiScale() + 16;
-		addRenderableWidget(Button.builder(Component.literal("Open folder"), b -> Guard.run("card folder", () -> Util.getPlatform().openPath(folder)))
+		addRenderableWidget(Button.builder(Component.literal("Open folder"), b -> Guard.run("card folder", () -> McCompat.openPath(folder)))
 				.bounds(width / 2 - 40, y, 80, 20).build());
 	}
 

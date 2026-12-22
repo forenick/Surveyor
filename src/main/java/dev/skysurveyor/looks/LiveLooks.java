@@ -163,7 +163,7 @@ public final class LiveLooks implements HudLook {
 		return true;
 	}
 
-	public boolean boardLines(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1) {
+	public boolean boardLines(GuiGraphicsExtractor graphics, int y0, int x1, int y1) {
 		int[] head = header;
 		if (head == null) return false;
 		LooksSettings s = settings.get();

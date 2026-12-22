@@ -1088,10 +1088,6 @@ public final class ProgressionList {
 		return false;
 	}
 
-	static Map<String, Double> step(Upgrades all, Upgrade u, int tier, Function<String, Have> shaft, Function<String, Have> tunnels) {
-		return sides(Valued.step(all, u, tier, shaft), Valued.step(all, u, tier, tunnels));
-	}
-
 	private static Map<String, Double> sides(Map<String, Double> a, Map<String, Double> b) {
 		if (a.equals(b)) return a;
 		Map<String, Double> out = new LinkedHashMap<>();

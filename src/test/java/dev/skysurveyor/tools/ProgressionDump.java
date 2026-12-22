@@ -58,10 +58,6 @@ public final class ProgressionDump {
 
 	private static Integer coldRes;
 
-	public static String dump(Path dir) throws IOException {
-		return dump(dir, Map.of());
-	}
-
 	record Live(String ability, Set<String> running, Goal goal, Long now) {
 		static final Live NONE = new Live(null, Set.of(), null, null);
 	}

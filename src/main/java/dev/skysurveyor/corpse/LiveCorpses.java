@@ -71,7 +71,7 @@ public final class LiveCorpses {
 			if (!confirmed.contains(spot)) confirmed.add(spot);
 		}
 		if (ticks++ % LOOK_TICKS == 0) look(client, now, fixed);
-		boxes = map.boxes(now, fixed, confirmed);
+		boxes = map.boxes(now, confirmed);
 		maybe = map.possible(now, fixed, confirmed, ruledOut);
 	}
 

@@ -9,11 +9,11 @@ import java.util.regex.Matcher;
 
 import dev.skysurveyor.detection.TextPatterns;
 
-public final class Gear {
+public final class GearView {
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 	private static final String ICONS = "\\p{Co}";
 
-	private Gear() {
+	private GearView() {
 	}
 
 	public record Item(String name, List<String> lore, long at) {

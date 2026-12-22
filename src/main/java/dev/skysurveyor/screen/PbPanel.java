@@ -201,9 +201,8 @@ final class PbPanel {
 			}
 			Runnable open = result.entry() != null ? () -> screen.openShaft(result.entry())
 					: result.session() != null ? () -> screen.openSession(result.session()) : null;
-			String target = result.entry() != null ? names.coloredName(result.entry().shaftId()) : result.session() != null ? sessionName(result.session()) : null;
 			String longest = shortStreak(def, result, defName) ? "§7Longest §f" + Math.round(result.value()) : null;
-			totals.child(record(defName, text(def, result, defName), open, target, longest));
+			totals.child(record(defName, text(def, result, defName), open, longest));
 		}
 		if (editing) {
 			FlowLayout buttons = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -562,7 +561,7 @@ final class PbPanel {
 		graphics.fill(from.x(), y - 1, from.x() + from.width(), y + 1, 0xFFFFFF55);
 	}
 
-	private static FlowLayout record(String key, String value, Runnable open, String target, String extra) {
+	private static FlowLayout record(String key, String value, Runnable open, String extra) {
 		FlowLayout row = open == null ? UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content())
 				: new HoverFlow(Sizing.fill(100), Sizing.content(), HoverFlow.ROW);
 		row.gap(4);
@@ -588,9 +587,5 @@ final class PbPanel {
 			applyTooltip(row, List.of(Component.literal("§f" + key), Component.literal(extra)));
 		}
 		return row;
-	}
-
-	private static String sessionName(SessionSummary session) {
-		return "session from " + JournalScreen.day(session.start()) + " " + JournalScreen.clock(session.start());
 	}
 }

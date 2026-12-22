@@ -38,10 +38,6 @@ public record EntryTitleSettings(Boolean show, Double seconds, Boolean verdict, 
 		}
 	}
 
-	public EntryTitleSettings(Boolean show, Double seconds, Boolean verdict) {
-		this(show, seconds, verdict, ShowIn.TITLE, null, null, null);
-	}
-
 	public EntryTitleSettings repaired() {
 		double time = seconds == null || !(seconds >= MIN_SECONDS && seconds <= MAX_SECONDS) ? DEFAULTS.seconds : seconds;
 		return new EntryTitleSettings(show == null ? DEFAULTS.show : show, time, verdict == null ? DEFAULTS.verdict : verdict,

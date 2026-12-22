@@ -266,10 +266,6 @@ public final class Shaft {
 		return enteredAt;
 	}
 
-	public long leftAt() {
-		return leftAt;
-	}
-
 	public long durationMillis() {
 		return leftAt < 0 ? -1 : leftAt - enteredAt;
 	}

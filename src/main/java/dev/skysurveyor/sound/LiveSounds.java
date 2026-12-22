@@ -35,7 +35,6 @@ public final class LiveSounds {
 	private final Supplier<SoundSettings> settings;
 	private final BiConsumer<String, String> broken;
 	private SoundInstance playing;
-	private volatile String lastBroken;
 
 	public LiveSounds(Supplier<SoundSettings> settings, BiConsumer<String, String> broken) {
 		this.settings = settings;
@@ -67,10 +66,6 @@ public final class LiveSounds {
 		start(client, sound);
 	}
 
-	public String lastBroken() {
-		return lastBroken;
-	}
-
 	private void start(Minecraft client, SoundInstance sound) {
 		if (playing != null) client.getSoundManager().stop(playing);
 		playing = sound;
@@ -78,7 +73,6 @@ public final class LiveSounds {
 	}
 
 	private void fail(String name, String why) {
-		lastBroken = name;
 		broken.accept(name, why);
 	}
 
