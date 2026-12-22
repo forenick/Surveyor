@@ -98,7 +98,7 @@ public final class CardScreen extends Screen implements ModScreen {
 	private Path notCopied;
 	private int originX;
 	private int originY;
-	private int shown;
+	private int shown; // 2 = full size, 1 = half, 0 = the window is too small
 
 	public CardScreen(Screen parent, ShareCard card, Component name) {
 		super(Component.literal("Card"));
@@ -235,6 +235,7 @@ public final class CardScreen extends Screen implements ModScreen {
 
 	private void captureWhenReady() {
 		if (captured || shown == 0 || !ready) return;
+		// the card is saved from a screenshot, so nothing may be drawn over it
 		boolean debug = !minecraft.debugEntries.getCurrentlyEnabled().isEmpty();
 		if (debug || toasts()) {
 			readyFrames = 0;
@@ -415,6 +416,7 @@ public final class CardScreen extends Screen implements ModScreen {
 	private void drawRow(GuiGraphicsExtractor g, ShareCard.Row row, int x, int y) {
 		int ty = y + 8;
 		boolean someFiesta = row.fiesta() && !card.fiesta().all();
+		// without graphics icons() only measures
 		int extras = icons(null, row, someFiesta, 0, y);
 		String name = ScreenParts.clip(value -> textWidth(value, 16), row.name(), COLUMNS[0] - 12 - extras);
 		text(g, name, x, ty, 16);

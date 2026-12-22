@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class LayoutEdit {
-	// saved value, never rename
+	// saved in the layout lists, ids after it sit on the right, so it can't be renamed
 	static final String RIGHT = "right";
 
 	private LayoutEdit() {
@@ -60,7 +60,7 @@ final class LayoutEdit {
 		return shown.stream().filter(id -> !id.equals(RIGHT)).count();
 	}
 
-	// keeps newer version ids
+	// ids a newer version wrote stay at the end, so going back loses nothing
 	static List<String> saved(List<String> shown, List<String> before, List<String> catalogue) {
 		List<String> saved = new ArrayList<>(shown);
 		if (!saved.isEmpty() && saved.getLast().equals(RIGHT)) saved.removeLast();

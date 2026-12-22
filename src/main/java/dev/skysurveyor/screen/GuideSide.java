@@ -85,13 +85,14 @@ final class GuideSide {
 		panel.child(scroll);
 		if (button != null) panel.child(button);
 		if (overlay) {
-			// owo passes clicks to the table under it
+			// owo passes clicks and scrolls on to the table under the panel, so take them here
 			panel.mouseDown().subscribe((event, doubleClick) -> true);
 			panel.mouseScroll().subscribe((mouseX, mouseY, amount) -> true);
 		}
 		return panel;
 	}
 
+	// rows light up from the mouse position alone, so under the panel they get none
 	static final class Under extends FlowLayout {
 		private FlowLayout over;
 

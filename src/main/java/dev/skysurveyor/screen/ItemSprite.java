@@ -13,7 +13,7 @@ import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fStack;
 
-// no ItemStack on the title screen
+// an ItemStack can't be made before a world is loaded, so icons draw their texture instead
 public final class ItemSprite {
 	public static final int SIZE = 16;
 	public static final ItemSprite COMPASS = item("compass_16");
@@ -24,9 +24,11 @@ public final class ItemSprite {
 	public static final ItemSprite UPGRADE = item("netherite_upgrade_smithing_template");
 	public static final ItemSprite COMMAND_BLOCK = cube("command_block_side", "command_block_front", "command_block_side");
 
+	// a block's three faces the way a slot shows it, from the gui transform in vanilla's block.json
 	private static final float[] TOP = {-0.44194f, 0.22097f, -0.44194f, -0.22097f, 15.0711f, 3.6699f};
 	private static final float[] FRONT = {0.44194f, -0.22097f, 0f, 0.54127f, 8f, 7.2054f};
 	private static final float[] SIDE = {0f, 0.54127f, -0.44194f, -0.22097f, 8f, 7.2054f};
+	// measured from the game's own item render
 	private static final int TOP_SHADE = 0xFFFFFFFF;
 	private static final int FRONT_SHADE = 0xFF666666;
 	private static final int SIDE_SHADE = 0xFFA6A6A6;
@@ -55,7 +57,7 @@ public final class ItemSprite {
 		return Identifier.withDefaultNamespace("block/" + name);
 	}
 
-	// pack reload swaps the atlas
+	// looked up every draw, a resource pack reload replaces the atlas
 	public void draw(GuiGraphicsExtractor graphics, int x, int y, int size) {
 		if (flat != null) {
 			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite(AtlasIds.ITEMS, flat), x, y, size, size);

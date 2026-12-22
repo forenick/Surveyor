@@ -67,7 +67,7 @@ public final class ReportScreen extends OwoScreen {
 	private ButtonComponent copy;
 	private ButtonComponent save;
 	private final Map<String, UIComponent> sectionLabels = new LinkedHashMap<>();
-	private volatile int version;
+	private volatile int version; // also read on the io thread, a build for an older version stops there
 	private boolean waitingPrices = true;
 	private int pricesAt;
 	private boolean waitingRows = !rowsReady();
@@ -82,7 +82,7 @@ public final class ReportScreen extends OwoScreen {
 	private boolean closeArmed;
 	private String typedNote = "";
 	private int noteChangedAt = -1;
-	// owo leaves cursor at start
+	// owo leaves the cursor at the start, moving it needs the box's width, so it waits for the layout
 	private boolean noteToEnd;
 	private boolean copyWhenBuilt;
 	private boolean saveWhenBuilt;
@@ -141,7 +141,7 @@ public final class ReportScreen extends OwoScreen {
 			noteToEnd = false;
 			noteBox.moveCursorToEnd(false);
 		}
-		// caxton cancels onValueChange, poll
+		// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
 		if (noteBox != null && !noteBox.getValue().equals(typedNote)) {
 			typedNote = noteBox.getValue();
 			noteChangedAt = ticks;

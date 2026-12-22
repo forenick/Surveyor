@@ -121,7 +121,7 @@ final class PickedPanel {
 		line.gap(GAP);
 		for (Button b : buttons) {
 			ButtonComponent button = PackButton.sized(b.text(), 8, b.press());
-			// owo expand takes whole rest
+			// expand is a share of the width that's left, at the default 100 every button would take all of it
 			button.horizontalSizing(Sizing.expand(100 / buttons.size()));
 			if (b.tip() != null) button.tooltip(Component.literal(b.tip()));
 			line.child(button);

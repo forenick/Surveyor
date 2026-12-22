@@ -32,7 +32,8 @@ final class TableColumns {
 		}
 	}
 
-	// keys saved, never rename
+	// keys are saved in the layout, renaming one drops the column. width 0 = measured,
+	// the highest dropOrder goes first when there's no room, 0 = never
 	static final List<Column> SHAFTS = List.of(
 			new Column("number", "#", 14, false, 5), new Column("shaft", "Shaft", 44, false, 0),
 			new Column("time", "Entered", 0, false, 3), new Column("spawn", "Spawn", 66, false, 1),

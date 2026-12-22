@@ -147,7 +147,6 @@ final class PbPanel {
 		previewResult = null;
 	}
 
-	// caxton scrolls first letter out
 	void rehome() {
 		if (homeField == null) return;
 		ScreenParts.rehome(homeField);
@@ -216,6 +215,7 @@ final class PbPanel {
 				rebuild();
 			}));
 			boolean armed = resetArmed;
+			// every rebuild disarms it, only the one right after the first click still asks
 			resetArmed = false;
 			if (!list.equals(PersonalBests.DEFAULTS)) {
 				buttons.child(smallButton(armed ? "§cReally reset?" : "§cReset",
@@ -326,6 +326,7 @@ final class PbPanel {
 		card.padding(Insets.of(6));
 		card.gap(3);
 		card.positioning(Positioning.relative(50, 35));
+		// or the click goes on to the dim behind it and closes the builder
 		card.mouseDown().subscribe((event, doubleClick) -> true);
 		card.child(label("§f" + (draft.original == null ? "New personal best" : "Edit personal best")));
 
@@ -456,14 +457,14 @@ final class PbPanel {
 		}
 		int listWidth = Math.max(anchor.width(), DROPDOWN_MIN);
 		int pad = PADDING;
-		// owo can't content-size scrolls
+		// owo can't size a vertical scroll to its content, so add the rows up
 		int needed = items.children().stream().mapToInt(c -> c instanceof HoverFlow ? DROPDOWN_ITEM : DROPDOWN_HEADING).sum();
 		int below = screen.height - pad - (anchor.y() + anchor.height());
 		int above = anchor.y() - pad;
 		boolean up = needed + 4 > below && above > below;
 		int listHeight = Math.max(40, Math.min(needed, (up ? above : below) - 4));
 		int top = up ? anchor.y() - listHeight - 4 : anchor.y() + anchor.height();
-		// keep out of screen scrolls
+		// not through screen.scroll(), a list that comes and goes would cost the Stats columns their place on a rebuild
 		KeptScroll scroll = new KeptScroll(Sizing.fixed(listWidth), Sizing.fixed(listHeight), items);
 		FlowLayout panel = Dropdown.panel(scroll);
 		panel.positioning(Positioning.absolute(anchor.x() - pad, top - pad));
@@ -481,7 +482,7 @@ final class PbPanel {
 		rebuild();
 	}
 
-	// caxton cancels onValueChange, poll
+	// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
 	void updatePreview() {
 		if (previewLabel == null || draft == null) return;
 		String typed = nameField == null ? draft.name : nameField.getValue();
@@ -538,6 +539,7 @@ final class PbPanel {
 		int from = drag;
 		int to = gap;
 		drag = -1;
+		// the list changed during the drag, so its indexes no longer fit
 		if (!list().equals(shown)) {
 			rebuild();
 		} else if (to != from && to != from + 1) {

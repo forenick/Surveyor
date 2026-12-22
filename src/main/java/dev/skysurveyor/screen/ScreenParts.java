@@ -34,7 +34,7 @@ public final class ScreenParts {
 	static final Surface OVERLAY = Surface.flat(0xFF141414).and(Surface.outline(0x50FFFFFF));
 	static final int PADDING = 8;
 	public static final int TIP_MARGIN = 5;
-	// owo tooltips leave the screen
+	// owo's own tooltips can run off the screen, this one stays inside
 	public static final ClientTooltipPositioner FIT = (screenW, screenH, x, y, w, h) -> new Vector2i(
 			clamp(x + 12 + w <= screenW - TIP_MARGIN ? x + 12 : x - 12 - w, w, screenW), clamp(y - 12, h, screenH));
 	public static final Surface GRIP = (graphics, c) -> {
@@ -70,6 +70,7 @@ public final class ScreenParts {
 		if (width.applyAsInt(text) <= max) return text;
 		int low = 0;
 		int high = text.length();
+		// binary search, because Caxton shapes the text on every width call
 		while (low < high) {
 			int mid = (low + high + 1) >>> 1;
 			if (width.applyAsInt(text.substring(0, codeSafe(text, mid)) + "…") <= max) low = mid;
@@ -100,7 +101,7 @@ public final class ScreenParts {
 		return picked;
 	}
 
-	// caxton scrolls first letter out
+	// Caxton scrolls the first letter out of a box filled at zero width, so move the cursor home after the layout
 	public static void rehome(TextBoxComponent field) {
 		field.moveCursorToEnd(false);
 		field.moveCursorToStart(false);

@@ -145,7 +145,7 @@ public final class SettingsScreen extends OwoScreen {
 	private final List<TitleField> titleFields = new ArrayList<>();
 	private FlowLayout previewBox;
 	private Object helpFor;
-	private final Map<Setting, Row> built = new IdentityHashMap<>();
+	private final Map<Setting, Row> built = new IdentityHashMap<>(); // rows are kept until a resize, a category or search only puts them back
 	private List<Setting> shown = List.of();
 	private final List<TextBoxComponent> homeFields = new ArrayList<>();
 	private final Map<UIComponent, List<FormattedCharSequence>> tips = new IdentityHashMap<>();
@@ -182,7 +182,7 @@ public final class SettingsScreen extends OwoScreen {
 		dropdown.attach(root, width, height);
 		root.surface(Surface.VANILLA_TRANSLUCENT);
 		root.padding(Insets.of(PADDING));
-		// no gap, owo counts dropdown
+		// no gap on the root: owo counts overlays in it too and the page jumps, so the parts have margins
 		rebuild();
 	}
 
@@ -491,7 +491,7 @@ public final class SettingsScreen extends OwoScreen {
 		}
 	}
 
-	// owo tooltips don't wrap
+	// owo doesn't wrap tooltips
 	private List<String> wrap(List<String> lines) {
 		List<String> out = new ArrayList<>();
 		for (String line : lines) {
@@ -746,7 +746,7 @@ public final class SettingsScreen extends OwoScreen {
 		return false;
 	}
 
-	// caxton cancels onValueChange, poll
+	// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
 	private void pollTitles() {
 		for (TitleField field : List.copyOf(titleFields)) {
 			String value = field.box.getValue();
@@ -758,6 +758,7 @@ public final class SettingsScreen extends OwoScreen {
 			if (field.pending && (!field.box.isFocused() || ticks - field.typedAt >= TYPE_DELAY)) {
 				field.pending = false;
 				apply(s -> s.withTitles(s.titles().with(field.text, field.line, value)));
+				// applying saved the other boxes too and can replace them all, so stop here
 				return;
 			}
 		}
@@ -922,7 +923,7 @@ public final class SettingsScreen extends OwoScreen {
 		long now = System.currentTimeMillis();
 		String bazaar = "§7Bazaar " + age(book.bazaarAt(), LiveMoney.BAZAAR_MAX_AGE, now);
 		String bins = "§7Lowest BIN " + age(book.binsAt(), LiveMoney.BINS_MAX_AGE, now);
-		// text() relayouts even unchanged
+		// text() lays the page out again even when nothing changed
 		if (!bazaar.equals(bazaarText)) bazaarAge.text(Component.literal(bazaarText = bazaar));
 		if (!bins.equals(binsText)) binsAge.text(Component.literal(binsText = bins));
 	}
@@ -940,7 +941,7 @@ public final class SettingsScreen extends OwoScreen {
 	}
 
 	private boolean apply(Function<Settings, Settings> change) {
-		// flush first, click beats tick
+		// a click lands before the next tick, so save what was typed first
 		flushTyped();
 		Settings next = Surveyor.SETTINGS.change(change);
 		if (next.equals(settings)) return false;
@@ -958,6 +959,7 @@ public final class SettingsScreen extends OwoScreen {
 		}
 		refreshRows();
 		fillSide();
+		// filling the pane again would replace the box that's being typed in
 		if (titleTyping()) fillPreview();
 		else fillHelp();
 	}
@@ -975,7 +977,7 @@ public final class SettingsScreen extends OwoScreen {
 		tips.put(c, font.split(Component.literal(text), TIP_WIDTH));
 	}
 
-	// removed parts keep old bounds
+	// removed parts keep their old bounds, so hasParent decides
 	private void drawTip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		List<FormattedCharSequence> lines = null;
 		if (dropdown.over(mouseX, mouseY)) lines = ScreenParts.pick(listTips, mouseX, mouseY, UIComponent::hasParent);
@@ -1098,7 +1100,7 @@ public final class SettingsScreen extends OwoScreen {
 			this.setting = setting;
 			alertSound = AlertSound.ofSetting(setting.name());
 			int content = mainInner() - ROW_LEFT - ROW_RIGHT - (setting.isChild() ? INDENT : 0);
-			// labels measure one px wider
+			// labels measure a pixel wider than font.width
 			int controlWidth = controlWidth(setting) + 2;
 			boolean beside = width > STACK_WIDTH && content - controlWidth - ROW_GAP >= MIN_TEXT;
 			int textWidth = beside ? content - controlWidth - ROW_GAP : content;
@@ -1130,7 +1132,7 @@ public final class SettingsScreen extends OwoScreen {
 				text.child(pickerBox);
 			}
 			box.child(text);
-			// owo clips to fixed parents
+			// content sized, owo clips to a fixed parent and cuts the box's edge
 			FlowLayout control = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 			control.gap(2);
 			control.verticalAlignment(VerticalAlignment.CENTER);
@@ -1206,7 +1208,7 @@ public final class SettingsScreen extends OwoScreen {
 					field.verticalSizing(Sizing.fixed(BUTTON));
 					field.setMaxLength(24);
 					field.text(number.show(number.get().applyAsDouble(settings)));
-					// box truncates, compare its value
+					// the box cuts long text, so compare with what it holds
 					lastText = field.getValue();
 					homeFields.add(field);
 					tips.put(field, split("§f" + setting.name() + "\n§8Default: " + number.defaultText()));
@@ -1320,6 +1322,7 @@ public final class SettingsScreen extends OwoScreen {
 			if (!dropdown.isOpen(this)) return;
 			Minecraft client = Minecraft.getInstance();
 			Path folder = LiveSounds.folder(client);
+			// read on every open, so files added since then show up
 			CompletableFuture.supplyAsync(() -> SoundFiles.list(folder), Util.nonCriticalIoPool()).thenAcceptAsync(files -> {
 				if (files.equals(soundFiles)) return;
 				soundFiles = files;
@@ -1487,7 +1490,7 @@ public final class SettingsScreen extends OwoScreen {
 			apply(s -> t.swatch().set().apply(s, rgb));
 		}
 
-		// caxton cancels onValueChange, poll
+		// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
 		void poll() {
 			if (pendingColor != null && ticks - colorAt >= TYPE_DELAY) flushColor();
 			pollSide();

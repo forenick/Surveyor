@@ -81,7 +81,7 @@ final class GuidePanel {
 	private int shownChecks = -1;
 	private boolean grey;
 	private boolean resetArmed;
-	private boolean keepArmed;
+	private boolean keepArmed; // every rebuild disarms the reset, except the one its own first click makes
 	private String picked;
 	private int pickedLapis;
 	private boolean overlay;
@@ -141,6 +141,7 @@ final class GuidePanel {
 		FlowLayout bar = views(grey ? null : table, yours, room);
 		bar.margins(Insets.bottom(under));
 		main.child(bar);
+		// a part added here has to count in used, the table rows share the height that's left
 		int used = 2 * PAD + PageBar.SQUARE + under + notices(main, failed && yours != null, side, room, under);
 		FlowLayout page = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		page.padding(Insets.right(KeptScroll.GUTTER));
@@ -447,6 +448,7 @@ final class GuidePanel {
 				screen.rebuild(true);
 				return;
 			}
+			// a box still open would save its text again on the rebuild
 			boxes.clear();
 			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().reset()));
 			screen.rebuild(true);

@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.util.Guard;
 
+// an error anywhere in a screen closes it instead of crashing the game
 public abstract class OwoScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
 	private int builtWidth;
 	private int builtHeight;
@@ -33,7 +34,7 @@ public abstract class OwoScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		return false;
 	}
 
-	// owo builds once, refill here
+	// owo calls build() only once, so a resize or a return to the screen refills here
 	@Override
 	protected final void init() {
 		boolean first = uiAdapter == null;
@@ -123,6 +124,7 @@ public abstract class OwoScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	@Override
 	public final void removed() {
 		super.removed();
+		// not guarded(), a screen that failed still has to save on its way out
 		Guard.run("screen close", this::onRemoved);
 	}
 

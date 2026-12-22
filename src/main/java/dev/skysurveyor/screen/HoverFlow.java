@@ -6,7 +6,7 @@ import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.OwoUIGraphics;
 import io.wispforest.owo.ui.core.Sizing;
 
-// mouseEnter breaks on rebuild
+// owo's mouseEnter only fires over a bare part of a row, not over its text, so check the mouse every draw
 public class HoverFlow extends FlowLayout {
 	public static final int ROW = 0x1AFFFFFF;
 	public static final int SMALL = 0x30FFFFFF;

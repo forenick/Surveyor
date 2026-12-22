@@ -111,6 +111,7 @@ final class Dropdown {
 		}
 
 		boolean click(double x, double y) {
+			// a long list can cover its own button, a click there still closes it
 			if (key == null || over(x, y) && !anchor.contains(x, y)) return false;
 			close();
 			return true;

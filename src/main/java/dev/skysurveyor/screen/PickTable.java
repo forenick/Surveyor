@@ -41,6 +41,7 @@ final class PickTable<K> {
 
 	void endRows() {
 		order = List.copyOf(rows.keySet());
+		// one view under several keys is a folded row, its keys get picked together
 		Map<FlowLayout, List<K>> byView = new IdentityHashMap<>();
 		for (Map.Entry<K, Row> e : rows.entrySet()) byView.computeIfAbsent(e.getValue().view(), v -> new ArrayList<>()).add(e.getKey());
 		Map<K, List<K>> together = new LinkedHashMap<>();
