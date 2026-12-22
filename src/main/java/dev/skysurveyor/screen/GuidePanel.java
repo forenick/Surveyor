@@ -21,7 +21,6 @@ import net.minecraft.resources.Identifier;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.GuideHelp;
 import dev.skysurveyor.calc.GuideProgress;
-import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.Mark;
 import dev.skysurveyor.calc.MathSheet;
 import dev.skysurveyor.calc.NumberId;
@@ -30,8 +29,10 @@ import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.util.Guard;
 
+import static dev.skysurveyor.screen.ScreenParts.PADDING;
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
+import static dev.skysurveyor.screen.ScreenParts.panelWith;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
 final class GuidePanel {
@@ -41,6 +42,7 @@ final class GuidePanel {
 	private static final int PAD = GuideSide.PAD;
 	private static final int PART_GAP = 3;
 	private static final int VIEWS_GAP = 6;
+	private static final int CONTENT_TOP = 68;
 	private static final int ROOMY = 300;
 	private static final int LINE = 9;
 	private static final int ICON = 5;
@@ -121,7 +123,7 @@ final class GuidePanel {
 			yours = checks.numbers();
 			worth = checks.guide();
 		}
-		int inner = width - 2 * JournalScreen.PADDING;
+		int inner = width - 2 * PADDING;
 		boolean side = width >= SIDE_FROM;
 		int sideWidth = Math.min(SIDE_MAX, side ? width * SIDE_SHARE / 100 : inner * OVERLAY_SHARE / 100);
 		int mainWidth = side ? inner - sideWidth - GAP : inner;
@@ -218,7 +220,7 @@ final class GuidePanel {
 	}
 
 	private static int contentHeight() {
-		return Minecraft.getInstance().getWindow().getGuiScaledHeight() - JournalScreen.CONTENT_TOP - JournalScreen.PADDING;
+		return Minecraft.getInstance().getWindow().getGuiScaledHeight() - CONTENT_TOP - PADDING;
 	}
 
 	private FlowLayout right(GuideSide parts, ShaftModel.Guide worth, GuideTable table, ShaftModel.Row pick, boolean side, int width) {
@@ -326,7 +328,7 @@ final class GuidePanel {
 		bar.verticalAlignment(VerticalAlignment.CENTER);
 		int used = 0;
 		for (View v : View.values()) {
-			ButtonComponent button = PackButton.sized((v == view && !helpOpen ? "§e" : "§f") + v.label, PageBar.BUTTON_PAD, b -> Guard.run("guide view", () -> show(v)));
+			ButtonComponent button = PackButton.choice(v.label, v == view && !helpOpen, PageBar.BUTTON_PAD, PackButton.HEIGHT, b -> Guard.run("guide view", () -> show(v)));
 			used += button.horizontalSizing().get().value + BUTTON_GAP;
 			bar.child(button);
 		}
@@ -347,8 +349,8 @@ final class GuidePanel {
 		bar.word(PageBar.RANGE, List.of("§f" + PageBar.RANGE, "§7Which sessions your spawn numbers come from", "§7Recent sessions follow how you play now,",
 				"§7more sessions give steadier numbers", mined > 0 ? "§8Mining numbers use your newest " + mined + " mined shafts" : "§8Mining numbers use it too",
 				"§8Change that in Settings, Journal", "§8Corpse odds always use every shaft"));
-		bar.ranges(LiveGuide.range(), range -> {
-			LiveGuide.range(range);
+		bar.ranges(Surveyor.SETTINGS.get().calculator().range(), range -> {
+			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withRange(range)));
 			checks.close();
 			screen.rebuild(true);
 		});
@@ -363,7 +365,7 @@ final class GuidePanel {
 	}
 
 	static FlowLayout failedRow() {
-		FlowLayout row = JournalScreen.panelWith(label(FAILED), Sizing.fill(100), Sizing.content());
+		FlowLayout row = panelWith(label(FAILED), Sizing.fill(100), Sizing.content());
 		row.padding(Insets.of(4, 4, 6, 6));
 		return row;
 	}

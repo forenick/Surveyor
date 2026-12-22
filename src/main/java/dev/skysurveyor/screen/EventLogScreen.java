@@ -7,15 +7,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Consumer;
 
-import io.wispforest.owo.ui.base.BaseOwoScreen;
-import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
@@ -26,7 +22,7 @@ import dev.skysurveyor.debug.EventLog;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-public final class EventLogScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
+public final class EventLogScreen extends OwoScreen {
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss");
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MM-dd");
 	private static final int PADDING = 8;
@@ -37,16 +33,6 @@ public final class EventLogScreen extends BaseOwoScreen<FlowLayout> implements M
 	public EventLogScreen(EventLog log) {
 		super(Component.literal("Surveyor Event Log"));
 		this.log = log;
-	}
-
-	@Override
-	protected OwoUIAdapter<FlowLayout> createAdapter() {
-		return OwoUIAdapter.create(this, UIContainers::verticalFlow);
-	}
-
-	@Override
-	public boolean isPauseScreen() {
-		return false;
 	}
 
 	@Override
@@ -66,11 +52,11 @@ public final class EventLogScreen extends BaseOwoScreen<FlowLayout> implements M
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.content()));
 		copied = label("");
 		bar.child(copied);
-		bar.child(button("Copy", b -> {
+		bar.child(PackButton.sized("Copy", b -> {
 			minecraft.keyboardHandler.setClipboard(text(lines));
 			copied.text(Component.literal("§aCopied"));
 		}));
-		bar.child(button("Done", b -> onClose()));
+		bar.child(PackButton.sized("Done", b -> onClose()));
 		root.child(bar);
 
 		int textWidth = width - 2 * PADDING - 2 * 6 - 4;
@@ -84,10 +70,6 @@ public final class EventLogScreen extends BaseOwoScreen<FlowLayout> implements M
 		scroll.surface(ScreenParts.PANEL);
 		scroll.padding(Insets.of(6));
 		root.child(scroll);
-	}
-
-	private static ButtonComponent button(String text, Consumer<ButtonComponent> onPress) {
-		return PackButton.sized(text, 20, onPress);
 	}
 
 	private static String line(EventLog.Line line) {

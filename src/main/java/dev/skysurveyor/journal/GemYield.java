@@ -10,6 +10,7 @@ import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.TextPatterns;
 
+// gems mined, from the sacks. tail = mined after the last Sacks message, estimated from pristine messages
 public record GemYield(String gem, long rough, long flawed, long fine, long tailRough, long tailFlawed) {
 	private static final int ROUGH = 0;
 	private static final int FLAWED = 1;
@@ -31,6 +32,7 @@ public record GemYield(String gem, long rough, long flawed, long fine, long tail
 		if (added == null || removed == null) return null;
 		Ladder ladder = Ladder.gem();
 		long per = Math.round(ladder.per(ROUGH, FLAWED));
+		// rough that left the sacks was compacted, so that flawed isn't pristine. under 80 it was sold or used
 		long made = removed.getOrDefault(ladder.name(ROUGH, gem), 0L) / per;
 		if (made <= 0) return null;
 		double r = added.getOrDefault(ladder.name(ROUGH, gem), 0L) + tailRough;
@@ -83,6 +85,7 @@ public record GemYield(String gem, long rough, long flawed, long fine, long tail
 		String gem = mined.material() != null ? mined.material() : tail.material();
 		if (gem == null) return null;
 
+		// compacting turns rough into flawed, so the tail takes its ratio from before that
 		MinedCount gross = MinedCount.of(Ladder.gem(), gemOf, shaft.sacksBeforeCompacting(), shaft.notMinedInSacks());
 		long tailFlawed = tail.counts()[FLAWED];
 		GemYield yield = new GemYield(gem, mined.at(ROUGH), mined.at(FLAWED), mined.at(FINE),
@@ -107,7 +110,7 @@ public record GemYield(String gem, long rough, long flawed, long fine, long tail
 		return shaftGem(item, type, patterns) != null;
 	}
 
-	// root locale, turkish i
+	// Locale.ROOT, a Turkish PC would turn the i of Citrine into another letter
 	private static Matcher shaftGem(String item, String type, TextPatterns patterns) {
 		if (type == null) return null;
 		Matcher m = patterns.match("gem.item", item);

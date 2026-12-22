@@ -7,14 +7,12 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
@@ -25,7 +23,6 @@ import net.minecraft.network.chat.Component;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.GuideText;
-import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.Mark;
 import dev.skysurveyor.calc.MathSheet;
 import dev.skysurveyor.calc.MathSheet.Part;
@@ -49,7 +46,7 @@ import static dev.skysurveyor.screen.ScreenParts.clickable;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
-public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
+public final class MathScreen extends OwoScreen {
 	private static final int PADDING = 8;
 	private static final int SMALL = 14;
 	private static final int INDEX_MIN = 132;
@@ -76,8 +73,6 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	private FlowLayout column;
 	private FlowLayout indexList;
 	private int inner;
-	private int builtWidth;
-	private int builtHeight;
 	private boolean formula;
 	private LabelComponent copied;
 	private boolean copyShown;
@@ -97,23 +92,12 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	}
 
 	@Override
-	protected OwoUIAdapter<FlowLayout> createAdapter() {
-		return OwoUIAdapter.create(this, UIContainers::verticalFlow);
-	}
-
-	@Override
-	public boolean isPauseScreen() {
-		return false;
-	}
-
-	@Override
 	public void onClose() {
 		minecraft.gui.setScreen(parent);
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
+	protected void onTick() {
 		Guard.run("math screen tick", () -> {
 			Surveyor.GUIDE.refresh();
 			boolean inPick = pick != null && pick.code().equals(shaftGem(Surveyor.TRACKER.currentShaft(), Surveyor.GUIDE.cachedGuide()));
@@ -132,11 +116,9 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		fill();
 	}
 
-	// owo builds once, refill here
 	@Override
-	protected void init() {
-		super.init();
-		if (root != null && (width != builtWidth || height != builtHeight)) rebuild();
+	protected void refill(boolean resized) {
+		if (resized) rebuild();
 	}
 
 	private void rebuild() {
@@ -146,8 +128,6 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	}
 
 	private void fill() {
-		builtWidth = width;
-		builtHeight = height;
 		shown = Surveyor.GUIDE.version();
 		shownChecks = Surveyor.GUIDE.checksVersion();
 		root.clearChildren();
@@ -232,7 +212,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 
 	private static MathSheet.Scope scope() {
 		CalculatorSettings settings = Surveyor.SETTINGS.get().calculator();
-		return new MathSheet.Scope(LiveGuide.range().displayName(), settings.minedShafts().count(), settings.averageSpawn());
+		return new MathSheet.Scope(settings.range().displayName(), settings.minedShafts().count(), settings.averageSpawn());
 	}
 
 	private static String shaftGem(Shaft shaft, ShaftModel.Guide guide) {
@@ -315,13 +295,13 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		copied = label(copyShown ? "§aCopied" : "");
 		bar.child(copied);
 		if (sheet != null) {
-			bar.child(button("Copy", b -> Guard.run("math copy", () -> {
+			bar.child(PackButton.sized("Copy", b -> Guard.run("math copy", () -> {
 				minecraft.keyboardHandler.setClipboard(sheet.plain(Surveyor.GUIDE.failed() ? GuidePanel.FAILED : null));
 				copyShown = true;
 				copied.text(Component.literal("§aCopied"));
 			})));
 		}
-		bar.child(button("Done", b -> onClose()));
+		bar.child(PackButton.sized("Done", b -> onClose()));
 		return bar;
 	}
 
@@ -374,15 +354,8 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		return ChipButton.of(text, on, tip, () -> Guard.run("math chip", click));
 	}
 
-	private static ButtonComponent button(String text, Consumer<ButtonComponent> onPress) {
-		return PackButton.sized(text, 20, onPress);
-	}
-
-	private ButtonComponent small(String text, Consumer<ButtonComponent> onPress) {
-		ButtonComponent button = PackButton.button(Component.literal(text), onPress);
-		button.horizontalSizing(Sizing.fixed(font.width(text) + 10));
-		button.verticalSizing(Sizing.fixed(SMALL));
-		return button;
+	private static ButtonComponent small(String text, Consumer<ButtonComponent> onPress) {
+		return PackButton.sized(text, 10, SMALL, onPress);
 	}
 
 	private FlowLayout index() {

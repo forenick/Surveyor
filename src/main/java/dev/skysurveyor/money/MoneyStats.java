@@ -69,6 +69,7 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 		return sold != null && sold > 0 ? mined() + sold : mined();
 	}
 
+	// without sales: tax() compares these, and its untaxed side has no sales
 	private double mined() {
 		double income = 0;
 		for (double part : parts.values()) if (part > 0) income += part;
@@ -95,10 +96,6 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 	public static Double plus(Double a, Double b) {
 		if (a == null) return b;
 		return b == null ? a : a + b;
-	}
-
-	public static MoneyStats of(List<JournalEntry> entries, Function<JournalEntry, ShaftValue> values, boolean ironman) {
-		return of(entries, values, List.of(), e -> null, ironman);
 	}
 
 	public static MoneyStats of(List<JournalEntry> entries, Function<JournalEntry, ShaftValue> values, List<MiningEntry> mining,

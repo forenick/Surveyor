@@ -25,6 +25,7 @@ import dev.skysurveyor.mining.Efficiency;
 import dev.skysurveyor.screen.TableColumns.Column;
 import dev.skysurveyor.settings.SettingsList;
 
+import static dev.skysurveyor.screen.ScreenParts.divider;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class JournalTable {
@@ -97,7 +98,7 @@ final class JournalTable {
 			header.child(cell);
 		}
 		table.child(header);
-		table.child(JournalScreen.divider());
+		table.child(divider());
 		rows.margins(Insets.top(2));
 		rows.tag("table");
 		table.child(rows);

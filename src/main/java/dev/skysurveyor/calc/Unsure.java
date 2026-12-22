@@ -15,7 +15,7 @@ import dev.skysurveyor.util.Format;
 public record Unsure(Map<Cell, Why> cells) {
 	public static final Unsure NONE = new Unsure(Map.of());
 
-	// display choices
+	// display choices, picked so marked cells change colour far more often than the others
 	public static final int DRAWS = 80;
 	static final double SHARE = 0.25;
 	static final int MIN_SESSIONS = 4;
@@ -39,6 +39,7 @@ public record Unsure(Map<Cell, Why> cells) {
 	public static List<List<SessionSummary>> draws(List<SessionSummary> sessions, int count) {
 		List<List<SessionSummary>> out = new ArrayList<>();
 		if (sessions.size() < MIN_SESSIONS) return out;
+		// same sessions, same draws, or the marks would flicker
 		long seed = sessions.size();
 		for (SessionSummary session : sessions) seed = seed * 31 + session.id();
 		Random random = new Random(seed);

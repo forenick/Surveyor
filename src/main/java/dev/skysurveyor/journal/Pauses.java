@@ -11,6 +11,7 @@ import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 public final class Pauses {
 	public static final String SPAWN = "spawn";
 	public static final String MANUAL = "manual";
+	// the Base Camp spawn, where every warp and shaft exit lands
 	public static final double SPAWN_X = 0.5;
 	public static final double SPAWN_Y = 128;
 	public static final double SPAWN_Z = 200.5;
@@ -26,10 +27,6 @@ public final class Pauses {
 	private long atSpawnSince = -1;
 	private long pausedSince = -1;
 	private String kind;
-
-	public Pauses(BooleanSupplier inMiningArea, LongFunction<Journal.Session> session, Consumer<BreakEntry> listener) {
-		this(inMiningArea, session, listener, () -> SPAWN_DELAY_MILLIS);
-	}
 
 	public Pauses(BooleanSupplier inMiningArea, LongFunction<Journal.Session> session, Consumer<BreakEntry> listener, LongSupplier delay) {
 		this.clock = new MiningClock(MiningClock.Scope.MINES_OR_SHAFT, inMiningArea);
@@ -109,6 +106,7 @@ public final class Pauses {
 		Journal.Session current = session.apply(now);
 		long id = current == null ? -1 : current.id();
 		if (id == sessionId) return;
+		// a new session saves the open pause in the old one, a session that just ran out saves nothing
 		if (id >= 0 && pausedSince >= 0) end(now);
 		pausedSince = -1;
 		kind = null;

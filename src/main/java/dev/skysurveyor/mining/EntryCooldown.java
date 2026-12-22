@@ -5,12 +5,13 @@ import java.util.function.LongSupplier;
 import dev.skysurveyor.detection.TextPatterns;
 
 public final class EntryCooldown {
-	// unconfirmed
+	// unconfirmed, the game never shows this cooldown
 	public static final int DEFAULT_SECONDS = 30;
 	public static final int MIN_SECONDS = 1;
 	public static final int MAX_SECONDS = 60;
 	public static final long GO_MILLIS = 1_000;
 	static final long QUEUE_MILLIS = 3_000;
+	// clicks this long after the end are still logged, in case the real cooldown is longer
 	static final long AFTER_MILLIS = 30_000;
 	private static final long NONE = Long.MIN_VALUE;
 
@@ -73,7 +74,7 @@ public final class EntryCooldown {
 		return on && running(now);
 	}
 
-	// exact match, never from patterns
+	// exact text, not from patterns: players can override those, and that must never block another click
 	public boolean enterClick(String legacyTitle, String legacySlotName) {
 		return legacyTitle != null && legacySlotName != null && TextPatterns.clean(legacyTitle).equals("Glacite Mineshaft")
 				&& TextPatterns.clean(legacySlotName).equals("Enter Mineshaft");

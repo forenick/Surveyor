@@ -2,20 +2,27 @@ package dev.skysurveyor.calc;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
 
+import dev.skysurveyor.data.CorpseLootTable;
+import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.journal.StatsRange;
+import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.PriceRules;
+import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 
@@ -28,7 +35,7 @@ public final class GuideRun {
 	public record Setup(Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, int minedShafts, String spawnGem, Fiesta.State fiesta,
 			long millis, long patchStart, AverageSpawn averageSpawn, LeftOut leftOut) {
 		public Setup {
-			// older reports used the middle
+			// null = a report from before this setting, the calculator always used the middle then
 			if (averageSpawn == null) averageSpawn = AverageSpawn.MIDDLE;
 			if (leftOut == null) leftOut = LeftOut.NONE;
 		}
@@ -55,7 +62,7 @@ public final class GuideRun {
 	private static Learner.Input input(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, Setup setup,
 			Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside, PriceRules rules) {
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks);
-		// range first, order matters
+		// pick the range first, or Last 5 sessions fills a left out session's place with an older one
 		List<JournalStats.SessionSummary> inRange = setup.leftOut().keptSessions(setup.range().sessions(sessions, setup.millis()));
 		return new Learner.Input(inRange, values, outside, setup.typed(), setup.patchStart(),
 				TextPatterns.defaults(), setup.fiesta(), rules == null ? null : rules.sell(ShaftValue.Part.GLOSSY, GLOSSY), setup.leftOut().keptEntries(entries),
@@ -77,12 +84,13 @@ public final class GuideRun {
 
 	static Redraw.Table table(Learner.Input input, KeyLoot keyLoot, PriceRules rules) {
 		YourNumbers learned = Learner.learn(input, GameData.defaults());
-		YourNumbers numbers = rules == null ? learned : LiveGuide.withKeyLoot(learned, rules, keyLoot);
-		ShaftModel.Guide guide = LiveGuide.run(numbers, rules);
+		YourNumbers numbers = rules == null ? learned : withKeyLoot(learned, rules, keyLoot);
+		ShaftModel.Guide guide = guide(numbers, rules);
 		if (guide != null) check(guide, numbers);
 		return new Redraw.Table(learned, numbers, guide);
 	}
 
+	// a NaN gain would show as a red cell, so fail the build instead
 	static void check(ShaftModel.Guide guide, YourNumbers numbers) {
 		String bad = firstBad(guide);
 		if (bad != null) throw new IllegalStateException("Calculator gave " + bad + ", inputs not finite: " + notFinite(guide, numbers));
@@ -139,5 +147,51 @@ public final class GuideRun {
 			if (row.perFine() != null && !Double.isFinite(row.perFine())) out.add(row.gem().name() + " price " + row.perFine());
 		}
 		return out.isEmpty() ? "none" : String.join(", ", out);
+	}
+
+	static Double made(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter, SessionBook ends, StatsRange range,
+			long millis, SessionMoney money) {
+		return money.of(range.sessions(JournalStats.sessions(entries, mining, breaks, breakAfter, ends), millis)).perHour();
+	}
+
+	static Valuer valuer(Function<JournalEntry, ShaftValue> value, Function<MiningEntry, Double> total) {
+		return Valuer.ofNets(entry -> MoneyStats.net(value.apply(entry)), entry -> {
+			ShaftValue worth = value.apply(entry);
+			return worth == null ? null : worth.rare();
+		}, total);
+	}
+
+	static ShaftModel.Guide guide(YourNumbers numbers, PriceRules rules) {
+		if (rules == null) return null;
+		Map<String, Double> prices = new HashMap<>();
+		for (GameData.Gem gem : GameData.defaults().gems()) {
+			Double perFine = rules.gemPerFine(ShaftValue.Part.MINED, gem.name());
+			if (perFine != null) prices.put(gem.code(), perFine);
+		}
+		if (prices.isEmpty()) return null;
+		Map<String, Double> keys = new HashMap<>();
+		for (CorpseType type : CorpseType.KEY_LOOT) {
+			Double key = rules.key(CorpseType.key(type.label()));
+			if (key != null) keys.put(type.label(), key);
+		}
+		return ShaftModel.run(numbers, prices, rules.campfireCost(), keys, GameData.defaults());
+	}
+
+	static YourNumbers withKeyLoot(YourNumbers numbers, PriceRules rules, KeyLoot choice) {
+		YourNumbers.Num own = numbers.num(NumberId.KEY_LOOT);
+		if (own.source() == YourNumbers.Source.SET) return numbers;
+		if (choice == KeyLoot.OWN && own.source() == YourNumbers.Source.TRACKED) return numbers;
+		double value = choice == KeyLoot.PRISTINE_ONLY ? 0 : wiki(rules, numbers.get(NumberId.EXTRA_ROLL), choice == KeyLoot.COMMON);
+		return numbers.withNum(NumberId.KEY_LOOT, new YourNumbers.Num(value, YourNumbers.Source.CALCULATED, own.tracked(), own.basis(), own.basisText(), null,
+				choice == KeyLoot.OWN ? own.rejected() : null));
+	}
+
+	public static double wiki(PriceRules rules, double extraRoll, boolean common) {
+		CorpseLootTable.Table table = CorpseLootTable.defaults().of(CorpseType.UMBER.label());
+		return CorpseLootTable.value(table, row -> {
+			if (common && table.rare(row)) return 0.0;
+			Double each = rules.each(ShaftValue.Part.CORPSES, row.name());
+			return each != null ? each : rules.sell(ShaftValue.Part.CORPSES, row.id());
+		}, extraRoll).worth();
 	}
 }

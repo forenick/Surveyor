@@ -42,6 +42,7 @@ public final class Fiesta {
 	static final long OTHER_MAX_AGE = 6 * 3_600_000L;
 	static final double FLASK_MOST = 0.9;
 	static final double FLASK_LITTLE = 0.1;
+	// world change to shaft id. saved flask times don't have it in, of() adds it, so never count it in onTick
 	static final long ENTRY_LAG = 2_500;
 	private static final long MAX_STEP = 1_000;
 
@@ -110,11 +111,13 @@ public final class Fiesta {
 			else minister = true;
 		}
 		if (!seen) return;
+		// a minister Cole can have another perk, so that says nothing
 		tab = mayor ? Boolean.TRUE : minister ? null : Boolean.FALSE;
 		tabAt = now;
 	}
 
 	public synchronized Reading reading(long now) {
+		// these drops only come with a Fiesta, so one mined after the election data said off proves it wrong
 		boolean outdated = Boolean.FALSE.equals(election) && minedDropSince > electionAt;
 		if (election != null && !outdated && now - electionAt <= ELECTION_MAX_AGE) return new Reading(election, Source.ELECTION, electionAt);
 		boolean drop = dropAt >= 0 && now - dropAt <= OTHER_MAX_AGE;
@@ -135,7 +138,6 @@ public final class Fiesta {
 		lastTick = now;
 	}
 
-	// lag stays out of saved entries
 	public synchronized void onShaftEntered() {
 		flaskMillis = 0;
 	}
@@ -168,7 +170,7 @@ public final class Fiesta {
 		return null;
 	}
 
-	// config keys, never rename
+	// the suffixes are in saved config keys, never rename them
 	public static String typedKey(NumberId id, State state) {
 		return state == null || !perState(id) ? id.key() : id.key() + state.keySuffix;
 	}

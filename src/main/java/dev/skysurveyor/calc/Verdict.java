@@ -77,6 +77,7 @@ public record Verdict(State state, double gain) {
 
 	public static boolean leaving(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, int placed, boolean mining) {
 		Verdict verdict = of(guide, numbers, id, corpses);
+		// you leave a red shaft after its corpses, so looting one earns no Pristine there
 		return verdict != null && verdict.state() == State.SKIP && placed == 0 && !mining;
 	}
 
@@ -86,19 +87,12 @@ public record Verdict(State state, double gain) {
 		return key(guide, numbers, id, corpses, corpseType, left(guide, numbers, id, insideMillis, placed));
 	}
 
-	public static double left(ShaftModel.Guide guide, YourNumbers numbers, long insideMillis) {
-		return left(guide, numbers, insideMillis, 0);
-	}
-
-	public static double left(ShaftModel.Guide guide, YourNumbers numbers, long insideMillis, int placed) {
-		return left(guide, numbers, insideMillis, placed, Double.POSITIVE_INFINITY);
-	}
-
 	public static double left(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, long insideMillis, int placed) {
 		ShaftModel.Row row = guide == null || id == null || id.type() == null ? null : guide.row(id.type(), id.variant());
 		return left(guide, numbers, insideMillis, placed, row == null ? Double.POSITIVE_INFINITY : row.lapis().getFirst().route());
 	}
 
+	// share of the mining time without campfires, so over 1 is fine once one is placed
 	private static double left(ShaftModel.Guide guide, YourNumbers numbers, long insideMillis, int placed, double route) {
 		double setup = setup(guide, numbers);
 		double freezeMining = mining(guide, numbers);

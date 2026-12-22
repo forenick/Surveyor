@@ -47,6 +47,7 @@ public final class FreezeClock {
 
 	public static Fit fit(List<ColdStep> steps, Double prior) {
 		List<Double> gaps = new ArrayList<>();
+		// starts at 2: the first step is when the scoreboard showed up, not when the cold changed
 		for (int i = Math.max(2, steps.size() - WINDOW); i < steps.size(); i++) {
 			ColdStep from = steps.get(i - 1);
 			ColdStep to = steps.get(i);
@@ -118,6 +119,7 @@ public final class FreezeClock {
 		return cold < MIN_EXIT_COLD ? null : cold;
 	}
 
+	// null = can't use this shaft: a campfire under 50 cold wastes part of it, and old entries don't say when
 	private static Integer fullCampfires(JournalEntry entry) {
 		List<Integer> colds = entry.campfireColds();
 		if (colds == null) return entry.campfiresAt().isEmpty() ? 0 : null;

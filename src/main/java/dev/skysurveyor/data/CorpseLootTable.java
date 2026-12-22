@@ -9,8 +9,10 @@ import java.util.function.Function;
 import dev.skysurveyor.util.Resources;
 
 public final class CorpseLootTable {
+	// display choice: rare is under 0.35% a roll, just low enough that a Flawless gem still counts as common
 	static final double RARE_SHARE = 0.0035;
 
+	// weight -1 = the wiki doesn't know it
 	public record Row(String id, int amount, int weight, String name) {
 	}
 
@@ -32,6 +34,7 @@ public final class CorpseLootTable {
 			return row.weight() < 0 || row.weight() < RARE_SHARE * total;
 		}
 
+		// chat adds an item up over all rolls: with a common and a rare row, the count has to reach the rare one
 		public boolean rareDrop(String id, long count) {
 			boolean any = false;
 			boolean common = false;

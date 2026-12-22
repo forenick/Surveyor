@@ -7,7 +7,6 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -18,7 +17,6 @@ import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
@@ -38,7 +36,7 @@ import dev.skysurveyor.quick.QuickCalc.Answer;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
+public final class QuickCalcScreen extends OwoScreen {
 	private static final int CALC_WIDTH = 230;
 	private static final int LIST_WIDTH = 150;
 	private static final int MAX_HEIGHT = 230;
@@ -87,16 +85,6 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 
 	public QuickCalcScreen() {
 		super(Component.literal("Quick calculator"));
-	}
-
-	@Override
-	protected OwoUIAdapter<FlowLayout> createAdapter() {
-		return OwoUIAdapter.create(this, UIContainers::verticalFlow);
-	}
-
-	@Override
-	public boolean isPauseScreen() {
-		return false;
 	}
 
 	@Override
@@ -296,8 +284,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
+	protected void onTick() {
 		ticks++;
 		if (copied > 0 && --copied == 0) shownFor = null;
 		refresh();
@@ -405,7 +392,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent key) {
+	protected boolean onKey(KeyEvent key) {
 		if (input != null && input.isFocused()) {
 			if (key.isConfirmation()) {
 				keep();
@@ -416,7 +403,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 				return true;
 			}
 		}
-		return super.keyPressed(key);
+		return super.onKey(key);
 	}
 
 	private void keep() {
@@ -442,12 +429,12 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	protected void onDraw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		if (focusInput && input != null) {
 			focusInput = false;
 			root.focusHandler().focus(input, UIComponent.FocusSource.MOUSE_CLICK);
 		}
-		super.extractRenderState(graphics, mouseX, mouseY, delta);
+		super.onDraw(graphics, mouseX, mouseY, delta);
 		List<FormattedCharSequence> lines = ScreenParts.pick(tips, mouseX, mouseY, this::shown);
 		if (lines != null) graphics.setTooltipForNextFrame(font, lines, ScreenParts.FIT, mouseX, mouseY, true);
 	}

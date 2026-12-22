@@ -79,14 +79,6 @@ public final class SetupCost {
 	private SetupCost() {
 	}
 
-	public static Worth worth(List<Plain> owned, Upgrades all, Function<String, Owned.State> state, Map<String, Double> prices) {
-		return count(owned, all, state, id -> Have.NONE, prices).worth();
-	}
-
-	public static Map<String, Double> each(List<Plain> owned, Upgrades all, Function<String, Owned.State> state, Map<String, Double> prices) {
-		return count(owned, all, state, id -> Have.NONE, prices).each();
-	}
-
 	public static Count count(List<Plain> owned, Upgrades all, Function<String, Owned.State> state, Function<String, Have> have, Map<String, Double> prices) {
 		Tally tally = tally(owned, all, state, have, prices);
 		Set<String> partial = new HashSet<>(tally.unsure);
@@ -142,9 +134,10 @@ public final class SetupCost {
 			On on = p.upgrade().on();
 			for (Part part : parts(p.upgrade(), p.tier(), List.of(), prices)) {
 				if (part.key() == null || on.items().contains(part.id())) {
+					// both second drill rows are the same drill, its price counts once
 					if (!drill) tally.add(p.id(), List.of(part), false);
 				} else if (!onMain.contains(reads(on, part.key()))) {
-					if (reforges.putIfAbsent(part.key(), part) == null) by.put(part.key(), p.id()); // may be the main drill's
+					if (reforges.putIfAbsent(part.key(), part) == null) by.put(part.key(), p.id());
 				}
 			}
 			drill = true;

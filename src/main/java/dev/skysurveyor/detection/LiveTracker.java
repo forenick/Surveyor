@@ -1,6 +1,5 @@
 package dev.skysurveyor.detection;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -14,17 +13,18 @@ import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.util.GameText;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.Listeners;
 import dev.skysurveyor.util.TextUtil;
 
 public final class LiveTracker {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor Detection");
 
 	private final ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), this::onEvent);
-	private final List<Consumer<ShaftEvent>> listeners = new ArrayList<>();
-	private final List<Consumer<Long>> worldChanges = new ArrayList<>();
-	private final List<Consumer<String>> chatListeners = new ArrayList<>();
-	private final List<Consumer<String>> actionBarListeners = new ArrayList<>();
-	private final List<Consumer<Poll>> pollListeners = new ArrayList<>();
+	private final Listeners<ShaftEvent> listeners = new Listeners<>("event listener");
+	private final Listeners<Long> worldChanges = new Listeners<>("world change listener");
+	private final Listeners<String> chatListeners = new Listeners<>("chat listener");
+	private final Listeners<String> actionBarListeners = new Listeners<>("action bar listener");
+	private final Listeners<Poll> pollListeners = new Listeners<>("poll listener");
 	private ClientLevel lastLevel;
 	private int tick;
 
@@ -32,12 +32,20 @@ public final class LiveTracker {
 		listeners.add(listener);
 	}
 
+	public void addListener(String step, Consumer<ShaftEvent> listener) {
+		listeners.add(step, listener);
+	}
+
 	public void addChatListener(Consumer<String> listener) {
 		chatListeners.add(listener);
 	}
 
-	public void addActionBarListener(Consumer<String> listener) {
-		actionBarListeners.add(listener);
+	public void addChatListener(String step, Consumer<String> listener) {
+		chatListeners.add(step, listener);
+	}
+
+	public void addActionBarListener(String step, Consumer<String> listener) {
+		actionBarListeners.add(step, listener);
 	}
 
 	public record Poll(long at, List<String> scoreboard, List<String> tab) {
@@ -47,9 +55,17 @@ public final class LiveTracker {
 		pollListeners.add(listener);
 	}
 
-	// after the tracker, order matters
+	public void addPollListener(String step, Consumer<Poll> listener) {
+		pollListeners.add(step, listener);
+	}
+
+	// runs after the tracker, so ShaftLeft has already gone out
 	public void onWorldChange(Runnable listener) {
 		worldChanges.add(now -> listener.run());
+	}
+
+	public void onWorldChange(String step, Runnable listener) {
+		worldChanges.add(step, now -> listener.run());
 	}
 
 	public void onWorldChangeAt(Consumer<Long> listener) {
@@ -72,17 +88,16 @@ public final class LiveTracker {
 		return tracker.current();
 	}
 
-	// guard each step alone
 	public void onGameMessage(Component message, boolean overlay) {
 		String legacy = Guard.get("chat", () -> TextUtil.toLegacy(message), () -> null);
 		if (legacy == null) return;
 		if (overlay) {
 			Guard.run("action bar", () -> tracker.onActionBar(legacy));
-			Guard.each("action bar listener", actionBarListeners, legacy);
+			actionBarListeners.each(legacy);
 			return;
 		}
 		Guard.run("chat", () -> tracker.onChat(System.currentTimeMillis(), legacy, TextUtil.hoverTexts(message)));
-		Guard.each("chat listener", chatListeners, legacy);
+		chatListeners.each(legacy);
 	}
 
 	public void onBlockHit() {
@@ -111,12 +126,12 @@ public final class LiveTracker {
 		List<String> tab = Guard.get("tab list", () -> GameText.tabListLines(client), () -> null);
 		if (tab == null) return;
 		Guard.run("tab list", () -> tracker.onTabList(now, tab));
-		Guard.each("poll listener", pollListeners, new Poll(now, board == null ? List.of() : board, tab));
+		pollListeners.each(new Poll(now, board == null ? List.of() : board, tab));
 	}
 
 	private void worldChange(long now) {
 		Guard.run("world change", () -> tracker.onWorldChange(now));
-		Guard.each("world change listener", worldChanges, now);
+		worldChanges.each(now);
 	}
 
 	private void onEvent(ShaftEvent event) {
@@ -127,7 +142,7 @@ public final class LiveTracker {
 				default -> LOGGER.debug("{}", event);
 			}
 		});
-		Guard.each("event listener", listeners, event);
+		listeners.each(event);
 	}
 
 }

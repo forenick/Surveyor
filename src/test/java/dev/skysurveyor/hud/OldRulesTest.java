@@ -37,12 +37,12 @@ class OldRulesTest {
 		for (Line line : lines) {
 			HudValue value = line.hudValue();
 			Range range = HudBoxText.ruleRange(line);
-			String key = HudExpr.key(new HudExpr.Val(value, range, null));
+			String key = HudExpr.key(new HudExpr.Val(value, range, null, value.defaultTarget()));
 			List<HudRules.Rule> rules = HudRules.parse(line.advancedRules());
 			for (Number number : sweep(line)) {
 				HudData data = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
-						.set(value, range, number).set(HudValue.AVERAGE_SPAWN, Range.SESSION, 85_000L)
-						.set(HudValue.COINS_PER_SHAFT, Range.ALL_TIME, 2_000_000.0);
+						.put(value, range, number).put(HudValue.AVERAGE_SPAWN, Range.SESSION, 85_000L)
+						.put(HudValue.COINS_PER_SHAFT, Range.ALL_TIME, 2_000_000.0);
 				String old = oldColor(line, range, data);
 				String now = HudRules.colors(rules, HudBoxText.values(data, false)).get(key);
 				assertEquals(old, now, value.id() + " at " + number + ", rules " + line.advancedRules());
@@ -118,7 +118,7 @@ class OldRulesTest {
 			for (ColorRule rule : line.rules) {
 				Double limit = rule.value;
 				if (rule.than != null) {
-					HudExpr.Val tag = (HudExpr.Val) HudExpr.parseOrThrow(rule.than.replaceAll("[{}]", ""));
+					HudExpr.Val tag = (HudExpr.Val) HudFixtures.parse(rule.than.replaceAll("[{}]", ""));
 					Double other = data.number(tag.value(), tag.range(), false);
 					limit = other == null ? null : shown(tag.value().kind(), other);
 				}

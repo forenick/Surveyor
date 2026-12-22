@@ -9,9 +9,11 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -22,15 +24,24 @@ import dev.skysurveyor.util.SafeWrite;
 
 final class ConfigFile {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
-	static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	// these read key by key, so one bad value doesn't reset the whole section
+	static final Gson GSON = new GsonBuilder().setPrettyPrinting().registerTypeAdapter(JournalSettings.class, lenient(JournalSettings::read))
+			.registerTypeAdapter(PersonalBestSettings.class, lenient(PersonalBestSettings::read))
+			.registerTypeAdapter(CalculatorSettings.class, lenient(CalculatorSettings::read))
+			.registerTypeAdapter(JournalLayout.class, lenient(JournalLayout::read)).create();
 
 	private final Path file;
 	private final AtomicReference<Settings> memory = new AtomicReference<>(Settings.DEFAULTS);
 	private volatile String saveError;
+	// false = defaults may stand in for what the player picked, so nothing may delete logs by them
 	private volatile boolean readCleanly;
 	private final Set<String> unread = ConcurrentHashMap.newKeySet();
 	private volatile boolean sectionsRead;
 	private long loadedMtime = Long.MIN_VALUE;
+
+	private static <T> JsonDeserializer<T> lenient(Function<JsonElement, T> read) {
+		return (json, type, context) -> read.apply(json);
+	}
 
 	ConfigFile(Path folder) {
 		this.file = folder.resolve("config.json");
@@ -40,7 +51,7 @@ final class ConfigFile {
 		return memory.get();
 	}
 
-	// one section only, else races
+	// one section only: another thread can be changing a different one
 	<T> void set(ConfigSection<T> section, T value) {
 		memory.updateAndGet(settings -> section.in(settings, value));
 	}
@@ -49,7 +60,8 @@ final class ConfigFile {
 		return saveError;
 	}
 
-	// never sets memory, order matters
+	// leaves memory alone: this runs later on the io thread and would undo a newer change
+	// unless a section is whole, only changed keys are written, so hand edits and keys of other versions stay
 	<T> void save(ConfigSection<T> section, T before, T after) {
 		String key = section.key();
 		if (section.whole()) {
@@ -76,11 +88,12 @@ final class ConfigFile {
 
 	private void save(Consumer<JsonObject> edit) {
 		try {
+			// a file with a typo throws here, so a broken hand edit is never written over
 			JsonObject json = Files.exists(file)
 					? JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject()
 					: json(memory.get());
 			edit.accept(json);
-			// loadedMtime stays on purpose
+			// loadedMtime stays as it is, so the next reload picks up hand edits made before this save
 			SafeWrite.write(file, GSON.toJson(json));
 			saveError = null;
 		} catch (IOException | RuntimeException e) {
@@ -114,7 +127,7 @@ final class ConfigFile {
 	}
 
 	private static <T> T read(ConfigSection<T> section, JsonObject json) {
-		return json.has(section.key()) ? section.read().apply(json.get(section.key())) : null;
+		return json.has(section.key()) ? section.read(json.get(section.key())) : null;
 	}
 
 	void reloadIfChanged() {
@@ -160,6 +173,7 @@ final class ConfigFile {
 		}
 	}
 
+	// a typo or a newer version's choice reads as null = 7 days, and that would delete logs the player keeps
 	private static boolean keepUnknown(JsonObject json) {
 		if (!json.has("dev") || !json.get("dev").isJsonObject()) return false;
 		JsonElement keep = json.getAsJsonObject("dev").get("keepRecordings");

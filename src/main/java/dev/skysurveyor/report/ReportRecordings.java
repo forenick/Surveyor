@@ -22,7 +22,7 @@ import dev.skysurveyor.debug.DebugInfo;
 import dev.skysurveyor.recorder.RecordingFiles;
 
 public final class ReportRecordings {
-	public static final long BUDGET = 8L * 1024 * 1024;
+	public static final long BUDGET = 8L * 1024 * 1024; // Discord's free upload limit is 10 MB
 	static final long AFTER = 15 * 60_000L;
 
 	private ReportRecordings() {

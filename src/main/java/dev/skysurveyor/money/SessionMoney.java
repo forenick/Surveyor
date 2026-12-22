@@ -144,10 +144,6 @@ public final class SessionMoney {
 		return entries.stream().filter(entry -> !excluded.has(entry)).toList();
 	}
 
-	public Worth allTime(List<JournalEntry> shafts, List<MiningEntry> mining) {
-		return allTime(shafts, mining, withShaft(shafts));
-	}
-
 	public Worth allTime(List<JournalEntry> shafts, List<MiningEntry> mining, Set<Long> withShaft) {
 		return coins(shafts, allTimeMining(mining, withShaft), null, 0, 0);
 	}
@@ -181,6 +177,7 @@ public final class SessionMoney {
 		return mining.stream().filter(entry -> withShaft.contains(entry.sessionId())).toList();
 	}
 
+	// the saved total skips a session's mining until it has a saved shaft, so until then it's added here
 	public static List<MiningEntry> runningMining(List<JournalEntry> running, List<MiningEntry> mining) {
 		return running.isEmpty() ? mining : List.of();
 	}
@@ -270,6 +267,7 @@ public final class SessionMoney {
 			return b - a - Breaks.within(breaks, a, b);
 		}
 
+		// excluded time that is already a break or pause must not come off twice
 		long off(long a, long b) {
 			return withExcluded == null ? 0 : Breaks.within(withExcluded, a, b) - Breaks.within(breaks, a, b);
 		}

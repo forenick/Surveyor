@@ -4,9 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -16,16 +14,14 @@ import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.SessionBuilder;
 import dev.skysurveyor.money.ConsumableUse;
 import dev.skysurveyor.money.Excluded;
-import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.money.PricedShafts;
 import dev.skysurveyor.money.RareDrops;
 import dev.skysurveyor.money.Sale;
 import dev.skysurveyor.money.Sales;
 import dev.skysurveyor.money.SessionMoney;
-import dev.skysurveyor.money.ShaftValue;
-import dev.skysurveyor.money.ShaftValue.Line;
-import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.settings.MoneySettings;
@@ -39,26 +35,17 @@ class GoalTest {
 	private static final long H = 3_600_000L;
 	private static final long M = 60_000L;
 	private static final long DAY = 1_800_000_000_000L;
-	private final Map<JournalEntry, ShaftValue> shafts = new HashMap<>();
-	private final Map<MiningEntry, Double> outside = new HashMap<>();
-	private final SessionMoney money = new SessionMoney(Valuer.ofNets(e -> MoneyStats.net(shafts.get(e)), outside::get), Excluded.NONE);
+	private final PricedShafts shafts = new PricedShafts();
+	private final SessionMoney money = new SessionMoney(shafts.nets(), Excluded.NONE);
 
 	private JournalEntry shaft(long session, long entered, long millis, double net) {
-		JournalEntry entry = EntryBuilder.entry().sessionId(session).shaftId("JADE_1").enteredAt(entered).durationMillis(millis).build();
-		shafts.put(entry, new ShaftValue(List.of(new Line(Part.MINED, "Fine Jade Gemstone", 1, net)), List.of()));
-		return entry;
-	}
-
-	private MiningEntry mined(long session, long at, double coins) {
-		MiningEntry entry = new MiningEntry(MiningEntry.VERSION, session, at, Map.of("Flawed Jade Gemstone", 1L), false, null);
-		outside.put(entry, coins);
-		return entry;
+		return shafts.mined(EntryBuilder.entry().sessionId(session).shaftId("JADE_1").enteredAt(entered).durationMillis(millis), net);
 	}
 
 	private SessionSummary session(long start, int n, double each) {
 		List<JournalEntry> entries = new ArrayList<>();
 		for (int i = 0; i < n; i++) entries.add(shaft(start, start + i * 10 * M, 10 * M, each));
-		return new SessionSummary(start, entries, List.of(), List.of());
+		return SessionBuilder.session(start, entries).build();
 	}
 
 	private static Goal goal(long setAt, double saved) {
@@ -70,9 +57,9 @@ class GoalTest {
 		SessionSummary before = session(DAY, 6, 1_000_000);
 		SessionSummary after = session(DAY + 5 * H, 3, 2_000_000);
 		assertEquals(6_000_000, Goal.made(money, List.of(before, after), DAY + 2 * H), 1e-6);
-		MiningEntry early = mined(DAY, DAY + 5 * M, 400_000);
-		MiningEntry late = mined(DAY, DAY + 50 * M, 300_000);
-		SessionSummary mixed = new SessionSummary(DAY, before.entries(), List.of(early, late), List.of());
+		MiningEntry early = shafts.outside(DAY, DAY + 5 * M, 400_000);
+		MiningEntry late = shafts.outside(DAY, DAY + 50 * M, 300_000);
+		SessionSummary mixed = SessionBuilder.session(DAY, before.entries()).mining(List.of(early, late)).build();
 		assertEquals(3 * 1_000_000 + 300_000, Goal.made(money, List.of(mixed), DAY + 30 * M), 1e-6);
 		assertEquals(6_000_000 + 700_000, Goal.made(money, List.of(mixed), DAY - H), 1e-6);
 	}
@@ -101,8 +88,8 @@ class GoalTest {
 	@Test
 	void aRareDropCountsForTheBarNotTheRate() {
 		SessionSummary s = session(DAY, 6, 3_000_000);
-		SessionMoney rare = new SessionMoney(Valuer.ofNets(e -> MoneyStats.net(shafts.get(e)),
-				e -> e == s.entries().getFirst() ? new RareDrops(6_000_000, 1_000_000) : null, outside::get), Excluded.NONE);
+		SessionMoney rare = new SessionMoney(Valuer.ofNets(shafts::net,
+				e -> e == s.entries().getFirst() ? new RareDrops(6_000_000, 1_000_000) : null, shafts::coins), Excluded.NONE);
 		assertEquals(18_000_000, Goal.made(rare, List.of(s), DAY - H), 1e-3);
 		assertEquals(13_000_000, Goal.perHour(rare, List.of(s)), 1e-3);
 		assertEquals(rare.of(s).perHour(), Goal.perHour(rare, List.of(s)), 1e-3);
@@ -132,7 +119,7 @@ class GoalTest {
 		SessionSummary s = session(DAY, 6, 1_000_000);
 		Sales sales = Sales.of(List.of(new Sale(s.end() - M, DAY, 5_000_000, DAY), new Sale(s.end() + 2 * M, DAY, 10_000_000, DAY)),
 				MoneySettings.DEFAULTS.withVanguardSales(true));
-		SessionMoney paid = new SessionMoney(Valuer.ofNets(e -> MoneyStats.net(shafts.get(e)), outside::get), Excluded.NONE, Spend.NONE.withSales(sales));
+		SessionMoney paid = new SessionMoney(shafts.nets(), Excluded.NONE, Spend.NONE.withSales(sales));
 		assertEquals(10_000_000, Goal.made(paid, List.of(s), s.end() + M), 1e-6);
 		assertEquals(0, Goal.made(paid, List.of(s), s.end() + 3 * M), 1e-6);
 	}
@@ -195,11 +182,11 @@ class GoalTest {
 	@Test
 	void fromIsSavedOnlyWhenKnown() {
 		Gear gear = new Gear();
-		gear.goal(new Goal("drill_prismatic", 4, DAY, 0, false, 0));
+		gear.goal(new Goal("drill_prismatic", 4, DAY, 0, false, 0, null));
 		JsonObject g = gear.toJson().getAsJsonObject("goal");
 		assertEquals(List.of("id", "tier", "set_at", "saved", "reached", "from"), List.copyOf(g.keySet()));
 		assertEquals(0, Gear.fromJson(gear.toJson().toString()).goal().from());
-		gear.goal(new Goal("drill_prismatic", 4, DAY, 0, false, -1));
+		gear.goal(new Goal("drill_prismatic", 4, DAY, 0, false, -1, null));
 		assertEquals(-1, Gear.fromJson(gear.toJson().toString()).goal().from());
 		Gear old = Gear.fromJson("{\"version\":1,\"goal\":{\"id\":\"drill_prismatic\",\"tier\":4,\"set_at\":1,\"saved\":0,\"reached\":false}}");
 		assertEquals(Goal.UNKNOWN, old.goal().from());
@@ -238,8 +225,8 @@ class GoalTest {
 		ConsumableUse late = new ConsumableUse(DAY - 2 * M, "fiesta_flask", 2.5e6, DAY, null);
 		Spend spend = Spend.of(List.of(early, late), MoneySettings.DEFAULTS, id -> null);
 		double one = -spend.uses(DAY).getLast().coins();
-		SessionMoney paid = new SessionMoney(Valuer.ofNets(e -> MoneyStats.net(shafts.get(e)), outside::get), Excluded.NONE, spend);
-		List<MiningEntry> mining = List.of(mined(DAY, DAY + 5 * M, 5e6));
+		SessionMoney paid = new SessionMoney(shafts.nets(), Excluded.NONE, spend);
+		List<MiningEntry> mining = List.of(shafts.outside(DAY, DAY + 5 * M, 5e6));
 		assertEquals(5e6 - one, Goal.running(paid, DAY, mining, set), 1e-6);
 		assertEquals(5e6 - 2 * one, Goal.running(paid, DAY, mining, DAY - 20 * M), 1e-6);
 
@@ -255,8 +242,8 @@ class GoalTest {
 		ConsumableUse after = new ConsumableUse(DAY + 30 * M, "fiesta_flask", 2.5e6, DAY, null);
 		Spend spend = Spend.of(List.of(before, after), MoneySettings.DEFAULTS, id -> null);
 		double one = -spend.uses(DAY).getLast().coins();
-		SessionMoney paid = new SessionMoney(Valuer.ofNets(e -> 0.0, outside::get), Excluded.NONE, spend);
-		List<MiningEntry> mining = List.of(mined(DAY, DAY + 5 * M, 1e6), mined(DAY, DAY + 40 * M, 4e6));
+		SessionMoney paid = new SessionMoney(Valuer.ofNets(e -> 0.0, shafts::coins), Excluded.NONE, spend);
+		List<MiningEntry> mining = List.of(shafts.outside(DAY, DAY + 5 * M, 1e6), shafts.outside(DAY, DAY + 40 * M, 4e6));
 		assertEquals(4e6 - one, Goal.running(paid, DAY, mining, DAY + 20 * M), 1e-6);
 		assertEquals(5e6 - 2 * one, Goal.running(paid, DAY, mining, DAY - M), 1e-6);
 		assertEquals(0, Goal.running(paid, DAY, mining, DAY + 50 * M), 1e-6);

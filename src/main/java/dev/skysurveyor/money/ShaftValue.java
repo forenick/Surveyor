@@ -54,6 +54,7 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 
 	}
 
+	// coins: null = no price, negative = a cost. not counted = left out by an item rule, with 0 coins
 	public record Line(Part part, String item, double count, Double coins, boolean counted) {
 		public Line(Part part, String item, double count, Double coins) {
 			this(part, item, count, coins, true);
@@ -76,10 +77,6 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 		default ItemPrice today(String id) {
 			return get(id);
 		}
-	}
-
-	public ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
-		this(lines, corpses, null);
 	}
 
 	public double total(Part part) {
@@ -116,6 +113,7 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 
 	public static ShaftValue of(JournalEntry entry, Prices prices, MoneySettings settings, ItemIds ids, TextPatterns patterns) {
 		PriceRules v = new PriceRules(prices, settings, ids, patterns);
+		// today's prices, because the saved ones only have what this shaft dropped
 		PriceRules today = settings.rareAtAvg() ? new PriceRules(prices::today, settings, ids, patterns) : null;
 		RareDrops rare = null;
 		List<Line> lines = new ArrayList<>();
@@ -198,6 +196,7 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 			TextPatterns patterns) {
 		MoneySettings settings = money.withItemRules(null).withRareDrops(MoneySettings.RareDrops.AS_DROPPED);
 		return snapshot(prices, (recording, used) -> {
+			// every tier and key choice, so the saved prices still fit after a settings change
 			for (GemTier tier : GemTier.values()) {
 				for (OwnMetal own : OwnMetal.values()) {
 					of(entry, recording, settings.withGemTier(tier).withCrystals(Crystals.PERFECT_MINUS_FLAWLESS).withIronman(false)
@@ -232,6 +231,7 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 
 	static Map<String, Long> otherDrops(JournalEntry entry, TextPatterns patterns) {
 		if (entry.otherDrops() != null) return entry.otherDrops();
+		// the oldest entries: sacks minus all corpse loot, comes out a bit low
 		Map<String, Long> drops = new LinkedHashMap<>(entry.sacksAdded());
 		for (CorpseLoot corpse : entry.loots()) {
 			for (ItemCount item : corpse.items()) drops.merge(item.item(), -item.count(), Long::sum);

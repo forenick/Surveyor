@@ -9,6 +9,7 @@ import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 
+// packs retexture the tooltip frame, so how far it shows past a box is read from the loaded sprites
 final class FrameRim {
 	record Rim(int left, int top, int right, int bottom) {
 		int width() {

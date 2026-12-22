@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -44,10 +45,10 @@ import net.minecraft.world.scores.Scoreboard;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.debug.ChatWatch;
 import dev.skysurveyor.debug.ShaftChecks;
 import dev.skysurveyor.detection.EventText;
+import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.Pet;
 import dev.skysurveyor.detection.PlayerChat;
 import dev.skysurveyor.detection.ShaftEvent;
@@ -74,6 +75,9 @@ public final class ShaftRecorder {
 
 	private static final long CLOSE_WAIT_MILLIS = 5_000;
 
+	private final Supplier<Settings> settings;
+	private final LiveTracker tracker;
+	private final String version;
 	private RecordingWriter writer;
 	private Long autoSession;
 	private Long failedAuto;
@@ -106,6 +110,12 @@ public final class ShaftRecorder {
 	private AbstractContainerScreen<?> lastScreen;
 	private String lastScreenSignature = "";
 
+	public ShaftRecorder(Supplier<Settings> settings, LiveTracker tracker, String version) {
+		this.settings = settings;
+		this.tracker = tracker;
+		this.version = version;
+	}
+
 	public boolean isRecording() {
 		return writer != null;
 	}
@@ -121,13 +131,13 @@ public final class ShaftRecorder {
 		startMillis = System.currentTimeMillis();
 		autoSession = session;
 		this.extra = extra;
-		slim = session != null && !Surveyor.SETTINGS.get().dev().isFullLog();
+		slim = session != null && !settings.get().dev().isFullLog();
 		slimLog.reset();
 		lastBossBars = "[]";
 		marked.clear();
 		names.reset();
 		uuids.reset();
-		anonymize = Surveyor.SETTINGS.get().dev().isAnonymize();
+		anonymize = settings.get().dev().isAnonymize();
 		skipProfiles = anonymize;
 		lastScreen = null;
 		lastScreenSignature = "";
@@ -137,21 +147,21 @@ public final class ShaftRecorder {
 		event.addProperty("time", LocalDateTime.now().toString());
 		event.addProperty("live", true);
 		if (slim) event.addProperty("slim", true);
-		event.addProperty("version", Surveyor.modVersion());
+		event.addProperty("version", version);
 		if (session != null) {
 			event.addProperty("auto", true);
 			event.addProperty("session", session);
 		}
-		event.add("settings", LiveSettings.toJson(Surveyor.SETTINGS.get()));
+		event.add("settings", LiveSettings.toJson(settings.get()));
 		if (anonymize) event.addProperty("anonymized", true);
 		if (extra) event.addProperty("extra", true);
-		Pet pet = Surveyor.TRACKER.pet();
+		Pet pet = tracker.pet();
 		if (pet != null) {
 			JsonObject petJson = new JsonObject();
 			petJson.addProperty("name", pet.name());
 			petJson.addProperty("level", pet.level());
 			petJson.addProperty("rarity", String.valueOf(pet.rarity()));
-			if (Surveyor.TRACKER.petLine() != null) petJson.addProperty("line", Surveyor.TRACKER.petLine());
+			if (tracker.petLine() != null) petJson.addProperty("line", tracker.petLine());
 			event.add("pet", petJson);
 		}
 		if (!TextPatterns.overrides().isEmpty()) {
@@ -399,6 +409,7 @@ public final class ShaftRecorder {
 	}
 
 	private void tickBody(Minecraft client) {
+		// counts while off too, so it reads the scoreboard and tab list on the same ticks as LiveTracker
 		tick++;
 		if (writer != null && writer.failure() != null) {
 			String why = writer.failure();
@@ -441,7 +452,7 @@ public final class ShaftRecorder {
 
 	private void recordScreen(Screen screen) {
 		AbstractContainerScreen<?> shown = screen instanceof AbstractContainerScreen<?> container && !(screen instanceof InventoryScreen)
-				&& !(screen instanceof CreativeModeInventoryScreen) && Surveyor.SETTINGS.get().dev().isRecordScreens() ? container : null;
+				&& !(screen instanceof CreativeModeInventoryScreen) && settings.get().dev().isRecordScreens() ? container : null;
 		if (shown != lastScreen) {
 			if (lastScreen != null) write(event("screen_close"));
 			lastScreen = shown;
@@ -650,7 +661,7 @@ public final class ShaftRecorder {
 		if (slim && slimLog.keep(event) == null) return;
 		if (anonymize) {
 			updateNames(Minecraft.getInstance());
-			// uuids first, order matters
+			// uuids first: a player name can match one part of a uuid, and then the rest is no longer seen as one
 			uuids.apply(event);
 			names.apply(event);
 		}

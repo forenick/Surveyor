@@ -5,7 +5,7 @@ import java.util.Map;
 import dev.skysurveyor.mining.TunnelMeter;
 import dev.skysurveyor.money.ItemPrice;
 
-// saved file, new fields last
+// saved in mining.jsonl: old lines use these field names, add new ones at the end
 public record MiningEntry(int version, long sessionId, long at, Map<String, Long> items, boolean estimated,
 		Map<String, ItemPrice> prices, Integer blocks, Integer spread, Double cold, Long minedMillis, Long boostMillis, String ability) {
 	public static final int VERSION = 1;
@@ -16,7 +16,7 @@ public record MiningEntry(int version, long sessionId, long at, Map<String, Long
 	}
 
 	public boolean before(JournalEntry shaft) {
-		// tail saved at shaft entry
+		// an estimated tail is saved while entering the shaft, so it can be a moment later than enteredAt
 		return shaft.enteredAt() >= (estimated ? at - TAIL_SLACK : at);
 	}
 

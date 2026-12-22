@@ -10,13 +10,15 @@ import java.util.function.UnaryOperator;
 
 import com.google.gson.JsonObject;
 
+import dev.skysurveyor.util.Guard;
+
 public final class LiveSettings {
 	private final List<BiConsumer<Settings, Settings>> listeners = new CopyOnWriteArrayList<>();
 	private volatile ConfigFile config;
 	private volatile UnaryOperator<CalculatorSettings> tidy = calculator -> calculator;
 	private Executor io;
 
-	// single thread, order matters
+	// io has to be one thread: an older save or reload that runs late would undo a newer one
 	public void start(Path folder, Executor io) {
 		this.io = io;
 		config = new ConfigFile(folder);
@@ -51,8 +53,13 @@ public final class LiveSettings {
 		io.execute(() -> config.save(section, old, value));
 	}
 
+	// runs on the thread that called change(), and not for a hand edit of config.json
 	public void onChange(BiConsumer<Settings, Settings> listener) {
 		listeners.add(listener);
+	}
+
+	public void onChange(String step, BiConsumer<Settings, Settings> listener) {
+		listeners.add((before, after) -> Guard.run(step, () -> listener.accept(before, after)));
 	}
 
 	public static JsonObject toJson(Settings settings) {

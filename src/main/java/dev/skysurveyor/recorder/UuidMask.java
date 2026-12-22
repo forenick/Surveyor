@@ -11,6 +11,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 
 public final class UuidMask {
+	// the last character of a colour code can be a hex digit right in front of the uuid
 	public static final Pattern UUID = Pattern.compile(
 			"(?i)(?:(?<![0-9a-f])|(?<=§[0-9a-f])|(?<=§#[0-9a-f]{6}))(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})(?![0-9a-f])");
 

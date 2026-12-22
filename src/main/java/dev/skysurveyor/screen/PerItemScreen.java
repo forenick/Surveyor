@@ -8,7 +8,6 @@ import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.base.BaseUIComponent;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.ItemComponent;
@@ -54,7 +53,7 @@ import dev.skysurveyor.settings.MoneySettings;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
+public final class PerItemScreen extends OwoScreen {
 	private static final Identifier RESET_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/reset_icon.png");
 	private static final int PAD = 4;
 	private static final int INNER_PAD = 6;
@@ -98,11 +97,6 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	@Override
 	protected OwoUIAdapter<FlowLayout> createAdapter() {
 		return OwoUIAdapter.create(this, UIContainers::horizontalFlow);
-	}
-
-	@Override
-	public boolean isPauseScreen() {
-		return false;
 	}
 
 	@Override
@@ -177,8 +171,7 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
+	protected void onTick() {
 		MoneySettings now = Surveyor.SETTINGS.get().money();
 		boolean picks = !now.equals(seen);
 		if (picks || Surveyor.MONEY.changes() != seenChanges || Surveyor.JOURNAL.entryCount() != seenEntries) {

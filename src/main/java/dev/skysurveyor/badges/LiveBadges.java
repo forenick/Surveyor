@@ -103,6 +103,7 @@ public final class LiveBadges {
 		try {
 			fetched = RemoteText.get(SOURCE, version, MAX_CHARS);
 			BadgeList fromMain = BadgeList.parse(fetched);
+			// a jar can be ahead of main, then its own list stays
 			if (fromMain.updated().compareTo(list.updated()) < 0) return;
 			list = fromMain;
 		} catch (IOException | RuntimeException e) {
@@ -131,11 +132,12 @@ public final class LiveBadges {
 		}
 	}
 
+	// no memo here: a chat line is asked for once and would only push tab and tooltip lines out
 	public Component decorate(Component message) {
 		return message == null ? null : find(message, chat);
 	}
 
-	// drawn name only, not detection
+	// only for the name being drawn, detection reads the tab list without badges
 	public Component decorateTab(Component name) {
 		if (list.isEmpty() || name == null) return name;
 		boolean after = inIsland;
@@ -177,7 +179,7 @@ public final class LiveBadges {
 			memo.put(key, out == key.in() ? NO_BADGE : out);
 			return out;
 		}
-		// callers compare with ==
+		// callers see with == whether a badge went in, so they get their own object back
 		return out == NO_BADGE ? key.in() : out;
 	}
 
@@ -328,7 +330,7 @@ public final class LiveBadges {
 	}
 
 	public static MutableComponent badge(Role role, String note) {
-		// only on drawn copies
+		// badges only go on drawn copies, so no parser sees the brackets or the empty fallback text
 		return Component.object(new AtlasSprite(AtlasIds.ITEMS, Identifier.parse(role.sprite)), Component.empty())
 				.setStyle(BADGE.withHoverEvent(card(role, note)));
 	}

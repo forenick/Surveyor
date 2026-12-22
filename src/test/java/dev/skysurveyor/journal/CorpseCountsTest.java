@@ -1,6 +1,5 @@
 package dev.skysurveyor.journal;
 
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -9,6 +8,7 @@ import java.util.Map;
 import com.google.gson.Gson;
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.ShaftTracker;
 import dev.skysurveyor.detection.TextPatterns;
@@ -36,14 +36,9 @@ class CorpseCountsTest {
 		return new Gson().fromJson(AQUA_2, JournalEntry.class);
 	}
 
-	private static List<JournalEntry> realJournal() throws Exception {
-		Path path = Path.of(CorpseCountsTest.class.getResource("/journal-2026-11-11.jsonl").toURI());
-		return new JournalFile(path, Runnable::run).load().join();
-	}
-
 	@Test
 	void sessionSumsEveryShaft() throws Exception {
-		List<JournalEntry> entries = realJournal();
+		List<JournalEntry> entries = OldSaves.sampleJournal();
 		Map<String, CorpseCount> sum = CorpseCounts.of(entries);
 		for (String type : sum.keySet()) {
 			int looted = entries.stream().mapToInt(e -> CorpseCounts.of(e).getOrDefault(type, new CorpseCount(0, 0)).looted()).sum();
@@ -67,12 +62,15 @@ class CorpseCountsTest {
 		assertEquals(1, CorpseCounts.looted(counts));
 		assertEquals(4, CorpseCounts.total(counts));
 
-		String text = String.join("\n", SummaryText.lines(aqua, null, null, MoneySettings.DEFAULTS));
-		assertTrue(text.contains(" §7Corpses §9Lapis 1/1§7, §fUmber 0/1§7, §fTungsten 0/2"), text);
-		assertEquals(new ToastText.Row("Corpses", "§9Lapis 1/1§7, §fUmber 0/1§7, §fTungsten 0/2"),
-				ToastText.of(aqua, null, null, false).rows().getFirst());
+		saysTheSame(EntryBuilder.from(aqua).corpses(List.of(new Corpse("Lapis", true), new Corpse("Umber", false), new Corpse("Tungsten", false),
+				new Corpse("Tungsten", false))).build(), aqua);
 		assertEquals(1.0, PersonalBests.shaftValue(Stat.SHAFT_LAPIS, aqua, null));
 		assertEquals(1.0, PersonalBests.shaftValue(Stat.SHAFT_CORPSES, aqua, null));
+	}
+
+	private static void saysTheSame(JournalEntry flipped, JournalEntry lagging) {
+		assertEquals(SummaryText.lines(flipped, null, null, MoneySettings.DEFAULTS), SummaryText.lines(lagging, null, null, MoneySettings.DEFAULTS));
+		assertEquals(ToastText.of(flipped, null, null, false), ToastText.of(lagging, null, null, false));
 	}
 
 	@Test
@@ -102,7 +100,7 @@ class CorpseCountsTest {
 
 	@Test
 	void tabListAheadOfChatStillCounts() throws Exception {
-		JournalEntry titanium = EntryBuilder.from(realJournal().get(3)).loots(List.of()).build();
+		JournalEntry titanium = EntryBuilder.from(OldSaves.sampleJournal().get(3)).loots(List.of()).build();
 		assertEquals(new CorpseCount(2, 2), CorpseCounts.of(titanium).get("Lapis"));
 		assertEquals(2, CorpseCounts.looted(titanium, "Lapis"));
 	}
@@ -111,9 +109,7 @@ class CorpseCountsTest {
 	void typeOnlyInChatGetsARow() {
 		JournalEntry aqua = EntryBuilder.from(aqua2()).corpses(List.of()).build();
 		assertEquals(Map.of("Lapis", new CorpseCount(1, 1)), CorpseCounts.of(aqua));
-		String text = String.join("\n", SummaryText.lines(aqua, null, null, MoneySettings.DEFAULTS));
-		assertTrue(text.contains(" §7Corpses §9Lapis 1/1\n"), text);
-		assertEquals(new ToastText.Row("Corpses", "§9Lapis 1/1"), ToastText.of(aqua, null, null, false).rows().getFirst());
+		saysTheSame(EntryBuilder.from(aqua).corpses(List.of(new Corpse("Lapis", true))).build(), aqua);
 
 		JournalEntry none = EntryBuilder.from(aqua).loots(List.of()).build();
 		assertTrue(CorpseCounts.of(none).isEmpty());
@@ -122,7 +118,7 @@ class CorpseCountsTest {
 
 	@Test
 	void oneTypeMatchesTheFullCount() throws Exception {
-		for (JournalEntry entry : realJournal()) {
+		for (JournalEntry entry : OldSaves.sampleJournal()) {
 			CorpseCounts.of(entry).forEach((type, count) -> assertEquals(count.looted(), CorpseCounts.looted(entry, type), entry.shaftId()));
 			assertEquals(0, CorpseCounts.looted(entry, "Nope"));
 		}
@@ -131,7 +127,7 @@ class CorpseCountsTest {
 	@Test
 	void normalEntriesUnchanged() throws Exception {
 		int loots = 0;
-		for (JournalEntry entry : realJournal()) {
+		for (JournalEntry entry : OldSaves.sampleJournal()) {
 			Map<String, int[]> tab = new LinkedHashMap<>();
 			for (Corpse corpse : entry.corpses()) {
 				int[] count = tab.computeIfAbsent(corpse.type(), t -> new int[2]);
@@ -148,14 +144,14 @@ class CorpseCountsTest {
 
 	@Test
 	void allTimeTotals() throws Exception {
-		List<JournalEntry> entries = new ArrayList<>(realJournal());
-		JournalStats.AllTime before = JournalStats.allTime(entries);
+		List<JournalEntry> entries = new ArrayList<>(OldSaves.sampleJournal());
+		JournalStats.AllTime before = JournalStats.allTime(entries, List.of(), List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE);
 		JournalEntry aqua = aqua2();
 		JournalEntry chatOnly = EntryBuilder.from(aqua).sessionId(aqua.sessionId() + 1).enteredAt(aqua.enteredAt() + 600_000)
 				.corpses(List.of()).build();
 		entries.add(aqua);
 		entries.add(chatOnly);
-		JournalStats.AllTime after = JournalStats.allTime(entries);
+		JournalStats.AllTime after = JournalStats.allTime(entries, List.of(), List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE);
 		assertEquals(before.looted().get("Lapis") + 2, after.looted().get("Lapis"));
 		assertEquals(before.corpsesSeen().get("Lapis") + 2, after.corpsesSeen().get("Lapis"));
 		assertEquals(before.corpsesSeen().get("Tungsten") + 2, after.corpsesSeen().get("Tungsten"));

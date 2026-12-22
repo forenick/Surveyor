@@ -55,6 +55,7 @@ final class EditorMenu {
 		menu = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
 		menu.surface(SURFACE);
 		menu.padding(Insets.of(2));
+		// or a click between two entries goes to the panel under the menu
 		menu.mouseDown().subscribe((click, doubled) -> true);
 		menu.mouseScroll().subscribe((x, y, amount) -> true);
 		this.anchor = anchor;

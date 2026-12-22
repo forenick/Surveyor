@@ -25,10 +25,10 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.FreezeClock;
 import dev.skysurveyor.calc.GameData;
+import dev.skysurveyor.calc.GuideRun;
 import dev.skysurveyor.calc.GuideText;
 import dev.skysurveyor.calc.Layouts;
 import dev.skysurveyor.calc.Learner;
-import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.calc.YourNumbers.Num;
@@ -39,6 +39,7 @@ import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.util.Format;
 
+import static dev.skysurveyor.screen.ScreenParts.PADDING;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
@@ -193,7 +194,7 @@ final class GuideNumbers {
 
 	private UIComponent under(FlowLayout list, int count, int width, UIComponent button) {
 		Dropdown.Anchor left = new Dropdown.Anchor(button.x(), button.y(), width + 4, button.height());
-		return Dropdown.under(list, count, width, left, screen.height, JournalScreen.PADDING);
+		return Dropdown.under(list, count, width, left, screen.height, PADDING);
 	}
 
 	private ButtonComponent rowButton(String list, String text, Function<UIComponent, UIComponent> open) {
@@ -368,7 +369,7 @@ final class GuideNumbers {
 	private List<String> otherKeyLoot(boolean common) {
 		PriceRules rules = Surveyor.MONEY.rules();
 		if (rules == null) return List.of();
-		String value = NumberId.KEY_LOOT.format(LiveGuide.wiki(rules, yours.get(NumberId.EXTRA_ROLL), !common));
+		String value = NumberId.KEY_LOOT.format(GuideRun.wiki(rules, yours.get(NumberId.EXTRA_ROLL), !common));
 		return common ? List.of("§8With rare drops §f" + value) : List.of("§8Most corpses give about §f" + value, "§8Rare drops lift the average");
 	}
 

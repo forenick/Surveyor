@@ -10,6 +10,8 @@ import java.util.function.ToDoubleFunction;
 
 import dev.skysurveyor.journal.GemYield;
 
+// a shaft's gain = its coins minus what its time makes in the best loop: spawning, skipping, and mining
+// every shaft that lifts coins per hour. both sides use the same prices
 public final class ShaftModel {
 	public static final int MAX_LAPIS = 4;
 
@@ -38,6 +40,8 @@ public final class ShaftModel {
 		}
 	}
 
+	// coins per second: leaving = the best loop, every gain is against it, greenOnly = without the yellow shafts,
+	// skipAll = only spawning
 	public record Guide(double leaving, double greenOnly, double skipAll, double minedShare, double closeShare, double freeze,
 			double campfire, double yellowUpTo, List<Row> rows, Map<String, Row> layouts, double[] lapisChance, Double campfireCost, double keyLoot,
 			Map<String, Double> keyCosts, double keyBand, double away, List<Step> walk) {
@@ -115,6 +119,7 @@ public final class ShaftModel {
 				}
 			}
 		});
+		// assumes you loot the Lapis corpses of a shaft you skip too. Vanguard shafts have none
 		double base = n.get(NumberId.COINS_PER_SPAWN) + n.get(NumberId.LAPIS_LOOT) * expectedLapis(chance) * (1 - vanguardChance(n, data));
 		double cycle = Math.max(1, n.get(NumberId.SPAWN) + n.get(NumberId.NOT_MINING));
 		List<Step> walk = walk(options, base, cycle);
@@ -141,6 +146,7 @@ public final class ShaftModel {
 			rows.add(row);
 			if (perFine == null) continue;
 			for (int k = 0; k <= MAX_LAPIS; k++) {
+				// each layout gets its own verdict, like on the HUD. the cell's colour is their average
 				for (Row layout : own) {
 					Shaft shaft = layout.lapis().get(k);
 					double share = layout.chance() * chance[k];
@@ -198,6 +204,7 @@ public final class ShaftModel {
 				inside = setup + mining;
 			}
 		}
+		// the loop has the time per skip for every shaft, a mined one swaps it for its longer way back
 		return new Time(inside, mining, Math.max(1, inside + n.get(NumberId.BACK_MINED) - n.get(NumberId.NOT_MINING)), campfire, routeSeconds);
 	}
 
@@ -221,7 +228,7 @@ public final class ShaftModel {
 			for (int i = 0; i < rows.size(); i++) {
 				double w = variants.get(i).weight();
 				away += w * rows.get(i).lapis().get(k).away();
-				// zero times infinity is NaN
+				// a layout without a route limit is infinite, times a weight of 0 that's NaN
 				if (w > 0) route += w * rows.get(i).lapis().get(k).route();
 			}
 			lapis.add(new Shaft(sum[0], sum[1], sum[2], sum[3], sum[4], campfire ? sum[5] : null, sum[6], sum[7], away, route));
@@ -274,6 +281,7 @@ public final class ShaftModel {
 		return boost * 20 / boostTicks + (1 - boost) * 20 / ticks;
 	}
 
+	// BOOST_TICKS is for the strongest gems. unconfirmed: that the others scale with strength
 	static double boostTicks(YourNumbers n, int strength, double ticks, GameData data) {
 		int strongest = data.strengths().getFirst();
 		double scaled = Math.max(data.value("min_ticks"), Math.floor(n.get(NumberId.BOOST_TICKS) * strength / strongest + 0.5));

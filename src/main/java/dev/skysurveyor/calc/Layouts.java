@@ -23,13 +23,14 @@ import dev.skysurveyor.util.Stats;
 public final class Layouts {
 	public static final int MIN_SHAFTS = 1;
 	public static final int LAST_SHAFTS = 5;
-	// display choice
+	// display choice: own layout odds count in full from here, mixed with even odds until then
 	public static final int FULL_GEM_SHAFTS = 20;
 	// config keys, never rename
 	private static final Pattern KEY = Pattern.compile("^" + NumberId.EFFICIENCY.key() + "_([A-Z]{4}_\\w)$");
 
 	private static final String ROUTE = "route";
 	private static final Pattern ROUTE_KEY = Pattern.compile("^" + ROUTE + "_([A-Z]{4}(_\\w)?)$");
+	// not 1 or 2: leaving early out of boredom would cut a route short
 	public static final int MIN_ROUTE_SHAFTS = 3;
 	public static final double ROUTE_FLOOR = 0.7;
 	static final int ROUTE_COLD = -90;
@@ -147,6 +148,7 @@ public final class Layouts {
 		return perRoute.isEmpty() ? null : perRoute.values().stream().mapToDouble(Double::doubleValue).average().orElseThrow();
 	}
 
+	// the cards hold one player's step times. level = your efficiency against theirs, it scales every route
 	private static Num level(YourNumbers n, Learner.MinedShafts mined, Map<String, Double> presets, Double mean, GameData data) {
 		if (mean == null || mean <= 0) return null;
 		if (n.num(NumberId.EFFICIENCY).source() == Source.SET) return new Num(n.get(NumberId.EFFICIENCY) / mean, Source.SET, null, 0, null);
@@ -232,7 +234,7 @@ public final class Layouts {
 			}
 			int ofGem = perGem.getOrDefault(layout.gem(), 0);
 			int here = seen.getOrDefault(layout.id(), 0);
-			// variant odds unconfirmed
+			// unconfirmed: that a gem's layouts are equally likely
 			double even = 1.0 / data.layoutsOf(layout.gem()).size();
 			double weight = ofGem == 0 ? even : Learner.mix((double) here / ofGem, ofGem, FULL_GEM_SHAFTS, even);
 			out.put(layout.id(), new LayoutNum(num.withRejected(typedLevel ? null : rejected), route(layout, routes.get(routeGroup(layout)), cold.get(routeGroup(layout)), typed), weight, here, ofGem, preset));
@@ -247,6 +249,7 @@ public final class Layouts {
 	private static Num route(GameData.Layout layout, List<Double> left, List<Double> cold, Map<String, Double> typed) {
 		Double tracked = left == null ? null : Stats.median(left);
 		int basis = left == null ? 0 : left.size();
+		// the cold ended these before the route was done, so the route is at least that long
 		if (basis >= MIN_ROUTE_SHAFTS && cold != null) tracked = Math.max(tracked, Collections.max(cold));
 		String unit = left == null ? null : "shafts";
 		Double set = typed.get(routeKey(layout));

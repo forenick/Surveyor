@@ -111,7 +111,7 @@ public final class SettingsList {
 	public static final String CAMPFIRES = "Campfires";
 	public static final String CONSUMABLES = "Consumables";
 
-	// typed map key unchanged
+	// saved with the calculator's typed numbers, not in a section of its own
 	private static Number yellowUpTo(NumberId id, String name, String description, String line) {
 		return new Number(name, description, line, Number.COINS, 0, YELLOW_MAX, s -> s.calculator().typedOr(id, start(id)),
 				(s, v) -> s.withCalculator(s.calculator().withSetting(id, v, start(id))));
@@ -170,7 +170,7 @@ public final class SettingsList {
 											new Option<>(MetalTier.PLATE, "Plate", "640 Enchanted + 1 Amalgamation count as 1 Plate.")),
 									s -> s.money().metalTier(), (s, v) -> s.withMoney(s.money().withMetalTier(v)), IRONMAN))),
 					new Section("Costs", List.of(
-							// saved key stays ownMetal
+							// saved as ownMetal, from when campfires and consumables were part of it
 							new Choice<>(KEYS, "What a Tungsten or Umber Key costs.", List.of(
 									new Option<>(OwnMetal.INSTA_BUY, "Insta-buy", "Bought on the Bazaar."),
 									new Option<>(OwnMetal.CRAFT, "Craft from your metal", "Made from your own metal at your sell price."),
@@ -433,7 +433,7 @@ public final class SettingsList {
 		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN
 	}
 
-	// keep log settings, else logs deleted
+	// the log settings stay: back at 7 days, the next start would delete logs the player kept
 	public static Settings resetAll(Settings settings) {
 		DevSettings dev = settings.dev();
 		for (Category category : CATEGORIES) settings = category.reset(settings);

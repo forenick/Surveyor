@@ -20,6 +20,7 @@ import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.mining.TunnelMeter;
 import dev.skysurveyor.money.ItemPrice;
 
+import static dev.skysurveyor.mining.MiningStatsBuilder.stats;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -64,14 +65,14 @@ class TunnelSavedTest {
 
 	@Test
 	void shaftColdIsLastInTheMiningObject() {
-		MiningStats stats = new MiningStats(700_000, 60_000, 1_000, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0, 200, 41.5);
+		MiningStats stats = stats().boostBlocks(200).cold(41.5).build();
 		String text = GSON.toJson(stats);
 		JsonObject json = JsonParser.parseString(text).getAsJsonObject();
 		assertEquals("cold", new ArrayList<>(json.keySet()).getLast());
 		assertEquals(stats, GSON.fromJson(text, MiningStats.class));
 		assertEquals(new OldMiningStats(700_000, 60_000, 1_000, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0, 200),
 				GSON.fromJson(text, OldMiningStats.class));
-		assertFalse(GSON.toJsonTree(new MiningStats(700_000, 60_000, 1_000, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0, 200)).getAsJsonObject()
+		assertFalse(GSON.toJsonTree(stats().boostBlocks(200).build()).getAsJsonObject()
 				.has("cold"));
 	}
 
@@ -79,7 +80,7 @@ class TunnelSavedTest {
 	void oldLinesHaveNoTunnelNumbers() throws Exception {
 		int lines = 0;
 		for (Path dir : OldSaves.withFile("mining.jsonl")) {
-			for (MiningEntry entry : OldSessionsTest.read(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null)) {
+			for (MiningEntry entry : OldSaves.lines(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null)) {
 				lines++;
 				assertNull(entry.blocks());
 				assertNull(entry.spread());
@@ -91,7 +92,7 @@ class TunnelSavedTest {
 		}
 		int shafts = 0;
 		for (Path dir : OldSaves.withFile("journal.jsonl")) {
-			for (JournalEntry entry : OldSessionsTest.read(dir.resolve("journal.jsonl"), JournalEntry.class, e -> e.shaftId() != null)) {
+			for (JournalEntry entry : OldSaves.lines(dir.resolve("journal.jsonl"), JournalEntry.class, e -> e.shaftId() != null)) {
 				if (entry.mining() == null) continue;
 				shafts++;
 				assertNull(entry.mining().cold());

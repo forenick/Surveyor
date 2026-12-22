@@ -209,7 +209,7 @@ class HudPeriodsTest {
 						line.advanced = true;
 						line.colorRules = new ArrayList<>();
 						String advanced = HudBoxText.line(box, line, data, true);
-						assertEquals(HudTest.visible(easy), HudTest.visible(advanced), value + " " + range + " " + target + ": " + line.text);
+						assertEquals(HudFixtures.visible(easy), HudFixtures.visible(advanced), value + " " + range + " " + target + ": " + line.text);
 						assertTrue(count(strip(easy), "/h") <= 1, easy);
 					}
 				}

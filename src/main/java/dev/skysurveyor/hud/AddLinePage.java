@@ -107,7 +107,7 @@ final class AddLinePage {
 		Font font = font();
 		int inner = screen.inner();
 		FlowLayout panel = results;
-		// removed rows keep their tips
+		// removed rows keep their bounds, so without this their tips would still show
 		for (UIComponent tipped : tipped) screen.untip(tipped);
 		tipped.clear();
 		panel.clearChildren();

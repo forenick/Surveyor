@@ -31,17 +31,17 @@ class ProgressionListTest {
 	static Result build(Gear gear, Function<String, ItemPrice> book) {
 		Owned owned = Owned.of(ALL, gear);
 		Map<String, Owned.Base> base = new HashMap<>();
-		for (Upgrades.Upgrade u : ALL.list()) base.put(u.id(), Owned.base(gear, u, Owned.Place.SHAFT, NOW));
-		UpgradePrices prices = UpgradePrices.of(ALL, book, UpgradePrices.Side.INSTA_BUY);
-		ProgressionList.Input in = new ProgressionList.Input(ProgressionTest.midPlayer(), ALL, owned.all(Owned.Place.SHAFT, NOW),
-				owned.all(Owned.Place.TUNNELS, NOW), base, prices, id -> null, id -> null, Map.of());
+		for (Upgrades.Upgrade u : ALL.list()) base.put(u.id(), Owned.check(gear, u, Owned.Place.SHAFT, NOW).base());
+		ProgressionList.Input in = ProgressionInputBuilder.input(ProgressionTest.midPlayer(), ALL, owned, NOW).book(book).base(base).build();
 		return ProgressionList.build(in);
 	}
 
 	static ProgressionList.Input input(Gear gear) {
-		Owned owned = Owned.of(ALL, gear);
-		return new ProgressionList.Input(ProgressionTest.midPlayer(), ALL, owned.all(Owned.Place.SHAFT, NOW), owned.all(Owned.Place.TUNNELS, NOW),
-				Map.of(), UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of());
+		return with(gear).build();
+	}
+
+	private static ProgressionInputBuilder with(Gear gear) {
+		return ProgressionInputBuilder.input(ProgressionTest.midPlayer(), ALL, Owned.of(ALL, gear), NOW).book(MILLION);
 	}
 
 	private static Rules.State cold(double coldRes) {
@@ -51,9 +51,8 @@ class ProgressionListTest {
 	static Result build(Gear gear, Function<String, ItemPrice> book, Rules.State rules) {
 		Owned owned = Owned.of(ALL, gear);
 		Map<String, Owned.Base> base = new HashMap<>();
-		for (Upgrades.Upgrade u : ALL.list()) base.put(u.id(), Owned.base(gear, u, Owned.Place.SHAFT, NOW));
-		ProgressionList.Input in = new ProgressionList.Input(ProgressionTest.midPlayer(rules), ALL, owned.all(Owned.Place.SHAFT, NOW),
-				owned.all(Owned.Place.TUNNELS, NOW), base, UpgradePrices.of(ALL, book, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of());
+		for (Upgrades.Upgrade u : ALL.list()) base.put(u.id(), Owned.check(gear, u, Owned.Place.SHAFT, NOW).base());
+		ProgressionList.Input in = ProgressionInputBuilder.input(ProgressionTest.midPlayer(rules), ALL, owned, NOW).book(book).base(base).build();
 		return ProgressionList.build(in);
 	}
 
@@ -224,9 +223,7 @@ class ProgressionListTest {
 	@Test
 	void aGoalOnALowerBookKeepsItsRow() {
 		assertEquals(2, build(bareDrill(), MILLION).row("drill_flowstate").tier());
-		ProgressionList.Input in = input(bareDrill());
-		Result r = ProgressionList.build(new ProgressionList.Input(in.player(), ALL, in.shaft(), in.tunnels(), in.base(), in.prices(), id -> null, id -> null,
-				Map.of(), new Goal("drill_flowstate", 0, NOW, 0, false)));
+		Result r = ProgressionList.build(with(bareDrill()).goal(new Goal("drill_flowstate", 0, NOW, 0, false)).build());
 		assertEquals(0, r.row("drill_flowstate").tier());
 		assertNotNull(r.goalPrice());
 	}
@@ -306,10 +303,7 @@ class ProgressionListTest {
 	}
 
 	private static Row goal(Gear gear, String id, int tier, Function<String, ItemPrice> book) {
-		ProgressionList.Input in = input(gear);
-		UpgradePrices prices = UpgradePrices.of(ALL, book, UpgradePrices.Side.INSTA_BUY);
-		Result r = ProgressionList.build(new ProgressionList.Input(in.player(), ALL, in.shaft(), in.tunnels(), in.base(), prices, i -> null, i -> null, Map.of(),
-				new Goal(id, tier, NOW, 0, false)));
+		Result r = ProgressionList.build(with(gear).book(book).goal(new Goal(id, tier, NOW, 0, false)).build());
 		Row row = r.row(id);
 		if (row.priced()) assertEquals(row.valued().price(), r.goalPrice(), 1e-3);
 		return row;
@@ -351,12 +345,10 @@ class ProgressionListTest {
 
 	@Test
 	void aDrillGoalKeepsItsPrice() {
-		UpgradePrices prices = input(nothing()).prices();
 		double[] price = new double[2];
 		for (int tier = 0; tier < 2; tier++) {
-			ProgressionList.Input in = input(drill("TITANIUM_DRILL_" + (tier + 1), "lustrous", false, Map.of()));
-			price[tier] = ProgressionList.goalPrice(new ProgressionList.Input(in.player(), ALL, in.shaft(), in.tunnels(), in.base(), prices, i -> null, i -> null,
-					Map.of(), new Goal("drill_base", 3, NOW, 0, false, 0)));
+			Gear gear = drill("TITANIUM_DRILL_" + (tier + 1), "lustrous", false, Map.of());
+			price[tier] = ProgressionList.goalPrice(with(gear).goal(new Goal("drill_base", 3, NOW, 0, false, 0, null)).build());
 		}
 		assertEquals(price[0], price[1], 1e-3);
 	}
@@ -519,14 +511,12 @@ class ProgressionListTest {
 		Gear later = bag(power("POWER_ARTIFACT", false, "TOPAZ", "JADE", "AMBER"));
 		assertEquals(35e6, goalPrice(start, goal), 1e-3);
 		assertEquals(35e6, goalPrice(later, goal), 1e-3);
-		assertEquals(33e6, goalPrice(later, new Goal("relic_of_power", 3, NOW, 0, false, -1)), 1e-3);
+		assertEquals(33e6, goalPrice(later, new Goal("relic_of_power", 3, NOW, 0, false, -1, null)), 1e-3);
 		assertEquals(121e6, goalPrice(later, new Goal("relic_of_power", 3, NOW, 0, false, -1, List.of())), 1e-3);
 	}
 
 	private static Double goalPrice(Gear gear, Goal goal) {
-		Owned owned = Owned.of(ALL, gear);
-		return ProgressionList.goalPrice(new ProgressionList.Input(ProgressionTest.midPlayer(), ALL, owned.all(Owned.Place.SHAFT, NOW),
-				owned.all(Owned.Place.TUNNELS, NOW), Map.of(), UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of(), goal));
+		return ProgressionList.goalPrice(with(gear).goal(goal).build());
 	}
 
 	@Test
@@ -609,20 +599,17 @@ class ProgressionListTest {
 		data.addProperty("id", "SOME_OTHER_DRILL");
 		gear.slot(Owned.Place.SHAFT.key + ".drill", new Gear.Item("Some Other Drill", data), NOW);
 		Upgrades.Upgrade drill = ALL.get("drill_base");
-		assertEquals(Owned.Base.UNKNOWN, Owned.base(gear, drill, Owned.Place.SHAFT, NOW));
-		assertEquals("Some Other Drill", Owned.inTheWay(gear, drill, Owned.Place.SHAFT, NOW));
-		assertNull(Owned.inTheWay(new Gear(), drill, Owned.Place.SHAFT, NOW));
-		Owned owned = Owned.of(ALL, gear);
+		assertEquals(Owned.Base.UNKNOWN, Owned.check(gear, drill, Owned.Place.SHAFT, NOW).base());
+		assertEquals("Some Other Drill", Owned.check(gear, drill, Owned.Place.SHAFT, NOW).inTheWay());
+		assertNull(Owned.check(new Gear(), drill, Owned.Place.SHAFT, NOW).inTheWay());
 		Map<String, Owned.Base> base = new HashMap<>();
 		Map<String, String> other = new HashMap<>();
 		for (Upgrades.Upgrade u : ALL.list()) {
-			base.put(u.id(), Owned.base(gear, u, Owned.Place.SHAFT, NOW));
-			String item = Owned.inTheWay(gear, u, Owned.Place.SHAFT, NOW);
+			base.put(u.id(), Owned.check(gear, u, Owned.Place.SHAFT, NOW).base());
+			String item = Owned.check(gear, u, Owned.Place.SHAFT, NOW).inTheWay();
 			if (item != null) other.put(u.id(), item);
 		}
-		Result r = ProgressionList.build(new ProgressionList.Input(ProgressionTest.midPlayer(), ALL, owned.all(Owned.Place.SHAFT, NOW),
-				owned.all(Owned.Place.TUNNELS, NOW), base, UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of(),
-				null, Set.of(), Gear.Trees.NONE, other));
+		Result r = ProgressionList.build(with(gear).base(base).other(other).build());
 		assertNull(r.row("drill_base"));
 		ProgressionList.Blocked blocked = r.blocked("drill_base");
 		assertNotNull(blocked, r.leftOut().toString());
@@ -634,22 +621,19 @@ class ProgressionListTest {
 	void aLadderGoalIsPricedFromWhereItStarted() {
 		Gear gear = new Gear();
 		gear.mark("drill_prismatic", 1, NOW);
-		Owned owned = Owned.of(ALL, gear);
-		Function<Goal, Double> price = goal -> ProgressionList.goalPrice(new ProgressionList.Input(ProgressionTest.midPlayer(), ALL,
-				owned.all(Owned.Place.SHAFT, NOW), owned.all(Owned.Place.TUNNELS, NOW), Map.of(), UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY),
-				id -> null, id -> null, Map.of(), goal));
+		Function<Goal, Double> price = goal -> ProgressionList.goalPrice(with(gear).goal(goal).build());
 		Upgrades.Upgrade prismatic = ALL.get("drill_prismatic");
 		Map<String, Double> prices = UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY).prices();
-		Double fromI = Valued.price(prismatic, 4, new Valued.Have(0), prices);
-		Double fromII = Valued.price(prismatic, 4, new Valued.Have(1), prices);
+		Double fromI = ProgressionTest.price(prismatic, 4, new Valued.Have(0), prices);
+		Double fromII = ProgressionTest.price(prismatic, 4, new Valued.Have(1), prices);
 		assertNotNull(fromI);
 		assertEquals(15.0 / 14.0, fromI / fromII, 1e-9);
-		assertEquals(fromI, price.apply(new Goal("drill_prismatic", 4, NOW, 0, false, 0)), 1e-6);
-		assertEquals(Valued.price(prismatic, 4, Valued.Have.NONE, prices), price.apply(new Goal("drill_prismatic", 4, NOW, 0, false, -1)), 1e-6);
+		assertEquals(fromI, price.apply(new Goal("drill_prismatic", 4, NOW, 0, false, 0, null)), 1e-6);
+		assertEquals(ProgressionTest.price(prismatic, 4, Valued.Have.NONE, prices), price.apply(new Goal("drill_prismatic", 4, NOW, 0, false, -1, null)), 1e-6);
 		assertEquals(fromII, price.apply(new Goal("drill_prismatic", 4, NOW, 0, false)), 1e-6);
-		assertNull(price.apply(new Goal("drill_prismatic", 1, NOW, 0, false, 0)));
+		assertNull(price.apply(new Goal("drill_prismatic", 1, NOW, 0, false, 0, null)));
 		assertNull(price.apply(null));
-		assertNull(price.apply(new Goal("drill_prismatic", 99, NOW, 0, false, 0)));
+		assertNull(price.apply(new Goal("drill_prismatic", 99, NOW, 0, false, 0, null)));
 	}
 
 	@Test
@@ -789,7 +773,7 @@ class ProgressionListTest {
 		assertEquals("Enchanted Book", flowstate.iconName());
 		Row prismatic = r.row("drill_prismatic");
 		for (int tier = 1; tier < prismatic.upgrade().tiers().size(); tier++) {
-			for (ProgressionList.PricePart part : ProgressionList.parts(prismatic.upgrade(), tier, Valued.Have.NONE, input(bareDrill()))) {
+			for (ProgressionList.PricePart part : ProgressionList.parts(prismatic.upgrade(), tier, Valued.Have.NONE, input(bareDrill()), Map.of(), false)) {
 				assertEquals("Prismatic I", part.name());
 				assertEquals("ENCHANTED_BOOK", part.icon());
 				assertEquals("Enchanted Book", part.iconName());
@@ -802,15 +786,15 @@ class ProgressionListTest {
 	@Test
 	void aSwappedPetItemIsSold() {
 		Upgrades.Upgrade scatha = ALL.get("scatha_pet_item");
-		List<ProgressionList.PricePart> parts = ProgressionList.parts(scatha, 1, new Valued.Have(0), input(nothing()));
+		List<ProgressionList.PricePart> parts = ProgressionList.parts(scatha, 1, new Valued.Have(0), input(nothing()), Map.of(), false);
 		assertEquals(2, parts.size());
 		ProgressionList.PricePart sold = parts.get(1);
 		assertEquals("PET_ITEM_QUICK_CLAW", sold.id());
 		assertTrue(sold.name().startsWith("Sell "));
 		assertEquals(-1_000_000.0, sold.coins(), 1e-9);
 		Map<String, Double> prices = input(nothing()).prices().prices();
-		assertEquals(Valued.price(scatha, 1, new Valued.Have(0), prices), parts.stream().mapToDouble(ProgressionList.PricePart::coins).sum(), 1e-6);
-		assertEquals(List.of(), ProgressionList.parts(scatha, 1, Valued.Have.NONE, input(nothing())));
+		assertEquals(ProgressionTest.price(scatha, 1, new Valued.Have(0), prices), parts.stream().mapToDouble(ProgressionList.PricePart::coins).sum(), 1e-6);
+		assertEquals(List.of(), ProgressionList.parts(scatha, 1, Valued.Have.NONE, input(nothing()), Map.of(), false));
 	}
 
 	@Test
@@ -819,23 +803,20 @@ class ProgressionListTest {
 		assertEquals("tunnels", scatha.on().pet().out());
 		assertNull(ALL.get("mammoth_pet").on().pet().out());
 		Gear gear = new Gear();
-		assertNull(ProgressionRows.otherPet(gear, scatha, NOW));
+		assertNull(RowsBuild.otherPet(gear, scatha, NOW));
 		gear.activePet("shaft", "Glacite Golem", 100, NOW);
-		assertNull(ProgressionRows.otherPet(gear, scatha, NOW));
+		assertNull(RowsBuild.otherPet(gear, scatha, NOW));
 		gear.activePet("tunnels", "Scatha", 100, NOW);
-		assertNull(ProgressionRows.otherPet(gear, scatha, NOW));
+		assertNull(RowsBuild.otherPet(gear, scatha, NOW));
 		gear.activePet("tunnels", "Glacite Golem", 100, NOW);
-		assertEquals("Glacite Golem", ProgressionRows.otherPet(gear, scatha, NOW));
-		assertNull(ProgressionRows.otherPet(gear, ALL.get("mammoth_pet"), NOW));
-		assertNull(ProgressionRows.otherPet(gear, ALL.get("scatha_pet_item"), NOW));
+		assertEquals("Glacite Golem", RowsBuild.otherPet(gear, scatha, NOW));
+		assertNull(RowsBuild.otherPet(gear, ALL.get("mammoth_pet"), NOW));
+		assertNull(RowsBuild.otherPet(gear, ALL.get("scatha_pet_item"), NOW));
 
 		gear.mark("scatha_pet", -1, NOW);
-		Owned owned = Owned.of(ALL, gear);
-		Function<Map<String, String>, Result> with = pets -> ProgressionList.build(new ProgressionList.Input(ProgressionTest.midPlayer(), ALL,
-				owned.all(Owned.Place.SHAFT, NOW), owned.all(Owned.Place.TUNNELS, NOW), Map.of(), UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY),
-				id -> null, id -> null, Map.of(), null, Set.of(), Gear.Trees.NONE, Map.of(), Map.of(), pets));
-		Row plain = row(with.apply(Map.of()), "scatha_pet");
-		Row noted = row(with.apply(Map.of("scatha_pet", "Glacite Golem")), "scatha_pet");
+		Function<Map<String, String>, Result> noting = pets -> ProgressionList.build(with(gear).pets(pets).build());
+		Row plain = row(noting.apply(Map.of()), "scatha_pet");
+		Row noted = row(noting.apply(Map.of("scatha_pet", "Glacite Golem")), "scatha_pet");
 		assertNull(plain.why(), plain.name());
 		assertEquals("Counted from no pet, yours is a Glacite Golem", noted.why());
 		assertEquals(plain.valued().gain(), noted.valued().gain());
@@ -952,14 +933,12 @@ class ProgressionListTest {
 		Row lapidary = free.row("drill_lapidary");
 		int top = lapidary.upgrade().tiers().size() - 1;
 		int goalTier = lapidary.tier() == top ? 0 : top;
-		Owned owned = Owned.of(ALL, bareDrill());
 		Map<String, Owned.Base> base = new HashMap<>();
 		for (Upgrades.Upgrade u : ALL.list()) base.put(u.id(), Owned.Base.OK);
 		UpgradePrices prices = UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY);
-		ProgressionList.Input in = new ProgressionList.Input(ProgressionTest.midPlayer(), ALL, owned.all(Owned.Place.SHAFT, NOW),
-				owned.all(Owned.Place.TUNNELS, NOW), base, prices, id -> null, id -> null, Map.of(), new Goal("drill_lapidary", goalTier, NOW, 0, false));
+		ProgressionList.Input in = with(bareDrill()).base(base).goal(new Goal("drill_lapidary", goalTier, NOW, 0, false)).build();
 		Row pinned = ProgressionList.build(in).row("drill_lapidary");
 		assertEquals(goalTier, pinned.tier());
-		assertEquals(Valued.price(lapidary.upgrade(), goalTier, Valued.Have.NONE, prices.prices()), pinned.valued().price());
+		assertEquals(ProgressionTest.price(lapidary.upgrade(), goalTier, Valued.Have.NONE, prices.prices()), pinned.valued().price());
 	}
 }

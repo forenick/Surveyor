@@ -7,7 +7,6 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
-import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.ColorPickerComponent;
 import io.wispforest.owo.ui.component.DiscreteSliderComponent;
@@ -39,7 +38,7 @@ import dev.skysurveyor.settings.PortalSettings.Whose;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
+public final class PortalScreen extends OwoScreen {
 	private static final PortalSettings D = PortalSettings.DEFAULTS;
 	private static final Identifier RESET_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/reset_icon.png");
 	private static final int PAD = 4;
@@ -82,11 +81,6 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	@Override
 	protected OwoUIAdapter<FlowLayout> createAdapter() {
 		return OwoUIAdapter.create(this, UIContainers::horizontalFlow);
-	}
-
-	@Override
-	public boolean isPauseScreen() {
-		return false;
 	}
 
 	@Override
@@ -146,8 +140,7 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
+	protected void onTick() {
 		ticks++;
 		// caxton cancels onValueChange, poll
 		if (text != null && !text.getValue().equals(lastText)) {
@@ -158,9 +151,9 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	protected void onDraw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		if (text != null && !text.isFocused()) ScreenParts.rehome(text);
-		super.extractRenderState(graphics, mouseX, mouseY, delta);
+		super.onDraw(graphics, mouseX, mouseY, delta);
 	}
 
 	@Override
@@ -170,8 +163,7 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	}
 
 	@Override
-	public void removed() {
-		super.removed();
+	protected void onRemoved() {
 		save();
 		Surveyor.PORTAL.preview(null);
 	}

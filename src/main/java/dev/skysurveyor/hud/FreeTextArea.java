@@ -45,7 +45,7 @@ public final class FreeTextArea extends TextAreaComponent {
 	public boolean keyPressed(KeyEvent input) {
 		if (!multiline && (input.key() == InputConstants.KEY_RETURN || input.key() == InputConstants.KEY_NUMPADENTER)) return true;
 		if (input.isCycleFocus()) return false;
-		// vanilla paste keeps newlines
+		// vanilla would keep newlines in a one-line text and can cut a pasted emoji in half at the limit
 		if (input.isPaste()) {
 			String paste = Minecraft.getInstance().keyboardHandler.getClipboard().replace("\r", "");
 			String text = StringUtil.filterText(multiline ? paste : paste.replace('\n', ' '), true);
@@ -55,7 +55,7 @@ public final class FreeTextArea extends TextAreaComponent {
 		return super.keyPressed(input);
 	}
 
-	// vanilla splits surrogate pairs
+	// with room for one more char vanilla would type half an emoji
 	@Override
 	public boolean charTyped(CharacterEvent input) {
 		if (room() == 1 && input.codepointAsString().length() > 1) return true;
@@ -66,7 +66,7 @@ public final class FreeTextArea extends TextAreaComponent {
 		return editBox.hasCharacterLimit() ? editBox.characterLimit() - editBox.value().length() : Integer.MAX_VALUE;
 	}
 
-	// vanilla eats the wheel
+	// vanilla takes the wheel even with nothing to scroll, and then the panel around it stays put
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
 		return maxScrollAmount() > 0 && super.mouseScrolled(mouseX, mouseY, horizontal, vertical);

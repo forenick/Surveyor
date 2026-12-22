@@ -14,13 +14,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 public final class BlockWatch {
-	// unconfirmed
+	// gone = neighbours that went with the block, taken as Gemstone Spread (unconfirmed)
 	public interface Listener {
 		void onBreak(BlockPos pos, String block, int ticks, boolean clean, List<String> gone);
 	}
 
 	private static final int LATE_TICKS = 10;
+	// your own last blocks, else they count as spread of the next one
 	private static final int OWN_TICKS = 20;
+	// the game's shortest break, faster ones had progress left from an earlier touch
 	private static final int MIN_TICKS = 4;
 
 	private static final class Target {
@@ -86,7 +88,7 @@ public final class BlockWatch {
 			tick++;
 			return;
 		}
-		// attack callback fires only once
+		// Fabric's attack callback fires once per block in survival, so ask the game if it's still held
 		if (target != null && client.gameMode != null && client.gameMode.isDestroying()) target.lastHit = tick;
 		if (target != null && target.lastHit < tick) {
 			left.add(target);
@@ -108,7 +110,7 @@ public final class BlockWatch {
 				it.remove();
 			}
 		}
-		// longest first, order matters
+		// longest first, else a block that went as spread counts as the one you mined
 		went.sort((a, b) -> Integer.compare(ticks(b), ticks(a)));
 		List<BlockPos> counted = new ArrayList<>();
 		for (Target old : went) {

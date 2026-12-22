@@ -1,31 +1,25 @@
 package dev.skysurveyor.progression;
 
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 
-import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.ability.AbilityTimer;
-import dev.skysurveyor.calc.Fiesta;
-import dev.skysurveyor.calc.FiestaScale;
-import dev.skysurveyor.calc.GameData;
-import dev.skysurveyor.calc.TunnelNumbers;
+import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.YourNumbers;
-import dev.skysurveyor.mining.MiningMeter;
-import dev.skysurveyor.money.ConsumableUse;
-import dev.skysurveyor.money.PriceBook;
+import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.PriceRules;
+import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.Threads;
 
-// gear not thread safe, copy first
+// gear isn't thread safe, so all the worker needs is copied on the client thread first
 public final class ProgressionRows {
 	public enum State {
 		LOADING,
@@ -34,20 +28,33 @@ public final class ProgressionRows {
 		FAILED
 	}
 
-	private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
-		Thread thread = new Thread(task, "Surveyor progression");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private final ExecutorService worker = Threads.single("Surveyor progression");
 	private final Executor client;
+	private final LiveSettings settings;
+	private final LiveGuide guide;
+	private final LiveMoney money;
+	private final Supplier<Gear> gear;
+	private final IntSupplier gearChanges;
+	private final Supplier<Goal> goal;
+	private final Supplier<AbilityTimer.View> ability;
+	private final Supplier<Set<String>> running;
 	private Inputs built;
 	private boolean pending;
 	private State state = State.LOADING;
 	private ProgressionList.Result last = ProgressionList.Result.EMPTY;
 	private int version;
 
-	public ProgressionRows(Executor client) {
+	public ProgressionRows(Executor client, LiveSettings settings, LiveGuide guide, LiveMoney money, Supplier<Gear> gear, IntSupplier gearChanges,
+			Supplier<Goal> goal, Supplier<AbilityTimer.View> ability, Supplier<Set<String>> running) {
 		this.client = client;
+		this.settings = settings;
+		this.guide = guide;
+		this.money = money;
+		this.gear = gear;
+		this.gearChanges = gearChanges;
+		this.goal = goal;
+		this.ability = ability;
+		this.running = running;
 	}
 
 	private record Inputs(int guide, int prices, int gear, MoneySettings.UpgradePrice side, String goal, int goalTier, String ability, Set<String> running) {
@@ -67,31 +74,30 @@ public final class ProgressionRows {
 
 	public void refresh() {
 		if (pending) return;
-		LiveProgression live = Surveyor.PROGRESSION;
-		MoneySettings.UpgradePrice side = Surveyor.SETTINGS.get().money().upgradePrices();
-		Goal goal = live.goal();
-		AbilityTimer.View ability = Surveyor.ABILITY.view();
-		Inputs now = new Inputs(Surveyor.GUIDE.version(), Surveyor.MONEY.priceChanges(), live.changes(), side, goal == null ? null : goal.id(),
-				goal == null ? -1 : goal.tier(), ability == null ? null : ability.ability(), running());
+		MoneySettings.UpgradePrice side = settings.get().money().upgradePrices();
+		Goal goal = this.goal.get();
+		AbilityTimer.View ability = this.ability.get();
+		Inputs now = new Inputs(guide.version(), money.priceChanges(), gearChanges.getAsInt(), side, goal == null ? null : goal.id(),
+				goal == null ? -1 : goal.tier(), ability == null ? null : ability.ability(), Set.copyOf(running.get()));
 		if (now.equals(built)) return;
-		Gear gear = live.gear();
-		YourNumbers numbers = Surveyor.GUIDE.cachedNumbers();
+		Gear gear = this.gear.get();
+		YourNumbers numbers = guide.cachedNumbers();
 		if (gear == null || numbers == null) {
-			Surveyor.GUIDE.refresh();
+			guide.refresh();
 			set(State.LOADING, now);
 			return;
 		}
-		PriceRules rules = Surveyor.MONEY.rules();
-		Map<String, Double> gems = gemPrices(rules);
+		PriceRules rules = money.rules();
+		Map<String, Double> gems = RowsBuild.gemPrices(rules);
 		if (gems.isEmpty()) {
 			set(State.NO_PRICES, now);
 			return;
 		}
-		Snapshot s = snapshot(gear, numbers, Surveyor.GUIDE.cachedTunnel(), now.ability(), gems, side, goal, now.running(), Surveyor.MONEY.book(),
-				Surveyor.MONEY.allItemIds(), Surveyor.MONEY.tiers(), Surveyor.MONEY.uses(), System.currentTimeMillis());
+		RowsBuild.Snapshot s = RowsBuild.snapshot(gear, numbers, guide.cachedTunnel(), now.ability(), gems, side, goal, now.running(), money.book(),
+				money.allItemIds(), money.tiers(), money.uses(), System.currentTimeMillis());
 		pending = true;
 		try {
-			CompletableFuture.supplyAsync(() -> Guard.get("progression rows", () -> build(s), () -> null), worker)
+			CompletableFuture.supplyAsync(() -> Guard.get("progression rows", () -> RowsBuild.build(s), () -> null), worker)
 					.whenComplete((result, error) -> client.execute(() -> Guard.run("progression rows landed", () -> land(now, result))));
 		} catch (RejectedExecutionException e) {
 			pending = false;
@@ -115,109 +121,6 @@ public final class ProgressionRows {
 		state = result == null ? State.FAILED : State.READY;
 		if (result != null) last = result;
 		version++;
-	}
-
-	public record Snapshot(YourNumbers numbers, TunnelNumbers tunnel, String ability, Map<String, Double> gems, Upgrades all, Map<String, Owned.Answer> shaft,
-			Map<String, Owned.Answer> tunnels, Map<String, Owned.Base> base, Map<String, String> owned, PriceBook book, UpgradePrices.Side side,
-			Map<String, String> names, Map<String, String> tiers, Goal goal, Set<String> running, Gear.Trees trees, Map<String, String> other,
-			List<ConsumableUse> uses, Map<String, String> pets) {
-	}
-
-	private static Set<String> running() {
-		return Set.copyOf(Surveyor.EFFECTS.runningWithCakes());
-	}
-
-	public static Snapshot snapshot(Gear gear, YourNumbers numbers, TunnelNumbers tunnel, String ability, Map<String, Double> gems,
-			MoneySettings.UpgradePrice side, Goal goal, Set<String> running, PriceBook book, Map<String, String> names, Map<String, String> tiers,
-			List<ConsumableUse> uses, long now) {
-		Upgrades all = Upgrades.current();
-		Owned owned = Owned.of(all, gear);
-		Map<String, Owned.Answer> shaft = owned.all(Owned.Place.SHAFT, now);
-		Map<String, Owned.Answer> tunnels = owned.all(Owned.Place.TUNNELS, now);
-		Map<String, Owned.Base> base = new HashMap<>();
-		Map<String, String> seen = new HashMap<>();
-		Map<String, String> other = new HashMap<>();
-		Map<String, String> pets = new HashMap<>();
-		for (Upgrades.Upgrade u : all.list()) {
-			String out = otherPet(gear, u, now);
-			if (out != null) pets.put(u.id(), out);
-			Owned.Checked checked = Owned.check(gear, u, Owned.Place.SHAFT, now);
-			base.put(u.id(), checked.base());
-			String item = checked.inTheWay();
-			if (item != null) other.put(u.id(), item);
-			Owned.Answer a = shaft.get(u.id());
-			if (a == null || a.state() != Owned.State.HAS || !u.on().item() || a.from() == null) continue;
-			Gear.Seen s = gear.slot(a.from(), now);
-			if (s != null && s.item() != null) seen.put(u.id(), s.item().id());
-		}
-		return new Snapshot(numbers, tunnel, ability, gems, all, shaft, tunnels, base, seen, book,
-				side == MoneySettings.UpgradePrice.BUY_ORDER ? UpgradePrices.Side.BUY_ORDER : UpgradePrices.Side.INSTA_BUY, Map.copyOf(names), tiers, goal, running,
-				gear.trees(now), Map.copyOf(other), List.copyOf(uses), Map.copyOf(pets));
-	}
-
-	static String otherPet(Gear gear, Upgrades.Upgrade u, long now) {
-		Upgrades.Pet pet = u.on().pet();
-		if (pet == null || pet.out() == null) return null;
-		Gear.Pet out = gear.activePet(pet.out(), now);
-		if (out == null || out.name().toUpperCase(java.util.Locale.ROOT).replace(' ', '_').equals(pet.type())) return null;
-		return out.name();
-	}
-
-	public static ProgressionList.Result build(Snapshot s) {
-		GameData data = GameData.defaults();
-		Upgrades.Game game = s.all().game();
-		Fiesta.State fiesta = s.numbers().fiesta() == null ? null : s.numbers().fiesta().now();
-		StatMap.Context start = game.start().withBoost(ProgressionList.boostLevel(s.all(), s.shaft()), game.start().boostGemSpeed());
-		StatMap.Context context = tracked(start.withFiesta(fiesta == null ? 1 : FiestaScale.fortune(fiesta, data)), s.tunnel(), s.ability());
-		Valued.Player player = new Valued.Player(s.numbers(), context, s.gems(), game, data, rules(s.all(), s.shaft(), s.tunnel(), s.numbers()));
-		UpgradePrices prices = UpgradePrices.of(s.all(), s.book()::get, s.side());
-		Map<String, String> byId = new HashMap<>();
-		s.names().forEach((name, id) -> byId.putIfAbsent(id, name));
-		ProgressionList.Input in = new ProgressionList.Input(player, s.all(), s.shaft(), s.tunnels(), s.base(), prices, byId::get, s.tiers()::get,
-				s.owned(), s.goal(), s.running(), s.trees(), s.other(), shares(s.all(), s.tunnel(), s.uses()),
-				s.pets());
-		return ProgressionList.build(in);
-	}
-
-	public static Map<String, Double> shares(Upgrades all, TunnelNumbers tunnel, List<ConsumableUse> uses) {
-		Map<String, Double> minutes = new LinkedHashMap<>();
-		for (Upgrades.Use u : all.uses()) {
-			if (u.effect() != null && u.minutes() > 0) minutes.put(u.effect(), u.minutes());
-		}
-		return UsedShare.of(tunnel.mix(), uses, minutes);
-	}
-
-	public static Rules.State rules(Upgrades all, Map<String, Owned.Answer> shaft, TunnelNumbers tunnel, YourNumbers numbers) {
-		if (all.rules().isEmpty()) return Rules.State.NONE;
-		Map<String, Map<Double, Double>> totals = new LinkedHashMap<>();
-		List<String> guessed = new java.util.ArrayList<>();
-		String key = Upgrades.SHAFT + "cold_resistance";
-		Map<Double, Double> dist = new java.util.TreeMap<>();
-		tunnel.coldRes().forEach((value, blocks) -> dist.put((double) value, (double) blocks));
-		if (dist.isEmpty() && numbers.num(dev.skysurveyor.calc.NumberId.FREEZE) != null) {
-			double freeze = numbers.get(dev.skysurveyor.calc.NumberId.FREEZE);
-			dist.put(Math.max(0, dev.skysurveyor.calc.ColdModel.coldResistance(dev.skysurveyor.calc.ColdModel.perColdAt(freeze))), 1.0);
-			guessed.add(key);
-		}
-		if (!dist.isEmpty()) totals.put(key, dist);
-		return new Rules.State(all.rules(), totals, ProgressionList.ruleLevels(all, shaft), guessed);
-	}
-
-	static StatMap.Context tracked(StatMap.Context c, TunnelNumbers t, String timerAbility) {
-		Double boost = t.boost();
-		if (boost == null && timerAbility != null && !MiningMeter.BOOST.equals(timerAbility)) boost = 0.0;
-		return c.withTunnel(t.coldShaft(), t.coldTunnel() == null ? c.coldTunnel() : t.coldTunnel(), t.gemsPerBlock(), boost == null ? null : 1 - boost,
-				null, boost, null);
-	}
-
-	public static Map<String, Double> gemPrices(PriceRules rules) {
-		Map<String, Double> out = new LinkedHashMap<>();
-		if (rules == null) return out;
-		for (GameData.Gem gem : GameData.defaults().gems()) {
-			Double perFine = rules.gemPerFine(gem.name());
-			if (perFine != null) out.put(gem.code(), perFine);
-		}
-		return out;
 	}
 
 	public void close() {

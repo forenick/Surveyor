@@ -20,7 +20,8 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.McCompat;
 
-// after the thread check, not head
+// only reads. after the thread check, HEAD runs a first time on the network thread
+// only chat is required: if another target moves, one feature is gone instead of a crash on join
 @Mixin(value = ClientPacketListener.class, priority = 500)
 public abstract class ClientPacketListenerMixin {
 	private static final String ENSURE_THREAD =
@@ -47,6 +48,7 @@ public abstract class ClientPacketListenerMixin {
 		Guard.run("server change", () -> Surveyor.HUD.onServerChange());
 	}
 
+	// a respawn in the same dimension keeps the ClientLevel, so the level alone would miss a server change
 	@Inject(method = "handleRespawn", require = 0, at = @At(value = "INVOKE", target = ENSURE_THREAD, shift = At.Shift.AFTER))
 	private void skysurveyor$onRespawn(ClientboundRespawnPacket packet, CallbackInfo ci) {
 		Guard.run("server change", () -> Surveyor.HUD.onServerChange());

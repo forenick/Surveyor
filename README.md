@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="../../releases"><img src="https://img.shields.io/github/v/release/forenick/surveyor?include_prereleases&label=download&color=e0a526" alt="Download"></a>
-  <img src="https://img.shields.io/badge/Minecraft-26.2-5b8731" alt="Minecraft 26.2">
+  <img src="https://img.shields.io/badge/Minecraft-26.2_and_26.3-5b8731" alt="Minecraft 26.2 and 26.3">
   <img src="https://img.shields.io/badge/Fabric-0.20.1+-dbd0b4" alt="Fabric">
 </p>
 
@@ -158,11 +158,11 @@ Saves every shaft automatically:
 
 ## Install
 
-1. Minecraft 26.2 with [Fabric Loader](https://fabricmc.net/use/) 0.20.1+
+1. Minecraft 26.2 or 26.3 with [Fabric Loader](https://fabricmc.net/use/) 0.20.1+
 2. Put these in your `mods` folder:
    - [Fabric API](https://modrinth.com/mod/fabric-api) 0.161.0+
-   - [owo-lib](https://modrinth.com/mod/owo-lib) 0.13.1+ for 26.2
-   - Surveyor from [Releases](../../releases)
+   - [owo-lib](https://modrinth.com/mod/owo-lib) 0.13.1+, only on 26.2 (the 26.3 jar has it built in)
+   - Surveyor from [Releases](../../releases), the jar with `+26.3` in its name for 26.3
 3. Join Hypixel and type `/sv`
 
 Coming from the older private mod ShaftJournal? Remove the old jar. Your data and hotkey will move over automatically.
@@ -184,9 +184,21 @@ The journal and the quick calculator can also get a hotkey in Controls, under Su
 ## More info
 
 ### Is it safe?
-Surveyor only reads what your game already receives and draws its own screens. It never sends chat, commands,
-clicks or packets, and has no ESP or x-ray. The fossil waypoint shows through walls, but its spots come
-from Surveyor's own list of shaft layouts, not from the world.
+Surveyor reads what your game already receives and draws its own screens, HUD and waypoints. By itself it never
+sends chat, commands, clicks or packets. It doesn't press keys for you or click inside menus, and it has no ESP or
+x-ray.
+
+Three things go further than reading:
+
+| What | How it works |
+|---|---|
+| Menu buttons | A button on the Progression tab opens a game menu for you, like `/pets` or `/hotm`. One click sends that one command. Nothing else in Surveyor sends anything to Hypixel. |
+| Block early entry | Stops your click on Enter Mineshaft while the shaft cooldown runs, so you don't waste your portal. Off by default, and it stops no other click. |
+| Fossil and corpse waypoints | These show through walls. Fossils and possible corpse spots come from Surveyor's own list of shaft layouts. A spot on it gets a corpse box once your Organ Donor pings, or the number of corpses left, prove there is one. Any other box is for a corpse you already had in plain sight, and it stays until you loot it. You can turn both off in Settings. |
+
+Everything else it draws in the world is hidden behind blocks. Badges are added next to names, and the Christmas look
+can change the scoreboard's background, but Surveyor never hides or changes the game's text. The code behind each
+of these is in [ARCHITECTURE.md](ARCHITECTURE.md#safety).
 
 It downloads public lists and sends nothing about you. No API key, no account, no other hosts:
 

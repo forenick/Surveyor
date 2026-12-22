@@ -52,6 +52,7 @@ public final class Learner {
 	static final int MIN_CORPSES = 5;
 	static final int MIN_LOOTS = 20;
 	static final int MIN_KEY_CORPSES = 20;
+	// display choices: from here a number is all yours, before that it's mixed with a start value or other states
 	private static final int FULL_SPAWN_GEM = 20;
 	private static final int FULL_EXTRA_CORPSE = 30;
 	private static final int FULL_LAPIS = 200;
@@ -66,42 +67,11 @@ public final class Learner {
 	private Learner() {
 	}
 
+	// sessions newest first, allTime null = only the range, state null = Fiesta unknown,
+	// minedShafts 0 = the mined shafts in the range
 	public record Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
 			Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
 			int minedShafts, String spawnGem, AverageSpawn averageSpawn, Set<Long> without) {
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
-				int minedShafts, String spawnGem, AverageSpawn averageSpawn) {
-			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, spawnGem, averageSpawn, Set.of());
-		}
-
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
-				int minedShafts, String spawnGem) {
-			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, spawnGem, AverageSpawn.AVERAGE);
-		}
-
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
-				int minedShafts) {
-			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, null);
-		}
-
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns) {
-			this(sessions, values, outside, typed, patchStart, patterns, null, null, null, 0);
-		}
-
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy) {
-			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, null, 0);
-		}
-
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime) {
-			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, 0);
-		}
-
 		Input with(List<SessionSummary> sessions, List<JournalEntry> allTime, Set<Long> without) {
 			return new Input(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, spawnGem, averageSpawn, without);
 		}
@@ -115,6 +85,8 @@ public final class Learner {
 		}
 	}
 
+	// value can have a mix in it, own never does. covered = spawns of basis with tunnel coins,
+	// cut = outside the limits, only shown as left out
 	private record Tracked(double value, int basis, String unit, double own, int covered, boolean cut, boolean older) {
 		Tracked(double value, int basis, String unit, double own) {
 			this(value, basis, unit, own, basis, false, false);
@@ -149,6 +121,7 @@ public final class Learner {
 			return new MinedShafts(window.stream().filter(counts).toList(), ever.stream().filter(counts).toList(), newest);
 		}
 
+		// filters first, then takes the newest: the other way round a Fiesta state could end up with one shaft
 		Picked pick(Predicate<JournalEntry> teaches) {
 			Picked picked = newestOf(teaches);
 			used.addAll(picked.shafts());
@@ -165,6 +138,7 @@ public final class Learner {
 			for (int i = ever.size() - 1; i >= 0 && found.size() < most; i--) {
 				if (teaches.test(ever.get(i))) found.add(ever.get(i));
 			}
+			// older shafts when the range has none, so a tracked number doesn't fall back to its starting value
 			return new Picked(found, newest <= 0 && !found.isEmpty());
 		}
 
@@ -341,6 +315,7 @@ public final class Learner {
 		for (State state : State.values()) {
 			Predicate<JournalEntry> here = entry -> entry.fiesta() != null && flasks.stateOf(entry) == state;
 			gemShafts.put(state, mined.only(here));
+			// a copy on purpose: each number collects its own used shafts
 			shafts.put(state, gemShafts.get(state).only(entry -> true));
 			put(gems, state, roughPerBlock(gemShafts.get(state)));
 			OtherDrops found = state == State.NONE ? null : fiestaOther(shafts.get(state), in.values());
@@ -420,6 +395,8 @@ public final class Learner {
 		}
 	}
 
+	// first one a state has: typed, its own mixed with the other states, the others scaled to it,
+	// shafts from before the Fiesta was saved, the starting value
 	private static Map<State, StateNum> resolveStates(NumberId id, int min, Map<State, Tracked> tracked, Tracked trackedPool, Map<String, Double> typed,
 			ToDoubleFunction<State> start, Scale scale) {
 		Map<State, Tracked> own = new EnumMap<>(State.class);
@@ -524,6 +501,7 @@ public final class Learner {
 		MiningStats mining = entry.mining();
 		if (entry.gems() == null || Efficiency.record(mining) == null || mining.blocks() + mining.spread() <= 0) return false;
 		GameData.Gem gem = data.gemOfBlock(mining.block());
+		// entries without blockTicks are old ones that missed blocks and counted stone in their ticks
 		return mining.blockTicks() != null && gem != null && gem.code().equals(entry.shaftType());
 	}
 
@@ -681,7 +659,7 @@ public final class Learner {
 		int session = -1;
 		Set<JournalEntry> seen = Collections.newSetFromMap(new IdentityHashMap<>());
 		for (Tunnel tunnel : spawns.tunnel()) {
-			// same session can be drawn twice
+			// Unsure can draw a session twice, then its spawns count twice too
 			if (tunnel.session() != session) seen.clear();
 			session = tunnel.session();
 			if (!counts.test(tunnel.spawn())) continue;
@@ -701,6 +679,7 @@ public final class Learner {
 	}
 
 	private static Tracked roughPerBlock(MinedShafts mined) {
+		// with a full sack the rest goes to the stash without a message, so those shafts read too low
 		Tracked found = middle(mined, e -> e.sackFull() || !NumberId.FLAWED.validTracked(e.flawedShare()) ? null : roughPerBlock(e));
 		if (found != null) return found;
 		Tracked cut = middle(mined, Learner::roughPerBlock);
@@ -729,6 +708,8 @@ public final class Learner {
 	private record OtherDrops(Tracked tracked, FiestaDrops drops) {
 	}
 
+	// Glossy and Refined Minerals are rare and worth a lot, a median over 5 shafts is luck,
+	// so they are an average per block over every shaft of that state
 	private static OtherDrops fiestaOther(MinedShafts mined, Function<JournalEntry, ShaftValue> values) {
 		Function<JournalEntry, Double> rest = entry -> {
 			ShaftValue value = values.apply(entry);
@@ -864,6 +845,7 @@ public final class Learner {
 
 	static boolean corpseShaft(JournalEntry entry) {
 		String type = entry.shaftType();
+		// Vanguard shafts always have 1 corpse, and Littlefoot never had an extra one so far
 		return type != null && !type.equals("FAIR") && !type.equals("LITT");
 	}
 
@@ -961,6 +943,7 @@ public final class Learner {
 			out.put(id, num);
 			if (range == null || range.low() == range.high() || num.source() != Source.CALCULATED) continue;
 			int fast = data.ticks(strength, range.high());
+			// low itself isn't in the range, there the ticks already round one up
 			int slow = data.ticks(strength, range.low() * (1 + 1e-9));
 			if (fast != slow) out.put(id, num.withDetail(new Open(fast, slow)));
 		}
@@ -974,7 +957,7 @@ public final class Learner {
 		return middle(shafts, entry -> {
 			GameData.Gem gem = data.gem(entry.shaftType());
 			Double ticks = entry.mining().boostTicks();
-			// real averages go under min_ticks
+			// no min_ticks check, measured averages in boost go under it
 			return entry.enteredAt() >= patchStart && gem != null && gem.strength() == strongest && ticks != null && ticks > 0 ? ticks : null;
 		});
 	}
@@ -987,6 +970,8 @@ public final class Learner {
 			return new TickRead(gem.strength(), shown, Range.of(gem.strength(), shown, data), YourNumbers.ticksOf(gem.strength()).validTracked(shown));
 		}
 
+		// the speed most shafts agree on, so one odd shaft can't set it. newest has a bit per shaft,
+		// newest first: on a tie the higher one has the newer shafts
 		static List<TickRead> most(List<TickRead> newestFirst) {
 			List<TickRead> best = List.of();
 			int bestNewest = 0;
@@ -1069,6 +1054,7 @@ public final class Learner {
 		return bases(mined, data, unknownPet(perCorpse(new MinedShafts(mined, mined, 0), data), typed, data));
 	}
 
+	// tracked before typed: a typed golem is a what if, these shafts were mined with your real one
 	private static double unknownPet(Tracked perCorpse, Map<String, Double> typed, GameData data) {
 		if (perCorpse != null) return perCorpse.value();
 		return resolve(NumberId.PRISTINE_PER_CORPSE, null, typed, data.sharePerCorpse()).value();

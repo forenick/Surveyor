@@ -25,7 +25,7 @@ class MetalYieldTest {
 	private static final String BAR = "§a§l" + "▬".repeat(64);
 
 	private final List<JournalEntry> entries = new ArrayList<>();
-	private final Journal journal = new Journal(TextPatterns.defaults(), () -> true, entries::add);
+	private final Journal journal = new Journal(TextPatterns.defaults(), () -> true, entries::add, () -> Journal.SESSION_GAP_MILLIS);
 	private long now;
 	private final ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), event -> journal.onEvent(event, now));
 

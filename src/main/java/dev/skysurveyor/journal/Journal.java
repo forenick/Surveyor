@@ -14,6 +14,7 @@ import dev.skysurveyor.detection.TextPatterns;
 public final class Journal {
 	public static final long SESSION_GAP_MILLIS = 15 * 60_000L;
 
+	// our pick, just over the Pickobulus cooldown. also how long a found portal can wait
 	public static final long PAUSE_MILLIS = 40_000L;
 
 	public record Session(long id, int shafts, int timedSpawns, long searchMillis) {
@@ -37,13 +38,9 @@ public final class Journal {
 	private boolean searching;
 	private long searchMillis;
 	private long lastMiningAt;
-	private boolean warped;
+	private boolean warped; // the time around a warp isn't searching
 	private long portalFoundAt = -1;
 	private Long timedSearch;
-
-	public Journal(TextPatterns patterns, BooleanSupplier inMiningArea, Consumer<JournalEntry> listener) {
-		this(patterns, inMiningArea, listener, () -> SESSION_GAP_MILLIS);
-	}
 
 	public Journal(TextPatterns patterns, BooleanSupplier inMiningArea, Consumer<JournalEntry> listener, LongSupplier sessionGap) {
 		this.patterns = patterns;

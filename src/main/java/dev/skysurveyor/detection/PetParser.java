@@ -18,6 +18,7 @@ public final class PetParser {
 		return null;
 	}
 
+	// null = can't read the line, Pet.NONE = no pet out
 	public Pet tab(String legacy) {
 		String text = TextPatterns.clean(legacy);
 		if (patterns.matches("pet.tab_none", text)) return Pet.NONE;

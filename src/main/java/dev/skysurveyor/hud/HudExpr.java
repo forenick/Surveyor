@@ -13,6 +13,7 @@ import dev.skysurveyor.hud.HudValue.Kind;
 import dev.skysurveyor.hud.HudValue.Range;
 import dev.skysurveyor.skills.SkillLevels;
 
+// the maths inside a { }. times count in seconds here, HudData has them in milliseconds
 public final class HudExpr {
 	public enum Type {
 		TIME, COINS, COLD, INTEGER, DECIMAL, NUMBER, TEXT
@@ -27,13 +28,12 @@ public final class HudExpr {
 	public sealed interface Node permits Num, Val, Group, Neg, Op {
 	}
 
+	// minutes is only set for a number like 2m: 2 million, but next to a time asTime() makes it 2 minutes
+	// decimals = how many were typed
 	public record Num(double value, Type type, Integer decimals, Double minutes) implements Node {
 	}
 
 	public record Val(HudValue value, Range range, String format, String target) implements Node {
-		public Val(HudValue value, Range range, String format) {
-			this(value, range, format, value.defaultTarget());
-		}
 	}
 
 	public record Group(Node inner, String format) implements Node {
@@ -74,7 +74,7 @@ public final class HudExpr {
 	private static final Pattern GROUPED = Pattern.compile("\\d{1,3}(,\\d{3})+(\\.\\d+)?");
 	private static final Pattern NAME = Pattern.compile("([a-z_]+)((?::[a-z_]+)*)", Pattern.CASE_INSENSITIVE);
 	private static final Pattern OPTIONS = Pattern.compile("(?::[a-z_]+)+", Pattern.CASE_INSENSITIVE);
-	// caps stop a stack overflow
+	// parsing and eval recurse, without these caps a long text in hud.json could overflow the stack
 	static final int MAX_CHARS = 500;
 	static final int MAX_TOKENS = 200;
 	static final int MAX_DEPTH = 30;
@@ -83,7 +83,7 @@ public final class HudExpr {
 			Map.entry("alltime", "all_time"), Map.entry("total", "all_time"), Map.entry("all", "all_time"),
 			Map.entry("ever", "all_time"), Map.entry("now", "shaft"), Map.entry("this", "shaft"),
 			Map.entry("current", "shaft"), Map.entry("last", "shaft"), Map.entry("sess", "session"));
-	// synced, io thread parses too
+	// locked because the HUD file thread parses tags too while it loads hud.json
 	private static final Map<String, Parsed> CACHE = new LinkedHashMap<>(64, 0.75f, true) {
 		@Override
 		protected boolean removeEldestEntry(Map.Entry<String, Parsed> eldest) {
@@ -113,10 +113,11 @@ public final class HudExpr {
 	}
 
 	static String cacheKey(String src) {
+		// a bare {pb} is the first personal best in the settings, which can change under a cached tag
 		return HudValue.PERSONAL_BEST.defaultTarget() + "\n" + src;
 	}
 
-	// not cached, prices move
+	// not cached: the price ends up in the tree as a plain number and would go stale
 	public static Parsed parse(String src, Prices prices) {
 		try {
 			return new Parsed(new Parser(src, prices).parse(), null);
@@ -125,13 +126,7 @@ public final class HudExpr {
 		}
 	}
 
-	public static Node parseOrThrow(String src) {
-		Parsed parsed = parse(src);
-		if (parsed.error() != null) throw new Error(parsed.error());
-		return parsed.node();
-	}
-
-	private record Token(char kind, int pos, Num num, String name, List<String> options, char op) {
+	private record Token(char kind, Num num, String name, List<String> options, char op) {
 	}
 
 	private static final class Parser {
@@ -186,12 +181,12 @@ public final class HudExpr {
 						options = options(o.group());
 						end = o.end();
 					}
-					tokens.add(new Token('n', i, num, null, options, ' '));
+					tokens.add(new Token('n', num, null, options, ' '));
 					i = end;
 					continue;
 				}
 				if ((m = at(NAME, i)) != null) {
-					tokens.add(new Token('v', i, null, m.group(1).toLowerCase(Locale.ROOT), options(m.group(2)), ' '));
+					tokens.add(new Token('v', null, m.group(1).toLowerCase(Locale.ROOT), options(m.group(2)), ' '));
 					i = m.end();
 					continue;
 				}
@@ -200,18 +195,18 @@ public final class HudExpr {
 					continue;
 				}
 				if ("+-*/".indexOf(c) >= 0) {
-					tokens.add(new Token('o', i, null, null, List.of(), c));
+					tokens.add(new Token('o', null, null, List.of(), c));
 					i++;
 					continue;
 				}
 				if (c == '(') {
-					tokens.add(new Token('(', i, null, null, List.of(), c));
+					tokens.add(new Token('(', null, null, List.of(), c));
 					i++;
 					continue;
 				}
 				if (c == ')') {
 					Matcher o = at(OPTIONS, i + 1);
-					tokens.add(new Token(')', i, null, null, o == null ? List.of() : options(o.group()), c));
+					tokens.add(new Token(')', null, null, o == null ? List.of() : options(o.group()), c));
 					i = o == null ? i + 1 : o.end();
 					continue;
 				}
@@ -236,7 +231,7 @@ public final class HudExpr {
 				side = options.getFirst();
 				end = o.end();
 			}
-			tokens.add(new Token('n', i, new Num(prices.price(name, side), Type.COINS, null, null), null, List.of(), ' '));
+			tokens.add(new Token('n', new Num(prices.price(name, side), Type.COINS, null, null), null, List.of(), ' '));
 			return end;
 		}
 
@@ -337,6 +332,7 @@ public final class HudExpr {
 
 		private Node value(Token t, int index) {
 			HudValue value = HudValue.byTag(t.name());
+			// two values share this tag: {corpses} is the text, {corpses:lapis} the count not looted yet
 			if (value == HudValue.SHAFT_CORPSES && t.options().stream().anyMatch(HudValue.CORPSES_LEFT::acceptsTarget)) value = HudValue.CORPSES_LEFT;
 			if (value == null) {
 				String guess = near(t.name(), tags());

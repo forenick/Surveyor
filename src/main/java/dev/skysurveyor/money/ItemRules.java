@@ -55,6 +55,7 @@ public record ItemRules(Map<String, Rule> rules) {
 		}
 	}
 
+	// null = follow: an item its part, a part the main setting
 	public record Rule(Sell sell, Boolean count) {
 		public static final Rule FOLLOW = new Rule(null, null);
 

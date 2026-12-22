@@ -41,7 +41,10 @@ import dev.skysurveyor.journal.PersonalBests.Def;
 import dev.skysurveyor.journal.PersonalBests.Per;
 import dev.skysurveyor.journal.PersonalBests.Stat;
 
+import static dev.skysurveyor.screen.ScreenParts.OVERLAY;
+import static dev.skysurveyor.screen.ScreenParts.PADDING;
 import static dev.skysurveyor.screen.ScreenParts.applyTooltip;
+import static dev.skysurveyor.screen.ScreenParts.divider;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class PbPanel {
@@ -175,7 +178,7 @@ final class PbPanel {
 		FlowLayout header = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		header.margins(Insets.vertical(4));
 		header.gap(3);
-		header.child(JournalScreen.divider());
+		header.child(divider());
 		FlowLayout title = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		title.verticalAlignment(VerticalAlignment.CENTER);
 		LabelComponent name = label("§7Personal bests");
@@ -283,9 +286,7 @@ final class PbPanel {
 	}
 
 	private ButtonComponent smallButton(String text, String tip, Runnable action) {
-		ButtonComponent button = PackButton.button(Component.literal(text), b -> action.run());
-		button.verticalSizing(Sizing.fixed(SMALL_BUTTON));
-		button.horizontalSizing(Sizing.fixed(font().width(text) + 8));
+		ButtonComponent button = PackButton.sized(text, 8, SMALL_BUTTON, b -> action.run());
 		applyTooltip(button, List.of(Component.literal("§f" + tip)));
 		return button;
 	}
@@ -310,7 +311,7 @@ final class PbPanel {
 		Def def = draft.def();
 		boolean streak = draft.stat.per() == Per.STREAK;
 		FlowLayout dim = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.fixed(height));
-		dim.positioning(Positioning.absolute(-JournalScreen.PADDING, -JournalScreen.PADDING));
+		dim.positioning(Positioning.absolute(-PADDING, -PADDING));
 		dim.surface(Surface.flat(0x99000000));
 		dim.mouseDown().subscribe((event, doubleClick) -> {
 			draft = null;
@@ -319,9 +320,9 @@ final class PbPanel {
 		});
 		root.child(dim);
 
-		int cardWidth = Math.min(CARD_MAX, width - 2 * JournalScreen.PADDING);
+		int cardWidth = Math.min(CARD_MAX, width - 2 * PADDING);
 		FlowLayout card = UIContainers.verticalFlow(Sizing.fixed(cardWidth), Sizing.content());
-		card.surface(JournalScreen.OVERLAY);
+		card.surface(OVERLAY);
 		card.padding(Insets.of(6));
 		card.gap(3);
 		card.positioning(Positioning.relative(50, 35));
@@ -396,11 +397,8 @@ final class PbPanel {
 		return row;
 	}
 
-	private ButtonComponent choice(String text, boolean on, Consumer<ButtonComponent> action) {
-		ButtonComponent button = PackButton.button(Component.literal((on ? "§e" : "§f") + text), action);
-		button.verticalSizing(Sizing.fixed(14));
-		button.horizontalSizing(Sizing.fixed(font().width(text) + 12));
-		return button;
+	private static ButtonComponent choice(String text, boolean on, Consumer<ButtonComponent> action) {
+		return PackButton.choice(text, on, 12, 14, action);
 	}
 
 	private static String builderHint(Def def) {
@@ -457,7 +455,7 @@ final class PbPanel {
 					.forEach(code -> items.child(dropdownItem(names.name(code), code.equals(draft.shaft), () -> setShaft(code))));
 		}
 		int listWidth = Math.max(anchor.width(), DROPDOWN_MIN);
-		int pad = JournalScreen.PADDING;
+		int pad = PADDING;
 		// owo can't content-size scrolls
 		int needed = items.children().stream().mapToInt(c -> c instanceof HoverFlow ? DROPDOWN_ITEM : DROPDOWN_HEADING).sum();
 		int below = screen.height - pad - (anchor.y() + anchor.height());

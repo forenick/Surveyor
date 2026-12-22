@@ -2,7 +2,6 @@ package dev.skysurveyor.screen;
 
 import java.util.function.Consumer;
 
-import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.component.UIComponents;
@@ -10,7 +9,6 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
@@ -23,7 +21,7 @@ import dev.skysurveyor.Surveyor;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-public final class QuickMarkScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
+public final class QuickMarkScreen extends OwoScreen {
 	private static final int WIDTH = 220;
 	private static final int BUTTON = 16;
 
@@ -35,16 +33,6 @@ public final class QuickMarkScreen extends BaseOwoScreen<FlowLayout> implements 
 	public QuickMarkScreen(long pressedAt) {
 		super(Component.literal("Mark"));
 		this.pressedAt = pressedAt;
-	}
-
-	@Override
-	protected OwoUIAdapter<FlowLayout> createAdapter() {
-		return OwoUIAdapter.create(this, UIContainers::verticalFlow);
-	}
-
-	@Override
-	public boolean isPauseScreen() {
-		return false;
 	}
 
 	@Override
@@ -82,21 +70,21 @@ public final class QuickMarkScreen extends BaseOwoScreen<FlowLayout> implements 
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	protected void onDraw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		if (focusNote && note != null) {
 			focusNote = false;
 			root.focusHandler().focus(note, UIComponent.FocusSource.MOUSE_CLICK);
 		}
-		super.extractRenderState(graphics, mouseX, mouseY, delta);
+		super.onDraw(graphics, mouseX, mouseY, delta);
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent key) {
+	protected boolean onKey(KeyEvent key) {
 		if (key.isConfirmation() && note != null) {
 			mark("note");
 			return true;
 		}
-		return super.keyPressed(key);
+		return super.onKey(key);
 	}
 
 	// caxton cancels onValueChange, read here

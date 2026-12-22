@@ -9,7 +9,7 @@ import java.util.List;
 
 import dev.skysurveyor.util.DataFolder;
 
-// crash may still run stop hooks
+// a file with the last start time, not a marker removed on stop: a crash can still run the stop hooks
 public final class CrashPickup {
 	public static final String STAMP = "last-start.txt";
 	static final int STACK_LINES = 15;

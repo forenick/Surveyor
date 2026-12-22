@@ -15,7 +15,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.ColorPickerComponent;
 import io.wispforest.owo.ui.component.DiscreteSliderComponent;
@@ -28,7 +27,6 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
@@ -76,7 +74,7 @@ import dev.skysurveyor.util.McCompat;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.wrapped;
 
-public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
+public final class SettingsScreen extends OwoScreen {
 	private static final int ROW_FILL = 0x0CFFFFFF;
 	private static final int ROW_HOVER = 0x18FFFFFF;
 	private static final Surface SIDE_HOVER = Surface.flat(0x18FFFFFF);
@@ -160,8 +158,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private List<Checks.Check> shownChecks = List.of();
 	private List<Checks.Check> checks;
 	private int checksAt;
-	private int builtWidth;
-	private int builtHeight;
 	private int ticks;
 
 	public SettingsScreen(Screen parent) {
@@ -172,16 +168,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	private static Identifier icon(String name) {
 		return Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/" + name + ".png");
-	}
-
-	@Override
-	protected OwoUIAdapter<FlowLayout> createAdapter() {
-		return OwoUIAdapter.create(this, UIContainers::verticalFlow);
-	}
-
-	@Override
-	public boolean isPauseScreen() {
-		return false;
 	}
 
 	@Override
@@ -200,16 +186,13 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		rebuild();
 	}
 
-	// owo builds once, refill here
 	@Override
-	protected void init() {
-		super.init();
-		if (root != null && (width != builtWidth || height != builtHeight)) rebuild();
+	protected void refill(boolean resized) {
+		if (resized) rebuild();
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
+	protected void onTick() {
 		String typed = search.getValue();
 		if (!typed.equals(query)) {
 			query = typed;
@@ -233,17 +216,15 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	protected void onDraw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		homeFields.forEach(ScreenParts::rehome);
 		homeFields.clear();
 		trackHover(mouseX, mouseY);
-		super.extractRenderState(graphics, mouseX, mouseY, delta);
+		super.onDraw(graphics, mouseX, mouseY, delta);
 		drawTip(graphics, mouseX, mouseY);
 	}
 
 	private void rebuild() {
-		builtWidth = width;
-		builtHeight = height;
 		flushTyped();
 		built.clear();
 		rows.clear();
@@ -879,25 +860,25 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+	protected boolean onClick(MouseButtonEvent click, boolean doubled) {
 		if (resetArmed && !resetAll.isInBoundingBox(click.x(), click.y())) {
 			resetArmed = false;
 			updateResetAll();
 		}
 		if (dropdown.click(click.x(), click.y())) return true;
-		return super.mouseClicked(click, doubled);
+		return super.onClick(click, doubled);
 	}
 
 	@Override
-	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+	protected boolean onScroll(double mouseX, double mouseY, double scrollX, double scrollY) {
 		dropdown.scroll(mouseX, mouseY);
-		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+		return super.onScroll(mouseX, mouseY, scrollX, scrollY);
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent key) {
+	protected boolean onKey(KeyEvent key) {
 		if (key.isEscape() && dropdown.close()) return true;
-		return super.keyPressed(key);
+		return super.onKey(key);
 	}
 
 	private void trackHover(int mouseX, int mouseY) {
@@ -1119,7 +1100,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			int content = mainInner() - ROW_LEFT - ROW_RIGHT - (setting.isChild() ? INDENT : 0);
 			// labels measure one px wider
 			int controlWidth = controlWidth(setting) + 2;
-			boolean beside = builtWidth > STACK_WIDTH && content - controlWidth - ROW_GAP >= MIN_TEXT;
+			boolean beside = width > STACK_WIDTH && content - controlWidth - ROW_GAP >= MIN_TEXT;
 			int textWidth = beside ? content - controlWidth - ROW_GAP : content;
 
 			box = beside ? UIContainers.horizontalFlow(Sizing.fixed(mainInner()), Sizing.content())

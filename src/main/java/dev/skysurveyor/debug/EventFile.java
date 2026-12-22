@@ -57,7 +57,7 @@ public final class EventFile {
 			Files.writeString(file, start + json + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
 			written++;
 		} catch (IOException | RuntimeException e) {
-			// no guard, it would loop
+			// not through Guard, its listener writes to this file and would land here again
 			written = -1;
 		}
 	}

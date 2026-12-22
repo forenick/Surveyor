@@ -41,7 +41,6 @@ import dev.skysurveyor.progression.ColumnSort;
 import dev.skysurveyor.progression.Gear;
 import dev.skysurveyor.progression.Goal;
 import dev.skysurveyor.progression.Menu;
-import dev.skysurveyor.progression.MenuCommands;
 import dev.skysurveyor.progression.MenuList;
 import dev.skysurveyor.progression.Owned;
 import dev.skysurveyor.progression.PowderList.PerkRow;
@@ -270,7 +269,7 @@ final class ProgressionPanel {
 		levelFor = null;
 		savedBox = null;
 		Font font = font();
-		int inner = width - 2 * JournalScreen.PADDING;
+		int inner = width - 2 * ScreenParts.PADDING;
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
 		column.gap(GAP);
 		GuideProgress progress = Surveyor.GUIDE.cachedProgress();
@@ -298,7 +297,7 @@ final class ProgressionPanel {
 				case FAILED -> "§cCouldn't work out your numbers";
 				default -> "§7Working out your numbers";
 			};
-			column.child(JournalScreen.panelWith(label(text), Sizing.fill(100), Sizing.content()));
+			column.child(ScreenParts.panelWith(label(text), Sizing.fill(100), Sizing.content()));
 			content.child(column);
 			return;
 		}
@@ -912,9 +911,9 @@ final class ProgressionPanel {
 	private static ButtonComponent menuButton(MenuList.Row r, String text, long now) {
 		Menu menu = r.menu();
 		ButtonComponent button = PackButton.clickOnly(text, BUTTON_PAD, b -> Guard.run("menu open", () -> {
-			if (MenuCommands.open(menu)) MenuGuideOverlay.started(menu);
+			if (Surveyor.MENU_COMMANDS.open(menu)) MenuGuideOverlay.started(menu);
 		}));
-		button.active(MenuCommands.canOpen(menu));
+		button.active(Surveyor.MENU_COMMANDS.canOpen(menu));
 		boolean nothing = r.state() != MenuList.State.READ && MenuGuideOverlay.passed(menu);
 		if (r.state() != MenuList.State.READ && !nothing) button.renderer(PackButton.ALERT);
 		tip(button, List.of(nothing ? "§7Nothing to read" : readText(r, now)));
@@ -1108,7 +1107,7 @@ final class ProgressionPanel {
 	}
 
 	private ButtonComponent chipButton(String name, boolean on, Runnable click) {
-		return PackButton.sized((on ? "§e" : "§f") + name, BUTTON_PAD, b -> Guard.run("progression chip", () -> {
+		return PackButton.choice(name, on, BUTTON_PAD, PackButton.HEIGHT, b -> Guard.run("progression chip", () -> {
 			click.run();
 			picked = null;
 			screen.rebuild(true);
@@ -1401,7 +1400,7 @@ final class ProgressionPanel {
 			screen.rebuild(true);
 		}));
 		body.child(head);
-		body.child(JournalScreen.divider());
+		body.child(ScreenParts.divider());
 		return body;
 	}
 
@@ -1483,7 +1482,7 @@ final class ProgressionPanel {
 	}
 
 	private void savedRow(FlowLayout body, Goal goal) {
-		body.child(JournalScreen.divider());
+		body.child(ScreenParts.divider());
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(6);
 		row.verticalAlignment(VerticalAlignment.CENTER);

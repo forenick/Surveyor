@@ -13,6 +13,7 @@ public final class MenuGate {
 
 	private long last = Long.MIN_VALUE;
 
+	// null = may send, and it counts as sent: a double click sends once
 	public No check(Menu menu, boolean skyblock, boolean containerOpen, long now) {
 		if (!menu.confirmed) return No.NOT_CONFIRMED;
 		if (!menu.read) return No.NO_READER;

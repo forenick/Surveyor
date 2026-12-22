@@ -219,7 +219,7 @@ public enum NumberId {
 		}
 	}
 
-	// parseDouble takes hex and exponents
+	// parseDouble also takes 0x1p1, 1e5 and 1d
 	private static double plain(String t) {
 		if (!t.matches("\\d+(\\.\\d*)?|\\.\\d+")) throw new NumberFormatException(t);
 		return Double.parseDouble(t);
@@ -288,6 +288,7 @@ public enum NumberId {
 		}
 	}
 
+	// CLOSE_CALL is saved as one number: under 1 = share of the shaft's coins, from 1 = coins
 	public static boolean isShare(double band) {
 		return band < 1;
 	}

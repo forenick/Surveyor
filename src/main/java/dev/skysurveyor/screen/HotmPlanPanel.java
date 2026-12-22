@@ -85,8 +85,8 @@ final class HotmPlanPanel {
 
 	void build(FlowLayout content, int width, int height) {
 		screenHeight = height;
-		sideWidth = Math.min(SIDE_WIDE, (width - HotmChest.WIDTH) / 2 - GAP - JournalScreen.PADDING);
-		page = new Page((width - HotmChest.WIDTH) / 2 - JournalScreen.PADDING);
+		sideWidth = Math.min(SIDE_WIDE, (width - HotmChest.WIDTH) / 2 - GAP - ScreenParts.PADDING);
+		page = new Page((width - HotmChest.WIDTH) / 2 - ScreenParts.PADDING);
 		scroll = null;
 		plans.refresh();
 		fill();
@@ -343,7 +343,7 @@ final class HotmPlanPanel {
 				slots();
 			}
 			int high = HotmChest.height(tiers + 1);
-			int above = screenHeight - JournalScreen.PADDING - height;
+			int above = screenHeight - ScreenParts.PADDING - height;
 			int y = Math.max(0, Math.min((screenHeight - GAME_HEIGHT) / 2 - above, height - high));
 			chest.verticalSizing(Sizing.fixed(high));
 			chest.positioning(Positioning.absolute(left, y));

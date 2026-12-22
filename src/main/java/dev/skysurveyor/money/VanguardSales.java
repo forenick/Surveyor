@@ -10,7 +10,8 @@ import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalEntry;
 
-// not a shaft event, breaks replay check
+// you can't trade in a shaft, so buyers pay after you left: coins traded in that window count
+// not a ShaftEvent: older game logs never had one, and their replay would no longer match
 public final class VanguardSales {
 	static final long LINES_MILLIS = 2_000;
 
@@ -75,10 +76,6 @@ public final class VanguardSales {
 		return amount(name.group("amount"));
 	}
 
-	public Sale onChat(String legacy, long at, int minutes) {
-		return onChat(legacy, at, minutes, item -> null);
-	}
-
 	public Sale onChat(String legacy, long at, int minutes, Function<String, Double> price) {
 		String text = TextPatterns.clean(legacy);
 		Matcher done = patterns.match("trade.done", text);
@@ -110,6 +107,7 @@ public final class VanguardSales {
 		Double chat = amount(shown);
 		if (chat == null) return null;
 		Double side = trade.menu() == null ? null : in != null ? trade.menu().theirs() : trade.menu().yours();
+		// chat rounds the coins, the trade menu has the exact number
 		double coins = side != null && Math.abs(side - chat) <= step(shown) ? side : chat;
 		return new Sale(at, open.shaft(), in != null ? coins : -coins, open.session());
 	}

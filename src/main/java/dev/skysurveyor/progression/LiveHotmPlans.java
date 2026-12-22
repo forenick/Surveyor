@@ -11,16 +11,19 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
-import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.ability.AbilityTimer;
+import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.YourNumbers;
+import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.progression.HotmPlan.Changes;
+import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.SmallFile;
+import dev.skysurveyor.util.Threads;
 
 public final class LiveHotmPlans {
 	private static final String FILE = "hotm-plans.json";
@@ -43,12 +46,13 @@ public final class LiveHotmPlans {
 	private record Built(Valued.Player player, View view) {
 	}
 
-	private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
-		Thread thread = new Thread(task, "Surveyor HOTM plan");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private final ExecutorService worker = Threads.single("Surveyor HOTM plan");
 	private final Executor client;
+	private final LiveSettings settings;
+	private final LiveGuide guide;
+	private final LiveMoney money;
+	private final LiveProgression progression;
+	private final Supplier<AbilityTimer.View> ability;
 	private Path file;
 	private Consumer<Runnable> io;
 	private HotmPlans plans;
@@ -67,8 +71,14 @@ public final class LiveHotmPlans {
 	private View view;
 	private int version;
 
-	public LiveHotmPlans(Executor client) {
+	public LiveHotmPlans(Executor client, LiveSettings settings, LiveGuide guide, LiveMoney money, LiveProgression progression,
+			Supplier<AbilityTimer.View> ability) {
 		this.client = client;
+		this.settings = settings;
+		this.guide = guide;
+		this.money = money;
+		this.progression = progression;
+		this.ability = ability;
 	}
 
 	public void start(Path folder, Consumer<Runnable> io) {
@@ -86,7 +96,7 @@ public final class LiveHotmPlans {
 
 	public void onTick() {
 		if (plans == null) return;
-		read(Surveyor.PROGRESSION, System.currentTimeMillis());
+		read(progression, System.currentTimeMillis());
 		if (dirty) save();
 	}
 
@@ -173,15 +183,15 @@ public final class LiveHotmPlans {
 
 	public void refresh() {
 		if (pending || plan == null) return;
-		AbilityTimer.View ability = Surveyor.ABILITY.view();
-		Inputs now = new Inputs(plan, Surveyor.GUIDE.version(), Surveyor.MONEY.priceChanges(), gearSeen, ability == null ? null : ability.ability());
+		AbilityTimer.View ability = this.ability.get();
+		Inputs now = new Inputs(plan, guide.version(), money.priceChanges(), gearSeen, ability == null ? null : ability.ability());
 		if (now.equals(built)) return;
 		String of = tree;
 		HotmPlan planned = plan;
 		Upgrades upgrades = list;
-		Gear.Trees sides = Surveyor.PROGRESSION.gear().trees(System.currentTimeMillis());
+		Gear.Trees sides = progression.gear().trees(System.currentTimeMillis());
 		Valued.Player same = now.samePlayer(built) ? player : null;
-		ProgressionRows.Snapshot snapshot = same == null ? snapshot(now.ability()) : null;
+		RowsBuild.Snapshot snapshot = same == null ? snapshot(now.ability()) : null;
 		pending = true;
 		try {
 			CompletableFuture.supplyAsync(() -> Guard.get("hotm plan", () -> {
@@ -194,17 +204,17 @@ public final class LiveHotmPlans {
 		}
 	}
 
-	private static ProgressionRows.Snapshot snapshot(String ability) {
-		YourNumbers numbers = Surveyor.GUIDE.cachedNumbers();
+	private RowsBuild.Snapshot snapshot(String ability) {
+		YourNumbers numbers = guide.cachedNumbers();
 		if (numbers == null) {
-			Surveyor.GUIDE.refresh();
+			guide.refresh();
 			return null;
 		}
-		Map<String, Double> gems = ProgressionRows.gemPrices(Surveyor.MONEY.rules());
+		Map<String, Double> gems = RowsBuild.gemPrices(money.rules());
 		if (gems.isEmpty()) return null;
-		return ProgressionRows.snapshot(Surveyor.PROGRESSION.gear(), numbers, Surveyor.GUIDE.cachedTunnel(), ability, gems,
-				Surveyor.SETTINGS.get().money().upgradePrices(), null, Set.of(), Surveyor.MONEY.book(), Surveyor.MONEY.allItemIds(), Surveyor.MONEY.tiers(),
-				Surveyor.MONEY.uses(), System.currentTimeMillis());
+		return RowsBuild.snapshot(progression.gear(), numbers, guide.cachedTunnel(), ability, gems,
+				settings.get().money().upgradePrices(), null, Set.of(), money.book(), money.allItemIds(), money.tiers(),
+				money.uses(), System.currentTimeMillis());
 	}
 
 	private void land(Inputs inputs, Built result) {

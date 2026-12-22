@@ -36,6 +36,7 @@ public final class LiveLooks implements HudLook {
 	private final Frame hudFrame = new Frame();
 	private final Frame previewFrame = new Frame();
 	private int next;
+	// the header's fill waits here until the lines fill, the look paints both as one box
 	private int[] header;
 	private long dayCheckedAt = Long.MIN_VALUE;
 	private LocalDate day = LocalDate.now();
@@ -84,6 +85,7 @@ public final class LiveLooks implements HudLook {
 		return XmasPaint.room(s.style(), ground(box));
 	}
 
+	// goes by stickTo, not by where the boxes are: the room it adds moves them
 	private boolean ground(Box box) {
 		for (Box other : boxes.get()) {
 			if (other != box && other.stickSide == HudPlace.Side.BELOW && box.id != null && box.id.equals(other.stickTo)) return false;

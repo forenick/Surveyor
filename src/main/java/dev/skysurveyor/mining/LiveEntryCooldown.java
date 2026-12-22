@@ -1,6 +1,5 @@
 package dev.skysurveyor.mining;
 
-import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
@@ -30,14 +29,11 @@ public final class LiveEntryCooldown {
 
 	private final EntryCooldown cooldown;
 	private final Supplier<MiningSettings> settings;
-	private final BooleanSupplier portalUp;
 	private final AlertTitle title;
 	private final ShaftRecorder recorder;
 
-	public LiveEntryCooldown(Supplier<MiningSettings> settings, BooleanSupplier portalUp, AlertTitle title,
-			ShaftRecorder recorder) {
+	public LiveEntryCooldown(Supplier<MiningSettings> settings, AlertTitle title, ShaftRecorder recorder) {
 		this.settings = settings;
-		this.portalUp = portalUp;
 		this.title = title;
 		this.recorder = recorder;
 		cooldown = new EntryCooldown(TextPatterns.defaults(), () -> settings.get().cooldownSeconds() * 1000L);
@@ -64,9 +60,9 @@ public final class LiveEntryCooldown {
 		cooldown.onChat(legacy);
 	}
 
-	public void onTick(Minecraft client) {
+	public void onTick(Minecraft client, boolean portalUp) {
 		long now = System.currentTimeMillis();
-		if (cooldown.overAlert(now, portalUp.getAsBoolean()) && settings.get().isCooldownAlert()) {
+		if (cooldown.overAlert(now, portalUp) && settings.get().isCooldownAlert()) {
 			showOver(now);
 			title.sound(client, AlertSound.COOLDOWN);
 		}
@@ -82,6 +78,7 @@ public final class LiveEntryCooldown {
 		title.show(AlertText.COOLDOWN_OVER, title.titles().text(AlertText.COOLDOWN_OVER, null), now);
 	}
 
+	// true = the click is swallowed. only Enter Mineshaft with the setting on, never anything else
 	public boolean onSlotClick(Screen screen, Slot slot) {
 		if (slot == null || slot.container instanceof Inventory || !slot.hasItem()) return false;
 		String menu = TextUtil.toLegacy(screen.getTitle());

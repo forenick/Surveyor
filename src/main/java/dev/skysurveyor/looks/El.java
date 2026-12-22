@@ -1,5 +1,6 @@
 package dev.skysurveyor.looks;
 
+// w and h are on screen, bw and bh before the box's own scale
 public final class El {
 	public enum Kind {
 		HUD, BOARD

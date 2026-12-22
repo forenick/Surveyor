@@ -1,6 +1,6 @@
 package dev.skysurveyor.money;
 
-// saved file, new fields last
+// saved in consumables.jsonl: old lines use these field names, add new ones at the end
 public record ConsumableUse(long at, String id, Double price, long session, Boolean splash) {
 	public static final String FILE = "consumables.jsonl";
 

@@ -72,8 +72,8 @@ public class HotmPlanShots implements FabricClientGameTest {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
 			context.runOnClient(mc -> {
-				plans = new LiveHotmPlans(mc::execute);
-				plans.start(DataFolder.in(mc.gameDirectory.toPath()), Surveyor.MONEY::run);
+				plans = new LiveHotmPlans(mc::execute, Surveyor.SETTINGS, Surveyor.GUIDE, Surveyor.MONEY, Surveyor.PROGRESSION, Surveyor.ABILITY::view);
+				plans.start(DataFolder.in(mc.gameDirectory.toPath()), Surveyor.IO::execute);
 				panel = new HotmPlanPanel(plans, () -> PackButton.sized("Open", PageBar.BUTTON_PAD, b -> {
 				}));
 				ClientTickEvents.END_CLIENT_TICK.register(client -> {

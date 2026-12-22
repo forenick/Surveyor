@@ -97,7 +97,7 @@ public final class Net implements AutoCloseable {
 				HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofByteArray(), maxBytes));
 		download = pending;
 		try {
-			// order matters
+			// close() can have run just before download was set and found nothing to cancel, so look again
 			if (closed) throw new Closed();
 			return pending.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
 		} catch (TimeoutException e) {

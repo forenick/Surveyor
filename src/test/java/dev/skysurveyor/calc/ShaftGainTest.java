@@ -40,7 +40,7 @@ class ShaftGainTest {
 	}
 
 	private static LayoutNum layout(double efficiency, double weight, double route) {
-		return new LayoutNum(num(efficiency), num(route), weight, 0, 0);
+		return new LayoutNum(num(efficiency), num(route), weight, 0, 0, null);
 	}
 
 	private static Guide run(YourNumbers numbers) {
