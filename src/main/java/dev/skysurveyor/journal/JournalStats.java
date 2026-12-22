@@ -77,6 +77,7 @@ public final class JournalStats {
 			return Breaks.counted(breaks, start(), Math.max(end(), now), breakAfter);
 		}
 
+		// per hour rates divide by this, for coins also without excluded shafts. lengthMillis() keeps the breaks
 		public long rateMillis() {
 			return rateMillis(end());
 		}

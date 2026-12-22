@@ -18,7 +18,7 @@ public final class LiveSettings {
 	private volatile UnaryOperator<CalculatorSettings> tidy = calculator -> calculator;
 	private Executor io;
 
-	// single thread, order matters
+	// io has to be one thread: an older save or reload that runs late would undo a newer one
 	public void start(Path folder, Executor io) {
 		this.io = io;
 		config = new ConfigFile(folder);
@@ -53,6 +53,7 @@ public final class LiveSettings {
 		io.execute(() -> config.save(section, old, value));
 	}
 
+	// runs on the thread that called change(), and not for a hand edit of config.json
 	public void onChange(BiConsumer<Settings, Settings> listener) {
 		listeners.add(listener);
 	}

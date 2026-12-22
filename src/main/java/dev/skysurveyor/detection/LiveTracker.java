@@ -59,7 +59,7 @@ public final class LiveTracker {
 		pollListeners.add(step, listener);
 	}
 
-	// after the tracker, order matters
+	// runs after the tracker, so ShaftLeft has already gone out
 	public void onWorldChange(Runnable listener) {
 		worldChanges.add(now -> listener.run());
 	}
@@ -88,7 +88,6 @@ public final class LiveTracker {
 		return tracker.current();
 	}
 
-	// guard each step alone
 	public void onGameMessage(Component message, boolean overlay) {
 		String legacy = Guard.get("chat", () -> TextUtil.toLegacy(message), () -> null);
 		if (legacy == null) return;

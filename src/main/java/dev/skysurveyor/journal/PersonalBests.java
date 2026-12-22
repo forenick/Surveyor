@@ -138,7 +138,7 @@ public final class PersonalBests {
 	private PersonalBests() {
 	}
 
-	// saved key, never change
+	// HUD layouts save this key, so it can't change
 	public static String key(Def def) {
 		String shaft = def.shaftOrDefault();
 		return def.stat() + (shaft == null ? "" : "_" + shaft.toLowerCase(java.util.Locale.ROOT)) + (def.best() == null ? "" : "_" + def.best());
@@ -171,6 +171,7 @@ public final class PersonalBests {
 		};
 	}
 
+	// older HUD layouts have this name saved in front of the value
 	public static String oldName(Def def, ShaftNames names) {
 		if (def.name() != null && !def.name().isBlank() || def.type() != Stat.DRYSTREAK) return null;
 		return names.name(def.shaftOrDefault()) + " dry";

@@ -32,6 +32,8 @@ public final class Owned {
 		}
 	}
 
+	// partly = not every page was read, a better one may be on the rest
+	// top = the highest rung of a pet owned at any level, have can be a lower one worth more. -1 = same as have
 	public record Answer(State state, Have have, boolean recombed, String from, long at, boolean partly, int top) {
 		public static final Answer NOT_SEEN = new Answer(State.NOT_SEEN, Have.NONE, false, null, -1);
 
@@ -60,6 +62,7 @@ public final class Owned {
 		Answer answer(Upgrade upgrade, Place place, long now);
 	}
 
+	// in this order: the price feed keys pets by the index, SCATHA;4 is the legendary
 	static final List<String> RARITY = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
 
 	private static final String PERKS = "player_data.perks.";
@@ -72,6 +75,7 @@ public final class Owned {
 	}
 
 	public static Owned of(Upgrades all, Gear gear) {
+		// marks first, the player knows better than an old look
 		return new Owned(all, List.of(marks(gear), seen(gear)));
 	}
 
@@ -93,6 +97,7 @@ public final class Owned {
 		return none != null ? none : Answer.NOT_SEEN;
 	}
 
+	// both Goblin Omelettes go in one drill slot, so a mark on one also says what the other one finds there
 	private Answer sameSlot(Upgrade u, Answer a, Place place, long now) {
 		if (u.on().value() == null || u.replaces().isEmpty() || a.state() == State.HAS || "mark".equals(a.from())) return a;
 		for (Upgrades.Replace r : u.replaces()) {
@@ -149,7 +154,7 @@ public final class Owned {
 	public enum Base {
 		OK,
 		MISSING,
-		UNKNOWN
+		UNKNOWN // something the file has no stats for, a gain counted from 0 would be made up
 	}
 
 	static Checked check(Gear gear, Upgrade u, Place place, long now) {
@@ -209,6 +214,7 @@ public final class Owned {
 			return Answer.none(first == null ? on.slot() : first.from(), first == null ? -1 : first.at());
 		}
 
+		// an old Ring of Power next to the relic: only the relic's gems count. ids go from low to high
 		private static List<Found> highest(List<Found> pool, List<String> ids) {
 			int top = -1;
 			for (Found f : pool) top = Math.max(top, f.item() == null ? -1 : ids.indexOf(f.item().id()));
@@ -271,7 +277,7 @@ public final class Owned {
 			String slot = on.slot();
 			if (slot == null || slot.equals("island")) return false;
 			if (slot.equals(Gear.DEPLOYABLE)) {
-				// none found means not seen
+				// a wisp or lantern is never worn, so none found only means it wasn't in what the player opened
 				gear.loose(Gear.DEPLOYABLE, now).forEach((key, s) -> pool.add(new Found(s.item(), key, s.at())));
 				return !pool.isEmpty();
 			}
@@ -422,6 +428,7 @@ public final class Owned {
 		private Answer gem(Upgrade u, Found f, JsonObject data, boolean recombed, int rarity) {
 			Upgrades.Gem g = u.on().gem();
 			JsonObject gems = data.has("gems") && data.get("gems").isJsonObject() ? data.getAsJsonObject("gems") : new JsonObject();
+			// two shapes: {quality: PERFECT} or just PERFECT. a universal slot names its gem in <slot>_gem
 			JsonElement in = gems.get(g.slot());
 			String quality = in == null ? null : in.isJsonObject() ? text(in.getAsJsonObject(), "quality") : in.getAsString();
 			String type = gems.has(g.slot() + "_gem") ? gems.get(g.slot() + "_gem").getAsString() : g.gem();

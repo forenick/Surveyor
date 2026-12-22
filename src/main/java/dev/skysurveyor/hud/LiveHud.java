@@ -306,6 +306,7 @@ public final class LiveHud {
 		boolean abilityMoved = !Objects.equals(abilityText, abilityShown);
 		if (++tick % REFRESH_TICKS != 0 && !abilityMoved) return;
 		abilityShown = abilityText;
+		// the gem's model only exists with Hypixel's resource pack. under the overlay models are still loading
 		if (client.gui.overlay() == null) {
 			ItemNames.iconsLoaded(!(client.getModelManager().getItemModel(HYPIXEL_GEM) instanceof MissingItemModel));
 		}
@@ -322,6 +323,7 @@ public final class LiveHud {
 		TextPatterns patterns = TextPatterns.defaults();
 		int changes = money.changes();
 		int views = journal.views();
+		// sessions were archived or brought back, so counts can go down and nothing can be added on top
 		if (views != seenViews) {
 			seenViews = views;
 			totalsSession = null;
@@ -371,6 +373,7 @@ public final class LiveHud {
 		int metalTier = money.settings().metalTierUsed().tier();
 		List<BreakEntry> breaks = journal.sessionBreaks(session, now);
 		HudSums.AllTime coins = sums.allTime();
+		// data is still the last one here, the entry title may have read a personal best after the boxes
 		boolean wantPbs = pbsDrawn || data.pbRead() || client.gui.screen() instanceof EditHudScreen;
 		liveGuide.refresh();
 		ShaftModel.Guide guide = shaft == null || shaft.id() == null ? null : liveGuide.verdictGuide();
@@ -382,6 +385,7 @@ public final class LiveHud {
 		notes.get(WidgetNote.ABILITY).update(now, abilityMissing.getAsBoolean());
 		long breakAfter = settings.get().journal().tracking().breakMillis();
 		SessionTotals withBreaks = totals.withBreaks(breaks, breakAfter);
+		// gemPrices goes before lastShaft and money before miningXp, they use what the one before set
 		data = HudData.live(withBreaks, allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(),
 				metalTier)
 				.gemPrices(money.rules())
@@ -607,7 +611,7 @@ public final class LiveHud {
 	}
 
 	private HudData.Game game(Minecraft client, long now) {
-		// some fonts lack the narrow nbsp
+		// Java puts a narrow no-break space before AM/PM, not every font has it
 		String clock = LocalTime.now().format(CLOCK).replace('\u202f', ' ').replace('\u00a0', ' ');
 		return new HudData.Game(client.getFps(), pingTimer.ping(now), tickRate.tps(now), clock, version,
 				SharedConstants.getCurrentVersion().name());
@@ -640,7 +644,7 @@ public final class LiveHud {
 	public void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {
 		Minecraft client = Minecraft.getInstance();
 		boolean modScreen = modScreenOpen();
-		// before the early return
+		// before the return, or the time spent in the editor would count once it closes
 		if (toast != null) toastClock.tick(Util.getMillis(), modScreen);
 		if (client.gui.hud.isHidden() || client.gui.screen() instanceof EditHudScreen) return;
 		int width = graphics.guiWidth();
@@ -691,7 +695,6 @@ public final class LiveHud {
 		Box box = layout.toastOrDefault();
 		ToastRenderer.Size size = ToastRenderer.size(client.font, toast, summary.style());
 		HudRenderer.Bounds bounds = ToastRenderer.bounds(size, box, width, height);
-		// low alpha text draws opaque
 		ToastRenderer.draw(graphics, client.font, toast, summary.style(), size, box, bounds, Math.max(0.05f, alpha));
 	}
 

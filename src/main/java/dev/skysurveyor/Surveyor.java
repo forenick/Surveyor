@@ -138,9 +138,9 @@ public class Surveyor implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
-		// mc forces awt headless
+		// Minecraft turns awt off and awt looks only once, so allow it for the clipboard before anything uses it
 		CardClipboard.allowAwt(System.getProperty("os.name"));
-		// before the mark key
+		// before anything can write: once the new folder exists, the old one is never moved
 		DataFolder.moveOld(FabricLoader.getInstance().getGameDir());
 		KEYS.register();
 		Hooks.register();

@@ -84,10 +84,11 @@ public final class JournalRun {
 	private boolean endAfterShaft;
 	private SessionSummary ending;
 	private long endingBy;
+	// without the archived sessions, for the HUD and screens. the lists above keep them, resume needs all
 	private final List<JournalEntry> shown = new ArrayList<>();
 	private final List<MiningEntry> shownMining = new ArrayList<>();
 	private final List<BreakEntry> shownBreaks = new ArrayList<>();
-	private int views;
+	private int views; // goes up when the archive changes, only then can a count go down
 
 	public JournalRun(TextPatterns patterns, BooleanSupplier inMiningArea, BooleanSupplier inShaft, Pricer pricer, Output output,
 			Supplier<TrackingTimes> times) {
@@ -109,14 +110,13 @@ public final class JournalRun {
 
 	public void onEvent(ShaftEvent event, long now) {
 		eventAt = now;
-		// before the journal, order matters
+		// the journal reads the meter when a shaft ends, so the meter goes first
 		Guard.run("mining meter", () -> meter.onEvent(event, now));
 		Guard.run("journal", () -> journal.onEvent(event, now));
 		Guard.run("outside mining", () -> outside.onEvent(event, now));
 		Guard.run("stash", () -> stash.onEvent(event, now));
 		Guard.run("breaks", () -> breaks.onEvent(event, now));
 		Guard.run("pause", () -> pauseEnded(pauses.onEvent(event, now), event instanceof ShaftEvent.ShaftEntered));
-		// after the journal, order matters
 		Guard.run("fiesta", () -> {
 			dropClock.onEvent(event, now);
 			if (event instanceof ShaftEvent.StashTransfer) transferAt = now;
@@ -125,7 +125,7 @@ public final class JournalRun {
 			}
 			if (event instanceof ShaftEvent.ShaftEntered) fiesta.onShaftEntered();
 		});
-		// after the other listeners
+		// the journal has to save the shaft in this session before the session ends
 		if (endAfterShaft && event instanceof ShaftEvent.ShaftLeft) {
 			endAfterShaft = false;
 			Guard.run("session end", () -> {
@@ -139,7 +139,7 @@ public final class JournalRun {
 		long from = OutsideMining.windowStart(sacks, now);
 		boolean mined = dropClock.minedSince(from);
 		if (transferAt >= 0 && transferAt >= from) return;
-		// old logs have no hits
+		// older game logs have no block hits, there a missing hit says nothing
 		if (hitsKnown && !mined) return;
 		fiesta.onSacks(now, mined ? from : -1, sacks.added());
 	}
@@ -162,6 +162,7 @@ public final class JournalRun {
 		return -1;
 	}
 
+	// comes from the io thread, Fiesta is synchronized for this
 	public void onElection(JsonObject json, long now) {
 		fiesta.onElection(now, json);
 	}
@@ -231,6 +232,7 @@ public final class JournalRun {
 
 	private void end(long now) {
 		sayEnding();
+		// pause and break ask the journal which session is running, so save them before it ends
 		Guard.run("pause end", () -> pauses.stop(now));
 		Guard.run("break end", () -> {
 			BreakEntry idle = breaks.current(now);
@@ -278,7 +280,7 @@ public final class JournalRun {
 		resume();
 	}
 
-	// needs both files loaded
+	// an ended session must not resume, and only the session book knows it ended
 	private void resume() {
 		if (!shaftsLoaded || !bookLoaded) return;
 		if (!entries.isEmpty() && book.ended(entries.getLast().sessionId())) return;
@@ -369,6 +371,7 @@ public final class JournalRun {
 	}
 
 	private void onEntry(JournalEntry finished) {
+		// each step has its own fallback, a throw in here would lose the shaft
 		JournalEntry mined = Guard.get("entry mining", () -> finished.withMining(meter.shaftStats(finished.enteredAt(), finished.endedAt())), () -> finished);
 		JournalEntry spawned = mined.searchMillis() == null ? mined : mined.withSpawnBlock(meter.spawnBlock());
 		JournalEntry stamped = Guard.get("entry stamp", () -> spawned.withFiesta(fiesta.reading(eventAt).on(), fiesta.flaskMillis()), () -> spawned);

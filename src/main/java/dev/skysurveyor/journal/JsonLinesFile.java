@@ -29,7 +29,7 @@ public class JsonLinesFile<T> {
 	private final Gson gson = new GsonBuilder().disableHtmlEscaping().create();
 	private final Executor io;
 	private volatile boolean failed;
-	private volatile int skipped;
+	private volatile int skipped; // unreadable lines, they stay in the file
 
 	public JsonLinesFile(Path file, Class<T> type, Predicate<T> complete, Executor io) {
 		this.file = file;
@@ -54,7 +54,7 @@ public class JsonLinesFile<T> {
 		return !failed && skipped == 0;
 	}
 
-	// catches throwable on purpose
+	// a throw would end the future and nobody would hand in the lines that were read, so catch everything
 	public CompletableFuture<List<T>> load() {
 		return CompletableFuture.supplyAsync(() -> {
 			List<T> entries = new ArrayList<>();
@@ -89,7 +89,7 @@ public class JsonLinesFile<T> {
 
 	private void read(List<T> entries) throws IOException {
 		if (!Files.exists(file)) return;
-		// newBufferedReader throws on bad utf-8
+		// Files.newBufferedReader throws on one bad character, this replaces it and reads on
 		try (BufferedReader reader = new BufferedReader(new InputStreamReader(Files.newInputStream(file), StandardCharsets.UTF_8))) {
 			String line;
 			int number = 0;

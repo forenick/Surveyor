@@ -74,11 +74,13 @@ public final class Shaft {
 	private final Map<String, Long> notMinedPending = new LinkedHashMap<>();
 	private final Map<String, Long> notMinedInSacks = new LinkedHashMap<>();
 	static final long SLACK_MILLIS = 2_000L;
+	// false = no block hit seen yet. logs from before hits were saved stay like that and count every message
 	private boolean hitsKnown;
 	private long minedAt = -1;
 	private long transferAt;
-	// unconfirmed guess
+	// unconfirmed, assumes the message comes with the loot it belongs to
 	static final long KEY_SAVED_WINDOW = 3_000;
+	// the action bar only shows the last block's essence, so the total is blocks times the average sample
 	private int fossilBlocks;
 	private int essenceSamples;
 	private long essenceShown;
@@ -86,6 +88,7 @@ public final class Shaft {
 	private double perfectionSum;
 	private int perfectionHits;
 	private int petHits;
+	// goes up on every change that can move coins, callers cache on it. hits and cold leave it alone
 	private int version;
 
 	Shaft(long enteredAt) {
@@ -112,6 +115,7 @@ public final class Shaft {
 		perfectionHits++;
 	}
 
+	// without mining in its window a message is stash items or mob drops, and those would count as mined
 	private boolean counts(SacksChanged sacks, long now) {
 		long from = now - sacks.windowSeconds() * 1000L - SLACK_MILLIS;
 		if (transferAt >= 0 && transferAt >= from) return false;
@@ -143,7 +147,7 @@ public final class Shaft {
 				}
 			}
 			case KeySaved saved -> {
-				// order unconfirmed, handle both
+				// unconfirmed whether this comes before or after the loot block, so both work
 				if (lastKeyLootAt >= 0 && now - lastKeyLootAt <= KEY_SAVED_WINDOW && !keysSaved.contains(lastKeyLoot)) {
 					keySaved();
 				} else {
@@ -166,7 +170,7 @@ public final class Shaft {
 			case FossilEssence essence -> {
 			}
 			case CrystalFound crystal -> crystals.add(crystal.item());
-			// sent on every find, ignore
+			// also sent after every new crystal, so it says nothing by itself
 			case CrystalOwned owned -> {
 			}
 			case Pristine pristine -> {
@@ -206,7 +210,7 @@ public final class Shaft {
 		return essencePending;
 	}
 
-	// first bar only, else double count
+	// only the first bar after a break, the next ones still show the same block
 	void sampleEssence(int amount) {
 		if (!essencePending) return;
 		version++;
@@ -403,6 +407,7 @@ public final class Shaft {
 		return Collections.unmodifiableMap(notMinedInSacks);
 	}
 
+	// null when the pet was known for under half the hits (our pick)
 	public Double perfection() {
 		return perfectionHits == 0 || perfectionHits * 2 < petHits ? null : perfectionSum / perfectionHits;
 	}

@@ -59,6 +59,7 @@ public final class ItemIds {
 			JsonObject item = element.getAsJsonObject();
 			if (!item.has("name") || !item.has("id")) continue;
 			String name = TextPatterns.strip(item.get("name").getAsString()).strip();
+			// two items with one name: drop both, no price is better than the wrong one
 			if (ids.putIfAbsent(name, item.get("id").getAsString()) != null) ambiguous.add(name);
 		}
 		ambiguous.forEach(ids::remove);

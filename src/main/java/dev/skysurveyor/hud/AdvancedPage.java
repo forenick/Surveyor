@@ -84,7 +84,7 @@ final class AdvancedPage {
 
 		String start = line.advancedText(box);
 		textArea = new FreeTextArea(Sizing.fill(100), Sizing.fixed(3 * lineHeight + 8), false);
-		// else setValue cuts the text
+		// a hand-edited text can be longer, a fixed limit would cut it and then save the cut one
 		textArea.setCharacterLimit(Math.max(TEXT_LIMIT, start.length()));
 		textArea.text(start);
 		textArea.margins(Insets.top(2));

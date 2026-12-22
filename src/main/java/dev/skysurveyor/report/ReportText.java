@@ -54,6 +54,7 @@ public final class ReportText {
 		return text.getBytes(StandardCharsets.UTF_8).length;
 	}
 
+	// data parts are dropped from the end, so the most important come first. then the longest section is halved
 	public static Report fit(Report report, int maxBytes) {
 		List<Part> parts = new ArrayList<>(report.parts());
 		List<String> dropped = new ArrayList<>(report.dropped());

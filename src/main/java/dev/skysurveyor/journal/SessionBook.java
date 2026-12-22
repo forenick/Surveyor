@@ -31,7 +31,7 @@ public final class SessionBook {
 	public static final SessionBook NONE = new SessionBook(Map.of(), List.of(), new JsonObject());
 
 	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
-	// old saves use these names
+	// field names in sessions.json, old files use them
 	private static final String SESSIONS = "sessions";
 	private static final String GROUPS = "groups";
 	private static final String NAME = "name";
@@ -59,6 +59,7 @@ public final class SessionBook {
 
 	private final Map<Long, Info> sessions;
 	private final List<Group> groups;
+	// fields this version doesn't know, written back so they aren't lost
 	private final JsonObject rest;
 	private final Map<Long, Long> ends;
 
@@ -180,7 +181,7 @@ public final class SessionBook {
 		int[] points = text.codePoints().toArray();
 		for (int i = 0; i < points.length; i++) {
 			int c = points[i];
-			// lone surrogates break the save
+			// half an emoji can't be written as UTF-8 and the whole save would fail
 			if (c == '\r' || c >= Character.MIN_SURROGATE && c <= Character.MAX_SURROGATE) continue;
 			if (c == '§') i++;
 			else if (c == '\n' && lines) kept.append('\n');

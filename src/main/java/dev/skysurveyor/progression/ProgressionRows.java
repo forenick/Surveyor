@@ -19,7 +19,7 @@ import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.Threads;
 
-// gear not thread safe, copy first
+// gear isn't thread safe, so all the worker needs is copied on the client thread first
 public final class ProgressionRows {
 	public enum State {
 		LOADING,

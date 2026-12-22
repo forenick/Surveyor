@@ -35,7 +35,7 @@ public final class GuideRun {
 	public record Setup(Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, int minedShafts, String spawnGem, Fiesta.State fiesta,
 			long millis, long patchStart, AverageSpawn averageSpawn, LeftOut leftOut) {
 		public Setup {
-			// older reports used the middle
+			// null = a report from before this setting, the calculator always used the middle then
 			if (averageSpawn == null) averageSpawn = AverageSpawn.MIDDLE;
 			if (leftOut == null) leftOut = LeftOut.NONE;
 		}
@@ -62,7 +62,7 @@ public final class GuideRun {
 	private static Learner.Input input(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, Setup setup,
 			Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside, PriceRules rules) {
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks);
-		// range first, order matters
+		// pick the range first, or Last 5 sessions fills a left out session's place with an older one
 		List<JournalStats.SessionSummary> inRange = setup.leftOut().keptSessions(setup.range().sessions(sessions, setup.millis()));
 		return new Learner.Input(inRange, values, outside, setup.typed(), setup.patchStart(),
 				TextPatterns.defaults(), setup.fiesta(), rules == null ? null : rules.sell(ShaftValue.Part.GLOSSY, GLOSSY), setup.leftOut().keptEntries(entries),
@@ -90,6 +90,7 @@ public final class GuideRun {
 		return new Redraw.Table(learned, numbers, guide);
 	}
 
+	// a NaN gain would show as a red cell, so fail the build instead
 	static void check(ShaftModel.Guide guide, YourNumbers numbers) {
 		String bad = firstBad(guide);
 		if (bad != null) throw new IllegalStateException("Calculator gave " + bad + ", inputs not finite: " + notFinite(guide, numbers));

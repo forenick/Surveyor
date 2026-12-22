@@ -62,6 +62,7 @@ public final class ReportAgain {
 		if (!missing.isEmpty()) return new Result(null, null, null, List.of(), List.of(), missing);
 		Settings read = LiveSettings.fromJson(JsonParser.parseString(report.parts().get("config")).getAsJsonObject());
 		JsonObject shown = JsonParser.parseString(report.parts().get("view")).getAsJsonObject();
+		// no rareAvg = rare drops counted as dropped, or a report from before that setting
 		Settings settings = shown.getAsJsonObject("session").has("rareAvg") ? read
 				: read.withMoney(read.money().withRareDrops(MoneySettings.RareDrops.AS_DROPPED));
 		List<JournalEntry> entries = lines(report.parts().get("session"), JournalEntry.class);
@@ -115,6 +116,7 @@ public final class ReportAgain {
 		List<BreakEntry> breaks;
 		String from;
 		if (files.journal() != null) {
+			// the zip is written later than the report, its files can have grown
 			entries = first(lines(files.journal(), JournalEntry.class), shafts);
 			mining = first(lines(files.mining() == null ? "" : files.mining(), MiningEntry.class), miningCount);
 			breaks = first(lines(files.breaks() == null ? "" : files.breaks(), BreakEntry.class), breakCount);
@@ -126,6 +128,7 @@ public final class ReportAgain {
 			from = "the text";
 		}
 		List<String> missing = new ArrayList<>();
+		// only shafts: mining and breaks of sessions without a shaft never reach the calculator
 		if (entries.size() < shafts) missing.add(from + " has " + entries.size() + " of " + shafts + " shafts, the zip has them all");
 		if (!missing.isEmpty()) return new Calc(List.of(), missing, shown, null, setup, from);
 		Settings settings = LiveSettings.fromJson(JsonParser.parseString(report.parts().get("config")).getAsJsonObject());

@@ -45,6 +45,7 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 			double perTier = GemYield.RECIPE;
 			if (blocks <= 0 || rough + flawed + fine <= 0) return null;
 			double share = yield.flawedShare();
+			// compacting sacks turn Rough into Flawed and these lines only have net items, so that isn't all Pristine
 			if (share > (shafts == null ? MOST_PRISTINE : shafts * 1.5)) {
 				if (shafts == null) return null;
 				share = shafts;
@@ -112,6 +113,7 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 					ability = line.ability();
 					abilityAt = line.at();
 				}
+				// blocks an ability throw breaks aren't seen, and estimated gems are a guess
 				boolean byHand = line.ability() == null || MiningMeter.BOOST.equals(line.ability());
 				if (line.estimated() || !byHand || line.blocks() <= 0) continue;
 				State state = ended.fiesta() == null ? null : flasks.stateOf(ended);
@@ -127,7 +129,7 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 				Collections.unmodifiableList(mix));
 	}
 
-	// identity, record hashes are slow
+	// by identity: a record's hash walks every list in it
 	private static Set<JournalEntry> shaftSet() {
 		return Collections.newSetFromMap(new IdentityHashMap<>());
 	}

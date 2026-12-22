@@ -6,6 +6,7 @@ import java.util.regex.Matcher;
 import dev.skysurveyor.detection.TextPatterns;
 
 public final class SkillXp {
+	// a bigger jump is another profile or a gap, so it isn't counted as XP. our own limit, not the game's
 	static final long MAX_JUMP = 5_000_000;
 
 	public record Reading(double plus, Long total, Long done, Long need, Double percent) {
@@ -15,6 +16,7 @@ public final class SkillXp {
 		static final Gain NONE = new Gain(0, null);
 	}
 
+	// lower for the first bar after a world change, that's where a profile switch shows up
 	static final long MAX_WARP_JUMP = 10_000;
 
 	private final TextPatterns patterns;
@@ -37,7 +39,7 @@ public final class SkillXp {
 		Long done = amount(m.group("done"));
 		Long need = amount(m.group("need"));
 		if (done == null || need == null) return null;
-		// hypixel shows maxed as /0
+		// a maxed skill shows /0, and its number starts counting at level 60
 		return need == 0 ? new Reading(plus, SkillLevels.total(SkillLevels.CAP) + done, null, null, null) : new Reading(plus, null, done, need, null);
 	}
 

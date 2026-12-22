@@ -11,7 +11,6 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 
-// mayhem can come before the id
 public final class EntryTitle {
 	static final long FADE_IN_MILLIS = 250;
 	static final long FADE_OUT_MILLIS = 500;
@@ -48,6 +47,8 @@ public final class EntryTitle {
 
 	public static Look look(EntryTemplate template, HudData base, EntryShaft shaft, ShaftNames names) {
 		EntryTemplate.Rendered shown = template.render(base.withShaft(shaft, names));
+		// news is what starts the title time over: shaft lines and a verdict showing up, but not its coins moving
+		// with the prices or any other HUD value in the template
 		EntryTemplate.Rendered news = template.render(HudData.of(shaft.withVerdict(shaft.verdict() == null ? null : "v"), names));
 		return new Look(new Text(shown.title() == null ? "" : shown.title(), shown.shown(), 1), news.key());
 	}
@@ -72,6 +73,7 @@ public final class EntryTitle {
 	}
 
 	public Text text(long now, double seconds) {
+		// the Mayhem message can come before the scoreboard has the shaft id, the title waits for the id
 		if (shaft == null || shaft.id() == null) return null;
 		Look shown = look.apply(shaft);
 		if (!shown.key().equals(lastKey)) {
@@ -90,7 +92,7 @@ public final class EntryTitle {
 		return new Text(text.title(), text.lines(), Math.max(0, Math.min(in, out)));
 	}
 
-	// client side line, never sent
+	// a line for the player's own chat, nothing is sent
 	public String chat(long now) {
 		if (chatShaft == null || chatShaft.id() == null) return null;
 		Look shown = look.apply(chatShaft);

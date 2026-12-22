@@ -134,9 +134,10 @@ public final class SetupCost {
 			On on = p.upgrade().on();
 			for (Part part : parts(p.upgrade(), p.tier(), List.of(), prices)) {
 				if (part.key() == null || on.items().contains(part.id())) {
+					// both second drill rows are the same drill, its price counts once
 					if (!drill) tally.add(p.id(), List.of(part), false);
 				} else if (!onMain.contains(reads(on, part.key()))) {
-					if (reforges.putIfAbsent(part.key(), part) == null) by.put(part.key(), p.id()); // may be the main drill's
+					if (reforges.putIfAbsent(part.key(), part) == null) by.put(part.key(), p.id());
 				}
 			}
 			drill = true;

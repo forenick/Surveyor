@@ -75,7 +75,7 @@ public sealed interface HudGraph {
 	record Line(List<Double> points, Double usual, int argb, double low, double high) implements HudGraph {
 		public static final int HEIGHT = 16;
 		public static final int WIDTH = 59;
-		public static final double MIN_SPAN = 0.2;
+		public static final double MIN_SPAN = 0.2; // a first guess, without it a steady shaft looks like a wild line
 
 		public Line {
 			points = List.copyOf(points);

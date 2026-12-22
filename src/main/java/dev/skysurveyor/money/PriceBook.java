@@ -63,7 +63,7 @@ public final class PriceBook {
 		return new PriceBook(bazaar, bazaarAt, bins, binsAt, Map.copyOf(prices));
 	}
 
-	// hypixel swaps buy and sell names
+	// Hypixel names these from the other side: sell_summary holds the buy orders, buy_summary the sell offers
 	public static Map<String, ItemPrice> parseBazaar(JsonObject json) {
 		if (!json.has("success") || !json.get("success").getAsBoolean()) throw new JsonParseException("bazaar: no success");
 		Map<String, ItemPrice> prices = new HashMap<>();
@@ -92,6 +92,7 @@ public final class PriceBook {
 		return prices;
 	}
 
+	// NPC prices are missing here on purpose, they are cached with the item names
 	public JsonObject toJson() {
 		JsonObject json = new JsonObject();
 		json.addProperty("bazaarAt", bazaarAt);

@@ -147,12 +147,14 @@ public final class HudRules {
 		if (a.value() == null || b.value() == null) return false;
 		double x = a.value();
 		double y = b.value();
+		// times compare in the whole seconds on screen, a typed limit as it is: old rules can have 90.5
 		if (a.type() == Type.TIME || b.type() == Type.TIME) {
 			x = (long) x;
 			if (!HudExpr.literal(rule.right())) y = (long) y;
 		}
 		Integer decimals = HudExpr.decimals(rule.right());
 		boolean equality = rule.op().equals("=") || rule.op().equals("≠");
+		// compares at the decimals that were typed, so {tps} = 20 matches 19.97
 		if (equality && decimals != null) {
 			double scale = Math.pow(10, decimals);
 			x = Math.round(x * scale) / scale;

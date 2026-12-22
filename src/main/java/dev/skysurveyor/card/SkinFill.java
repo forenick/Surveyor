@@ -42,6 +42,7 @@ public final class SkinFill {
 		for (int i = 0; i < map.length; i++) {
 			int m = map[i];
 			if ((m >>> 24) <= 127) continue;
+			// a map pixel: red and green are the skin's x and y times 4, blue is the light
 			int u = (m >> 16 & 0xFF) / 4;
 			int v = (m >> 8 & 0xFF) / 4;
 			float lit = (m & 0xFF) / 255f;

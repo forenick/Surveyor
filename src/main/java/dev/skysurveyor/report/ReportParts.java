@@ -144,6 +144,7 @@ public final class ReportParts {
 		Valuation valuation = source.valuation().apply(prices, names);
 		String failed = null;
 		try {
+			// the result is not used, this run only notes the prices and names it asks for
 			GuideRun.run(entries, mining, breaks, setup, valuation::value, valuation::value, source.rules().apply(prices, names));
 		} catch (RuntimeException e) {
 			failed = e.toString();

@@ -15,7 +15,7 @@ public final class TunnelMeter {
 	private long coldSum;
 	private long minedMillis;
 	private long boostMillis;
-	private int cold;
+	private int cold; // the tunnels hide the cold line at 0, so not seen means 0
 	private String ability;
 	private long lastMined = -1;
 	private long boostSince = -1;

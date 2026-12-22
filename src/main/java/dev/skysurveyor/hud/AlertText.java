@@ -35,7 +35,7 @@ public enum AlertText {
 		this.placeholder = placeholder;
 	}
 
-	// config keys, never rename
+	// saved in config.json, never rename one
 	public String id() {
 		return id;
 	}

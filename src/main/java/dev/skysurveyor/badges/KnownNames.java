@@ -33,6 +33,7 @@ public final class KnownNames {
 		BadgeList.Holder listed = list.byName(name);
 		if (listed == null) return null;
 		String current = byUuid.get(listed.uuid());
+		// renamed since then, the old name can be someone else's by now
 		return current == null || current.equalsIgnoreCase(name) ? listed : null;
 	}
 }

@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import dev.skysurveyor.util.RemoteText;
 import dev.skysurveyor.util.SafeWrite;
 
+// the jar's copy is the floor: the cache or the file on main only counts when its built stamp is newer
 public final class UpgradeFeed {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 	static final URI SOURCE = URI.create("https://raw.githubusercontent.com/forenick/Surveyor/main/data/upgrades-" + Upgrades.FORMAT + ".json");
@@ -69,6 +70,7 @@ public final class UpgradeFeed {
 			return newer;
 		}
 		try {
+			// an older answer never replaces the cache, but its age starts over: main was asked just now
 			if (used || cached == null) SafeWrite.write(cache, fetched);
 			else Files.setLastModifiedTime(cache, FileTime.fromMillis(now));
 		} catch (IOException e) {

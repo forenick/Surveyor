@@ -147,6 +147,7 @@ final class EditorParts {
 		private final String name;
 
 		DrawnButton(String name, Consumer<ButtonComponent> action) {
+			// owo draws the message over our own drawing, so it stays empty and only the narrator gets the name
 			super(Component.empty(), action);
 			this.name = name;
 		}

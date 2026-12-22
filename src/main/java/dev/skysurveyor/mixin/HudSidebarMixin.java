@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.util.Guard;
 
-// only the two sidebar fills
+// replaces only the sidebar's two background fills, never its lines or text, on an error vanilla's are drawn
 @Mixin(Hud.class)
 public abstract class HudSidebarMixin {
 	@WrapOperation(method = "displayScoreboardSidebar", require = 0, at = @At(value = "INVOKE",

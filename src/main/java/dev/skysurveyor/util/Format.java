@@ -28,7 +28,7 @@ public final class Format {
 		return (int) Long.parseLong(hex.substring(1), 16);
 	}
 
-	// hud time differs on purpose
+	// the HUD has its own times in HudFormat, there the player picks the format
 	public static String duration(long millis) {
 		long seconds = Math.max(0, millis) / 1000;
 		if (seconds < 60) return seconds + "s";

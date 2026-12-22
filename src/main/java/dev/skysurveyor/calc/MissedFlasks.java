@@ -10,6 +10,8 @@ import dev.skysurveyor.calc.Fiesta.State;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.util.Stats;
 
+// the timer used to miss a drink, so some flask shafts are saved without one. more Mining Fortune = bigger
+// Pristine drops, which tells them apart. only for the calculator, the journal keeps what was saved
 public record MissedFlasks(Set<Long> shafts) {
 	static final int MIN_PROCS = 100;
 	static final int MIN_KNOWN = 3;

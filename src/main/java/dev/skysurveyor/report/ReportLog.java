@@ -42,6 +42,7 @@ public final class ReportLog {
 
 	static boolean keeps(List<String> record) {
 		String first = record.getFirst();
+		// chat can hold names, the other two list every mod and that's up to the Other mods switch
 		if (first.contains("[CHAT]") || first.contains("Reloading ResourceManager") || LOADING.matcher(first).find()) return false;
 		for (String line : record) {
 			String lower = line.toLowerCase(Locale.ROOT);

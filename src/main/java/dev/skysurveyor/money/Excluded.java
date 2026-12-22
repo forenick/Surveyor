@@ -5,6 +5,7 @@ import java.util.Set;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.util.KeptIds;
 
+// only totals leave these shafts out, a shaft's own row, toast and summary still show its coins
 public final class Excluded {
 	public static final String FILE = "excluded.json";
 	private static final String KEY = "shafts";

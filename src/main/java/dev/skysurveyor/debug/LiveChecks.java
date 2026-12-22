@@ -61,6 +61,7 @@ public final class LiveChecks {
 	public void onEvent(ShaftEvent event) {
 		if (event instanceof ShaftEvent.ShaftEntered entered) {
 			shaftsEntered++;
+			// the tab list can show the corpses before the scoreboard names the shaft
 			corpsesThisShaft = !entered.shaft().corpses().isEmpty();
 			if (corpsesThisShaft) shaftsWithCorpses++;
 		} else if (event instanceof ShaftEvent.CorpsesChanged && shaftsEntered > 0 && !corpsesThisShaft) {

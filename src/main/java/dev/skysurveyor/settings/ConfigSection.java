@@ -6,6 +6,7 @@ import java.util.function.Function;
 
 import com.google.gson.JsonElement;
 
+// whole = not in the file while it's all default, so better defaults still reach the player
 record ConfigSection<T>(String key, Class<T> type, Function<Settings, T> get, BiFunction<Settings, T, Settings> with, boolean whole) {
 	static final ConfigSection<MoneySettings> MONEY = new ConfigSection<>("money", MoneySettings.class, Settings::money, Settings::withMoney, false);
 	static final ConfigSection<JournalSettings> JOURNAL = new ConfigSection<>("journal", JournalSettings.class, Settings::journal,

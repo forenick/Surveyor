@@ -25,6 +25,8 @@ public final class HudBoxText {
 	static final Pattern TAG = Pattern.compile("\\{([^{}]*)}");
 	private static final String STYLES = "lonm";
 	private static final long WAIT_STEP_MILLIS = 600;
+	// text between these two is measured but not drawn, so the waiting dots do not change the box width
+	// the font skips the markers themselves as unknown § codes
 	static final String HIDE_START = "§";
 	static final String HIDE_END = "§";
 	private static final Pattern HIDDEN = Pattern.compile(Pattern.quote(HIDE_START) + ".*?" + Pattern.quote(HIDE_END));
@@ -384,6 +386,7 @@ public final class HudBoxText {
 
 	private static HudExpr.Parsed parseTag(String inner) {
 		HudExpr.Parsed parsed = HudExpr.parse(inner);
+		// maths without a value stays as typed, old texts can have a plain {5} in them
 		return parsed.error() == null && HudExpr.literal(parsed.node()) ? new HudExpr.Parsed(null, "no value in it") : parsed;
 	}
 

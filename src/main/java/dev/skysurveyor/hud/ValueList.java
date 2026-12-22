@@ -64,7 +64,7 @@ final class ValueList {
 		panel.surface(PANEL);
 		panel.padding(Insets.of(4));
 		panel.gap(2);
-		// stops clicks reaching boxes below
+		// or a click on a heading or a gap goes to the box under the panel
 		panel.mouseDown().subscribe((click, doubled) -> true);
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		head.child(label("§fValues"));

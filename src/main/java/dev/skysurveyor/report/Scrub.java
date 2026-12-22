@@ -58,6 +58,7 @@ public final class Scrub {
 		}
 		if (element.isJsonObject()) {
 			JsonObject object = element.getAsJsonObject();
+			// masks values only, a player called like a json key would break the json
 			names.apply(object);
 			ownSoundFiles(object);
 			return plain(GSON.toJson(object));
@@ -65,6 +66,7 @@ public final class Scrub {
 		return line(json);
 	}
 
+	// numbers instead of [uuid], so two drills stay two
 	public String numbered(String json) {
 		Map<String, String> ids = new LinkedHashMap<>();
 		String out = UuidMask.UUID.matcher(json).replaceAll(m -> ids.computeIfAbsent(m.group().toLowerCase(Locale.ROOT), id -> "item-" + (ids.size() + 1)));

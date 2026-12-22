@@ -17,8 +17,10 @@ import com.google.gson.JsonParser;
 
 import dev.skysurveyor.util.Resources;
 
+// the numbers come from data/upgrades-<FORMAT>.json, every upgrade with its source, so none go in the code
+// the jar's copy is read strict so a typo fails the tests, a downloaded one loose: it can be for a later version
 public final class Upgrades {
-	// bump when saved tiers move
+	// also in the data file's name. goes up when saved tiers move, older versions keep reading their own file
 	public static final int FORMAT = 3;
 	public static final Set<String> STATS = Set.of("mining_speed", "gem_speed", "mining_fortune", "gemstone_fortune", "fortune_per_cold", "pristine",
 			"gemstone_spread", "cold_resistance", "cold_saved", "msb_level", "cooldown_reduction", "shaft_chance", "extra_corpse_chance");
@@ -196,7 +198,7 @@ public final class Upgrades {
 		return defaults;
 	}
 
-	// can change, read once per sum
+	// newer data can come in at any time, so get it once per calculation
 	public static Upgrades current() {
 		Upgrades c = current;
 		return c != null ? c : defaults();

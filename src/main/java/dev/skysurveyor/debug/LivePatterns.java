@@ -30,6 +30,7 @@ public final class LivePatterns {
 		Path folder = DataFolder.in(client.gameDirectory.toPath());
 		io.execute(() -> {
 			PatternOverrides.Read read = PatternOverrides.read(folder);
+			// swapped between two chat lines and noted in the log, so a replay switches at the same spot
 			client.execute(() -> Guard.run("pattern reload", () -> {
 				List<String> before = TextPatterns.overrides();
 				String text = PatternOverrides.apply(read);

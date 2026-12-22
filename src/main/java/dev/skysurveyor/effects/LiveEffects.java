@@ -63,7 +63,7 @@ public final class LiveEffects {
 		this.io = io;
 		io.accept(() -> {
 			Saved read = read(file);
-			// broken file, never save over
+			// null = broken and couldn't be moved aside, loaded stays false so it's never overwritten
 			if (read == null) return;
 			Minecraft.getInstance().execute(() -> Guard.run("effects load", () -> {
 				timers.restore(read.left());
@@ -185,7 +185,7 @@ public final class LiveEffects {
 		int count = stack.isEmpty() ? 0 : stack.getCount();
 		if (stack == lastStack && count == lastCount && slot == lastSlot) return;
 		boolean used = noMenu && lastUse > slotSince && now - lastUse <= USE_WINDOW_MILLIS;
-		// slot keys run before the click
+		// the game handles slot keys before clicks, so a click in this tick was on the new item
 		if (slot != lastSlot) slotSince = lastTickAt;
 		lastStack = stack;
 		lastCount = count;

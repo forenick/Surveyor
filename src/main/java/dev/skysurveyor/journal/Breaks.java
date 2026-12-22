@@ -14,6 +14,7 @@ import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 
 public final class Breaks {
 	public static final long BREAK_MILLIS = 2 * 60_000L;
+	// every gap over this is saved whole, so a changed break setting also works on saved sessions
 	public static final long SAVE_MILLIS = 30_000L;
 
 	private final MiningClock clock;
@@ -43,6 +44,7 @@ public final class Breaks {
 		}
 		spans.sort(Comparator.comparingLong(span -> span[0]));
 		List<long[]> merged = new ArrayList<>();
+		// a pause can sit inside a break, that time comes off once
 		long end = Long.MIN_VALUE;
 		for (long[] span : spans) {
 			long start = Math.max(span[0], end);
@@ -71,7 +73,7 @@ public final class Breaks {
 	}
 
 	public void onEvent(ShaftEvent event, long now) {
-		// before the clock flips, order matters
+		// save the break first: once the clock is in a shaft, current() returns null
 		if (event instanceof ShaftEntered) active(now);
 		if (clock.onEvent(event, now)) mining(now);
 		if (event instanceof ShaftLeft) mark(now);

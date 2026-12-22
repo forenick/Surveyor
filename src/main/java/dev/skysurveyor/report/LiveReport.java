@@ -218,6 +218,7 @@ public final class LiveReport {
 		Calc calc = new Calc(guide.cachedSetup(), CalcView.data(guide.cachedNumbers(), guide.cachedGuide()),
 				read == null ? entries : first(entries, read.entries()), read == null ? mining : first(mining, read.mining()),
 				read == null ? breaks : first(breaks, read.breaks()));
+		// all sections are scrubbed here at once. ranked names first, one section can hold a name another gives away
 		sections.forEach(sec -> scrub.learn(sec.lines()));
 		return new Gathered(id, options, scrub(scrub, head), sections.stream().map(sec -> scrub(scrub, sec)).toList(), parts, others, scrub, session == null ? null : session.start(),
 				session == null ? null : session.end(), calc);
@@ -263,6 +264,7 @@ public final class LiveReport {
 		Part calc = ReportParts.calc(in.setup(), in.shown(), in.entries(), in.mining(), in.breaks(), source, gathered.scrub());
 		List<String> checks = ReportParts.checks(in.setup(), in.entries(), in.mining(), in.breaks(), source);
 		sections.replaceAll(sec -> sec.title().equals(CALCULATOR) ? new Section(sec.title(), Stream.concat(sec.lines().stream(), checks.stream()).toList()) : sec);
+		// a report that is too big drops parts from the end, so the calculator goes before the prices do
 		if (calc != null) parts.add(Math.min(parts.size(), indexAfter(parts, "prices")), calc);
 		String hud = read(folder.resolve("hud.json"));
 		if (hud != null) parts.add(new Part("hud", gathered.scrub().json(hud)));
@@ -325,7 +327,7 @@ public final class LiveReport {
 		List<String> lines = new ArrayList<>();
 		if (failures.isEmpty()) lines.add("none since start");
 		for (Guard.Failure failure : failures) {
-			// no message, may hold chat
+			// only the class, the message can hold the chat line it failed on
 			lines.add(failure.what() + " (" + failure.count() + "x): " + DebugInfo.errorClass(failure.error()));
 			if (failure.stack().isEmpty()) lines.add("    at " + failure.frame());
 			for (String frame : failure.stack()) lines.add("    " + frame);

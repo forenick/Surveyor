@@ -12,6 +12,7 @@ import dev.skysurveyor.detection.ShaftEvent.PetOut;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 
+// every world change starts a candidate shaft, so what comes in before it is confirmed still counts
 public final class ShaftTracker {
 	public static final Set<String> FOSSIL_BLOCKS = Set.of("quartz_block", "quartz_stairs", "quartz_slab");
 
@@ -29,7 +30,7 @@ public final class ShaftTracker {
 	private final TextPatterns patterns;
 	private boolean hitsKnown;
 	private Pet pet;
-	// widget lags autopet chat
+	// the tab widget lags behind Autopet's message, so only a changed line counts
 	private String petLine;
 
 	public ShaftTracker(TextPatterns patterns, Consumer<ShaftEvent> listener) {
@@ -54,6 +55,7 @@ public final class ShaftTracker {
 			shaft.leave(now);
 			listener.accept(new ShaftLeft(shaft));
 		}
+		// the next Sacks message can still cover a stash transfer or mining from before the world change
 		shaft = shaft == null ? new Shaft(now, hitsKnown, -1, -1) : new Shaft(now, hitsKnown, shaft.transferAt(), shaft.minedAt());
 		chat.reset();
 		cold = null;
@@ -73,7 +75,7 @@ public final class ShaftTracker {
 
 	public void onActionBar(String legacy) {
 		boolean same = legacy.equals(lastBar);
-		// first bar beats block break
+		// the first bar can come before the block break, so a repeated one still fills a pending sample
 		if (same && (shaft == null || !shaft.essencePending())) return;
 		lastBar = legacy;
 		Matcher m = patterns.match("fossil.essence", TextPatterns.clean(legacy));
@@ -115,6 +117,7 @@ public final class ShaftTracker {
 	}
 
 	public void onTabList(long now, List<String> lines) {
+		// an empty tab list is still loading and says nothing. first, because the events sent below read it
 		if (!lines.isEmpty()) inMiningArea = tabList.inMiningArea(lines);
 		if (tabList.inMineshaft(lines)) candidate(now).confirmed = true;
 		String line = pets.tabLine(lines);
@@ -123,6 +126,7 @@ public final class ShaftTracker {
 			Pet shown = pets.tab(line);
 			if (shown != null) setPet(shown);
 		}
+		// the widget is missing for the first seconds, so empty never means no corpses
 		List<Corpse> newCorpses = tabList.corpses(lines);
 		if (!newCorpses.isEmpty() && !newCorpses.equals(corpses)) {
 			corpses = newCorpses;

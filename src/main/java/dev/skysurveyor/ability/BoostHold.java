@@ -5,6 +5,7 @@ import dev.skysurveyor.hud.EntryTitle;
 import dev.skysurveyor.mining.MiningMeter;
 import dev.skysurveyor.settings.TitleSettings;
 
+// a boost used now would still be on cooldown at the freeze, and that cooldown goes on after you leave
 public final class BoostHold {
 	public record Step(boolean holding, boolean title, boolean readyNow) {
 	}

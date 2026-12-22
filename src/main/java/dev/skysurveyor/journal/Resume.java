@@ -17,6 +17,7 @@ public final class Resume {
 		long last = lastActivity(session.id(), entries, mining, paused);
 		if (last < 0) return;
 		journal.resumeActivity(session.id(), last);
+		// a pause keeps the session open but isn't mining, so the gap before it stays a break
 		breaks.resume(session.id(), lastActivity(session.id(), entries, mining, paused.stream().filter(b -> !b.paused()).toList()));
 	}
 

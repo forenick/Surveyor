@@ -14,6 +14,8 @@ import dev.skysurveyor.deployable.DeployableText.Despawned;
 import dev.skysurveyor.deployable.DeployableText.Removed;
 import dev.skysurveyor.deployable.Deployables.Kind;
 
+// the name stand has no owner. it counts as yours when it is new and close by, or right after you used one
+// or after the chat line that your previous one was removed
 public final class DeployableTimers {
 	static final double NEAR = 8;
 	static final long REMOVED_MILLIS = 3_000;
@@ -61,6 +63,7 @@ public final class DeployableTimers {
 		boolean own;
 		boolean inView;
 		End ended;
+		// the removed line comes before the new stand. ending the old one at once gave a false "none placed" title
 		long replacedAt = -1;
 
 		Stand(int id, Kind kind, int seconds, long now, boolean fresh) {
@@ -206,6 +209,7 @@ public final class DeployableTimers {
 		if (server == null) return;
 		boolean first = this.server == null;
 		this.server = server;
+		// stands can load before the scoreboard shows the server
 		Set<Integer> mine = first ? left.get(server) : null;
 		if (mine == null) return;
 		for (Stand stand : stands.values()) {

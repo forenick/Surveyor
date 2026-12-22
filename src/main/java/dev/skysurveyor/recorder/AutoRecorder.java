@@ -73,8 +73,8 @@ public final class AutoRecorder {
 		rule.stoppedByHand(session == null ? null : session.id());
 	}
 
-	// only after config loads
 	public void deleteOld(Path folder) {
+		// an unread config says 7 days, that would delete logs the player keeps forever
 		if (!settings.readCleanly()) {
 			ShaftRecorder.LOGGER.warn("config.json not read cleanly, old auto recordings kept");
 			return;

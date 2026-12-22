@@ -42,6 +42,7 @@ public final class OutsideMining {
 	private final Predicate<String> gemBlock;
 	private Owed owed;
 
+	// mined before a session ended but not in a Sacks message yet: the next message goes to that session
 	private record Owed(Journal.Session session, long at, long minedAt, Map<String, Long> pristine) {
 	}
 
@@ -141,8 +142,10 @@ public final class OutsideMining {
 		long from = windowStart(sacks, now);
 		Owed late = owed != null && owed.minedAt() >= from ? owed : null;
 		owed = null;
+		// after a stash transfer the message can't tell what was mined, so none of it counts
 		boolean transfer = transferAt >= 0 && transferAt >= from;
 		if (transfer || !clock.minedSince(from)) {
+			// not counted but in the sacks, so compacting them later must not take off mined items
 			compaction.free(Compaction.own(sacks, compacted));
 			tunnel.take();
 			return;

@@ -2,6 +2,7 @@ package dev.skysurveyor.money;
 
 import dev.skysurveyor.journal.JournalStats;
 
+// rateMillis is without breaks and pauses, moneyMillis also without the excluded shafts
 public record Worth(Double shafts, Double outside, Double inside, int counted, int valued, int excluded, long rateMillis,
 		long moneyMillis, Double spent, RareDrops rare, Double sold) {
 	public static final Worth NONE = new Worth(null, null, null, 0, 0, 0, 0, 0, null, null, null);

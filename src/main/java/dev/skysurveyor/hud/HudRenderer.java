@@ -193,7 +193,7 @@ public final class HudRenderer {
 		return box.background == HudLayout.Background.FRAME ? FrameRim.get() : FrameRim.NONE;
 	}
 
-	// not TooltipRenderUtil, iconographic recolours it
+	// not through TooltipRenderUtil: the Iconographic mod recolours that with the last hovered item
 	static void drawFrame(GuiGraphicsExtractor graphics, int width, int height, int color) {
 		int x = PADDING - FRAME_OVERHANG;
 		int w = width - 2 * PADDING + 2 * FRAME_OVERHANG;

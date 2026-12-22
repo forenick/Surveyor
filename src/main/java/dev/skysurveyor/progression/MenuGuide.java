@@ -14,7 +14,9 @@ import dev.skysurveyor.detection.TextPatterns;
 public final class MenuGuide {
 	static final long WAIT_MILLIS = 60_000;
 	static final long CLOSED_MILLIS = 250;
+	// not up by then = the player hasn't unlocked it, so it must not hold up the first scan
 	static final long NO_SHOW_MILLIS = 5000;
+	// the scroll arrow is gone for a moment while the menu scrolls, so wait before giving up on the rest
 	static final long DEAD_END_MILLIS = 2000;
 
 	public enum Step {
@@ -81,6 +83,7 @@ public final class MenuGuide {
 			if (now - started > WAIT_MILLIS) menu = null;
 			return Step.NONE;
 		}
+		// another menu or screen: the player went on, don't pull them back to the journal
 		if (screen) {
 			menu = null;
 			return Step.NONE;

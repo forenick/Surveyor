@@ -64,6 +64,7 @@ public final class LeapBook {
 		Sample known = in(swords, sword, sample.bucket());
 		if (known == null || known.agrees(sample)) return with(sword, sample);
 		Sample doubt = in(doubts, sword, sample.bucket());
+		// one odd leap changes nothing, a second one like it does
 		if (doubt != null && doubt.agrees(sample)) return with(sword, sample);
 		return new LeapBook(swords, put(doubts, sword, sample, true));
 	}
@@ -133,7 +134,7 @@ public final class LeapBook {
 		return book.splitSneaking();
 	}
 
-	// old saves mix both kinds
+	// files from before the sneak keys mix both, the clearly slower ones are the sneaking leaps
 	private LeapBook splitSneaking() {
 		LeapBook book = this;
 		for (String sword : swords.keySet()) {
