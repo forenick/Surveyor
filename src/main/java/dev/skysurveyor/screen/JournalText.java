@@ -148,7 +148,12 @@ public final class JournalText {
 	}
 
 	public static String efficiency(JournalEntry entry) {
+		return efficiency(entry, null);
+	}
+
+	public static String efficiency(JournalEntry entry, Double usual) {
 		Double efficiency = Efficiency.shown(entry.mining());
-		return efficiency == null ? "§8-" : "§f" + Format.percent(efficiency);
+		if (efficiency == null) return "§8-";
+		return (EfficiencyStats.slow(efficiency, usual) ? "§c" : "§f") + Format.percent(efficiency);
 	}
 }

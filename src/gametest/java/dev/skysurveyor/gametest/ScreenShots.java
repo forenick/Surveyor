@@ -141,7 +141,7 @@ import dev.skysurveyor.util.Guard;
 
 public class ScreenShots implements FabricClientGameTest {
 	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls",
-			"looks", "portal", "progression", "cooldown", "xp", "leap", "card", "sell");
+			"looks", "portal", "progression", "cooldown", "xp", "gemprice", "leap", "card", "sell");
 	private static final Set<String> SHOTS = groups();
 	private static final int[] SCALES = scales();
 	private static final String STARTING = "Starting values until…";
@@ -265,6 +265,7 @@ public class ScreenShots implements FabricClientGameTest {
 				if (wants("hud")) editorExtras(context);
 				if (wants("cooldown")) cooldownShots(context);
 				if (wants("xp")) xpShots(context);
+				if (wants("gemprice")) gemPriceShots(context);
 				if (wants("overlays")) overlays(context);
 				if (wants("badges")) badgeShots(context);
 			}
@@ -405,6 +406,15 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		parkCursor(context);
 		context.takeScreenshot("progression-all-scale" + scale);
+		click(context, label("Price"), "price header");
+		context.waitTicks(5);
+		context.takeScreenshot("progression-sort-price-scale" + scale);
+		click(context, label("Price ▲"), "price header again");
+		context.waitTicks(5);
+		context.takeScreenshot("progression-sort-price-down-scale" + scale);
+		click(context, label("Pays back"), "pays back header");
+		context.waitTicks(5);
+		if (!has(context, label("Pays back ▲"))) throw new AssertionError("Pays back sort not back at scale " + scale);
 		bundleShots(context, scale);
 		if (has(context, label("Blue Cheese Goblin Omelette…"))) {
 			click(context, label("Blue Cheese Goblin Omelette…"), "forged row");
@@ -3327,6 +3337,18 @@ public class ScreenShots implements FabricClientGameTest {
 		close(held, land(context), "forward held");
 		context.getInput().releaseKey(options -> options.keyUp);
 
+		server.runCommand("fill -12 199 10 12 199 30 minecraft:air");
+		server.runCommand("tp @a 0.5 200 0.8 0 " + TEST_PITCH);
+		context.waitTicks(15);
+		context.getInput().holdKey(options -> options.keyShift);
+		context.waitTicks(3);
+		LeapPath.Point edge = predicted(context, "sneak at an edge");
+		if (edge.y() < 200 || edge.z() > 10.31) throw new AssertionError("The sneak ring went over the edge: " + edge);
+		leap(context, server);
+		close(edge, land(context), "sneak at an edge");
+		context.getInput().releaseKey(options -> options.keyShift);
+		server.runCommand("fill -12 199 10 12 199 30 minecraft:smooth_stone");
+
 		leapStart(context, server, TEST_PITCH);
 		leap(context, server);
 		context.waitFor(mc -> Surveyor.LEAP.landing() != null, 40);
@@ -3409,6 +3431,13 @@ public class ScreenShots implements FabricClientGameTest {
 	private static LeapPath.Point land(ClientGameTestContext context) {
 		context.waitFor(mc -> !mc.player.onGround(), 40);
 		context.waitFor(mc -> mc.player.onGround(), 200);
+		double last = Double.NaN;
+		for (int tick = 0; tick < 100; tick++) {
+			double speed = context.computeOnClient(mc -> mc.player.getDeltaMovement().horizontalDistance());
+			if (speed * speed < 9.0E-6 || Math.abs(speed - last) < 0.005) break;
+			last = speed;
+			context.waitTicks(1);
+		}
 		LeapPath.Point at = context.computeOnClient(mc -> new LeapPath.Point(mc.player.getX(), mc.player.getY(), mc.player.getZ()));
 		context.waitTicks(10);
 		return at;
@@ -3671,6 +3700,26 @@ public class ScreenShots implements FabricClientGameTest {
 		context.runOnClient(mc -> Surveyor.ENTRY_COOLDOWN.onEntered(Long.MIN_VALUE / 2));
 		context.setScreen(() -> null);
 		context.runOnClient(mc -> mc.player.containerMenu = mc.player.inventoryMenu);
+	}
+
+	private static void gemPriceShots(ClientGameTestContext context) {
+		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+		context.waitTicks(10);
+		clickButton(context, "+ New box");
+		context.waitTicks(10);
+		parkCursor(context);
+		context.getInput().typeChars("gem");
+		context.waitTicks(5);
+		context.takeScreenshot("hud-gem-price-search-scale2");
+		click(context, label("Gem price"), "Gem price");
+		context.waitTicks(10);
+		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.waitTicks(10);
+		context.takeScreenshot("hud-gem-price-box-scale2");
+		hover(context, sibling(button("+ New box"), -2), "undo");
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(5);
+		context.setScreen(() -> null);
 	}
 
 	private static void xpShots(ClientGameTestContext context) {

@@ -1,6 +1,7 @@
 package dev.skysurveyor.mining;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -13,8 +14,10 @@ import dev.skysurveyor.money.Valuer;
 
 import static dev.skysurveyor.journal.EntryBuilder.entry;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EfficiencyStatsTest {
 	private static JournalEntry shaft(String id, int percent, long seconds) {
@@ -59,5 +62,22 @@ class EfficiencyStatsTest {
 		assertNull(Efficiency.record(ENTRIES.get(6).mining()));
 		assertNull(PersonalBests.best(def, List.of(ENTRIES.get(5), ENTRIES.get(6)), List.of(), new SessionMoney(Valuer.ofNets(e -> null, m -> null), Excluded.NONE)).value());
 		assertEquals("70%", dev.skysurveyor.hud.HudData.pbText(def, best, 1));
+	}
+
+	@Test
+	void usualIsTheMiddleOfEachType() {
+		Map<String, Double> usual = EfficiencyStats.usual(ENTRIES);
+		assertEquals(0.68, usual.get("JASP"), 0.005);
+		assertEquals(0.51, usual.get("JADE"), 0.005);
+		assertNull(usual.get("TOPA"));
+	}
+
+	@Test
+	void slowAtFifteenPointsUnder() {
+		assertTrue(EfficiencyStats.slow(0.68, 0.85));
+		assertTrue(EfficiencyStats.slow(0.70, 0.85));
+		assertFalse(EfficiencyStats.slow(0.71, 0.85));
+		assertFalse(EfficiencyStats.slow(0.40, null));
+		assertFalse(EfficiencyStats.slow(null, 0.85));
 	}
 }

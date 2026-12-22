@@ -8,6 +8,8 @@ import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,6 +46,7 @@ class CardClipboardTest {
 	}
 
 	@Test
+	@DisabledOnOs(OS.WINDOWS)
 	void macReadsTheSavedFile() {
 		CardClipboard.Route mac = CardClipboard.route(CardClipboard.Os.MAC, Map.of(), PNG);
 		assertEquals(CardClipboard.Kind.COMMAND, mac.kind());

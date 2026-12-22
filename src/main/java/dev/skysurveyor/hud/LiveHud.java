@@ -369,6 +369,7 @@ public final class LiveHud {
 		SessionTotals withBreaks = totals.withBreaks(breaks, breakAfter);
 		data = HudData.live(withBreaks, allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(),
 				metalTier)
+				.gemPrices(money.rules())
 				.lastShaft(lastEntry, ShaftNames.defaults())
 				.money(HudData.Money.live(money.sessionMoney(), session == null ? null : session.id(), sessionEntries, sessionMining, breaks,
 						breakAfter, now, shaft != null ? shaftCoins : null, live == null ? null : live.rare(), shaftCoins, coins.worth(), coins.withShaft()))
@@ -468,9 +469,7 @@ public final class LiveHud {
 
 	private Map<String, Double> usualEfficiency() {
 		if (journal.entryCount() != usualCount || journal.firstEntry() != usualFirst) {
-			Map<String, Double> map = new HashMap<>();
-			for (EfficiencyStats.Type type : EfficiencyStats.of(journal.entries()).types()) map.put(type.type(), type.all().median());
-			usual = map;
+			usual = EfficiencyStats.usual(journal.entries());
 			usualCount = journal.entryCount();
 			usualFirst = journal.firstEntry();
 		}

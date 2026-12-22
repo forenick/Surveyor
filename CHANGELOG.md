@@ -4,6 +4,19 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.149
+- A shaft's efficiency shows red when it's 15% or more under your usual (suggested by gpotato458 on Discord).
+
+### 0.30.0-alpha.147
+- Gem price for the HUD and entry title: the shaft's gem at your Gem tier (suggested by pyr3__ on Discord).
+
+### 0.30.0-alpha.146
+- Click a column on Progression to sort by it (suggested by gpotato458 on Discord).
+
+### 0.30.0-alpha.145
+- The leap landing ring shows where your slide ends, not where you first touch the ground.
+- The leap landing ring stops at a ledge while you sneak, like you do (reported by pimentoenjoyer on Discord).
+
 ### 0.30.0-alpha.142
 - A Vanguard shaft's details show its sale.
 - A trade where you give items away doesn't count as a Vanguard sale.
