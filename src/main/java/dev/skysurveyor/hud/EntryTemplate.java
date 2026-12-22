@@ -159,7 +159,7 @@ public record EntryTemplate(String title, List<String> lines, String rules) {
 					i += 2;
 					continue;
 				}
-				if (HudLayout.COLOR_CODES.indexOf(next) >= 0 || next == 'r' || next == 'v') {
+				if (HudColor.CODES.indexOf(next) >= 0 || next == 'r' || next == 'v') {
 					if (i > start) parts.add(text.substring(start, i));
 					start = i;
 					i += 2;
@@ -191,7 +191,7 @@ public record EntryTemplate(String title, List<String> lines, String rules) {
 			int keep = i;
 			while (i + 1 < text.length() && text.charAt(i) == '§') {
 				char code = Character.toLowerCase(text.charAt(i + 1));
-				if (HudLayout.COLOR_CODES.indexOf(code) >= 0 || code == 'r') keep = i;
+				if (HudColor.CODES.indexOf(code) >= 0 || code == 'r') keep = i;
 				i += 2;
 			}
 			if (i >= text.length()) break;

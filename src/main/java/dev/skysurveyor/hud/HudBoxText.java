@@ -176,7 +176,7 @@ public final class HudBoxText {
 		return switch (value.graph(line.range())) {
 			case BAR -> {
 				Object now = value(value, line.range(), line.target(), data, example);
-				int rgb = HudLayout.argb(line.valueColor != null ? line.valueColor : box.valueColor);
+				int rgb = HudColor.argb(line.valueColor != null ? line.valueColor : box.valueColor);
 				if (now instanceof SkillLevels.Level level) yield level.need() <= 0 ? null : new HudGraph.Bar((double) level.done() / level.need(), rgb);
 				Long max = data.max(value, example);
 				if (!(now instanceof Number n) || max == null || max <= 0) yield null;
@@ -189,7 +189,7 @@ public final class HudBoxText {
 			case LINE -> {
 				List<Double> points = data.efficiencyTrack(example);
 				yield points.size() < 2 ? null
-						: HudGraph.Line.of(points, data.usualEfficiency(example), HudLayout.argb(line.valueColor != null ? line.valueColor : box.valueColor));
+						: HudGraph.Line.of(points, data.usualEfficiency(example), HudColor.argb(line.valueColor != null ? line.valueColor : box.valueColor));
 			}
 			case NONE -> null;
 		};
@@ -331,7 +331,7 @@ public final class HudBoxText {
 					continue;
 				}
 				char code = Character.toLowerCase(text.charAt(i + 1));
-				if (HudLayout.COLOR_CODES.indexOf(code) >= 0 || code == 'r' || code == 'v') {
+				if (HudColor.CODES.indexOf(code) >= 0 || code == 'r' || code == 'v') {
 					styles.setLength(0);
 					if (code == 'r') {
 						color = box.labelColor;
@@ -555,7 +555,7 @@ public final class HudBoxText {
 		for (int i = 0; i + 1 < upTo; i++) {
 			if (line.charAt(i) != '§') continue;
 			char code = Character.toLowerCase(line.charAt(++i));
-			if (HudLayout.COLOR_CODES.indexOf(code) >= 0 || code == 'r') {
+			if (HudColor.CODES.indexOf(code) >= 0 || code == 'r') {
 				color = "§" + code;
 				styles.setLength(0);
 			} else if ("klmno".indexOf(code) >= 0) {
