@@ -1,6 +1,5 @@
 package dev.skysurveyor;
 
-import java.util.Map;
 import java.util.UUID;
 
 import net.fabricmc.api.ClientModInitializer;
@@ -54,6 +53,7 @@ import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.ShaftRecorder;
 import dev.skysurveyor.report.LiveGear;
+import dev.skysurveyor.report.LiveReport;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.skills.LiveSkills;
 import dev.skysurveyor.sound.LiveSounds;
@@ -111,6 +111,8 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveChecks CHECKS = new LiveChecks(EFFECTS::onSkyblock, MONEY, GUIDE, EVENT_LOG, JOURNAL, LIVE_JOURNAL::skippedLines, SETTINGS,
 			() -> lastCrash);
 	public static final LiveGear GEAR = new LiveGear();
+	public static final LiveReport REPORT = new LiveReport(JOURNAL, SETTINGS, MONEY, GUIDE, PROGRESSION_ROWS, PROGRESSION::goal, ABILITY::view, EFFECTS,
+			Surveyor::flaskRunning, HUD, GEAR, CHECKS, EVENT_LOG, RECORDER, () -> lastCrash, LIVE_JOURNAL::skippedLines, MOD_ID);
 	public static final LiveGoalAlert GOAL_ALERT = new LiveGoalAlert(HUD::goal, LiveHud::modScreenOpen, () -> SETTINGS.get().mining().isGoalAlert(),
 			ALERT_TITLE);
 	public static final ErrorNotice ERROR_NOTICE = new ErrorNotice();
@@ -161,9 +163,5 @@ public class Surveyor implements ClientModInitializer {
 
 	public static Fiesta.State fiestaState() {
 		return JOURNAL.fiestaState(System.currentTimeMillis(), flaskRunning());
-	}
-
-	public static Map<String, Integer> journalSkippedLines() {
-		return LIVE_JOURNAL.skippedLines();
 	}
 }

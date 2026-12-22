@@ -271,7 +271,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		left.child(noteBox);
 
 		left.child(heading("Which session", true));
-		List<LiveReport.SessionPick> sessions = LiveReport.sessions(SESSIONS);
+		List<LiveReport.SessionPick> sessions = Surveyor.REPORT.sessions(SESSIONS);
 		Long picked = pickedSession(sessions);
 		left.child(pickRow("None", "", picked == null, () -> change(options.withSession(ReportOptions.NONE))));
 		for (LiveReport.SessionPick session : sessions) {
@@ -503,7 +503,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	private void rebuildReport() {
 		int asked = ++version;
 		updateBottom();
-		LiveReport.Gathered gathered = Guard.get("report gather", () -> LiveReport.gather(minecraft, id, options), () -> null);
+		LiveReport.Gathered gathered = Guard.get("report gather", () -> Surveyor.REPORT.gather(minecraft, id, options), () -> null);
 		if (gathered == null) {
 			failed();
 			return;
@@ -511,7 +511,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		Path folder = DataFolder.in(minecraft.gameDirectory.toPath());
 		Surveyor.IO.execute(() -> {
 			if (asked != version) return;
-			LiveReport.Built made = Guard.get("report build", () -> LiveReport.build(gathered, folder), () -> null);
+			LiveReport.Built made = Guard.get("report build", () -> Surveyor.REPORT.build(gathered, folder), () -> null);
 			minecraft.execute(() -> Guard.run("report shown", () -> {
 				if (asked != version) return;
 				if (made == null) {
@@ -597,7 +597,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		Surveyor.IO.execute(() -> {
 			Path written = Guard.get("report zip", () -> {
 				try {
-					return LiveReport.zip(made, gameDir);
+					return Surveyor.REPORT.zip(made, gameDir);
 				} catch (java.io.IOException e) {
 					throw new java.io.UncheckedIOException(e);
 				}
