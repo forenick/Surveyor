@@ -66,6 +66,25 @@ class MathSheetTest {
 	}
 
 	@Test
+	void copiedTextHasNoWindowsLineEndings() {
+		YourNumbers n = seeded();
+		assertFalse(sheet(guide(n), n, "PERI", 0, 1).plain().contains("\r"));
+	}
+
+	@Test
+	void hoversNameNoInternalSources() {
+		YourNumbers n = seeded();
+		for (MathSheet.Section section : sheet(guide(n), n, "PERI", 0, 1).sections()) {
+			for (MathSheet.Line line : section.lines()) {
+				if (!(line instanceof Sum sum)) continue;
+				for (MathSheet.Part part : sum.numbers()) {
+					for (String hover : part.tip()) assertFalse(hover.matches(".*([Rr]esearch \\d|[Gg]ame log \\d|\\bCW ).*"), hover);
+				}
+			}
+		}
+	}
+
+	@Test
 	void resultsAreTheGuides() {
 		YourNumbers n = seeded();
 		ShaftModel.Guide g = guide(n);
