@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Function;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -123,10 +122,6 @@ public final class Owned {
 		return a.state() == State.HAS ? (Integer) (a.have().tier() + 1) : a.state() == State.NONE ? (Integer) 0 : null;
 	}
 
-	public Function<String, Have> mine(Place place, long now) {
-		return id -> answer(id, place, now).have();
-	}
-
 	public Map<String, Answer> all(Place place, long now) {
 		Map<String, Answer> out = new LinkedHashMap<>();
 		for (Upgrade u : all.list()) out.put(u.id(), answer(u.id(), place, now));
@@ -155,14 +150,6 @@ public final class Owned {
 		OK,
 		MISSING,
 		UNKNOWN
-	}
-
-	public static Base base(Gear gear, Upgrade u, Place place, long now) {
-		return check(gear, u, place, now).base();
-	}
-
-	public static String inTheWay(Gear gear, Upgrade u, Place place, long now) {
-		return check(gear, u, place, now).inTheWay();
 	}
 
 	static Checked check(Gear gear, Upgrade u, Place place, long now) {

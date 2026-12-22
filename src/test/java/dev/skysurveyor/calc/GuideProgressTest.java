@@ -8,14 +8,15 @@ import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.detection.Corpse;
-import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
-import dev.skysurveyor.mining.MiningStats;
 
+import static dev.skysurveyor.calc.LearnerInputBuilder.input;
+import static dev.skysurveyor.journal.SessionBuilder.session;
+import static dev.skysurveyor.mining.MiningStatsBuilder.stats;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -28,8 +29,8 @@ class GuideProgressTest {
 	}
 
 	private static GuideProgress progress(List<JournalEntry> entries, Map<String, Double> typed) {
-		List<SessionSummary> sessions = entries.isEmpty() ? List.of() : List.of(new SessionSummary(1, entries, coins(entries), List.of()));
-		Learner.Input in = new Learner.Input(sessions, e -> null, e -> 100_000.0, typed, 0, TextPatterns.defaults());
+		List<SessionSummary> sessions = entries.isEmpty() ? List.of() : List.of(session(1, entries).mining(coins(entries)).build());
+		Learner.Input in = input(sessions).outside(100_000.0).typed(typed).build();
 		return GuideProgress.of(in, Learner.learn(in, DATA), DATA);
 	}
 
@@ -45,7 +46,7 @@ class GuideProgressTest {
 	private static JournalEntry mined(long at) {
 		return EntryBuilder.entry().sessionId(1).enteredAt(at).shaftId("JASP_1").durationMillis(760_000)
 				.corpses(List.of(new Corpse("Lapis", true))).gems(new GemYield("Jasper", 935_000, 165_000, 0, 0, 0))
-				.mining(new MiningStats(700_000, 60_000, 1_000, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0)).build();
+				.mining(stats().build()).build();
 	}
 
 	private static String plain(String text) {
@@ -100,8 +101,8 @@ class GuideProgressTest {
 	void aShaftFromBeforeTheRangeCounts() {
 		List<JournalEntry> all = new ArrayList<>(List.of(mined(0)));
 		all.addAll(skips(12));
-		Learner.Input in = new Learner.Input(List.of(new SessionSummary(1, skips(12), coins(skips(12)), List.of())), e -> null, e -> 100_000.0,
-				Map.of(NumberId.TICKS_4000.key(), 11.0), 0, TextPatterns.defaults(), null, null, all, 0);
+		Learner.Input in = input(session(1, skips(12)).mining(coins(skips(12))).build()).outside(100_000.0)
+				.typed(Map.of(NumberId.TICKS_4000.key(), 11.0)).allTime(all).build();
 		GuideProgress progress = GuideProgress.of(in, Learner.learn(in, DATA), DATA);
 		assertFalse(progress.shows());
 		assertTrue(progress.hover().contains("§7Mining numbers: §aTracked"));
@@ -129,8 +130,7 @@ class GuideProgressTest {
 	void coinsPerSpawnCountsToo() {
 		assertEquals("Starting values until yours are in: 0 of 5 spawns, 0 of 1 mined shaft, 0 of 10 shafts",
 				plain(progress(List.of(), Map.of(NumberId.SPAWN.key(), 90.0)).line()));
-		Learner.Input old = new Learner.Input(List.of(new SessionSummary(1, skips(12))), e -> null, e -> 100_000.0, Map.of(), 0,
-				TextPatterns.defaults());
+		Learner.Input old = input(new SessionSummary(1, skips(12))).outside(100_000.0).build();
 		GuideProgress progress = GuideProgress.of(old, Learner.learn(old, DATA), DATA);
 		assertEquals("Starting values until yours are in: 0 of 5 spawns, 0 of 1 mined shaft", plain(progress.line()));
 	}
@@ -139,8 +139,7 @@ class GuideProgressTest {
 	void onlySpawnsWithCoinsCount() {
 		List<JournalEntry> entries = new ArrayList<>(skips(5));
 		entries.add(mined(10_000_000L));
-		Learner.Input in = new Learner.Input(List.of(new SessionSummary(1, entries, coins(entries.subList(0, 1)), List.of())), e -> null, e -> 1_000_000.0,
-				Map.of(), 0, TextPatterns.defaults());
+		Learner.Input in = input(session(1, entries).mining(coins(entries.subList(0, 1))).build()).outside(1_000_000.0).build();
 		YourNumbers numbers = Learner.learn(in, DATA);
 		assertEquals(Source.START, numbers.num(NumberId.COINS_PER_SPAWN).source());
 		assertEquals(Source.TRACKED, numbers.num(NumberId.SPAWN).source());
@@ -160,8 +159,7 @@ class GuideProgressTest {
 	}
 
 	private static String spawnsOf(List<JournalEntry> entries) {
-		Learner.Input in = new Learner.Input(List.of(new SessionSummary(1, entries, coins(entries), List.of())), e -> null, e -> 100_000.0, Map.of(), 0,
-				TextPatterns.defaults(), Fiesta.State.COLE, null);
+		Learner.Input in = input(session(1, entries).mining(coins(entries)).build()).outside(100_000.0).state(Fiesta.State.COLE).build();
 		YourNumbers numbers = Learner.learn(in, DATA);
 		GuideProgress progress = GuideProgress.of(in, numbers, DATA);
 		assertEquals(progress.spawnsIn(), numbers.ownSpawns());

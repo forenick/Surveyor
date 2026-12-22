@@ -149,13 +149,13 @@ class CorpseCountsTest {
 	@Test
 	void allTimeTotals() throws Exception {
 		List<JournalEntry> entries = new ArrayList<>(realJournal());
-		JournalStats.AllTime before = JournalStats.allTime(entries);
+		JournalStats.AllTime before = JournalStats.allTime(entries, List.of(), List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE);
 		JournalEntry aqua = aqua2();
 		JournalEntry chatOnly = EntryBuilder.from(aqua).sessionId(aqua.sessionId() + 1).enteredAt(aqua.enteredAt() + 600_000)
 				.corpses(List.of()).build();
 		entries.add(aqua);
 		entries.add(chatOnly);
-		JournalStats.AllTime after = JournalStats.allTime(entries);
+		JournalStats.AllTime after = JournalStats.allTime(entries, List.of(), List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE);
 		assertEquals(before.looted().get("Lapis") + 2, after.looted().get("Lapis"));
 		assertEquals(before.corpsesSeen().get("Lapis") + 2, after.corpsesSeen().get("Lapis"));
 		assertEquals(before.corpsesSeen().get("Tungsten") + 2, after.corpsesSeen().get("Tungsten"));

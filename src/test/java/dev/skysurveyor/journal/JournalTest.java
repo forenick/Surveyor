@@ -34,7 +34,7 @@ class JournalTest {
 
 	private final List<JournalEntry> entries = new ArrayList<>();
 	private boolean inMines = true;
-	private final Journal journal = new Journal(TextPatterns.defaults(), () -> inMines, entries::add);
+	private final Journal journal = new Journal(TextPatterns.defaults(), () -> inMines, entries::add, () -> Journal.SESSION_GAP_MILLIS);
 	private long now;
 	private final ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), event -> journal.onEvent(event, now));
 
@@ -121,7 +121,7 @@ class JournalTest {
 		assertEquals(0, journal.activeSession(Journal.SESSION_GAP_MILLIS).id());
 		assertNull(journal.activeSession(Journal.SESSION_GAP_MILLIS + 1));
 		assertNull(new Journal(TextPatterns.defaults(), () -> true, e -> {
-		}).activeSession(0), "no session before any activity");
+		}, () -> Journal.SESSION_GAP_MILLIS).activeSession(0), "no session before any activity");
 	}
 
 	@Test
@@ -246,7 +246,7 @@ class JournalTest {
 		visitShaft(MINUTE + 3_000, "JADE_1");
 
 		Journal restarted = new Journal(TextPatterns.defaults(), () -> true, entry -> {
-		});
+		}, () -> Journal.SESSION_GAP_MILLIS);
 		restarted.resume(entries);
 		assertEquals(journal.session(), restarted.session());
 		restarted.onBlockHit(MINUTE + 5 * MINUTE);
@@ -262,7 +262,7 @@ class JournalTest {
 		visitShaft(MINUTE + 3_000, "JADE_1");
 
 		Journal restarted = new Journal(TextPatterns.defaults(), () -> true, entry -> {
-		});
+		}, () -> Journal.SESSION_GAP_MILLIS);
 		restarted.resume(entries);
 		restarted.resumeActivity(0, 20 * MINUTE);
 		assertEquals(0, restarted.activeSession(30 * MINUTE).id());

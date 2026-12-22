@@ -119,13 +119,13 @@ class PowderListTest {
 		shaft.put("Mining Fortune", seen(51, 0, 0));
 		shaft.put("Warm Heart", new Gear.Perk(NOW, 20, 50, false, 21));
 		shaft.put("Steady Hand", seen(0, 100, 0));
-		gear.tree("shaft mine", true, shaft, NOW);
+		gear.tree("shaft mine", true, shaft, true, true, NOW);
 		Map<String, Gear.Perk> spawn = new LinkedHashMap<>();
 		spawn.put("Rags to Riches", seen(10, 50, 11));
 		spawn.put("Surveyor", seen(5, 20, 6));
 		spawn.put("Mining Master", seen(3, 10, 4));
-		gear.tree("spawning", false, spawn, NOW);
-		gear.tree("shaft mine", false, Map.of("Rags to Riches", seen(21, 50, 21)), NOW + 1);
+		gear.tree("spawning", false, spawn, true, true, NOW);
+		gear.tree("shaft mine", false, Map.of("Rags to Riches", seen(21, 50, 21)), true, true, NOW + 1);
 		Gear.Trees trees = gear.trees(NOW + 2);
 		assertEquals("shaft mine", trees.shaft());
 		assertEquals("spawning", trees.tunnels());
@@ -161,8 +161,7 @@ class PowderListTest {
 		assertEquals(42, back.perk("Speedy Mineman", NOW).level());
 		assertEquals(0, back.perk("Speedy Mineman", NOW).next());
 		Owned owned = Owned.of(ALL, back);
-		ProgressionList.Input in = new ProgressionList.Input(ConsumableRowsTest.player(), ALL, owned.all(Owned.Place.SHAFT, NOW),
-				owned.all(Owned.Place.TUNNELS, NOW), Map.of(), UpgradePrices.of(ALL, id -> null, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of());
+		ProgressionList.Input in = ProgressionInputBuilder.input(ConsumableRowsTest.player(), ALL, owned, NOW).book(id -> null).build();
 		ProgressionList.Result result = ProgressionList.build(in);
 		assertFalse(result.perksSeen());
 		assertEquals(List.of(), result.perks());

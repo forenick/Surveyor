@@ -18,6 +18,7 @@ import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Valuer;
 
+import static dev.skysurveyor.journal.SessionBuilder.session;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -51,7 +52,7 @@ class JournalStatsTest {
 	@Test
 	void sessionWithoutAShaftRunsToItsLastMining() {
 		List<MiningEntry> mining = List.of(new MiningEntry(MiningEntry.VERSION, 1_000, 61_000, Map.of("Glacite", 5L), false, null));
-		assertEquals(60_000, new JournalStats.SessionSummary(1_000, List.of(), mining, List.of()).lengthMillis());
+		assertEquals(60_000, session(1_000, List.of()).mining(mining).build().lengthMillis());
 		assertEquals(0, new JournalStats.SessionSummary(1_000, List.of()).lengthMillis());
 	}
 
@@ -68,7 +69,7 @@ class JournalStatsTest {
 
 	@Test
 	void dropChancesFromTheRealSession() throws Exception {
-		JournalStats.Drops lapis = JournalStats.allTime(realJournal()).drops().get("Lapis");
+		JournalStats.Drops lapis = JournalStats.allTime(realJournal(), List.of(), List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE).drops().get("Lapis");
 		assertEquals(7, lapis.corpses());
 		assertEquals(new JournalStats.ItemDrop(3, 3), lapis.items().get("Enchanted Umber"));
 		assertEquals(new JournalStats.ItemDrop(2, 140), lapis.items().get("Flawed Peridot Gemstone"));
@@ -81,7 +82,7 @@ class JournalStatsTest {
 		CorpseLoot loot = new CorpseLoot("Umber", false, List.of(new ItemCount("Enchanted Umber", 2),
 				new ItemCount("Enchanted Umber", 3)), 0);
 		JournalEntry entry = EntryBuilder.entry().loots(List.of(loot)).build();
-		JournalStats.Drops umber = JournalStats.allTime(List.of(entry)).drops().get("Umber");
+		JournalStats.Drops umber = JournalStats.allTime(List.of(entry), List.of(), List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE).drops().get("Umber");
 		assertEquals(new JournalStats.ItemDrop(1, 5), umber.items().get("Enchanted Umber"));
 	}
 
@@ -128,7 +129,7 @@ class JournalStatsTest {
 		long later = 1_794_500_000_000L;
 		entries.add(entry(later, later + 60_000, "JADE_C", 30_000L, 50_000,
 				List.of(new Corpse("Lapis", true), new Corpse("Lapis", true), new Corpse("Vanguard", true))));
-		JournalStats.AllTime stats = JournalStats.allTime(entries);
+		JournalStats.AllTime stats = JournalStats.allTime(entries, List.of(), List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE);
 		assertEquals(7, stats.shafts());
 		assertEquals(2, stats.sessions());
 		assertEquals(43_436 + 50_000, stats.powder());

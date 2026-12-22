@@ -44,7 +44,7 @@ class ShaftLoopsTest {
 
 	private JournalEntry shaft(long entered, long millis, double net) {
 		JournalEntry entry = EntryBuilder.entry().sessionId(START).shaftId("JADE_1").enteredAt(START + entered).durationMillis(millis).build();
-		values.put(entry, new ShaftValue(List.of(new Line(Part.MINED, "Fine Jade Gemstone", 1, net)), List.of()));
+		values.put(entry, ShaftValues.of(new Line(Part.MINED, "Fine Jade Gemstone", 1, net)));
 		return entry;
 	}
 

@@ -24,7 +24,7 @@ class OldSessionsTest {
 			Path stashFile = dir.resolve("stash.jsonl");
 			List<StashEntry> stash = read(stashFile, StashEntry.class, e -> e.grew() > 0);
 			StringBuilder out = new StringBuilder();
-			out.append("time ").append(JournalStats.allTime(entries, mining, breaks).timeMillis()).append('\n');
+			out.append("time ").append(JournalStats.allTime(entries, mining, breaks, Breaks.BREAK_MILLIS, SessionBook.NONE).timeMillis()).append('\n');
 			for (SessionSummary session : JournalStats.sessions(entries, mining, breaks)) {
 				out.append(String.format(Locale.ROOT, "%d shafts=%d outside=%d length=%d shafts/h=%s per1k/h=%s", session.start(),
 						session.shafts(), session.mining().size(), session.lengthMillis(), rate(session.shaftsPerHour()),

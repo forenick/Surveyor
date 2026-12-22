@@ -65,7 +65,7 @@ class ShaftModelTest {
 		double freeze = values.get(NumberId.FREEZE);
 		double perCold = ColdModel.exposure(freeze) / 100;
 		nums.put(NumberId.CAMPFIRE, new Num(ColdModel.secondsUntil(150, perCold) - freeze, Source.CALCULATED, null, 0, null));
-		return new YourNumbers(nums, spawnGem);
+		return new YourNumbers(nums, spawnGem, YourNumbers.PerState.NONE);
 	}
 
 	private static void gains(ShaftModel.Guide guide, String code, double[] gain, double[] campfire) {
@@ -224,7 +224,11 @@ class ShaftModelTest {
 	}
 
 	private static YourNumbers.LayoutNum layout(double efficiency, double weight) {
-		return new YourNumbers.LayoutNum(new Num(efficiency, Source.TRACKED, efficiency, 3, "shafts"), weight, 0, 0);
+		return layout(new Num(efficiency, Source.TRACKED, efficiency, 3, "shafts"), weight);
+	}
+
+	static YourNumbers.LayoutNum layout(Num efficiency, double weight) {
+		return new YourNumbers.LayoutNum(efficiency, new Num(0, Source.CALCULATED, null, 0, null), weight, 0, 0, null);
 	}
 
 	@Test
@@ -260,7 +264,7 @@ class ShaftModelTest {
 
 	private static YourNumbers.LayoutNum layout(double efficiency, double weight, double route) {
 		return new YourNumbers.LayoutNum(new Num(efficiency, Source.TRACKED, efficiency, 3, "shafts"), new Num(route, Source.CALCULATED, null, 0, null),
-				weight, 0, 0);
+				weight, 0, 0, null);
 	}
 
 	@Test
@@ -380,8 +384,8 @@ class ShaftModelTest {
 		Num fast = new Num(0.68, Source.SET, null, 0, null);
 		Map<NumberId, Double> v = player();
 		v.put(NumberId.CLOSE_CALL, 0.05);
-		YourNumbers yours = numbers(v, "PERI").withLayouts(Map.of("PERI_1", new YourNumbers.LayoutNum(slow, 0.5, 0, 0), "PERI_2",
-				new YourNumbers.LayoutNum(fast, 0.5, 0, 0)));
+		YourNumbers yours = numbers(v, "PERI").withLayouts(Map.of("PERI_1", layout(slow, 0.5), "PERI_2",
+				layout(fast, 0.5)));
 		ShaftModel.Guide guide = ShaftModel.run(yours, Map.of("PERI", PRICES.get("PERI")), CAMPFIRE, DATA);
 		double green = 0;
 		double yellow = 0;

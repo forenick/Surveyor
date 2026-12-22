@@ -69,8 +69,12 @@ class ProgressionTest {
 		return GAME.start().withBoost(2, 560);
 	}
 
+	static Double price(Upgrades.Upgrade upgrade, int tier, Have have, Map<String, Double> prices) {
+		return Valued.price(upgrade, tier, have, prices, Map.of(), false);
+	}
+
 	static Valued.Player midPlayer() {
-		return new Valued.Player(mid(), midContext(), PRICES, GAME, DATA);
+		return new Valued.Player(mid(), midContext(), PRICES, GAME, DATA, Rules.State.NONE);
 	}
 
 	static Valued.Player midPlayer(Rules.State rules) {
@@ -153,8 +157,8 @@ class ProgressionTest {
 		nums.put(NumberId.CAMPFIRE, new Num(ColdModel.campfireSeconds(values.get(NumberId.FREEZE), 1), Source.CALCULATED, null, 0, null));
 		Map<String, LayoutNum> lay = new LinkedHashMap<>();
 		layouts.forEach((id, t) -> lay.put(id, new LayoutNum(new Num(t[0], Source.TRACKED, t[0], 5, "shafts"), new Num(t[2], Source.TRACKED, t[2], 3, "shafts"),
-				t[1], 5, 10)));
-		return new YourNumbers(nums, "PERI").withLayouts(lay);
+				t[1], 5, 10, null)));
+		return new YourNumbers(nums, "PERI", YourNumbers.PerState.NONE).withLayouts(lay);
 	}
 
 	private static Map<String, Double> stats(Object... kv) {
@@ -273,7 +277,7 @@ class ProgressionTest {
 
 	@Test
 	void lustrousAgainstGlacial() {
-		Valued.Player glacial = new Valued.Player(r19(), r19Context(), R19_PRICES, GAME, DATA);
+		Valued.Player glacial = new Valued.Player(r19(), r19Context(), R19_PRICES, GAME, DATA, Rules.State.NONE);
 		assertEquals(52322075.05803134, glacial.leaving(), 0.01);
 		assertEquals(52261034.63000173 - 52322075.05803134, glacial.gain(LUSTROUS), 0.5);
 		YourNumbers lus = glacial.with(LUSTROUS);
@@ -284,17 +288,17 @@ class ProgressionTest {
 		assertEquals(0.5574911667831602, lus.get(NumberId.EFFICIENCY), 1e-12);
 		assertEquals(0.5574911667831602, lus.layouts().get("JASP_1").efficiency().value(), 1e-12);
 		assertEquals(103.0406191742092, lus.get(NumberId.SPAWN), 1e-9);
-		Valued.Player kept = new Valued.Player(r19(), r19Context().withTicks(true, false, 0), R19_PRICES, GAME, DATA);
+		Valued.Player kept = new Valued.Player(r19(), r19Context().withTicks(true, false, 0), R19_PRICES, GAME, DATA, Rules.State.NONE);
 		assertEquals(52289030.17793769 - 52322075.05803134, kept.gain(LUSTROUS), 0.5);
 		assertEquals(0.5579399141630901, kept.with(LUSTROUS).get(NumberId.EFFICIENCY), 1e-15);
-		Valued.Player whole = new Valued.Player(r19(), r19Context().withTicks(false, false, 0.0057), R19_PRICES, GAME, DATA);
+		Valued.Player whole = new Valued.Player(r19(), r19Context().withTicks(false, false, 0.0057), R19_PRICES, GAME, DATA, Rules.State.NONE);
 		assertEquals(52145873.751861535 - 52322075.05803134, whole.gain(LUSTROUS), 0.5);
 		assertEquals(11.0, whole.with(LUSTROUS).get(NumberId.TICKS_4000));
 		assertEquals(103.14720718827462, whole.with(LUSTROUS).get(NumberId.SPAWN), 1e-9);
 		for (Valued.Player p : List.of(glacial, kept, whole)) assertTrue(Math.abs(p.gain(LUSTROUS) / p.leaving()) < 0.004);
 		YourNumbers base = r19();
 		Valued.Player fallback = new Valued.Player(base.withNum(NumberId.SETUP, new Num(72, Source.TRACKED, 72.0, 5, "shafts")), GAME.start(), R19_PRICES, GAME,
-				DATA);
+				DATA, Rules.State.NONE);
 		assertEquals(49155171.64518727, fallback.leaving(), 0.01);
 		assertEquals(49133074.11014345 - 49155171.64518727, fallback.gain(LUSTROUS), 0.5);
 	}
@@ -302,7 +306,8 @@ class ProgressionTest {
 	@Test
 	void glacialRowBeforeAndAfterTracking() {
 		YourNumbers player = r19().withNum(NumberId.SETUP, new Num(72, Source.TRACKED, 72.0, 5, "shafts"));
-		TunnelNumbers logs = new TunnelNumbers(41.80530592734225, 5.124259292512121, 102.8246073298429, 0.27010582607882283, MiningMeter.BOOST, 55, 159, 27845);
+		TunnelNumbers logs = new TunnelNumbers(41.80530592734225, 5.124259292512121, 102.8246073298429, 0.27010582607882283, MiningMeter.BOOST, 55, 159,
+				27845, Map.of(), List.of());
 		StatMap.Context before = ProgressionRows.tracked(GAME.start(), TunnelNumbers.NONE, null);
 		StatMap.Context after = ProgressionRows.tracked(GAME.start(), logs, null);
 		assertEquals(GAME.start(), before);
@@ -313,8 +318,8 @@ class ProgressionTest {
 		assertEquals(1 - 0.27010582607882283, after.handShare());
 		assertNull(after.speedTunnel());
 		assertNull(after.boostRate());
-		Valued.Player was = new Valued.Player(player, before, R19_PRICES, GAME, DATA);
-		Valued.Player now = new Valued.Player(player, after, R19_PRICES, GAME, DATA);
+		Valued.Player was = new Valued.Player(player, before, R19_PRICES, GAME, DATA, Rules.State.NONE);
+		Valued.Player now = new Valued.Player(player, after, R19_PRICES, GAME, DATA, Rules.State.NONE);
 		Map<String, Double> row = Valued.step(UPGRADES, UPGRADES.get("glacial_drill"), 0, i -> new Have(-1, 3, true, null));
 		assertEquals(49155171.64518727, was.leaving(), 0.01);
 		assertEquals(was.leaving(), now.leaving());
@@ -337,7 +342,7 @@ class ProgressionTest {
 
 	@Test
 	void whatPointsAreWorthForPlayer() {
-		Valued.Player p = new Valued.Player(r19(), r19Context(), R19_PRICES, GAME, DATA);
+		Valued.Player p = new Valued.Player(r19(), r19Context(), R19_PRICES, GAME, DATA, Rules.State.NONE);
 		assertEquals(225971.21338674243, p.gain(Map.of("mining_speed", 100.0)), 0.5);
 		assertEquals(1869666.3148778114, p.gain(Map.of("mining_fortune", 100.0)), 0.5);
 		assertEquals(2681267.052872023, p.gain(Map.of("pristine", 1.0)), 0.5);
@@ -431,43 +436,46 @@ class ProgressionTest {
 	@Test
 	void pricesFromTheFile() {
 		Upgrade prismatic = UPGRADES.get("drill_prismatic");
-		assertEquals(12 * 1840999.1, Valued.price(prismatic, 4, new Have(2), BAZAAR), 1e-3);
-		assertEquals(16 * 1840999.1, Valued.price(prismatic, 4, Have.NONE, BAZAAR), 1e-3);
-		assertEquals(1365547.8, Valued.price(UPGRADES.get("drill_lapidary"), 4, new Have(1), BAZAAR));
-		assertEquals(5 * 3847499.8, Valued.price(UPGRADES.get("drill_polarvoid"), 4, Have.NONE, BAZAAR), 1e-3);
-		assertNull(Valued.price(UPGRADES.get("drill_blue_cheese"), 0, Have.NONE, BAZAAR));
+		assertEquals(12 * 1840999.1, price(prismatic, 4, new Have(2), BAZAAR), 1e-3);
+		assertEquals(16 * 1840999.1, price(prismatic, 4, Have.NONE, BAZAAR), 1e-3);
+		assertEquals(1365547.8, price(UPGRADES.get("drill_lapidary"), 4, new Have(1), BAZAAR));
+		assertEquals(5 * 3847499.8, price(UPGRADES.get("drill_polarvoid"), 4, Have.NONE, BAZAAR), 1e-3);
+		assertNull(price(UPGRADES.get("drill_blue_cheese"), 0, Have.NONE, BAZAAR));
 		Upgrade cheese = UPGRADES.get("drill_blue_cheese");
 		Map<String, Double> prices = Map.of("GOBLIN_OMELETTE_BLUE_CHEESE", 237_000_000.0, "GOBLIN_OMELETTE", 1_100_000.0, "GOBLIN_EGG_BLUE", 2_167_708.0,
 				"FLAWLESS_SAPPHIRE_GEM", 2_500_000.0);
-		assertEquals(1_100_000 + 96 * 2_167_708.0 + 2_500_000, Valued.price(cheese, 0, Have.NONE, prices), 1e-3);
+		assertEquals(1_100_000 + 96 * 2_167_708.0 + 2_500_000, price(cheese, 0, Have.NONE, prices), 1e-3);
 		Upgrade engine = UPGRADES.get("drill_engine");
 		int top = engine.tiers().size() - 1;
 		assertTrue(engine.tiers().get(top).forge().stream().anyMatch(p -> p.id().equals(engine.tiers().get(top - 1).items().getFirst())));
 		Upgrade slot = UPGRADES.get("divan_helmet_amber_0");
 		Map<String, Double> gems = Map.of("PERFECT_AMBER_GEM", 10_000_000.0, "GEMSTONE_CHAMBER", 5_000_000.0);
-		assertEquals(10_000_000.0, Valued.price(slot, 4, new Have(-1, -1, true, null), gems));
-		assertEquals(15_000_000.0, Valued.price(slot, 4, Have.NONE, gems));
-		assertEquals(500 * 2.0 + 1000 * 2.0, Valued.price(UPGRADES.get("cut_loose"), 1, Have.NONE, Map.of("ESSENCE_FOSSIL", 2.0)), 1e-9);
+		assertEquals(10_000_000.0, price(slot, 4, new Have(-1, -1, true, null), gems));
+		assertEquals(15_000_000.0, price(slot, 4, Have.NONE, gems));
+		assertEquals(500 * 2.0 + 1000 * 2.0, price(UPGRADES.get("cut_loose"), 1, Have.NONE, Map.of("ESSENCE_FOSSIL", 2.0)), 1e-9);
 		Upgrade ice = UPGRADES.get("helmet_ice_cold");
 		Map<String, Double> books = Map.of("ENCHANTMENT_ICE_COLD_1", 3e6, "ENCHANTMENT_ICE_COLD_2", 7e6, "ENCHANTMENT_ICE_COLD_3", 20e6,
 				"ENCHANTMENT_ICE_COLD_4", 30e6, "ENCHANTMENT_ICE_COLD_5", 83e6);
-		assertEquals(48e6, Valued.price(ice, 4, Have.NONE, books), 1e-3);
+		assertEquals(48e6, price(ice, 4, Have.NONE, books), 1e-3);
 		assertEquals(List.of(new Part(Part.Kind.BAZAAR, "ENCHANTMENT_ICE_COLD_1", 16, null, null)), Valued.bill(ice, 4, Have.NONE, books, Map.of(), false));
-		assertEquals(24e6, Valued.price(ice, 4, new Have(3), books), 1e-3);
-		assertEquals(9e6, Valued.price(ice, 2, new Have(0), books), 1e-3);
-		assertEquals(40e6, Valued.price(ice, 4, Have.NONE, Map.of("ENCHANTMENT_ICE_COLD_1", 3e6, "ENCHANTMENT_ICE_COLD_5", 40e6)), 1e-3);
-		assertEquals(48e6, Valued.price(ice, 4, Have.NONE, Map.of("ENCHANTMENT_ICE_COLD_1", 3e6)), 1e-3);
+		assertEquals(24e6, price(ice, 4, new Have(3), books), 1e-3);
+		assertEquals(9e6, price(ice, 2, new Have(0), books), 1e-3);
+		assertEquals(40e6, price(ice, 4, Have.NONE, Map.of("ENCHANTMENT_ICE_COLD_1", 3e6, "ENCHANTMENT_ICE_COLD_5", 40e6)), 1e-3);
+		assertEquals(48e6, price(ice, 4, Have.NONE, Map.of("ENCHANTMENT_ICE_COLD_1", 3e6)), 1e-3);
 		Upgrade scatha = UPGRADES.get("scatha_pet_item");
 		Map<String, Double> items = Map.of("HEPHAESTUS_RELIC", 99_000_000.0, "PET_ITEM_QUICK_CLAW", 73_000_000.0);
-		assertEquals(26_000_000.0, Valued.price(scatha, 1, new Have(0), items), 1e-3);
-		assertEquals(99_000_000.0, Valued.price(scatha, 1, Have.NONE, items), 1e-3);
-		assertEquals(99_000_000.0, Valued.price(scatha, 1, new Have(0), Map.of("HEPHAESTUS_RELIC", 99_000_000.0)), 1e-3);
-		assertEquals(0.0, Valued.price(scatha, 1, new Have(0), Map.of("HEPHAESTUS_RELIC", 1.0, "PET_ITEM_QUICK_CLAW", 5.0)), 1e-9);
+		assertEquals(26_000_000.0, price(scatha, 1, new Have(0), items), 1e-3);
+		assertEquals(99_000_000.0, price(scatha, 1, Have.NONE, items), 1e-3);
+		assertEquals(99_000_000.0, price(scatha, 1, new Have(0), Map.of("HEPHAESTUS_RELIC", 99_000_000.0)), 1e-3);
+		assertEquals(0.0, price(scatha, 1, new Have(0), Map.of("HEPHAESTUS_RELIC", 1.0, "PET_ITEM_QUICK_CLAW", 5.0)), 1e-9);
 	}
 
 	@Test
 	void aRowFromTheFile() {
-		Valued v = Valued.of(midPlayer(), UPGRADES, UPGRADES.get("drill_lapidary"), 4, i -> i.equals("drill_lapidary") ? new Have(1) : Have.NONE, BAZAAR);
+		Upgrades.Upgrade lapidary = UPGRADES.get("drill_lapidary");
+		Have second = new Have(1);
+		Valued v = Valued.of(midPlayer(), Valued.step(UPGRADES, lapidary, 4, i -> i.equals("drill_lapidary") ? second : Have.NONE),
+				price(lapidary, 4, second, BAZAAR));
 		assertEquals(314228.6620208772, v.gain(), 0.5);
 		assertEquals(1365547.8, v.price());
 		assertEquals(4.3, v.payback(), 0.05);
@@ -477,7 +485,7 @@ class ProgressionTest {
 
 	@Test
 	void fortuneTakenOffInStepsAddsUp() {
-		Valued.Player p = new Valued.Player(mid(), GAME.start().withTunnel(null, 0, 50.0, null, null, null, null), PRICES, GAME, DATA);
+		Valued.Player p = new Valued.Player(mid(), GAME.start().withTunnel(null, 0, 50.0, null, null, null, null), PRICES, GAME, DATA, Rules.State.NONE);
 		Map<String, Double> one = Map.of("tunnel:mining_fortune", -50.0);
 		double steps = p.after(one).after(one).numbers().get(NumberId.COINS_PER_SPAWN);
 		double once = p.after(Map.of("tunnel:mining_fortune", -100.0)).numbers().get(NumberId.COINS_PER_SPAWN);

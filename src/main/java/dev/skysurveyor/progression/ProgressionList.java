@@ -28,41 +28,6 @@ public final class ProgressionList {
 			Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
 			Map<String, String> owned, Goal goal, Set<String> running, Gear.Trees trees, Map<String, String> other, Map<String, Double> shares,
 			Map<String, String> pets) {
-		public Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
-				Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
-				Map<String, String> owned, Goal goal, Set<String> running, Gear.Trees trees, Map<String, String> other, Map<String, Double> shares) {
-			this(player, all, shaft, tunnels, base, prices, names, rarities, owned, goal, running, trees, other, shares, Map.of());
-		}
-
-		public Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
-				Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
-				Map<String, String> owned, Goal goal, Set<String> running, Gear.Trees trees, Map<String, String> other) {
-			this(player, all, shaft, tunnels, base, prices, names, rarities, owned, goal, running, trees, other, Map.of());
-		}
-
-		public Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
-				Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
-				Map<String, String> owned, Goal goal, Set<String> running, Gear.Trees trees) {
-			this(player, all, shaft, tunnels, base, prices, names, rarities, owned, goal, running, trees, Map.of());
-		}
-
-		public Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
-				Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
-				Map<String, String> owned, Goal goal, Set<String> running) {
-			this(player, all, shaft, tunnels, base, prices, names, rarities, owned, goal, running, Gear.Trees.NONE);
-		}
-
-		public Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
-				Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
-				Map<String, String> owned, Goal goal) {
-			this(player, all, shaft, tunnels, base, prices, names, rarities, owned, goal, Set.of());
-		}
-
-		public Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
-				Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
-				Map<String, String> owned) {
-			this(player, all, shaft, tunnels, base, prices, names, rarities, owned, null);
-		}
 	}
 
 	public record PricePart(String id, String name, double count, Double coins) {
@@ -1102,11 +1067,7 @@ public final class ProgressionList {
 		return out;
 	}
 
-	static List<PricePart> parts(Upgrade u, int tier, Have have, Input in) {
-		return parts(u, tier, have, in, Map.of(), false);
-	}
-
-	private static List<PricePart> parts(Upgrade u, int tier, Have have, Input in, Map<String, Double> paid, boolean keep) {
+	static List<PricePart> parts(Upgrade u, int tier, Have have, Input in, Map<String, Double> paid, boolean keep) {
 		Map<String, Double> prices = in.prices().prices();
 		Map<String, double[]> counts = new LinkedHashMap<>();
 		List<Part> bill = Valued.bill(u, tier, have, prices, paid, keep);

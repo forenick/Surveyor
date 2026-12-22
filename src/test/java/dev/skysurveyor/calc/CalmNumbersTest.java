@@ -12,7 +12,6 @@ import dev.skysurveyor.calc.Fiesta.State;
 import dev.skysurveyor.calc.YourNumbers.Num;
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.calc.YourNumbers.StateNum;
-import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
@@ -22,7 +21,11 @@ import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.money.ShaftValues;
 
+import static dev.skysurveyor.calc.LearnerInputBuilder.input;
+import static dev.skysurveyor.journal.SessionBuilder.session;
+import static dev.skysurveyor.mining.MiningStatsBuilder.stats;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -35,8 +38,8 @@ class CalmNumbersTest {
 	private static final double MINUTES = 760 / 60.0;
 
 	private static YourNumbers learn(List<JournalEntry> range, List<JournalEntry> all, State state, int newest, Map<String, Double> typed, long patchStart) {
-		return Learner.learn(new Learner.Input(List.of(new SessionSummary(1, range)), CalmNumbersTest::value, e -> null, typed, patchStart,
-				TextPatterns.defaults(), state, 1_000_000.0, all, newest), DATA);
+		return input(new SessionSummary(1, range)).values(CalmNumbersTest::value).typed(typed).patchStart(patchStart).state(state).glossy(1_000_000.0)
+				.allTime(all).minedShafts(newest).learn();
 	}
 
 	private static YourNumbers newest(List<JournalEntry> all, State state) {
@@ -44,13 +47,13 @@ class CalmNumbersTest {
 	}
 
 	private static ShaftValue value(JournalEntry entry) {
-		return new ShaftValue(List.of(new Line(Part.SCRAP, "Suspicious Scrap", 1, entry.otherDrops().getOrDefault("Suspicious Scrap", 0L) * 1.0),
+		return ShaftValues.of(new Line(Part.SCRAP, "Suspicious Scrap", 1, entry.otherDrops().getOrDefault("Suspicious Scrap", 0L) * 1.0),
 				new Line(Part.GLOSSY, ShaftValue.GLOSSY, 1, entry.otherDrops().getOrDefault(ShaftValue.GLOSSY, 0L) * 1_000_000.0),
-				new Line(Part.OTHER, FiestaScale.MINERAL, 1, entry.otherDrops().getOrDefault(FiestaScale.MINERAL, 0L) * 100_000.0)), List.of());
+				new Line(Part.OTHER, FiestaScale.MINERAL, 1, entry.otherDrops().getOrDefault(FiestaScale.MINERAL, 0L) * 100_000.0));
 	}
 
 	private static MiningStats mining(int blocks, long setup, Double boostTicks) {
-		return new MiningStats(700_000, setup, blocks, 100, "magenta_stained_glass", 11.0, boostTicks, 140_000, 0, 11.0);
+		return stats().setup(setup).blocks(blocks).boost(boostTicks, 140_000).build();
 	}
 
 	private static JournalEntry shaft(int at, Boolean fiesta, long gems, long scrap) {
@@ -97,7 +100,7 @@ class CalmNumbersTest {
 		List<JournalEntry> all = new ArrayList<>(shafts(0, 5, null, 100, 600_000));
 		for (int i = 5; i < 10; i++) {
 			all.add(EntryBuilder.from(shaft(i, null, 100, 600_000)).durationMillis(1).gems(new GemYield("Jasper", 1, 9, 0, 0, 0))
-					.mining(new MiningStats(700_000, -1, 1_000, -1, "magenta_stained_glass", 1.0, null, 900_000, 0, 11.0)).build());
+					.mining(stats().setup(-1).spread(-1).ticks(1.0).boost(null, 900_000).build()).build());
 		}
 		YourNumbers numbers = newest(all, null);
 		YourNumbers good = newest(all.subList(0, 5), null);
@@ -116,7 +119,7 @@ class CalmNumbersTest {
 		all.set(0, EntryBuilder.from(all.getFirst()).mining(mining(1_000, 60_000, 9.0)).build());
 		for (int i = 3; i < 9; i++) {
 			all.add(EntryBuilder.from(shaft(i, null, 100, 0)).shaftId("AMBE_1").gems(new GemYield("Amber", 110_000, 0, 0, 0, 0))
-					.mining(new MiningStats(700_000, 60_000, 1_000, 100, "orange_stained_glass", 8.0, 6.0, 140_000, 0, 8.0)).build());
+					.mining(stats().block("orange_stained_glass").ticks(8.0).boost(6.0, 140_000).blockTicks(8.0).build()).build());
 		}
 		Num ticks = learn(all, all, null, 5, Map.of(), STEP).num(NumberId.BOOST_TICKS);
 		assertEquals(4, ticks.value());
@@ -212,8 +215,7 @@ class CalmNumbersTest {
 		List<MiningEntry> tunnel = entries.stream().map(e -> new MiningEntry(1, 1, e.enteredAt() - 5_000, Map.of("Rough Jade Gemstone", e.fiesta() ? 2L : 1L),
 				false, Map.of())).toList();
 		Function<MiningEntry, Double> outside = e -> e.items().get("Rough Jade Gemstone") * 1_000_000.0;
-		YourNumbers numbers = Learner.learn(new Learner.Input(List.of(new SessionSummary(1, entries, tunnel, List.of())), e -> null, outside, Map.of(), 0,
-				TextPatterns.defaults(), state, null), DATA);
+		YourNumbers numbers = input(session(1, entries).mining(tunnel).build()).outside(outside).state(state).learn();
 		assertEquals(numbers.num(NumberId.COINS_PER_SPAWN).source() != Source.START, numbers.ownSpawns());
 		return numbers.fiesta().of(NumberId.COINS_PER_SPAWN).get(state);
 	}
@@ -306,8 +308,8 @@ class CalmNumbersTest {
 		all.addAll(spawns(1 + none + cole, flask, State.FLASK, 1_400_000));
 		List<MiningEntry> tunnel = all.stream().map(e -> new MiningEntry(1, 1, e.enteredAt() - 5_000, Map.of("Rough Jade Gemstone", e.otherDrops().get("coins")),
 				false, Map.of())).toList();
-		return Learner.learn(new Learner.Input(List.of(new SessionSummary(1, all, tunnel, List.of())), e -> null, e -> e.items().get("Rough Jade Gemstone") * 1.0,
-				Map.of(), 0, TextPatterns.defaults(), State.FLASK, null), DATA).fiesta().of(NumberId.COINS_PER_SPAWN).get(State.FLASK);
+		return input(session(1, all).mining(tunnel).build()).outside(e -> e.items().get("Rough Jade Gemstone") * 1.0).state(State.FLASK).learn()
+				.fiesta().of(NumberId.COINS_PER_SPAWN).get(State.FLASK);
 	}
 
 	@Test
@@ -457,9 +459,8 @@ class CalmNumbersTest {
 	private static Num drawn(int times) {
 		List<JournalEntry> entries = skips(1, 3, true);
 		List<MiningEntry> tunnel = entries.stream().map(e -> new MiningEntry(1, 1, e.enteredAt() - 5_000, Map.of("Rough Jade Gemstone", 1L), false, Map.of())).toList();
-		SessionSummary session = new SessionSummary(1, entries, tunnel, List.of());
-		return Learner.learn(new Learner.Input(Collections.nCopies(times, session), e -> null, e -> 1_000_000.0, Map.of(), 0, TextPatterns.defaults(), State.COLE,
-				null), DATA).num(NumberId.COINS_PER_SPAWN);
+		SessionSummary session = session(1, entries).mining(tunnel).build();
+		return input(Collections.nCopies(times, session)).outside(1_000_000.0).state(State.COLE).learn().num(NumberId.COINS_PER_SPAWN);
 	}
 
 	@Test

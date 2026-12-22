@@ -16,6 +16,7 @@ import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.SessionBuilder;
 import dev.skysurveyor.money.ConsumableUse;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.MoneyStats;
@@ -26,6 +27,7 @@ import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.money.ShaftValues;
 import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.settings.MoneySettings;
@@ -45,7 +47,7 @@ class GoalTest {
 
 	private JournalEntry shaft(long session, long entered, long millis, double net) {
 		JournalEntry entry = EntryBuilder.entry().sessionId(session).shaftId("JADE_1").enteredAt(entered).durationMillis(millis).build();
-		shafts.put(entry, new ShaftValue(List.of(new Line(Part.MINED, "Fine Jade Gemstone", 1, net)), List.of()));
+		shafts.put(entry, ShaftValues.of(new Line(Part.MINED, "Fine Jade Gemstone", 1, net)));
 		return entry;
 	}
 
@@ -58,7 +60,7 @@ class GoalTest {
 	private SessionSummary session(long start, int n, double each) {
 		List<JournalEntry> entries = new ArrayList<>();
 		for (int i = 0; i < n; i++) entries.add(shaft(start, start + i * 10 * M, 10 * M, each));
-		return new SessionSummary(start, entries, List.of(), List.of());
+		return SessionBuilder.session(start, entries).build();
 	}
 
 	private static Goal goal(long setAt, double saved) {
@@ -72,7 +74,7 @@ class GoalTest {
 		assertEquals(6_000_000, Goal.made(money, List.of(before, after), DAY + 2 * H), 1e-6);
 		MiningEntry early = mined(DAY, DAY + 5 * M, 400_000);
 		MiningEntry late = mined(DAY, DAY + 50 * M, 300_000);
-		SessionSummary mixed = new SessionSummary(DAY, before.entries(), List.of(early, late), List.of());
+		SessionSummary mixed = SessionBuilder.session(DAY, before.entries()).mining(List.of(early, late)).build();
 		assertEquals(3 * 1_000_000 + 300_000, Goal.made(money, List.of(mixed), DAY + 30 * M), 1e-6);
 		assertEquals(6_000_000 + 700_000, Goal.made(money, List.of(mixed), DAY - H), 1e-6);
 	}
@@ -195,11 +197,11 @@ class GoalTest {
 	@Test
 	void fromIsSavedOnlyWhenKnown() {
 		Gear gear = new Gear();
-		gear.goal(new Goal("drill_prismatic", 4, DAY, 0, false, 0));
+		gear.goal(new Goal("drill_prismatic", 4, DAY, 0, false, 0, null));
 		JsonObject g = gear.toJson().getAsJsonObject("goal");
 		assertEquals(List.of("id", "tier", "set_at", "saved", "reached", "from"), List.copyOf(g.keySet()));
 		assertEquals(0, Gear.fromJson(gear.toJson().toString()).goal().from());
-		gear.goal(new Goal("drill_prismatic", 4, DAY, 0, false, -1));
+		gear.goal(new Goal("drill_prismatic", 4, DAY, 0, false, -1, null));
 		assertEquals(-1, Gear.fromJson(gear.toJson().toString()).goal().from());
 		Gear old = Gear.fromJson("{\"version\":1,\"goal\":{\"id\":\"drill_prismatic\",\"tier\":4,\"set_at\":1,\"saved\":0,\"reached\":false}}");
 		assertEquals(Goal.UNKNOWN, old.goal().from());

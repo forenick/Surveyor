@@ -223,7 +223,7 @@ class ItemRulesTest {
 	void notCountedShowsGreyed() {
 		List<Line> lines = new ArrayList<>(List.of(new Line(Part.MINED, "Flawless Jade Gemstone", 2, 4_000_000.0),
 				Line.notCounted(Part.GLOSSY, ShaftValue.GLOSSY, 12)));
-		DropList list = DropList.of(lines, List.of(), true, PATTERNS);
+		DropList list = DropList.of(lines, List.of(), List.of(), null, true, PATTERNS);
 		assertEquals(1, list.items().size());
 		assertEquals(ShaftValue.GLOSSY, list.notCounted().getFirst().name());
 		assertEquals(12, list.notCounted().getFirst().count());
@@ -231,8 +231,8 @@ class ItemRulesTest {
 		assertEquals(0, list.unpriced());
 		assertTrue(list.sources().stream().noneMatch(s -> s.row().name().equals(Part.GLOSSY.displayName())));
 
-		ShaftValue value = new ShaftValue(lines, List.of());
-		MoneyStats stats = MoneyStats.of(List.of(EntryBuilder.entry().build()), e -> value, true);
+		ShaftValue value = new ShaftValue(lines, List.of(), null);
+		MoneyStats stats = MoneyStats.of(List.of(EntryBuilder.entry().build()), e -> value, List.of(), e -> null, true);
 		assertEquals(4_000_000.0, stats.coins());
 		assertFalse(stats.parts().containsKey(Part.GLOSSY));
 		List<String> hover = CoinBreakdown.detailed(stats, null, 0, false, null, 1_000);

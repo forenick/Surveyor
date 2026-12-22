@@ -8,6 +8,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
@@ -15,6 +16,7 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.OutsideMining;
 import dev.skysurveyor.journal.PersonalBests;
+import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.settings.MoneySettings;
@@ -76,7 +78,7 @@ class OutsideCoinsTest {
 
 	private JournalEntry shaft(long entered, long millis, double net) {
 		JournalEntry entry = EntryBuilder.entry().sessionId(START).enteredAt(entered).durationMillis(millis).build();
-		shafts.put(entry, new ShaftValue(List.of(new Line(Part.MINED, "Fine Jasper Gemstone", 1, net)), List.of()));
+		shafts.put(entry, ShaftValues.of(new Line(Part.MINED, "Fine Jasper Gemstone", 1, net)));
 		return entry;
 	}
 
@@ -102,8 +104,9 @@ class OutsideCoinsTest {
 		List<MiningEntry> mining = List.of(outside(START, START + 30_000, 24_090_000), outside(START, LAST_EXIT + 600_000, 2_000_000));
 		SessionSummary session = JournalStats.sessions(entries, mining, List.of()).getFirst();
 		assertEquals(LAST_EXIT + 600_000, session.end(), "tunnels after the last shaft count w/ their time");
-		assertEquals(LAST_EXIT + 600_000 - START, JournalStats.allTime(entries, mining, List.of()).timeMillis());
-		assertEquals(LAST_EXIT - START, JournalStats.allTime(entries).timeMillis(), "w/o mining like before");
+		assertEquals(LAST_EXIT + 600_000 - START, JournalStats.allTime(entries, mining, List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE).timeMillis());
+		assertEquals(LAST_EXIT - START, JournalStats.allTime(entries, List.of(), List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE).timeMillis(),
+				"w/o mining like before");
 	}
 
 	@Test
@@ -138,7 +141,7 @@ class OutsideCoinsTest {
 		assertFalse(shift.contains("  §7Mined gems §6+30.0M"), "no parts w/ shift");
 		assertFalse(shift.contains(CoinBreakdown.SHIFT_HINT));
 
-		List<String> shaftOnly = CoinBreakdown.session(MoneyStats.of(entries, shafts::get, false), null, 0, null, NO_TAX, 1000);
+		List<String> shaftOnly = CoinBreakdown.session(MoneyStats.of(entries, shafts::get, List.of(), e -> null, false), null, 0, null, NO_TAX, 1000);
 		assertEquals(List.of("§fCoins this session", "", "§fShafts §6+30.0M", "  §7Mined gems §6+30.0M", "", "§7Earned §6+30.0M", "",
 				"§7Per hour §8after 5 minutes", "", "§7Gems as Flawless, insta-sell", "", CoinBreakdown.SHIFT_HINT),
 				shaftOnly);
@@ -149,7 +152,7 @@ class OutsideCoinsTest {
 		MoneySettings fine = NO_TAX.withGemTier(GemTier.FINE).withBazaarTax(1.125);
 		List<MiningEntry> mining = List.of(tunnels());
 		JournalEntry keyShaft = shaft(START + 60_000, 60_000, 0);
-		shafts.put(keyShaft, new ShaftValue(List.of(new Line(Part.KEYS, "Umber Key", 1, -3_000_000.0)), List.of()));
+		shafts.put(keyShaft, ShaftValues.of(new Line(Part.KEYS, "Umber Key", 1, -3_000_000.0)));
 		List<JournalEntry> entries = List.of(keyShaft);
 		MoneyStats taxed = MoneyStats.of(entries, shafts::get, mining, e -> MiningValue.lines(e, PRICES::get, fine, IDS, PATTERNS), false);
 		MoneyStats untaxed = MoneyStats.of(entries, shafts::get, mining,

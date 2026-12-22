@@ -29,7 +29,6 @@ import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.journal.StatsRange;
-import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.PriceBook;
@@ -40,6 +39,7 @@ import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.Settings;
 
+import static dev.skysurveyor.mining.MiningStatsBuilder.stats;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -93,7 +93,7 @@ class TableChecksTest {
 		EntryBuilder entry = EntryBuilder.entry().sessionId(session).enteredAt(at).searchMillis(100_000L).shaftId("JASP_1")
 				.corpses(List.of(new Corpse("Lapis", false), new Corpse("Umber", false))).durationMillis(gems > 0 ? 760_000 : 10_000);
 		if (gems > 0) entry.gems(new GemYield("Jasper", gems * 1_100, 0, 0, 0, 0))
-				.mining(new MiningStats(700_000, 60_000, 1_000, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0));
+				.mining(stats().build());
 		return entry.build();
 	}
 

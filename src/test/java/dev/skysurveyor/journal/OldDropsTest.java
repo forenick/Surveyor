@@ -51,11 +51,11 @@ class OldDropsTest {
 					for (JournalEntry entry : session.entries()) {
 						ShaftValue value = values.apply(entry);
 						shaftLines.addAll(value.lines());
-						DropList one = DropList.of(value.lines(), List.of(), money.isIronman(), PATTERNS);
+						DropList one = DropList.of(value.lines(), List.of(), List.of(), null, money.isIronman(), PATTERNS);
 						assertEquals(value.net(), one.total(), 0.01, "one shaft " + entry.enteredAt());
 					}
 					for (MiningEntry entry : session.mining()) outsideLines.addAll(outside.apply(entry));
-					DropList list = DropList.of(shaftLines, outsideLines, money.isIronman(), PATTERNS);
+					DropList list = DropList.of(shaftLines, outsideLines, List.of(), null, money.isIronman(), PATTERNS);
 					double coins = MoneyStats.of(session.entries(), values, session.mining(), outside, money.isIronman()).total();
 					assertEquals(coins, list.total(), 0.01, "session " + session.start());
 					double spent = list.spent().stream().mapToDouble(Row::coins).sum();
@@ -93,7 +93,7 @@ class OldDropsTest {
 			if (entry.sessionId() != 1794754944760L) continue;
 			lines.addAll(ShaftValue.of(entry, ShaftValue.layered(entry.prices(), id -> null), MoneySettings.DEFAULTS, ids, PATTERNS).lines());
 		}
-		DropList list = DropList.of(lines, List.of(), false, PATTERNS);
+		DropList list = DropList.of(lines, List.of(), List.of(), null, false, PATTERNS);
 		Map<String, Double> sources = new java.util.HashMap<>();
 		for (DropList.Source source : list.sources()) sources.put(source.row().name(), source.row().coins());
 		assertEquals(42.74e6, sources.get("Mined gems"), 0.005e6);

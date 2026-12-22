@@ -39,8 +39,8 @@ class ChartTipsTest {
 
 	@Test
 	void coinLine() {
-		List<SessionCoins> sessions = List.of(new SessionCoins(10e6, 10e6), new SessionCoins(30e6, 30e6),
-				new SessionCoins(-2e6, -2e6), new SessionCoins(2e6, null));
+		List<SessionCoins> sessions = List.of(new SessionCoins(10e6, 10e6, 10e6), new SessionCoins(30e6, 30e6, 30e6),
+				new SessionCoins(-2e6, -2e6, -2e6), new SessionCoins(2e6, null, 2e6));
 		List<String> lines = ChartTips.coins(sessions, 3 * 3_600_000 + 120_000);
 		assertEquals("§fAvg coins / h §6+13.2M", lines.getFirst());
 		assertTrue(lines.contains("§7Median session §6+10.0M §7/ h"), lines.toString());
@@ -53,14 +53,14 @@ class ChartTipsTest {
 
 	@Test
 	void latestCoinLine() {
-		List<SessionCoins> sessions = List.of(new SessionCoins(10e6, 10e6), new SessionCoins(30e6, 30e6),
-				new SessionCoins(-2e6, -2e6));
+		List<SessionCoins> sessions = List.of(new SessionCoins(10e6, 10e6, 10e6), new SessionCoins(30e6, 30e6, 30e6),
+				new SessionCoins(-2e6, -2e6, -2e6));
 		List<String> lines = ChartTips.coins(sessions, 3 * 3_600_000);
 		assertEquals("§7Latest session §c-2.0M §7/ h (§c-116%§7 vs avg)", lines.getLast());
 	}
 
 	@Test
 	void noPricesNoTip() {
-		assertEquals(List.of(), ChartTips.coins(List.of(new SessionCoins(null, null)), 3_600_000));
+		assertEquals(List.of(), ChartTips.coins(List.of(new SessionCoins(null, null, null)), 3_600_000));
 	}
 }

@@ -97,10 +97,6 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 		return b == null ? a : a + b;
 	}
 
-	public static MoneyStats of(List<JournalEntry> entries, Function<JournalEntry, ShaftValue> values, boolean ironman) {
-		return of(entries, values, List.of(), e -> null, ironman);
-	}
-
 	public static MoneyStats of(List<JournalEntry> entries, Function<JournalEntry, ShaftValue> values, List<MiningEntry> mining,
 			Function<MiningEntry, List<ShaftValue.Line>> outside, boolean ironman) {
 		Double coins = null;

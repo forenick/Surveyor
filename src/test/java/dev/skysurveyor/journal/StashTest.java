@@ -25,7 +25,7 @@ class StashTest {
 	private boolean inMines = true;
 	private final List<StashEntry> stashed = new ArrayList<>();
 	private final Journal journal = new Journal(TextPatterns.defaults(), () -> inMines, e -> {
-	});
+	}, () -> Journal.SESSION_GAP_MILLIS);
 	private final Stash stash = new Stash(TextPatterns.defaults(), () -> inMines, journal::activeSession, stashed::add);
 
 	private static String message(long count) {

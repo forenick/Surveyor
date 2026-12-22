@@ -150,7 +150,7 @@ class OldMoneyTest {
 		MoneyStats mined = money.breakdown(entries.stream().filter(Learner::mined).toList(), List.of());
 		out.append(String.format(Locale.ROOT, "mined shaftCoins=%s valued=%d\n", n(mined.coins()), mined.valued()));
 
-		Worth hud = money.allTime(entries, mining);
+		Worth hud = money.allTime(entries, mining, SessionMoney.withShaft(entries));
 		same(all.coins(), hud.coins(), "hud all time");
 		same(all.outside(), hud.outside(), "hud all time outside");
 		out.append(String.format(Locale.ROOT, "hud allTime shaftCoins=%s outside=%s coins=%s shafts=%d perShaft=%s\n", n(hud.shafts()), n(hud.outside()),
