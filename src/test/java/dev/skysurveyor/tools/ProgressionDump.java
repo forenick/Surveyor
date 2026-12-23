@@ -58,8 +58,8 @@ public final class ProgressionDump {
 
 	private static Integer coldRes;
 
-	record Live(String ability, Set<String> running, Goal goal, Long now) {
-		static final Live NONE = new Live(null, Set.of(), null, null);
+	record Live(String ability, Set<String> running, Goal goal, Long now, Boolean fractionalTicks) {
+		static final Live NONE = new Live(null, Set.of(), null, null, null);
 	}
 
 	private record Built(CalculatorSettings calc, GuideRun.Result run, dev.skysurveyor.calc.TunnelNumbers tunnel, RowsBuild.Snapshot snapshot,
@@ -86,7 +86,8 @@ public final class ProgressionDump {
 		long now = live.now() != null ? live.now() : Math.max(book.bazaarAt(), entries.isEmpty() ? 0 : entries.getLast().enteredAt());
 		Patches.Patch patch = Patches.defaults().newest();
 		GuideRun.Setup setup = new GuideRun.Setup(calc.typed(), calc.keyLoot(), calc.range(), calc.minedShafts().count(), calc.spawnGem(), null, now,
-				patch == null ? 0 : patch.startMillis(), calc.averageSpawn(), calc.leftOutOrNone(), calc.countsFractionalTicks());
+				patch == null ? 0 : patch.startMillis(), calc.averageSpawn(), calc.leftOutOrNone(),
+				live.fractionalTicks() != null ? live.fractionalTicks() : calc.countsFractionalTicks());
 		GuideRun.Result run = GuideRun.run(entries, mining, breaks, setup, valuation::value, valuation::value, rules);
 		dev.skysurveyor.calc.TunnelNumbers t = run.tunnel();
 		dev.skysurveyor.calc.TunnelNumbers tunnel = coldRes == null ? t

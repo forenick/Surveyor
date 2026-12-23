@@ -343,6 +343,20 @@ class ReportTest {
 	}
 
 	@Test
+	void referenceStartsOnTheSameTickRule() {
+		JsonObject shown = new JsonObject();
+		JsonObject numbers = new JsonObject();
+		numbers.add("TICKS_3500", num(10.5, "TRACKED", 5));
+		shown.add("numbers", numbers);
+		for (boolean fractional : List.of(true, false)) {
+			GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, 0, 0, AverageSpawn.AVERAGE, LeftOut.NONE,
+					fractional);
+			String line = ReportReference.lines(shown, setup).getFirst();
+			assertTrue(line.contains(fractional ? "+0%" : "-5%"), line);
+		}
+	}
+
+	@Test
 	void referenceDoesntCompareCoinsToAShare() {
 		JsonObject shown = new JsonObject();
 		JsonObject numbers = new JsonObject();

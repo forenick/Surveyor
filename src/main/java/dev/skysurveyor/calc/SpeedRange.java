@@ -12,9 +12,9 @@ record SpeedRange(double low, double high) {
 		double min = data.value("min_ticks");
 		if (data.fractionalTicks()) {
 			// a whole count can be an older shaft's, so anything that rounds to it. 10.6 is the time itself
-			double either = Math.abs(ticks - Math.rint(ticks)) < 1e-9 ? 0.5 : EXACT_NOISE;
-			double fast = ticks - either;
-			return new SpeedRange(factor / Math.max(min + 0.5, ticks + either), fast <= min ? Double.POSITIVE_INFINITY : factor / fast);
+			double slack = Math.abs(ticks - Math.rint(ticks)) < 1e-9 ? 0.5 : EXACT_NOISE;
+			double fast = ticks - slack;
+			return new SpeedRange(factor / Math.max(min + 0.5, ticks + slack), fast <= min ? Double.POSITIVE_INFINITY : factor / fast);
 		}
 		double fewest = Math.max(min, Math.floor(ticks));
 		double most = Math.max(min, Math.ceil(ticks));

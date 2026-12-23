@@ -262,6 +262,7 @@ public final class MiningMeter {
 	// rounding down stays, 10.4 is always 10
 	static double exactTicks(List<Integer> values) {
 		int mode = mode(values);
+		// at the floor ping alone gives as many 5s as a real 4.5 would
 		if (mode <= MIN_TICKS) return mode;
 		int most = Collections.frequency(values, mode);
 		int slower = Collections.frequency(values, mode + 1);

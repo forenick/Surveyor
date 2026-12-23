@@ -141,8 +141,6 @@ class CalculatorSettingsTest {
 		assertFalse(off.reset().countsFractionalTicks());
 		JsonObject json = ConfigFile.GSON.toJsonTree(off).getAsJsonObject();
 		assertEquals(off, CalculatorSettings.read(json));
-		json.addProperty("fractionalTicks", "maybe");
-		assertTrue(CalculatorSettings.read(json).countsFractionalTicks());
 		assertEquals(old, off.withFractionalTicks(true));
 	}
 

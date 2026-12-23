@@ -42,7 +42,7 @@ public final class Redraw {
 	}
 
 	public List<JournalEntry> mined() {
-		return Learner.sample(input, GameData.defaults());
+		return Learner.sample(input, input.data());
 	}
 
 	public Table of(List<SessionSummary> sessions, Set<Long> without) {

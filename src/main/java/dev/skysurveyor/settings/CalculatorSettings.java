@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 
 import com.google.gson.JsonElement;
-import com.google.gson.JsonPrimitive;
 import com.google.gson.annotations.SerializedName;
 
 import dev.skysurveyor.calc.Fiesta;
@@ -141,8 +140,6 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 
 	// null for a bad value: a throw resets the section, and the next save would lose the typed numbers
 	private static <T> T pick(JsonElement json, Class<T> type) {
-		// gson reads any other word as false
-		if (type == Boolean.class && !(json instanceof JsonPrimitive value && value.isBoolean())) return null;
 		try {
 			return ConfigFile.GSON.fromJson(json, type);
 		} catch (RuntimeException e) {

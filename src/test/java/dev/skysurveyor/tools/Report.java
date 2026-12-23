@@ -121,7 +121,7 @@ public final class Report {
 			part.getAsJsonArray("running").forEach(e -> running.add(e.getAsString()));
 			Goal goal = part.has("goal") ? new Gson().fromJson(part.get("goal"), Goal.class) : null;
 			ProgressionList.Result again = ProgressionDump.result(dir, new ProgressionDump.Live(part.has("ability") ? part.get("ability").getAsString() : null,
-					running, goal, part.has("at") ? (Long) part.get("at").getAsLong() : null));
+					running, goal, part.has("at") ? (Long) part.get("at").getAsLong() : null, fractionalTicks(report)));
 			List<String> diff = SessionView.diff(part.getAsJsonObject("shown"), ProgressionView.data(again));
 			System.out.println(diff.isEmpty() ? "  same as shown: a wrong row is in the data or the model" : "  differs from what the player saw:");
 			diff.forEach(line -> System.out.println("    " + line));
@@ -130,6 +130,14 @@ public final class Report {
 		} finally {
 			if (dir != null) delete(dir);
 		}
+	}
+
+	// their config can't say: a report from before the setting has no key there, and that now means on
+	private static boolean fractionalTicks(ReportText.Parsed report) {
+		String calc = report.parts().get("calc");
+		if (calc == null) return false;
+		JsonObject setup = JsonParser.parseString(calc).getAsJsonObject().getAsJsonObject("setup");
+		return setup.has("fractionalTicks") && setup.get("fractionalTicks").getAsBoolean();
 	}
 
 	private static void delete(Path dir) {

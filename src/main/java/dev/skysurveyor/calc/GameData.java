@@ -60,12 +60,9 @@ public final class GameData {
 
 	public static synchronized GameData of(boolean fractionalTicks) {
 		if (!fractionalTicks) return defaults();
-		if (fractional == null) fractional = defaults().withFractionalTicks();
+		GameData whole = defaults();
+		if (fractional == null) fractional = new GameData(whole.gems, whole.notInTunnels, whole.values, whole.blocks, whole.layouts, true);
 		return fractional;
-	}
-
-	private GameData withFractionalTicks() {
-		return new GameData(gems, notInTunnels, values, blocks, layouts, true);
 	}
 
 	public static GameData parse(List<String> lines) {

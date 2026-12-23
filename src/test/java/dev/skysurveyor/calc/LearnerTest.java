@@ -25,6 +25,7 @@ import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.money.ShaftValues;
+import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 
 import static dev.skysurveyor.calc.LearnerInputBuilder.input;
@@ -1278,6 +1279,18 @@ class LearnerTest {
 		assertEquals(120_000 / 10.5, numbers.speed().high(), 1e-6);
 		assertEquals("9 to 10", numbers.open(NumberId.TICKS_3500).text());
 		assertEquals(105_000 / numbers.speed().num().value(), numbers.get(NumberId.TICKS_3500), 1e-9);
+	}
+
+	@Test
+	void theChecksLookAtTheShaftsTheNumbersCameFrom() {
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i < 5; i++) entries.add(EntryBuilder.from(jasper(i * 1_000_000L)).mining(stats().ticks(11.0).blockTicks(11.0).noBoost().build()).build());
+		// 98% on whole ticks, over 100% and left out on exact ones
+		entries.add(EntryBuilder.from(jasper(5_000_000L)).mining(stats().millis(306_000).paused(0).blocks(600).ticks(10.0).blockTicks(10.0).noBoost().exact(10.5).build()).build());
+		LearnerInputBuilder input = input(new SessionSummary(1, entries)).outside(100_000.0).allTime(entries).minedShafts(5);
+		JournalEntry oldest = entries.getFirst();
+		assertFalse(new Redraw(input.build(), CalculatorSettings.KeyLoot.WIKI, null).mined().contains(oldest));
+		assertTrue(new Redraw(input.fractionalTicks().build(), CalculatorSettings.KeyLoot.WIKI, null).mined().contains(oldest));
 	}
 
 	// ticks and efficiency come from the same shafts, so the pace on a gem you mined can't depend on the setting
