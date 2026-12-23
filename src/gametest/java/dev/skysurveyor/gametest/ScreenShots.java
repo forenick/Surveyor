@@ -59,6 +59,8 @@ public class ScreenShots implements FabricClientGameTest {
 				SurveyorShots.perScale(context, scale);
 				CalculatorShots.perScale(context, scale);
 				StatsPageShots.perScale(context, scale);
+				UpgradeShots.perScale(context, scale);
+				HotmShots.perScale(context, scale);
 				SettingsPageShots.perScale(context, scale);
 			}
 			if (wants("journal")) JournalShots.perScale(context, scale);

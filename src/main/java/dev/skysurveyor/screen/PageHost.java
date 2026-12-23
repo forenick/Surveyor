@@ -30,6 +30,10 @@ interface PageHost {
 	default void answerChanged() {
 	}
 
+	// on a narrow screen: what's under the answer takes the list's place
+	default void showDetails() {
+	}
+
 	default FocusHandler focus() {
 		return null;
 	}

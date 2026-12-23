@@ -164,6 +164,7 @@ class PackageRulesTest {
 				"screen/CalculatorTable -> Surveyor",
 				"screen/CardScreen -> Surveyor",
 				"screen/EntryTitleScreen -> Surveyor",
+				"screen/GoalStrip -> Surveyor",
 				"screen/GroupPopup -> Surveyor",
 				"screen/GuideBoxes -> Surveyor",
 				"screen/GuideChecks -> Surveyor",
@@ -171,6 +172,7 @@ class PackageRulesTest {
 				"screen/GuidePanel -> Surveyor",
 				"screen/GuideSide -> Surveyor",
 				"screen/GuideTable -> Surveyor",
+				"screen/HotmPage -> Surveyor",
 				"screen/ItemIcons -> Surveyor",
 				"screen/JournalData -> Surveyor",
 				"screen/JournalScreen -> Surveyor",
@@ -180,6 +182,7 @@ class PackageRulesTest {
 				"screen/PbResults -> Surveyor",
 				"screen/PerItemScreen -> Surveyor",
 				"screen/PortalScreen -> Surveyor",
+				"screen/ProgressionBoxes -> Surveyor",
 				"screen/ProgressionCells -> Surveyor",
 				"screen/ProgressionMenus -> Surveyor",
 				"screen/ProgressionPanel -> Surveyor",
@@ -199,7 +202,9 @@ class PackageRulesTest {
 				"screen/ShaftList -> Surveyor",
 				"screen/ShaftPanel -> Surveyor",
 				"screen/StatsBests -> Surveyor", "screen/StatsPage -> Surveyor", "screen/StatsParts -> Surveyor",
-				"screen/SurveyorScreen -> Surveyor");
+				"screen/SurveyorScreen -> Surveyor",
+				"screen/UpgradeDetails -> Surveyor",
+				"screen/UpgradesPage -> Surveyor");
 	}
 
 	@Test
