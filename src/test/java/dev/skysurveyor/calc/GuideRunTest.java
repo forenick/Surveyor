@@ -73,7 +73,7 @@ class GuideRunTest {
 	}
 
 	private static GuideRun.Result run(Map<String, Double> typed, PriceRules rules) {
-		GuideRun.Setup setup = new GuideRun.Setup(typed, KeyLoot.PRISTINE_ONLY, StatsRange.ALL_TIME, 0, null, null, 0, 0, AverageSpawn.AVERAGE);
+		GuideRun.Setup setup = new GuideRun.Setup(typed, KeyLoot.PRISTINE_ONLY, StatsRange.ALL_TIME, 0, null, null, 0, 0, AverageSpawn.AVERAGE, LeftOut.NONE, false);
 		return GuideRun.run(List.of(), List.of(), List.of(), setup, e -> null, e -> null, rules);
 	}
 

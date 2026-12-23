@@ -41,11 +41,6 @@ public final class GuideRun {
 			// null = a report from before this setting, ticks were always whole then
 			if (fractionalTicks == null) fractionalTicks = false;
 		}
-
-		public Setup(Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, int minedShafts, String spawnGem, Fiesta.State fiesta,
-				long millis, long patchStart, AverageSpawn averageSpawn) {
-			this(typed, keyLoot, range, minedShafts, spawnGem, fiesta, millis, patchStart, averageSpawn, LeftOut.NONE, false);
-		}
 	}
 
 	public record Result(Learner.Input input, YourNumbers learned, YourNumbers numbers, ShaftModel.Guide guide, TunnelNumbers tunnel) {
