@@ -30,6 +30,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## owo-lib
+
+The Minecraft 26.3 build of Surveyor includes owo-lib by Wisp Forest ([wisp-forest/owo-lib](https://github.com/wisp-forest/owo-lib)), built from the community 26.3 port in [pull request #500](https://github.com/wisp-forest/owo-lib/pull/500) by Froggy-Lord. owo-lib is licensed under the MIT License; its full text is in `LICENSE_owo-lib` inside the bundled owo-lib jar.
+
 ## Kokito's upgrade data
 
 `data/upgrades-3.json` and the older `upgrades-2.json` and `upgrades-1.json` (the upgrades on the Progression tab: their stats per tier, where they count, how to buy or forge them and how to spot them on an item) is built from the upgrade data of Kokito's SkyBlock progression bot, used with permission. Surveyor fixes some of it and values the upgrades with its own model.

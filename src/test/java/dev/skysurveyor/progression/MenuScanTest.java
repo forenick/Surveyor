@@ -83,12 +83,14 @@ class MenuScanTest {
 		Pattern open = Pattern.compile("MENU_COMMANDS\\.open\\(");
 		List<String> senders = new ArrayList<>();
 		List<String> openers = new ArrayList<>();
-		try (Stream<Path> files = Files.walk(Path.of("src/main/java"))) {
-			for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
-				for (String line : Files.readAllLines(f)) {
-					if (line.strip().startsWith("//")) continue;
-					if (send.matcher(line).find()) senders.add(f.getFileName().toString());
-					if (open.matcher(line).find()) openers.add(f.getFileName().toString());
+		for (String root : List.of("src/main/java", "versions")) {
+			try (Stream<Path> files = Files.walk(Path.of(root))) {
+				for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+					for (String line : Files.readAllLines(f)) {
+						if (line.strip().startsWith("//")) continue;
+						if (send.matcher(line).find()) senders.add(f.getFileName().toString());
+						if (open.matcher(line).find()) openers.add(f.getFileName().toString());
+					}
 				}
 			}
 		}

@@ -9,6 +9,7 @@ One rule comes before all others: the mod only reads what the game already recei
 You need Java 25. The rest is downloaded by Gradle.
 
 - `./gradlew spotlessApply build` formats the code, compiles it and runs the tests. The jar is in `build/libs/`.
+- Every command builds for Minecraft 26.2. Add `-Pmc=26.3` for 26.3. GitHub builds both.
 - `./gradlew runClient` starts a test game. It has no real account, so it can't join Hypixel.
 - `./gradlew runClientGameTest` opens the mod's screens and saves screenshots to `build/run/clientGameTest/screenshots/`. Add `-Pshots=settings,hud -Pscales=2` to shoot only some of them.
 
@@ -32,6 +33,7 @@ Tests that need real game logs skip without them, because the logs hold chat and
 - Every call from the game into the mod runs inside `Guard`, so an error gets logged and doesn't crash the game.
 - Parsing and maths stay in classes without Minecraft imports, so the tests can reach them.
 - File and network work stays off the render thread.
+- Code that differs per Minecraft version goes in `McCompat`. Each version has its own in `versions/<version>/`, next to its library versions.
 
 ## Commits
 
