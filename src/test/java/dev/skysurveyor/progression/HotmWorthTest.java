@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HotmWorthTest {
 	private static final HotmTree TREE = HotmTree.defaults().with(Upgrades.defaults());
-	private static final Valued.Player PLAYER = ConsumableRowsTest.player();
+	private static final Valued.Player PLAYER = ProgressionTest.r19Player();
 	private static final Gear.Trees TWO = new Gear.Trees("a", "b", Map.of());
 	private static final Gear.Trees ONE = new Gear.Trees("a", "a", Map.of());
 	static final Map<String, Integer> HALF = levels("""

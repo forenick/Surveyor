@@ -170,6 +170,7 @@ class PackageRulesTest {
 				"screen/GuideSide -> Surveyor",
 				"screen/GuideTable -> Surveyor",
 				"screen/ItemIcons -> Surveyor",
+				"screen/JournalData -> Surveyor",
 				"screen/JournalScreen -> Surveyor",
 				"screen/JournalTable -> Surveyor",
 				"screen/LayoutPanel -> Surveyor",

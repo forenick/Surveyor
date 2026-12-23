@@ -527,18 +527,7 @@ public final class Gear {
 			s.add(key, o);
 		});
 		root.add("slots", s);
-		JsonObject p = new JsonObject();
-		pages.forEach((menu, all) -> {
-			JsonObject m = new JsonObject();
-			all.forEach((n, page) -> {
-				JsonObject o = new JsonObject();
-				o.addProperty("at", page.at());
-				pageJson(o, page);
-				m.add(Integer.toString(n), o);
-			});
-			p.add(menu, m);
-		});
-		root.add("pages", p);
+		root.add("pages", pagesJson());
 		root.add("perks", perksJson(perks));
 		JsonObject a = new JsonObject();
 		activePets.forEach((place, pet) -> {
@@ -557,21 +546,7 @@ public final class Gear {
 			mk.add(id, o);
 		});
 		root.add("marks", mk);
-		if (goal != null) {
-			JsonObject g = new JsonObject();
-			g.addProperty("id", goal.id());
-			g.addProperty("tier", goal.tier());
-			g.addProperty("set_at", goal.setAt());
-			g.addProperty("saved", goal.saved());
-			g.addProperty("reached", goal.reached());
-			if (goal.from() != Goal.UNKNOWN) g.addProperty("from", goal.from());
-			if (goal.gems() != null) {
-				JsonArray gems = new JsonArray();
-				goal.gems().forEach(gems::add);
-				g.add("gems", gems);
-			}
-			root.add("goal", g);
-		}
+		if (goal != null) root.add("goal", goalJson(goal));
 		if (!trees.all().isEmpty()) root.add("trees", trees.toJson());
 		if (!loadouts.isEmpty()) {
 			JsonObject l = new JsonObject();
@@ -608,6 +583,37 @@ public final class Gear {
 		if (synced) root.addProperty("synced", true);
 		for (Map.Entry<String, JsonElement> e : unknown.entrySet()) root.add(e.getKey(), e.getValue().deepCopy());
 		return root;
+	}
+
+	private JsonObject pagesJson() {
+		JsonObject out = new JsonObject();
+		pages.forEach((menu, all) -> {
+			JsonObject m = new JsonObject();
+			all.forEach((n, page) -> {
+				JsonObject o = new JsonObject();
+				o.addProperty("at", page.at());
+				pageJson(o, page);
+				m.add(Integer.toString(n), o);
+			});
+			out.add(menu, m);
+		});
+		return out;
+	}
+
+	private static JsonObject goalJson(Goal goal) {
+		JsonObject out = new JsonObject();
+		out.addProperty("id", goal.id());
+		out.addProperty("tier", goal.tier());
+		out.addProperty("set_at", goal.setAt());
+		out.addProperty("saved", goal.saved());
+		out.addProperty("reached", goal.reached());
+		if (goal.from() != Goal.UNKNOWN) out.addProperty("from", goal.from());
+		if (goal.gems() != null) {
+			JsonArray gems = new JsonArray();
+			goal.gems().forEach(gems::add);
+			out.add("gems", gems);
+		}
+		return out;
 	}
 
 	private static void pageJson(JsonObject o, Page page) {
@@ -687,16 +693,7 @@ public final class Gear {
 			JsonObject o = e.getValue().getAsJsonObject();
 			g.slots.put(e.getKey(), new Seen(o.get("at").getAsLong(), o.has("data") ? item(o) : null));
 		}
-		for (Map.Entry<String, JsonElement> e : obj(root, "pages").entrySet()) {
-			Map<Integer, Page> all = new LinkedHashMap<>();
-			for (Map.Entry<String, JsonElement> pe : e.getValue().getAsJsonObject().entrySet()) {
-				JsonObject o = pe.getValue().getAsJsonObject();
-				List<Item> items = new ArrayList<>();
-				for (JsonElement i : o.getAsJsonArray("items")) items.add(item(i.getAsJsonObject()));
-				all.put(Integer.parseInt(pe.getKey()), new Page(o.get("at").getAsLong(), o.get("of").getAsInt(), List.copyOf(items)));
-			}
-			g.pages.put(e.getKey(), all);
-		}
+		g.readPages(obj(root, "pages"));
 		g.perks.putAll(perks(obj(root, "perks")));
 		if (root.get("hotm") instanceof JsonObject h) g.hotm = new Hotm(h.get("at").getAsLong(), h.get("unlocked").getAsInt(), h.get("locked").getAsInt());
 		for (Map.Entry<String, JsonElement> e : obj(root, "active_pet").entrySet()) {
@@ -708,22 +705,10 @@ public final class Gear {
 			g.marks.put(e.getKey(), new Mark(o.get("at").getAsLong(), o.get("tier").getAsInt()));
 		}
 		int tiers = root.has("tiers") ? root.get("tiers").getAsInt() : 1;
-		if (root.get("goal") instanceof JsonObject o && o.has("id") && o.has("tier") && o.has("set_at")) {
-			g.goal = new Goal(o.get("id").getAsString(), o.get("tier").getAsInt(), o.get("set_at").getAsLong(),
-					o.has("saved") ? o.get("saved").getAsDouble() : 0, o.has("reached") && o.get("reached").getAsBoolean(),
-					o.has("from") ? o.get("from").getAsInt() : Goal.UNKNOWN, goalGems(o));
-		}
+		if (root.get("goal") instanceof JsonObject o) g.goal = goal(o);
 		if (tiers < Upgrades.FORMAT) g.renumber(Upgrades.defaults(), tiers);
 		g.trees.read(obj(root, "trees"));
-		for (Map.Entry<String, JsonElement> e : obj(root, "loadouts").entrySet()) {
-			JsonObject o = e.getValue().getAsJsonObject();
-			Map<String, Item> set = new LinkedHashMap<>();
-			for (Map.Entry<String, JsonElement> se : obj(o, "set").entrySet()) {
-				JsonObject io = se.getValue().getAsJsonObject();
-				set.put(se.getKey(), io.has("data") ? item(io) : null);
-			}
-			g.loadouts.put(e.getKey(), new Loadout(o.get("at").getAsLong(), Collections.unmodifiableMap(set), o.has("tree") ? o.get("tree").getAsString() : null));
-		}
+		g.readLoadouts(obj(root, "loadouts"));
 		for (Map.Entry<String, JsonElement> e : obj(root, "loadout_place").entrySet()) {
 			JsonObject o = e.getValue().getAsJsonObject();
 			g.loadoutPlace.put(e.getKey(), new Placed(o.get("at").getAsLong(), o.get("name").getAsString()));
@@ -737,6 +722,38 @@ public final class Gear {
 			if (!KNOWN.contains(e.getKey())) g.unknown.add(e.getKey(), e.getValue().deepCopy());
 		}
 		return g;
+	}
+
+	private void readPages(JsonObject json) {
+		for (Map.Entry<String, JsonElement> e : json.entrySet()) {
+			Map<Integer, Page> all = new LinkedHashMap<>();
+			for (Map.Entry<String, JsonElement> pe : e.getValue().getAsJsonObject().entrySet()) {
+				JsonObject o = pe.getValue().getAsJsonObject();
+				List<Item> items = new ArrayList<>();
+				for (JsonElement i : o.getAsJsonArray("items")) items.add(item(i.getAsJsonObject()));
+				all.put(Integer.parseInt(pe.getKey()), new Page(o.get("at").getAsLong(), o.get("of").getAsInt(), List.copyOf(items)));
+			}
+			pages.put(e.getKey(), all);
+		}
+	}
+
+	private void readLoadouts(JsonObject json) {
+		for (Map.Entry<String, JsonElement> e : json.entrySet()) {
+			JsonObject o = e.getValue().getAsJsonObject();
+			Map<String, Item> set = new LinkedHashMap<>();
+			for (Map.Entry<String, JsonElement> se : obj(o, "set").entrySet()) {
+				JsonObject io = se.getValue().getAsJsonObject();
+				set.put(se.getKey(), io.has("data") ? item(io) : null);
+			}
+			loadouts.put(e.getKey(), new Loadout(o.get("at").getAsLong(), Collections.unmodifiableMap(set), o.has("tree") ? o.get("tree").getAsString() : null));
+		}
+	}
+
+	private static Goal goal(JsonObject o) {
+		if (!o.has("id") || !o.has("tier") || !o.has("set_at")) return null;
+		return new Goal(o.get("id").getAsString(), o.get("tier").getAsInt(), o.get("set_at").getAsLong(),
+				o.has("saved") ? o.get("saved").getAsDouble() : 0, o.has("reached") && o.get("reached").getAsBoolean(),
+				o.has("from") ? o.get("from").getAsInt() : Goal.UNKNOWN, goalGems(o));
 	}
 
 	private void renumber(Upgrades all, int from) {

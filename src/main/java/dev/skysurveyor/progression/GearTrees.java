@@ -24,14 +24,7 @@ public final class GearTrees {
 		Map<String, Perk> all = new LinkedHashMap<>(was == null ? Map.of() : was.perks());
 		Map<String, Perk> singles = new LinkedHashMap<>(was == null ? Map.of() : was.singles());
 		Bar bar = shownBar != null ? shownBar : was == null ? null : was.bar();
-		boolean moved = false;
-		if (shownBar != null && shownBar.refund().getOrDefault(HotmTree.TOKEN, 0L) == 0) {
-			// nothing is spent, so the half of the menu that isn't on screen is locked too
-			for (HotmTree.Perk p : HotmTree.defaults().perks()) {
-				if (p.kind() == HotmTree.Kind.CORE || shown.containsKey(p.name()) || shownSingles.containsKey(p.name())) continue;
-				moved |= putAll(p.max() == 1 ? singles : all, Map.of(p.name(), new Perk(at, 0, p.max(), false, 0)));
-			}
-		}
+		boolean moved = shownBar != null && shownBar.refund().getOrDefault(HotmTree.TOKEN, 0L) == 0 && lockUnseen(all, singles, shown, shownSingles, at);
 		moved |= putAll(all, shown) | putAll(singles, shownSingles);
 		moved |= was == null || !sameCounts(was.bar(), bar);
 		long shaft = inShaft ? at : was == null ? 0 : was.shaft();
@@ -39,6 +32,16 @@ public final class GearTrees {
 		long topAt = top ? at : was == null ? 0 : was.top();
 		long bottomAt = bottom ? at : was == null ? 0 : was.bottom();
 		trees.put(name, new Tree(shaft, outside, Collections.unmodifiableMap(all), topAt, bottomAt, Collections.unmodifiableMap(singles), bar));
+		return moved;
+	}
+
+	// nothing is spent, so the half of the menu that isn't on screen is locked too
+	private static boolean lockUnseen(Map<String, Perk> all, Map<String, Perk> singles, Map<String, Perk> shown, Map<String, Perk> shownSingles, long at) {
+		boolean moved = false;
+		for (HotmTree.Perk p : HotmTree.defaults().perks()) {
+			if (p.kind() == HotmTree.Kind.CORE || shown.containsKey(p.name()) || shownSingles.containsKey(p.name())) continue;
+			moved |= putAll(p.max() == 1 ? singles : all, Map.of(p.name(), new Perk(at, 0, p.max(), false, 0)));
+		}
 		return moved;
 	}
 

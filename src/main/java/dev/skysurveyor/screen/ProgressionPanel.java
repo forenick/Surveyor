@@ -165,8 +165,14 @@ final class ProgressionPanel {
 			content.child(column);
 			return;
 		}
+		column.child(listAndSide(result, v, width, now, font));
+		content.child(column);
+	}
+
+	private FlowLayout listAndSide(ProgressionList.Result result, View v, int width, long now, Font font) {
 		Chip on = v == View.UPGRADES ? chip(result) : null;
 		List<Row> main = table.main(result);
+		int inner = width - 2 * ScreenParts.PADDING;
 		boolean wide = width >= SIDE_FROM;
 		int sideWidth = wide ? Math.clamp(width * 28L / 100, SIDE_MIN, SIDE_MAX) : Math.min(SIDE_MAX, inner - 30);
 		if (wide) overlay = false;
@@ -201,8 +207,7 @@ final class ProgressionPanel {
 			panel.positioning(Positioning.relative(100, 0));
 			body.child(panel);
 		}
-		column.child(body);
-		content.child(column);
+		return body;
 	}
 
 	private static Chip chip(ProgressionList.Result result) {

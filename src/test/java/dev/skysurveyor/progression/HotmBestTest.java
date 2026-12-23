@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HotmBestTest {
 	private static final HotmTree TREE = HotmTree.defaults().with(Upgrades.defaults());
-	private static final Valued.Player PLAYER = ConsumableRowsTest.player();
+	private static final Valued.Player PLAYER = ProgressionTest.r19Player();
 	private static final Gear.Trees ONE = new Gear.Trees("a", "a", Map.of());
 	private static final Gear.Trees TWO = new Gear.Trees("a", "b", Map.of());
 	private static final int[] TOKENS = {1, 3, 5, 7, 9, 11, 14, 16, 18, 20};

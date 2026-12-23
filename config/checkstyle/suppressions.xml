@@ -37,9 +37,6 @@
 	<suppress checks="CyclomaticComplexity" files="money[\\/]ShaftValue\.java$" message="Complexity is 27\b"/>
 	<suppress checks="CyclomaticComplexity" files="money[\\/]VanguardSales\.java$" message="Complexity is 27\b"/>
 	<suppress checks="CyclomaticComplexity" files="progression[\\/]Gear\.java$" message="Complexity is 24\b"/>
-	<suppress checks="CyclomaticComplexity" files="progression[\\/]Gear\.java$" message="Complexity is 31\b"/>
-	<suppress checks="MethodLength" files="progression[\\/]Gear\.java$" message="toJson length is 105 lines\b"/>
-	<suppress checks="CyclomaticComplexity" files="progression[\\/]GearText\.java$" message="Complexity is 26\b"/>
 	<suppress checks="CyclomaticComplexity" files="progression[\\/]ProgressionList\.java$" message="Complexity is 23\b"/>
 	<suppress checks="CyclomaticComplexity" files="progression[\\/]ProgressionList\.java$" message="Complexity is 25\b"/>
 	<suppress checks="CyclomaticComplexity" files="progression[\\/]ProgressionList\.java$" message="Complexity is 31\b"/>
@@ -68,12 +65,7 @@
 	<suppress checks="MethodLength" files="screen[\\/]JournalScreen\.java$" message="buildSessionTab length is 132 lines\b"/>
 	<suppress checks="MethodLength" files="screen[\\/]JournalScreen\.java$" message="buildStatsTab length is 106 lines\b"/>
 	<suppress checks="MethodLength" files="screen[\\/]JournalScreen\.java$" message="fillDetail length is 97 lines\b"/>
-	<suppress checks="CyclomaticComplexity" files="screen[\\/]ProgressionPanel\.java$" message="Complexity is 21\b"/>
 	<suppress checks="CyclomaticComplexity" files="screen[\\/]ProgressionPanel\.java$" message="Complexity is 24\b"/>
-	<suppress checks="CyclomaticComplexity" files="screen[\\/]ProgressionPanel\.java$" message="Complexity is 33\b"/>
-	<suppress checks="CyclomaticComplexity" files="screen[\\/]ProgressionPanel\.java$" message="Complexity is 47\b"/>
-	<suppress checks="MethodLength" files="screen[\\/]ProgressionPanel\.java$" message="build length is 82 lines\b"/>
-	<suppress checks="MethodLength" files="screen[\\/]ProgressionPanel\.java$" message="sidePanel length is 92 lines\b"/>
 	<suppress checks="CyclomaticComplexity" files="screen[\\/]SettingsScreen\.java$" message="Complexity is 22\b"/>
 	<suppress checks="MethodLength" files="screen[\\/]SettingsScreen\.java$" message="control length is 102 lines\b"/>
 	<suppress checks="MethodLength" files="screen[\\/]SettingsScreen\.java$" message="soundPopup length is 90 lines\b"/>

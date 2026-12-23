@@ -156,95 +156,98 @@ final class ProgressionSide {
 		if (pick instanceof UseRow u) return usePanel(u, width, font, overlay);
 		if (pick instanceof PerkRow p) return perkPanel(p, width, font, overlay);
 		if (pick instanceof WorthPick) return worthPanel(result, width, font, overlay);
-		int inner = width.value - 2 * PAD;
 		UpgradeRow up = (UpgradeRow) pick;
-		Row row = pick instanceof Row r ? r : null;
-		Plain plain = pick instanceof Plain p ? p : null;
-		String id = up.id();
-		int titleWidth = titleWidth(inner, overlay);
-		List<String> title = new ArrayList<>(ScreenParts.wrap(font, titleWidth, row != null ? ProgressionText.rarity(row.rarity()) : "§f", up.name()));
-		title.add(ScreenParts.clip(font, "§7" + up.where(), titleWidth));
-		FlowLayout body = panelBody(tab.icon(up.icon(), up.iconName(), BIG_ICON), title, titleWidth, overlay);
-		if (row != null) {
-			if (row.unseen() && !row.isBundle()) body.child(readFrom(up, menus, now));
-			rowDetails(body, row, result, inner, font);
-		}
-		else if (result.blocked(id) != null) {
-			String item = result.blocked(id).item();
-			ScreenParts.wrap(font, inner - KeptScroll.GUTTER, "§7", item == null ? ProgressionCells.BLOCKED : "The list doesn't know your " + item).forEach(line -> body.child(label(line)));
-		} else if (plain.tier() < 0) body.child(readFrom(plain, menus, now));
-		FlowLayout panel = frame(body, width, overlay);
-		FlowLayout buttons = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		buttons.horizontalAlignment(HorizontalAlignment.RIGHT);
+		int inner = width.value - 2 * PAD;
+		int half = (inner - 4) / 2;
+		boolean bundle = up instanceof Row r && r.isBundle();
+		boolean typed = !bundle && up.upgrade().on().typed() != null;
+		FlowLayout panel = frame(upgradeBody(up, result, menus, now, inner, font, overlay), width, overlay);
+		FlowLayout buttons = rightRow();
 		buttons.verticalAlignment(VerticalAlignment.CENTER);
 		buttons.gap(4);
-		boolean bundle = row != null && row.isBundle();
-		boolean typed = !bundle && up.upgrade().on().typed() != null;
-		int half = (inner - 4) / 2;
-		Goal goal = Surveyor.PROGRESSION.goal();
-		boolean isGoal = goal != null && goal.id().equals(id);
-		ButtonComponent goalButton = !bundle && !isGoal && row != null && row.priced() && row.valued().gain() > 0
-				? PackButton.button(Component.literal("Set as goal"), b -> Guard.run("progression set goal", () -> {
-					Surveyor.PROGRESSION.setGoal(id, row.tier());
-					tab.host.rebuild(true);
-				}))
-				: null;
-		if (goalButton != null) {
-			goalButton.horizontalSizing(Sizing.fixed(half));
-			goalButton.verticalSizing(Sizing.fixed(20));
+		if (up instanceof Row row && canBeGoal(row)) {
+			ButtonComponent goal = half("Set as goal", half, "progression set goal", () -> {
+				Surveyor.PROGRESSION.setGoal(row.id(), row.tier());
+				tab.host.rebuild(true);
+			});
+			if (typed) panel.child(rightRow().child(goal));
+			else buttons.child(goal);
 		}
-		if (typed && goalButton != null) {
-			FlowLayout over = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-			over.horizontalAlignment(HorizontalAlignment.RIGHT);
-			over.child(goalButton);
-			panel.child(over);
-			goalButton = null;
-		}
-		if (goalButton != null) buttons.child(goalButton);
-		if (typed) {
-			buttons.child(label("§7Your level"));
-			TextBoxComponent box = UIComponents.textBox(Sizing.fixed(30));
-			box.verticalSizing(Sizing.fixed(16));
-			box.setMaxLength(3);
-			String level = level(id, now);
-			box.text(level);
-			levelBox = box;
-			levelFor = id;
-			levelCommitted = level;
-			buttons.child(box);
-		} else {
-			boolean marked = plain != null && plain.marked();
-			// no mark next to an item the list doesn't know, it would be valued from the wrong step
-			boolean show = !bundle && (row != null || marked || plain.tier() < 0 && result.blocked(id) == null);
-			if (show) {
-				ButtonComponent have = PackButton.button(Component.literal((marked ? "§e" : "§f") + "I have this"), b -> Guard.run("progression have it", () -> {
-					if (row != null) Surveyor.PROGRESSION.mark(id, row.tier());
-					else tab.have(plain);
-				}));
-				have.horizontalSizing(Sizing.fixed(half));
-				have.verticalSizing(Sizing.fixed(20));
-				buttons.child(have);
-			}
-		}
+		if (typed) typedLevel(buttons, up.id(), now);
+		else if (!bundle) haveThis(buttons, up, result, half);
 		panel.child(buttons);
-		FlowLayout more = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		more.horizontalAlignment(HorizontalAlignment.RIGHT);
+		FlowLayout more = rightRow();
 		more.gap(4);
-		Gear gear = Surveyor.PROGRESSION.gear();
-		Gear.Mark mark = gear == null || typed || bundle ? null : gear.mark(id);
-		boolean not = mark != null && mark.tier() < 0;
-		// a lower tier was seen in a menu, marking the upgrade as not owned would lose that one
-		boolean lower = result.owned().stream().anyMatch(p -> p.id().equals(id));
-		if (not || !typed && row != null && row.unseen() && !bundle && !lower) {
-			String no = font.width("I don't have this") + BUTTON_PAD > half ? "Don't have it" : "I don't have this";
-			more.child(half("§" + (not ? "e" : "f") + no, half, "progression not have it", () -> {
-				if (not) Surveyor.PROGRESSION.unmark(id);
-				else Surveyor.PROGRESSION.mark(id, -1);
-			}));
-		}
+		if (!typed && !bundle) dontHaveThis(more, up, result, half, font);
 		more.child(half("Report", half, "progression report", () -> Minecraft.getInstance().gui.setScreen(new ReportScreen(tab.host.screen(), about(up)))));
 		panel.child(more);
 		return panel;
+	}
+
+	private FlowLayout upgradeBody(UpgradeRow up, ProgressionList.Result result, List<MenuList.Row> menus, long now, int inner, Font font, boolean overlay) {
+		int titleWidth = titleWidth(inner, overlay);
+		String colour = up instanceof Row row ? ProgressionText.rarity(row.rarity()) : "§f";
+		List<String> title = new ArrayList<>(ScreenParts.wrap(font, titleWidth, colour, up.name()));
+		title.add(ScreenParts.clip(font, "§7" + up.where(), titleWidth));
+		FlowLayout body = panelBody(tab.icon(up.icon(), up.iconName(), BIG_ICON), title, titleWidth, overlay);
+		if (up instanceof Row row) {
+			if (row.unseen() && !row.isBundle()) body.child(readFrom(up, menus, now));
+			rowDetails(body, row, result, inner, font);
+		} else if (result.blocked(up.id()) != null) {
+			String item = result.blocked(up.id()).item();
+			ScreenParts.wrap(font, inner - KeptScroll.GUTTER, "§7", item == null ? ProgressionCells.BLOCKED : "The list doesn't know your " + item).forEach(line -> body.child(label(line)));
+		} else if (up instanceof Plain plain && plain.tier() < 0) body.child(readFrom(up, menus, now));
+		return body;
+	}
+
+	private static boolean canBeGoal(Row row) {
+		Goal goal = Surveyor.PROGRESSION.goal();
+		boolean isGoal = goal != null && goal.id().equals(row.id());
+		return !row.isBundle() && !isGoal && row.priced() && row.valued().gain() > 0;
+	}
+
+	private void typedLevel(FlowLayout buttons, String id, long now) {
+		buttons.child(label("§7Your level"));
+		TextBoxComponent box = UIComponents.textBox(Sizing.fixed(30));
+		box.verticalSizing(Sizing.fixed(16));
+		box.setMaxLength(3);
+		String level = level(id, now);
+		box.text(level);
+		levelBox = box;
+		levelFor = id;
+		levelCommitted = level;
+		buttons.child(box);
+	}
+
+	private void haveThis(FlowLayout buttons, UpgradeRow up, ProgressionList.Result result, int width) {
+		boolean marked = up instanceof Plain plain && plain.marked();
+		// no mark next to an item the list doesn't know, it would be valued from the wrong step
+		if (up instanceof Plain plain && !marked && (plain.tier() >= 0 || result.blocked(up.id()) != null)) return;
+		buttons.child(half((marked ? "§e" : "§f") + "I have this", width, "progression have it", () -> {
+			if (up instanceof Row row) Surveyor.PROGRESSION.mark(row.id(), row.tier());
+			else tab.have((Plain) up);
+		}));
+	}
+
+	private static void dontHaveThis(FlowLayout buttons, UpgradeRow up, ProgressionList.Result result, int width, Font font) {
+		String id = up.id();
+		Gear gear = Surveyor.PROGRESSION.gear();
+		Gear.Mark mark = gear == null ? null : gear.mark(id);
+		boolean not = mark != null && mark.tier() < 0;
+		// a lower tier was seen in a menu, marking the upgrade as not owned would lose that one
+		boolean lower = result.owned().stream().anyMatch(p -> p.id().equals(id));
+		if (!not && !(up instanceof Row row && row.unseen() && !lower)) return;
+		String no = font.width("I don't have this") + BUTTON_PAD > width ? "Don't have it" : "I don't have this";
+		buttons.child(half("§" + (not ? "e" : "f") + no, width, "progression not have it", () -> {
+			if (not) Surveyor.PROGRESSION.unmark(id);
+			else Surveyor.PROGRESSION.mark(id, -1);
+		}));
+	}
+
+	private static FlowLayout rightRow() {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		row.horizontalAlignment(HorizontalAlignment.RIGHT);
+		return row;
 	}
 
 	private static ButtonComponent half(String text, int width, String guard, Runnable run) {
@@ -428,40 +431,38 @@ final class ProgressionSide {
 			String other = same == null ? row.sameAs() : (same.name() + " " + same.where()).strip();
 			ScreenParts.wrap(font, inner - KeptScroll.GUTTER, "§7", "About the same: §f" + other).forEach(line -> body.child(label(line)));
 		}
-		List<ProgressionText.Gives> gives = new ArrayList<>(ProgressionText.gives(v).stream().filter(g -> g.points() != 0).toList());
-		List<ProgressionText.Extra> extras = ProgressionText.extras(v);
-		if (!gives.isEmpty() || !extras.isEmpty()) {
-			body.child(heading("Gives"));
-			int eachWidth = 0;
-			int gainWidth = 0;
-			for (ProgressionText.Gives g : gives) {
-				eachWidth = Math.max(eachWidth, font.width(each(g)));
-				gainWidth = Math.max(gainWidth, font.width(ProgressionText.gain(g.gain())));
-			}
-			int shown = gives.size() > GIVES_SHOWN + 1 ? GIVES_SHOWN : gives.size();
-			for (ProgressionText.Gives g : gives.subList(0, shown)) body.child(givesRow(g, eachWidth, ProgressionText.gain(g.gain()), gainWidth));
-			if (shown < gives.size()) {
-				LabelComponent more = label("§f" + (gives.size() - shown) + " more");
-				List<String> rest = new ArrayList<>();
-				for (int i = shown; i < gives.size(); i++) {
-					ProgressionText.Gives g = gives.get(i);
-					rest.add(ProgressionText.stat(g.stat(), g.points()) + " " + ProgressionText.gain(g.gain()));
-				}
-				tip(more, rest);
-				body.child(more);
-			}
-			for (ProgressionText.Extra x : extras) {
-				FlowLayout extra = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-				LabelComponent stat = label(ProgressionText.stat(x.stat(), x.points()));
-				stat.horizontalSizing(Sizing.expand());
-				extra.child(stat);
-				extra.child(label("§7" + x.rule()));
-				body.child(extra);
-			}
-		}
+		givesList(body, v, font);
 		changes(body, row.changes());
 		Goal goal = Surveyor.PROGRESSION.goal();
 		if (goal != null && goal.id().equals(row.id())) savedRow(body, goal);
+	}
+
+	private static void givesList(FlowLayout body, Valued v, Font font) {
+		List<ProgressionText.Gives> gives = ProgressionText.gives(v).stream().filter(g -> g.points() != 0).toList();
+		List<ProgressionText.Extra> extras = ProgressionText.extras(v);
+		if (gives.isEmpty() && extras.isEmpty()) return;
+		body.child(heading("Gives"));
+		int eachWidth = 0;
+		int gainWidth = 0;
+		for (ProgressionText.Gives g : gives) {
+			eachWidth = Math.max(eachWidth, font.width(each(g)));
+			gainWidth = Math.max(gainWidth, font.width(ProgressionText.gain(g.gain())));
+		}
+		int shown = gives.size() > GIVES_SHOWN + 1 ? GIVES_SHOWN : gives.size();
+		for (ProgressionText.Gives g : gives.subList(0, shown)) body.child(givesRow(g, eachWidth, ProgressionText.gain(g.gain()), gainWidth));
+		if (shown < gives.size()) {
+			LabelComponent more = label("§f" + (gives.size() - shown) + " more");
+			tip(more, gives.subList(shown, gives.size()).stream().map(g -> ProgressionText.stat(g.stat(), g.points()) + " " + ProgressionText.gain(g.gain())).toList());
+			body.child(more);
+		}
+		for (ProgressionText.Extra x : extras) {
+			FlowLayout extra = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+			LabelComponent stat = label(ProgressionText.stat(x.stat(), x.points()));
+			stat.horizontalSizing(Sizing.expand());
+			extra.child(stat);
+			extra.child(label("§7" + x.rule()));
+			body.child(extra);
+		}
 	}
 
 	private void savedRow(FlowLayout body, Goal goal) {
