@@ -11,7 +11,6 @@ import net.minecraft.ChatFormatting;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.ShaftNames;
-import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.util.Format;
@@ -20,8 +19,7 @@ import static dev.skysurveyor.gametest.ShotKit.*;
 
 final class PickedShots {
 	static void run(ClientGameTestContext context) {
-		List<String> newest = context.computeOnClient(mc -> JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0),
-				Surveyor.JOURNAL.breaks()).stream().sorted(Comparator.comparingLong(SessionSummary::start).reversed()).limit(3)
+		List<String> newest = context.computeOnClient(mc -> sessions().stream().sorted(Comparator.comparingLong(SessionSummary::start).reversed()).limit(3)
 				.map(s -> clock(s.start())).toList());
 		for (int scale : SCALES) {
 			setScale(context, scale);
@@ -90,7 +88,7 @@ final class PickedShots {
 
 	private static void shaftShots(ClientGameTestContext context) {
 		List<String> picks = context.computeOnClient(mc -> {
-			List<SessionSummary> all = JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0), Surveyor.JOURNAL.breaks());
+			List<SessionSummary> all = sessions();
 			SessionSummary big = all.stream().max(Comparator.comparingInt(SessionSummary::shafts)).orElseThrow();
 			List<String> taken = new ArrayList<>(all.stream().map(s -> clock(s.start())).toList());
 			big.entries().forEach(e -> taken.add(Format.duration(e.durationMillis())));
@@ -120,7 +118,7 @@ final class PickedShots {
 			context.setScreen(JournalScreen::new);
 			context.waitTicks(20);
 			context.runOnClient(mc -> {
-				List<SessionSummary> all = JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0), Surveyor.JOURNAL.breaks());
+				List<SessionSummary> all = sessions();
 				((JournalScreen) mc.gui.screen()).openSession(all.stream().max(Comparator.comparingInt(SessionSummary::shafts)).orElseThrow());
 			});
 			context.waitTicks(10);

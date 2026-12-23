@@ -14,11 +14,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
+import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.ScrollContainer;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.ParentUIComponent;
@@ -35,6 +37,7 @@ import dev.skysurveyor.hud.HudRenderer;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.screen.JournalScreen;
+import dev.skysurveyor.screen.SettingsScreen;
 
 final class ShotKit {
 	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls",
@@ -92,6 +95,18 @@ final class ShotKit {
 		context.waitTicks(20);
 	}
 
+	static void openSettings(ClientGameTestContext context, String tab) {
+		context.setScreen(() -> new SettingsScreen(null));
+		context.waitTicks(10);
+		clickLabel(context, tab);
+		context.waitTicks(10);
+	}
+
+	static void openHudEditor(ClientGameTestContext context) {
+		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+		context.waitTicks(10);
+	}
+
 	static void helpShot(ClientGameTestContext context, String name) {
 		int parts = context.computeOnClient(mc -> ((ParentUIComponent) root(mc)).children().size());
 		clickButton(context, "?");
@@ -133,8 +148,7 @@ final class ShotKit {
 	}
 
 	static void rightClick(ClientGameTestContext context, Finder at) {
-		double[] a = context.computeOnClient(mc -> center(mc, need(mc, at, "right-click")));
-		context.getInput().setCursorPos(a[0], a[1]);
+		hover(context, at, "right-click");
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 		parkCursor(context);
 	}
@@ -143,23 +157,20 @@ final class ShotKit {
 		context.runOnClient(mc -> need(mc, finder, what));
 	}
 
-	static LabelComponent findEnding(UIComponent component, String end) {
-		if (component instanceof LabelComponent label && ChatFormatting.stripFormatting(label.text().getString()).endsWith(end)) return label;
-		if (component instanceof ParentUIComponent parent) {
-			for (UIComponent child : parent.children()) {
-				LabelComponent found = findEnding(child, end);
-				if (found != null) return found;
-			}
-		}
-		return null;
+	static LabelComponent findEnding(UIComponent root, String end) {
+		return (LabelComponent) search(root, c -> c instanceof LabelComponent label && ChatFormatting.stripFormatting(label.text().getString()).endsWith(end));
 	}
 
 	static String lastShaftName(ClientGameTestContext context) {
 		return ShaftNames.defaults().shaftName(biggestSession(context).entries().getLast().shaftId());
 	}
 
+	static List<SessionSummary> sessions() {
+		return JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0), Surveyor.JOURNAL.breaks());
+	}
+
 	static SessionSummary biggestSession(ClientGameTestContext context) {
-		return context.computeOnClient(mc -> JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0), Surveyor.JOURNAL.breaks())
+		return context.computeOnClient(mc -> sessions()
 				.stream().max(Comparator.comparingInt(SessionSummary::shafts)).orElseThrow(() -> new AssertionError("No sessions")));
 	}
 
@@ -196,12 +207,7 @@ final class ShotKit {
 	}
 
 	static void clickButton(ClientGameTestContext context, String text) {
-		double[] at = context.computeOnClient(mc -> {
-			ButtonComponent button = find(root(mc), text);
-			if (button == null) throw new AssertionError("No button " + text + " on " + mc.gui.screen());
-			int scale = mc.getWindow().getGuiScale();
-			return new double[]{(button.x() + button.width() / 2.0) * scale, (button.y() + button.height() / 2.0) * scale};
-		});
+		double[] at = context.computeOnClient(mc -> center(mc, need(mc, button(text), "button " + text)));
 		context.getInput().setCursorPos(at[0], at[1]);
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		parkCursor(context);
@@ -265,9 +271,7 @@ final class ShotKit {
 			UIComponent row = label.parent().parent();
 			List<? extends UIComponent> cells = ((ParentUIComponent) row).children();
 			boolean campfire = findLabel(root(mc), "Campfire") != null && cells.size() % 10 % 7 == 1;
-			UIComponent cell = cells.get(2 + (campfire ? 1 : 0) + lapis);
-			int scale = mc.getWindow().getGuiScale();
-			return new double[]{(cell.x() + cell.width() / 2.0) * scale, (cell.y() + cell.height() / 2.0) * scale};
+			return center(mc, cells.get(2 + (campfire ? 1 : 0) + lapis));
 		});
 		context.getInput().setCursorPos(at[0], at[1]);
 	}
@@ -379,15 +383,8 @@ final class ShotKit {
 		return r -> findStarting(r, text);
 	}
 
-	static ButtonComponent findStarting(UIComponent component, String text) {
-		if (component instanceof ButtonComponent button && buttonText(button).startsWith(text)) return button;
-		if (component instanceof ParentUIComponent parent) {
-			for (UIComponent child : parent.children()) {
-				ButtonComponent found = findStarting(child, text);
-				if (found != null) return found;
-			}
-		}
-		return null;
+	static ButtonComponent findStarting(UIComponent root, String text) {
+		return (ButtonComponent) search(root, c -> c instanceof ButtonComponent button && buttonText(button).startsWith(text));
 	}
 
 	static Finder first(Class<? extends UIComponent> type) {
@@ -466,15 +463,8 @@ final class ShotKit {
 		});
 	}
 
-	static LabelComponent findLabel(UIComponent component, String text) {
-		if (component instanceof LabelComponent label && matches(label, text)) return label;
-		if (component instanceof ParentUIComponent parent) {
-			for (UIComponent child : parent.children()) {
-				LabelComponent found = findLabel(child, text);
-				if (found != null) return found;
-			}
-		}
-		return null;
+	static LabelComponent findLabel(UIComponent root, String text) {
+		return (LabelComponent) search(root, c -> c instanceof LabelComponent label && matches(label, text));
 	}
 
 	static void allLabels(UIComponent component, String text, List<LabelComponent> into) {
@@ -489,15 +479,8 @@ final class ShotKit {
 		return text.equals(shown) || text.endsWith("…") && shown.startsWith(text.substring(0, text.length() - 1));
 	}
 
-	static UIComponent firstOf(UIComponent component, Class<? extends UIComponent> type) {
-		if (type.isInstance(component)) return component;
-		if (component instanceof ParentUIComponent parent) {
-			for (UIComponent child : parent.children()) {
-				UIComponent found = firstOf(child, type);
-				if (found != null) return found;
-			}
-		}
-		return null;
+	static UIComponent firstOf(UIComponent root, Class<? extends UIComponent> type) {
+		return search(root, type::isInstance);
 	}
 
 	static void allOf(UIComponent component, Class<? extends UIComponent> type, List<UIComponent> into) {
@@ -533,11 +516,19 @@ final class ShotKit {
 		}
 	}
 
-	static ButtonComponent find(UIComponent component, String text) {
-		if (component instanceof ButtonComponent button && text.equals(buttonText(button))) return button;
+	static ButtonComponent find(UIComponent root, String text) {
+		return (ButtonComponent) search(root, c -> c instanceof ButtonComponent button && text.equals(buttonText(button)));
+	}
+
+	static TextBoxComponent boxWith(UIComponent root, String text) {
+		return (TextBoxComponent) search(root, c -> c instanceof TextBoxComponent box && box.getValue().equals(text));
+	}
+
+	static UIComponent search(UIComponent component, Predicate<UIComponent> wanted) {
+		if (wanted.test(component)) return component;
 		if (component instanceof ParentUIComponent parent) {
 			for (UIComponent child : parent.children()) {
-				ButtonComponent found = find(child, text);
+				UIComponent found = search(child, wanted);
 				if (found != null) return found;
 			}
 		}

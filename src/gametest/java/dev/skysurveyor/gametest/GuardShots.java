@@ -9,10 +9,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.BoxComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.core.ParentUIComponent;
 import io.wispforest.owo.ui.core.Size;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.UIComponent;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
@@ -25,7 +23,6 @@ import dev.skysurveyor.screen.EntryTitleScreen;
 import dev.skysurveyor.screen.OwoScreen;
 import dev.skysurveyor.screen.PortalScreen;
 import dev.skysurveyor.screen.ReportScreen;
-import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.settings.Settings;
 import dev.skysurveyor.util.Guard;
 
@@ -65,10 +62,7 @@ final class GuardShots {
 		context.waitTicks(5);
 		typeAndClose(context, first(TextBoxComponent.class), "late label");
 		if (!Surveyor.SETTINGS.get().portal().labelText().equals("late label")) throw new AssertionError("The portal label lost its last edit");
-		context.setScreen(() -> new SettingsScreen(null));
-		context.waitTicks(10);
-		clickLabel(context, "Coins");
-		context.waitTicks(10);
+		openSettings(context, "Coins");
 		String tax = String.valueOf(before.money().bazaarTax());
 		typeAndClose(context, r -> boxWith(r, tax), "3");
 		if (Surveyor.SETTINGS.get().money().bazaarTax() != 3) throw new AssertionError("The Bazaar tax lost its last edit");
@@ -81,17 +75,6 @@ final class GuardShots {
 			((TextBoxComponent) need(mc, field, "text field")).setValue(text);
 			mc.gui.setScreen(null);
 		});
-	}
-
-	private static TextBoxComponent boxWith(UIComponent component, String text) {
-		if (component instanceof TextBoxComponent box && box.getValue().equals(text)) return box;
-		if (component instanceof ParentUIComponent parent) {
-			for (UIComponent child : parent.children()) {
-				TextBoxComponent found = boxWith(child, text);
-				if (found != null) return found;
-			}
-		}
-		return null;
 	}
 
 	private static void failedSave(ClientGameTestContext context) {

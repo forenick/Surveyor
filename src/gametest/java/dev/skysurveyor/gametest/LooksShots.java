@@ -10,10 +10,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 
 import dev.skysurveyor.Surveyor;
-import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.HudLayout;
 import dev.skysurveyor.looks.LiveLooks;
-import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.settings.LooksSettings;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
@@ -43,13 +41,9 @@ final class LooksShots {
 		context.waitTicks(20);
 		context.takeScreenshot("looks-off-scale" + scale);
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withLooks(LooksSettings.DEFAULTS)));
-		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
-		context.waitTicks(10);
+		openHudEditor(context);
 		context.takeScreenshot("looks-editor-scale" + scale);
-		context.setScreen(() -> new SettingsScreen(null));
-		context.waitTicks(10);
-		clickLabel(context, "Looks");
-		context.waitTicks(10);
+		openSettings(context, "Looks");
 		context.takeScreenshot("looks-settings-scale" + scale);
 		hoverLabel(context, "Snowman moves");
 		shot(context, "looks-help-scale" + scale);

@@ -42,7 +42,7 @@ public class ScreenShots implements FabricClientGameTest {
 			ReportShots.theirs(context);
 		} else if (mode("fresh")) {
 			FreshShots.run(context);
-			ControlsShots.run(context, "controls-scale2");
+			ControlsShots.run(context);
 			context.setScreen(() -> null);
 		} else {
 			return false;
@@ -85,7 +85,7 @@ public class ScreenShots implements FabricClientGameTest {
 			ReportShots.run(context);
 			ReportShots.crash(context);
 		}
-		if (wants("controls")) ControlsShots.run(context, "controls-scale2");
+		if (wants("controls")) ControlsShots.run(context);
 		context.setScreen(() -> null);
 		if (wants("guard")) GuardShots.run(context);
 	}

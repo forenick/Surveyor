@@ -143,10 +143,7 @@ final class SettingsShots {
 	}
 
 	static void extras(ClientGameTestContext context) {
-		context.setScreen(() -> new SettingsScreen(null));
-		context.waitTicks(10);
-		clickLabel(context, "In a shaft");
-		context.waitTicks(10);
+		openSettings(context, "In a shaft");
 		hover(context, label("Mine or skip"), "Mine or skip row");
 		shot(context, "settings-help-verdict-scale2");
 		parkCursor(context);

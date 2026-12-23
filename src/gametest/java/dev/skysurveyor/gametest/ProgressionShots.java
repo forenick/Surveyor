@@ -16,7 +16,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import dev.skysurveyor.Surveyor;
-import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.HudLayout;
 import dev.skysurveyor.hud.HudValue;
 import dev.skysurveyor.progression.Gear;
@@ -499,18 +498,7 @@ final class ProgressionShots {
 	}
 
 	private static Finder withId(String id) {
-		return r -> byId(r, id);
-	}
-
-	private static UIComponent byId(UIComponent component, String id) {
-		if (id.equals(component.id())) return component;
-		if (component instanceof ParentUIComponent parent) {
-			for (UIComponent child : parent.children()) {
-				UIComponent found = byId(child, id);
-				if (found != null) return found;
-			}
-		}
-		return null;
+		return r -> search(r, c -> id.equals(c.id()));
 	}
 
 	private static UIComponent setupPoint(UIComponent component) {
@@ -573,8 +561,7 @@ final class ProgressionShots {
 				layout.boxes.add(box);
 				Surveyor.HUD.setLayout(layout);
 			});
-			context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
-			context.waitTicks(10);
+			openHudEditor(context);
 			context.takeScreenshot("hud-goal-lines-scale2");
 			context.setScreen(() -> null);
 			context.runOnClient(mc -> Surveyor.HUD.setLayout(HudLayout.fromJson(before)));

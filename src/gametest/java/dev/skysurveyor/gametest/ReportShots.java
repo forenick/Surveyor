@@ -8,11 +8,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.debug.CrashPickup;
-import dev.skysurveyor.hud.EditHudScreen;
-import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.screen.JournalScreen;
-import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.util.Guard;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
@@ -29,10 +26,7 @@ final class ReportShots {
 		Path file = Path.of("crash-reports", "crash-2026-12-04_10.00.00-client.txt");
 		context.runOnClient(mc -> Surveyor.lastCrash = new CrashPickup.Crash(file, true, "Ticking screen",
 				List.of("java.lang.IllegalStateException: boom", "at net.minecraft.client.Minecraft.tick(Minecraft.java:3)")));
-		context.setScreen(() -> new SettingsScreen(null));
-		context.waitTicks(10);
-		clickLabel(context, "Bug reports");
-		context.waitTicks(10);
+		openSettings(context, "Bug reports");
 		parkCursor(context);
 		shot(context, "settings-crash-scale2");
 		context.runOnClient(mc -> Surveyor.lastCrash = null);
@@ -43,10 +37,7 @@ final class ReportShots {
 		context.runOnClient(mc -> mc.keyboardHandler.setClipboard(""));
 		for (int scale : SCALES) {
 			setScale(context, scale);
-			context.setScreen(() -> new SettingsScreen(null));
-			context.waitTicks(10);
-			clickLabel(context, "Bug reports");
-			context.waitTicks(10);
+			openSettings(context, "Bug reports");
 			if (scale == 2) checkShots(context);
 			reveal(context, button("Make a report"), "Make a report");
 			clickButton(context, "Make a report");
@@ -97,8 +88,7 @@ final class ReportShots {
 		context.waitTicks(20);
 		context.takeScreenshot("their-journal");
 		Long id = Long.getLong("skysurveyor.report.session");
-		SessionSummary picked = id == null ? null : context.computeOnClient(mc -> JournalStats.sessions(Surveyor.JOURNAL.entries(),
-				Surveyor.JOURNAL.mining(0), Surveyor.JOURNAL.breaks()).stream().filter(s -> s.id() == id).findFirst().orElse(null));
+		SessionSummary picked = id == null ? null : context.computeOnClient(mc -> sessions().stream().filter(s -> s.id() == id).findFirst().orElse(null));
 		if (picked != null && has(context, label(clock(picked.start())))) {
 			click(context, label(clock(picked.start())), "their session");
 			context.waitTicks(10);
@@ -120,8 +110,7 @@ final class ReportShots {
 		context.waitTicks(5);
 		context.takeScreenshot("their-past");
 		clickButton(context, "Shafts");
-		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
-		context.waitTicks(10);
+		openHudEditor(context);
 		context.takeScreenshot("their-hud-editor");
 		context.setScreen(() -> null);
 	}

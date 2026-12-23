@@ -18,8 +18,7 @@ import static dev.skysurveyor.gametest.ShotKit.*;
 
 final class HudShots {
 	static void perScale(ClientGameTestContext context, int scale) {
-		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
-		context.waitTicks(10);
+		openHudEditor(context);
 		context.takeScreenshot("hud-editor-scale" + scale);
 		placeShots(context, "hud-editor", scale);
 		clickButton(context, "?");
@@ -62,8 +61,7 @@ final class HudShots {
 		HudLayout.Line ability = new HudLayout.Line(HudValue.PICKAXE_ABILITY);
 		ability.labelColor = "b";
 		context.runOnClient(mc -> Surveyor.HUD.layout().boxes.getFirst().lines.add(ability));
-		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
-		context.waitTicks(10);
+		openHudEditor(context);
 		context.takeScreenshot("hud-ability-line-scale" + scale);
 		context.runOnClient(mc -> Surveyor.HUD.layout().boxes.getFirst().lines.remove(ability));
 		context.setScreen(() -> null);
@@ -71,8 +69,7 @@ final class HudShots {
 	}
 
 	private static void titleShots(ClientGameTestContext context, int scale) {
-		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
-		context.waitTicks(10);
+		openHudEditor(context);
 		double[] from = boxCenter(context, HudLayout.ALERTS_ID);
 		context.getInput().setCursorPos(from[0], from[1]);
 		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
@@ -104,8 +101,7 @@ final class HudShots {
 	}
 
 	static void extras(ClientGameTestContext context) {
-		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
-		context.waitTicks(10);
+		openHudEditor(context);
 		hover(context, button("+ New box"), "+ New box");
 		shot(context, "hud-toolbar-tip-scale2");
 		click(context, button("Reset all"), "Reset all");

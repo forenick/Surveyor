@@ -7,7 +7,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 import dev.skysurveyor.Surveyor;
-import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.progression.Gear;
 import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.screen.SettingsScreen;
@@ -60,14 +59,12 @@ final class FreshShots {
 		firstTimeShots(context);
 		for (int scale : SCALES) {
 			setScale(context, scale);
-			context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
-			context.waitTicks(10);
+			openHudEditor(context);
 			context.takeScreenshot("hud-editor-scale" + scale);
 			placeShots(context, "hud-editor", scale);
 		}
 		setScale(context, 2);
-		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
-		context.waitTicks(10);
+		openHudEditor(context);
 		clickBox(context, "spawn");
 		context.waitTicks(10);
 		context.takeScreenshot("hud-click-elsewhere-scale2");
@@ -81,8 +78,7 @@ final class FreshShots {
 		context.waitTicks(10);
 		context.takeScreenshot("hud-click-through-scale2");
 		place(context, null, null);
-		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
-		context.waitTicks(10);
+		openHudEditor(context);
 		place(context, false, true);
 		clickBox(context, "shaft");
 		context.waitTicks(10);
@@ -111,8 +107,7 @@ final class FreshShots {
 		clickLabel(context, "In a shaft");
 		context.waitTicks(10);
 		context.takeScreenshot("settings-shaft-scale2");
-		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
-		context.waitTicks(10);
+		openHudEditor(context);
 		clickButton(context, "+ Preset");
 		context.waitTicks(5);
 		context.takeScreenshot("hud-preset-scale2");

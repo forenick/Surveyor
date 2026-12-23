@@ -9,7 +9,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.screen.PortalScreen;
-import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.settings.PortalSettings;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
@@ -43,10 +42,7 @@ final class PortalShots {
 
 	static void inWorld(ClientGameTestContext context, TestSingleplayerContext world) {
 		setScale(context, 2);
-		context.setScreen(() -> new SettingsScreen(null));
-		context.waitTicks(10);
-		clickLabel(context, "Mining");
-		context.waitTicks(10);
+		openSettings(context, "Mining");
 		hover(context, label("Portal waypoint"), "Portal waypoint row");
 		shot(context, "settings-portal-help-scale2");
 		parkCursor(context);

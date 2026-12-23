@@ -13,7 +13,6 @@ import net.minecraft.world.item.Items;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.leap.LeapPath;
-import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.settings.WaypointSettings;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
@@ -151,10 +150,7 @@ final class LeapShots {
 		leapStart(context, server, TEST_PITCH);
 		predicted(context, "ring only");
 		worldShot(context, "leap-ring-only-scale2");
-		context.setScreen(() -> new SettingsScreen(null));
-		context.waitTicks(10);
-		clickLabel(context, "In a shaft");
-		context.waitTicks(10);
+		openSettings(context, "In a shaft");
 		parkCursor(context);
 		shot(context, "leap-settings-scale2");
 		context.setScreen(() -> null);

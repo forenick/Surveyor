@@ -18,18 +18,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import dev.skysurveyor.Surveyor;
-import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.mixin.AbstractContainerScreenAccessor;
-import dev.skysurveyor.screen.SettingsScreen;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
 
 final class CooldownShots {
 	static void run(ClientGameTestContext context) {
-		context.setScreen(() -> new SettingsScreen(null));
-		context.waitTicks(10);
-		clickLabel(context, "Mining");
-		context.waitTicks(10);
+		openSettings(context, "Mining");
 		reveal(context, label("Block early entry"), "Block early entry row");
 		hoverLabel(context, "Shaft cooldown");
 		shot(context, "settings-cooldown-scale2");
@@ -37,8 +32,7 @@ final class CooldownShots {
 		shot(context, "settings-block-entry-scale2");
 		parkCursor(context);
 
-		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
-		context.waitTicks(10);
+		openHudEditor(context);
 		clickButton(context, "+ New box");
 		context.waitTicks(10);
 		parkCursor(context);

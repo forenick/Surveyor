@@ -13,7 +13,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.ShaftNames;
-import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.ShaftValue;
@@ -94,9 +93,7 @@ final class JournalShots {
 	}
 
 	private static void layoutShots(ClientGameTestContext context, int scale) {
-		hover(context, label("Shaft"), "Shaft header");
-		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
-		parkCursor(context);
+		rightClick(context, label("Shaft"));
 		context.waitTicks(10);
 		shown(context, label("Not shown"), "layout panel after a right-click");
 		context.takeScreenshot("layout-scale" + scale);
@@ -107,7 +104,7 @@ final class JournalShots {
 		}
 		click(context, lastLabel("Powder"), "Powder row");
 		context.waitTicks(5);
-		List<String> picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
+		List<String> picked = shaftList(context);
 		if (!picked.equals(List.of("number", "shaft", "time", "spawn", "inside", "corpses", "mined", "eff", "exit", "pristine", "right", "coins"))) {
 			throw new AssertionError("Layout after 3 clicks: " + picked);
 		}
@@ -121,13 +118,8 @@ final class JournalShots {
 			int guiScale = mc.getWindow().getGuiScale();
 			return new double[]{(target.x() + 20) * guiScale, (target.y() + 2) * guiScale};
 		});
-		context.getInput().setCursorPos(to[0], to[1]);
-		context.waitTicks(5);
-		context.takeScreenshot("layout-row-drag-scale" + scale);
-		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		parkCursor(context);
-		context.waitTicks(5);
-		picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
+		dropAt(context, to[0], to[1], "layout-row-drag-scale" + scale);
+		picked = shaftList(context);
 		if (picked.indexOf("pristine") != picked.indexOf("corpses") - 1) throw new AssertionError("Pristine not before Corpses: " + picked);
 		double[] free = context.computeOnClient(mc -> {
 			UIComponent coins = need(mc, label("Coins"), "Coins header");
@@ -137,13 +129,8 @@ final class JournalShots {
 		hover(context, label("Corpses"), "Corpses header");
 		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
-		context.getInput().setCursorPos(free[0], free[1]);
-		context.waitTicks(5);
-		context.takeScreenshot("layout-title-side-scale" + scale);
-		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		parkCursor(context);
-		context.waitTicks(5);
-		picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
+		dropAt(context, free[0], free[1], "layout-title-side-scale" + scale);
+		picked = shaftList(context);
 		if (picked.indexOf("corpses") != picked.indexOf("right") + 1) throw new AssertionError("Corpses not on the right: " + picked);
 		reveal(context, label("Right"), "Right heading");
 		hover(context, lastLabel("Inside"), "Inside row");
@@ -154,13 +141,8 @@ final class JournalShots {
 			int guiScale = mc.getWindow().getGuiScale();
 			return new double[]{(heading.x() + 20) * guiScale, (heading.y() + heading.height() - 2) * guiScale};
 		});
-		context.getInput().setCursorPos(under[0], under[1]);
-		context.waitTicks(5);
-		context.takeScreenshot("layout-row-side-scale" + scale);
-		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		parkCursor(context);
-		context.waitTicks(5);
-		picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
+		dropAt(context, under[0], under[1], "layout-row-side-scale" + scale);
+		picked = shaftList(context);
 		if (picked.indexOf("inside") != picked.indexOf("right") + 1) throw new AssertionError("Inside not first on the right: " + picked);
 		context.takeScreenshot("layout-sides-scale" + scale);
 
@@ -185,25 +167,15 @@ final class JournalShots {
 		hover(context, label("Coins"), "Coins header");
 		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
-		context.getInput().setCursorPos(shaft[0], shaft[1]);
-		context.waitTicks(5);
-		context.takeScreenshot("layout-title-drag-scale" + scale);
-		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		parkCursor(context);
-		context.waitTicks(5);
-		picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
+		dropAt(context, shaft[0], shaft[1], "layout-title-drag-scale" + scale);
+		picked = shaftList(context);
 		if (picked.indexOf("coins") != picked.indexOf("shaft") - 1) throw new AssertionError("Coins not before Shaft: " + picked);
 		double[] mined = context.computeOnClient(mc -> center(mc, need(mc, label("Mined"), "Mined header")));
 		context.getInput().setCursorPos(mined[0], mined[1]);
 		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
-		context.getInput().setCursorPos(mined[0] + 10, mined[1] + 40 * scale);
-		context.waitTicks(5);
-		context.takeScreenshot("layout-title-hide-scale" + scale);
-		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		parkCursor(context);
-		context.waitTicks(5);
-		picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
+		dropAt(context, mined[0] + 10, mined[1] + 40 * scale, "layout-title-hide-scale" + scale);
+		picked = shaftList(context);
 		if (picked.contains("mined")) throw new AssertionError("Mined still shown: " + picked);
 		click(context, label("Shaft"), "Shaft header in edit mode");
 		context.waitTicks(5);
@@ -223,6 +195,11 @@ final class JournalShots {
 		shown(context, label("Not shown"), "layout panel from the Edit layout button");
 		context.takeScreenshot("layout-link-scale" + scale);
 		helpShot(context, "layout-help-scale" + scale);
+		resetLayout(context);
+		shown(context, button("< Session"), "shaft details after esc");
+	}
+
+	private static void resetLayout(ClientGameTestContext context) {
 		click(context, button("Reset"), "Reset");
 		context.waitTicks(10);
 		if (!context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout()).equals(JournalLayout.DEFAULTS)) {
@@ -230,7 +207,19 @@ final class JournalShots {
 		}
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(10);
-		shown(context, button("< Session"), "shaft details after esc");
+	}
+
+	private static List<String> shaftList(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
+	}
+
+	private static void dropAt(ClientGameTestContext context, double x, double y, String shot) {
+		context.getInput().setCursorPos(x, y);
+		context.waitTicks(5);
+		context.takeScreenshot(shot);
+		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		parkCursor(context);
+		context.waitTicks(5);
 	}
 
 	private static void flaskShot(ClientGameTestContext context, int scale) {
@@ -246,17 +235,13 @@ final class JournalShots {
 	}
 
 	private static void overviewShots(ClientGameTestContext context, int scale, String session) {
-		reveal(context, label(session), "session " + session);
 		rightClick(context, label(session));
 		context.waitTicks(10);
 		shown(context, button("Stats for these"), "picked panel after a right-click on a session");
-		hover(context, label("Shafts"), "Shafts header");
-		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
-		parkCursor(context);
+		rightClick(context, label("Shafts"));
 		context.waitTicks(10);
 		shown(context, label("Not shown"), "layout panel on the overview");
 		if (has(context, button("Stats for these"))) throw new AssertionError("Picked panel next to the layout panel");
-		reveal(context, label(session), "session " + session);
 		rightClick(context, label(session));
 		context.waitTicks(10);
 		shown(context, label("Not shown"), "layout panel after a right-click on a row");
@@ -280,26 +265,16 @@ final class JournalShots {
 		context.waitTicks(10);
 		context.takeScreenshot("journal-layout-changed-scale" + scale);
 
-		hover(context, label("Shafts"), "Shafts header");
-		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
-		parkCursor(context);
+		rightClick(context, label("Shafts"));
 		context.waitTicks(10);
-		click(context, button("Reset"), "Reset");
-		context.waitTicks(10);
-		if (!context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout()).equals(JournalLayout.DEFAULTS)) {
-			throw new AssertionError("Reset left a layout");
-		}
-		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
-		context.waitTicks(10);
+		resetLayout(context);
 		if (has(context, label("Not shown"))) throw new AssertionError("Esc left the layout panel open");
 	}
 
 	private static void cardShots(ClientGameTestContext context, int scale) {
 		click(context, button("< Session"), "back to the session card");
 		context.waitTicks(5);
-		hover(context, label("Avg spawn"), "Avg spawn on the card");
-		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
-		parkCursor(context);
+		rightClick(context, label("Avg spawn"));
 		context.waitTicks(10);
 		shown(context, label("Session card"), "card part after a right-click on the card");
 		context.takeScreenshot("layout-card-scale" + scale);
@@ -336,18 +311,10 @@ final class JournalShots {
 			shot(context, "session-card-per-shaft-tip-scale2");
 		}
 
-		hover(context, label("Shaft"), "Shaft header");
-		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
-		parkCursor(context);
+		rightClick(context, label("Shaft"));
 		context.waitTicks(10);
 		context.takeScreenshot("layout-both-scale" + scale);
-		click(context, button("Reset"), "Reset");
-		context.waitTicks(10);
-		if (!context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout()).equals(JournalLayout.DEFAULTS)) {
-			throw new AssertionError("Reset left a layout");
-		}
-		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
-		context.waitTicks(10);
+		resetLayout(context);
 		shown(context, label("Avg spawn"), "session card after esc");
 		click(context, label(lastShaftName(context)), "last shaft row");
 		context.waitTicks(5);
@@ -357,7 +324,7 @@ final class JournalShots {
 		context.setScreen(JournalScreen::new);
 		context.waitTicks(20);
 		context.runOnClient(mc -> {
-			List<SessionSummary> all = JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0), Surveyor.JOURNAL.breaks());
+			List<SessionSummary> all = sessions();
 			((JournalScreen) mc.gui.screen()).openSession(all.stream().filter(s -> s.id() == 1794776185033L).findFirst().orElseThrow());
 		});
 		context.waitTicks(10);

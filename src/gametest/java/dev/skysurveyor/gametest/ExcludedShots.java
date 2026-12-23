@@ -63,7 +63,7 @@ public class ExcludedShots implements FabricClientGameTest {
 			openSession(context, session);
 			pressButton(context, "Stats");
 			shot(context, "excluded-stats-before-scale2");
-			for (int scale : new int[] {2, 3, 4}) {
+			for (int scale : SCALES) {
 				setScale(context, scale);
 				openSession(context, session);
 				if (scale == 2) shot(context, "excluded-session-before-scale2");

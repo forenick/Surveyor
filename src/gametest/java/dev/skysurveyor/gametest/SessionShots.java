@@ -4,14 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.core.ParentUIComponent;
 import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.UIComponent;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 import dev.skysurveyor.Surveyor;
-import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.screen.JournalScreen;
@@ -22,8 +20,7 @@ final class SessionShots {
 	static void run(ClientGameTestContext context) {
 		long grouped = 1795284742981L;
 		String named = "Jade & Amber run";
-		String groupedClock = context.computeOnClient(mc -> JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0),
-				Surveyor.JOURNAL.breaks()).stream().filter(s -> s.id() == grouped).map(s -> clock(s.start())).findFirst().orElseThrow());
+		String groupedClock = context.computeOnClient(mc -> sessions().stream().filter(s -> s.id() == grouped).map(s -> clock(s.start())).findFirst().orElseThrow());
 		SessionBook seeded = context.computeOnClient(mc -> Surveyor.JOURNAL.sessionBook());
 		for (int scale : SCALES) {
 			setScale(context, scale);
@@ -53,7 +50,7 @@ final class SessionShots {
 				hover(context, label(named), "named row");
 				context.waitTicks(5);
 				context.takeScreenshot("sessions-hover-scale2");
-				double[] name = context.computeOnClient(mc -> center(mc, need(mc, r -> findBox(r, named), "name box")));
+				double[] name = context.computeOnClient(mc -> center(mc, need(mc, r -> boxWith(r, named), "name box")));
 				context.getInput().setCursorPos(name[0], name[1]);
 				context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 				context.waitTicks(2);
@@ -103,7 +100,7 @@ final class SessionShots {
 			context.setScreen(JournalScreen::new);
 			context.waitTicks(20);
 			context.runOnClient(mc -> {
-				List<SessionSummary> all = JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0), Surveyor.JOURNAL.breaks());
+				List<SessionSummary> all = sessions();
 				((JournalScreen) mc.gui.screen()).openSession(all.stream().filter(s -> s.id() == flask).findFirst().orElseThrow());
 			});
 			context.waitTicks(10);
@@ -155,16 +152,5 @@ final class SessionShots {
 			}
 			return null;
 		};
-	}
-
-	private static TextBoxComponent findBox(UIComponent component, String text) {
-		if (component instanceof TextBoxComponent box && box.getValue().equals(text)) return box;
-		if (component instanceof ParentUIComponent parent) {
-			for (UIComponent child : parent.children()) {
-				TextBoxComponent found = findBox(child, text);
-				if (found != null) return found;
-			}
-		}
-		return null;
 	}
 }

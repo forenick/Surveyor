@@ -13,7 +13,7 @@ import dev.skysurveyor.recorder.MarkKey;
 import static dev.skysurveyor.gametest.ShotKit.*;
 
 final class ControlsShots {
-	static void run(ClientGameTestContext context, String name) {
+	static void run(ClientGameTestContext context) {
 		setScale(context, 2);
 		context.setScreen(() -> new KeyBindsScreen(null, Minecraft.getInstance().options));
 		context.waitTicks(10);
@@ -29,7 +29,7 @@ final class ControlsShots {
 			return Arrays.stream(mc.options.keyMappings).anyMatch(key -> key.getName().equals(MarkKey.NAME));
 		});
 		context.waitTicks(5);
-		context.takeScreenshot(name);
+		context.takeScreenshot("controls-scale2");
 		System.out.println("[shots] mark key in controls: " + mark);
 	}
 }

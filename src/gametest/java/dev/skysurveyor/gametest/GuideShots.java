@@ -26,7 +26,6 @@ import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.PriceBook;
-import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.MoneySettings;
 
@@ -187,9 +186,6 @@ final class GuideShots {
 		context.waitTicks(5);
 		click(context, inList("Tracked"), "Tracked");
 		context.waitTicks(20);
-		hoverLabel(context, "Freeze after");
-		context.waitTicks(5);
-		context.takeScreenshot("guide-campfire-adds-scale" + scale);
 		hoverLabel(context, "Freeze after");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-freeze-after-scale" + scale);
@@ -488,10 +484,7 @@ final class GuideShots {
 		hover(context, layoutBox("Peridot 2", 1), "Peridot 2 efficiency");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-left-out-layout-scale2");
-		context.setScreen(() -> new SettingsScreen(null));
-		context.waitTicks(10);
-		clickLabel(context, "Bug reports");
-		context.waitTicks(10);
+		openSettings(context, "Bug reports");
 		context.takeScreenshot("guide-left-out-check-scale2");
 		context.runOnClient(mc -> showShafts(before));
 		openJournal(context);

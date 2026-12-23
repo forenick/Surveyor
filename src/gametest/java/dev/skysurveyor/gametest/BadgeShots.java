@@ -15,7 +15,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -34,7 +33,7 @@ import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.TeamColor;
 
 import dev.skysurveyor.Surveyor;
-import dev.skysurveyor.screen.SettingsScreen;
+import dev.skysurveyor.mixin.AbstractContainerScreenAccessor;
 import dev.skysurveyor.settings.BadgeSettings;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
 
@@ -45,10 +44,7 @@ final class BadgeShots {
 		chatModCheck(context);
 		for (int scale : SCALES) {
 			setScale(context, scale);
-			context.setScreen(() -> new SettingsScreen(null));
-			context.waitTicks(10);
-			clickLabel(context, "Badges");
-			context.waitTicks(10);
+			openSettings(context, "Badges");
 			context.takeScreenshot("badges-settings-scale" + scale);
 		}
 		context.setScreen(() -> null);
@@ -145,9 +141,9 @@ final class BadgeShots {
 			context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
 			context.waitTicks(5);
 			context.runOnClient(mc -> {
-				AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) mc.gui.screen();
+				AbstractContainerScreenAccessor pos = (AbstractContainerScreenAccessor) mc.gui.screen();
 				int guiScale = mc.getWindow().getGuiScale();
-				setMouse(mc, (containerPos(screen, "leftPos") + 16) * guiScale, (containerPos(screen, "topPos") + 150) * guiScale);
+				setMouse(mc, (pos.skysurveyor$getLeftPos() + 16) * guiScale, (pos.skysurveyor$getTopPos() + 150) * guiScale);
 			});
 			context.waitTicks(2);
 			context.runOnClient(mc -> setMouse(mc, mouse(mc, "xpos"), mouse(mc, "ypos")));
@@ -156,16 +152,6 @@ final class BadgeShots {
 			context.setScreen(() -> null);
 		}
 		context.runOnClient(mc -> mc.player.getInventory().setItem(0, ItemStack.EMPTY));
-	}
-
-	private static int containerPos(AbstractContainerScreen<?> screen, String name) {
-		try {
-			Field field = AbstractContainerScreen.class.getDeclaredField(name);
-			field.setAccessible(true);
-			return field.getInt(screen);
-		} catch (ReflectiveOperationException e) {
-			throw new AssertionError(e);
-		}
 	}
 
 	private static void nametagShots(ClientGameTestContext context, String name) {

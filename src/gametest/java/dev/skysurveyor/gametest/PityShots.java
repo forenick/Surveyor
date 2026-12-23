@@ -8,7 +8,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.deployable.DeployableAlert;
 import dev.skysurveyor.effects.Consumable;
-import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.HudLayout;
 import dev.skysurveyor.screen.SettingsScreen;
 
@@ -43,10 +42,7 @@ final class PityShots {
 		context.runOnClient(mc -> Surveyor.ABILITY.showReady());
 		context.waitTicks(10);
 		context.takeScreenshot("ready-title-scale2");
-		context.setScreen(() -> new SettingsScreen(null));
-		context.waitTicks(10);
-		clickLabel(context, "Mining");
-		context.waitTicks(10);
+		openSettings(context, "Mining");
 		hoverLabel(context, "Ability ready alert");
 		shot(context, "settings-ready-title-scale2");
 		hoverLabel(context, "Hold your boost");
@@ -72,10 +68,7 @@ final class PityShots {
 		context.runOnClient(mc -> Surveyor.PITY_STALL.show(System.currentTimeMillis()));
 		context.waitTicks(10);
 		context.takeScreenshot("pity-alert-own-text-scale2");
-		context.setScreen(() -> new SettingsScreen(null));
-		context.waitTicks(10);
-		clickLabel(context, "Mining");
-		context.waitTicks(10);
+		openSettings(context, "Mining");
 		hoverLabel(context, "Pity stuck alert");
 		context.waitTicks(5);
 		hover(context, label("Reset text"), "reset text");
@@ -111,8 +104,7 @@ final class PityShots {
 			layout.boxes.add(HudLayout.presets().stream().filter(p -> p.name().equals("Consumables")).findFirst().orElseThrow().box().get());
 			Surveyor.HUD.setLayout(layout);
 		});
-		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
-		context.waitTicks(10);
+		openHudEditor(context);
 		context.takeScreenshot("hud-deployable-line-scale2");
 		context.setScreen(() -> null);
 		context.runOnClient(mc -> Surveyor.HUD.setLayout(HudLayout.fromJson(before)));

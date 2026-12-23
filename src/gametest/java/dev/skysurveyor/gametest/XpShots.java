@@ -5,20 +5,15 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 import dev.skysurveyor.Surveyor;
-import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.HudLayout;
 import dev.skysurveyor.hud.HudValue;
-import dev.skysurveyor.screen.SettingsScreen;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
 
 final class XpShots {
 	static void run(ClientGameTestContext context) {
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withSkills(s.skills().withMiningTotal(622_721_426L))));
-		context.setScreen(() -> new SettingsScreen(null));
-		context.waitTicks(10);
-		clickLabel(context, "Mining");
-		context.waitTicks(10);
+		openSettings(context, "Mining");
 		reveal(context, label("Mining level up"), "Mining level up row");
 		hoverLabel(context, "Mining level up");
 		shot(context, "settings-level-up-scale2");
@@ -44,8 +39,7 @@ final class XpShots {
 			layout.boxes.add(box);
 			Surveyor.HUD.setLayout(layout);
 		});
-		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
-		context.waitTicks(10);
+		openHudEditor(context);
 		context.takeScreenshot("hud-mining-xp-scale2");
 		clickButton(context, "+ New box");
 		context.waitTicks(10);
