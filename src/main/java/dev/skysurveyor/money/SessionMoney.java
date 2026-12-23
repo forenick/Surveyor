@@ -36,8 +36,7 @@ public final class SessionMoney {
 	}
 
 	public Double withSales(JournalEntry entry) {
-		Double sold = sold(entry);
-		return sold == null ? valuer.net(entry) : MoneyStats.plus(valuer.net(entry), sold);
+		return MoneyStats.plus(valuer.net(entry), sold(entry));
 	}
 
 	public Double sold(JournalEntry entry) {
