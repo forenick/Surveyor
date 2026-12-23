@@ -3,9 +3,7 @@ package dev.skysurveyor.screen;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.wispforest.owo.ui.component.ItemComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
-import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
@@ -416,9 +414,7 @@ final class ProgressionPanel {
 	}
 
 	UIComponent icon(String id, String name, int size) {
-		ItemComponent item = UIComponents.item(id == null ? icons.stack(name) : icons.byId(id, name));
-		item.sizing(Sizing.fixed(size), Sizing.fixed(size));
-		return item;
+		return icons.sized(id, name, size);
 	}
 
 	void poll() {

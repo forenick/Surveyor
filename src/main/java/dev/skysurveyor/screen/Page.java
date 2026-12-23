@@ -72,6 +72,16 @@ interface Page {
 
 	List<Help> help();
 
+	// beside Done
+	default List<ButtonComponent> helpButtons() {
+		return List.of();
+	}
+
+	// no panel around the list: the page draws its own, wherever it wants them
+	default boolean bare() {
+		return false;
+	}
+
 	default boolean stepBack() {
 		return false;
 	}

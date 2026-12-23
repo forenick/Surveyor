@@ -12,6 +12,7 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.ParentUIComponent;
+import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
@@ -53,6 +54,12 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		super(Component.literal("Surveyor"));
 		pages.put(NavPage.SESSIONS, sessions);
 		pages.put(NavPage.CALCULATOR, new CalculatorPage(this));
+	}
+
+	static SurveyorScreen on(NavPage page) {
+		SurveyorScreen screen = new SurveyorScreen();
+		screen.open = page;
+		return screen;
 	}
 
 	private Page page() {
@@ -127,12 +134,12 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		middle.gap(look.gap());
 		int room = height - 2 * look.margin();
 		answer = null;
-		if (!look.wide() && (!plain || folded)) {
+		if (!look.wide() && (!plain || folded) && !page.bare()) {
 			answer = AnswerView.stripFrame(look);
 			middle.child(answer);
 			room -= look.strip() + look.gap();
 		}
-		middle.child(content(page, main, room));
+		middle.child(page.bare() ? page.list(look, main, room) : content(page, main, room));
 		body.child(middle);
 		if (side > 0) {
 			answer = AnswerView.cardFrame(look);
@@ -140,6 +147,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		}
 		fillAnswer();
 		root.child(body);
+		if (folded && page.bare()) root.child(new FoldButton(open.label, this::fold).positioning(Positioning.absolute(0, 0)));
 		page.refocus(root.focusHandler());
 		Parts.shadows(root);
 		dropdown.attach(root, width, height);
@@ -175,7 +183,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	}
 
 	private Page.Panel panel(Page page) {
-		return help ? AnswerView.help(open.label, page.help(), this::toggleHelp) : page.panel();
+		return help ? AnswerView.help(open.label, page.help(), page.helpButtons(), this::toggleHelp) : page.panel();
 	}
 
 	private void fillAnswer() {
@@ -205,6 +213,11 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	private void toggleHelp() {
 		help = !help;
 		rebuild(true);
+	}
+
+	@Override
+	public void showDetails() {
+		if (!look.wide() && !details) toggleDetails();
 	}
 
 	private void toggleDetails() {

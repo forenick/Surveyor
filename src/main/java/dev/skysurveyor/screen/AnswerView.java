@@ -12,10 +12,12 @@ import io.wispforest.owo.ui.core.Size;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 
 import static dev.skysurveyor.screen.ScreenParts.clip;
 import static dev.skysurveyor.screen.ScreenParts.label;
+import static dev.skysurveyor.screen.ScreenParts.wrap;
 import static dev.skysurveyor.screen.ScreenParts.wrapped;
 
 // draws a page's Answer: a panel on the right, or a strip on top when the screen is narrow
@@ -23,6 +25,8 @@ final class AnswerView {
 	static final String SCROLL = "answer";
 	static final int PAD = 10;
 	private static final int STRIP_GAP = 8;
+	private static final int CARD_ICON = 32;
+	private static final int ICON_GAP = 6;
 	private static final int COLUMN_GAP = 14;
 	private static final int COLUMN = 150;
 	private static final int PANEL_GAP = 7;
@@ -50,7 +54,7 @@ final class AnswerView {
 	static void card(FlowLayout card, Page page, PageHost host, Metrics look, int height) {
 		Answer answer = page.answer();
 		int width = look.card() - 2 * PAD;
-		card.child(Parts.pair(answer.title(), answer.side()));
+		card.child(answer.icon() == null ? Parts.pair(answer.title(), answer.side()) : head(answer, width));
 		FlowLayout body = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		if (!answer.big().isEmpty()) {
 			UIComponent big = new BigText(answer.big(), width);
@@ -75,6 +79,19 @@ final class AnswerView {
 		if (foot == null) return;
 		foot.margins(Insets.top(PAD));
 		card.child(2, foot);
+	}
+
+	private static FlowLayout head(Answer answer, int width) {
+		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		head.gap(ICON_GAP);
+		head.verticalAlignment(VerticalAlignment.CENTER);
+		head.child(new ItemIcons().sized(answer.icon().id(), answer.icon().name(), CARD_ICON));
+		FlowLayout lines = UIContainers.verticalFlow(Sizing.expand(), Sizing.content());
+		lines.gap(1);
+		int room = width - CARD_ICON - ICON_GAP;
+		wrap(Minecraft.getInstance().font, room, "", answer.title()).forEach(line -> lines.child(label(line)));
+		if (!answer.side().isEmpty()) lines.child(label(clip(Minecraft.getInstance().font, answer.side(), room)));
+		return head.child(lines);
 	}
 
 	private static void tip(UIComponent part, List<String> lines) {
@@ -149,6 +166,10 @@ final class AnswerView {
 			right.child(button);
 			room -= button.horizontalSizing().get().value + Parts.BUTTON_GAP;
 		}
+		if (answer.icon() != null) {
+			strip.child(new ItemIcons().sized(answer.icon().id(), answer.icon().name(), ItemSprite.SIZE));
+			room -= ItemSprite.SIZE + STRIP_GAP;
+		}
 		if (!answer.big().isEmpty()) {
 			UIComponent big = new BigText(answer.big(), room);
 			tip(big, answer.bigTip());
@@ -173,12 +194,14 @@ final class AnswerView {
 		strip.child(right);
 	}
 
-	static Page.Panel help(String title, List<Page.Help> parts, Runnable close) {
+	static Page.Panel help(String title, List<Page.Help> parts, List<ButtonComponent> more, Runnable close) {
+		List<ButtonComponent> buttons = new ArrayList<>(more);
+		buttons.add(Parts.button("Done", close));
 		return new Page.Panel("§f" + title, "", body -> {
 			for (Page.Help part : parts) {
 				body.child(Parts.section(part.title()));
 				body.child(wrapped("§f" + part.text()));
 			}
-		}, List.of(Parts.button("Done", close)));
+		}, buttons);
 	}
 }

@@ -10,6 +10,9 @@ import com.google.common.collect.ImmutableMultimap;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
+import io.wispforest.owo.ui.component.UIComponents;
+import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.UIComponent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.MissingItemModel;
 import net.minecraft.core.component.DataComponents;
@@ -33,6 +36,10 @@ final class ItemIcons {
 
 	ItemStack stack(String name) {
 		return cache.computeIfAbsent(name, this::create);
+	}
+
+	UIComponent sized(String id, String name, int size) {
+		return UIComponents.item(id == null ? stack(name) : byId(id, name)).sizing(Sizing.fixed(size), Sizing.fixed(size));
 	}
 
 	ItemStack byId(String id, String name) {
