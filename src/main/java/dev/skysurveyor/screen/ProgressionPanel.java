@@ -74,7 +74,7 @@ final class ProgressionPanel {
 	private final ProgressionTable table = new ProgressionTable(this);
 	private final ProgressionSide side = new ProgressionSide(this);
 	private final HotmPlanPanel hotm;
-	final JournalScreen screen;
+	final PageHost host;
 	private final ItemIcons icons = new ItemIcons();
 	private static View view = View.UPGRADES;
 	static String chip;
@@ -85,9 +85,9 @@ final class ProgressionPanel {
 	private int shown = -1;
 	private String goalShown = "";
 
-	ProgressionPanel(JournalScreen screen) {
-		this.screen = screen;
-		hotm = new HotmPlanPanel(Surveyor.HOTM_PLANS, menus::openHotm, screen.dropdown);
+	ProgressionPanel(PageHost host) {
+		this.host = host;
+		hotm = new HotmPlanPanel(Surveyor.HOTM_PLANS, menus::openHotm, host.dropdown());
 	}
 
 	boolean stale() {
@@ -106,7 +106,7 @@ final class ProgressionPanel {
 		if (!side.typing()) return false;
 		// take what was typed this tick before the box goes
 		side.poll();
-		screen.rebuild(true);
+		host.rebuild(true);
 		return true;
 	}
 
@@ -161,7 +161,7 @@ final class ProgressionPanel {
 		if (v == View.HOTM_PLAN) {
 			overlay = false;
 			column.child(planBar(result, v, inner, font));
-			hotm.build(column, width, screen.height);
+			hotm.build(column, width, host.screen().height);
 			content.child(column);
 			return;
 		}
@@ -183,9 +183,9 @@ final class ProgressionPanel {
 		Runnable onYou = result.breakdown().isEmpty() ? null : () -> Guard.run("progression setup worth", () -> {
 			picked = ProgressionSide.WORTH;
 			overlay = true;
-			screen.rebuild(true);
+			host.rebuild(true);
 		});
-		if (!line.isEmpty()) left.child(SetupChart.of(font, line, result.worth(), listWidth, screen.height, onYou));
+		if (!line.isEmpty()) left.child(SetupChart.of(font, line, result.worth(), listWidth, host.screen().height, onYou));
 		FlowLayout list = table.list(result, v, on, main, listWidth, pick, font, goal == null ? null : goal.id(), plan);
 		list.verticalSizing(Sizing.expand());
 		left.child(list);
@@ -325,7 +325,7 @@ final class ProgressionPanel {
 				view = v;
 				picked = null;
 				overlay = false;
-				screen.rebuild(true);
+				host.rebuild(true);
 			})));
 		}
 		if (shows) {
@@ -342,7 +342,7 @@ final class ProgressionPanel {
 			picked = p.id();
 			overlay = true;
 			side.refocusLevel = true;
-			screen.rebuild(true);
+			host.rebuild(true);
 			return;
 		}
 		if (p.marked()) Surveyor.PROGRESSION.unmark(p.id());
@@ -388,7 +388,7 @@ final class ProgressionPanel {
 		strip.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 		strip.child(PackButton.sized(clear, BUTTON_PAD, b -> Guard.run("progression clear goal", () -> {
 			Surveyor.PROGRESSION.clearGoal();
-			screen.rebuild(true);
+			host.rebuild(true);
 		})));
 		return strip;
 	}
@@ -433,16 +433,16 @@ final class ProgressionPanel {
 		picked = id;
 		pickedTier = tier;
 		overlay = true;
-		screen.rebuild(true);
+		host.rebuild(true);
 	}
 
 	void unpick() {
 		picked = null;
-		screen.rebuild(true);
+		host.rebuild(true);
 	}
 
 	void closeOverlay() {
 		overlay = false;
-		screen.rebuild(true);
+		host.rebuild(true);
 	}
 }

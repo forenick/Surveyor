@@ -55,7 +55,7 @@ final class GuideNumbers {
 	private static final String SPAWNS = "spawns";
 	private static final String UNSURE = "?";
 
-	private final JournalScreen screen;
+	private final PageHost host;
 	private final GuideBoxes boxes;
 	private final YourNumbers yours;
 	private final Map<NumberId, ButtonComponent> buttons;
@@ -63,8 +63,8 @@ final class GuideNumbers {
 	private final int value = GuideBoxes.slot();
 	private final int from;
 
-	GuideNumbers(JournalScreen screen, GuideBoxes boxes, YourNumbers yours, int width) {
-		this.screen = screen;
+	GuideNumbers(PageHost host, GuideBoxes boxes, YourNumbers yours, int width) {
+		this.host = host;
 		this.boxes = boxes;
 		this.yours = yours;
 		buttons = Map.of(NumberId.SPAWN, spawnButton(), NumberId.SPAWN_GEM, gemButton(yours.spawnGem()));
@@ -185,20 +185,20 @@ final class GuideNumbers {
 		int listWidth = Dropdown.width(button.width(), font(), List.copyOf(items.values()));
 		FlowLayout list = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
 		items.forEach((how, text) -> list.child(Dropdown.item(Sizing.fixed(listWidth), Dropdown.ITEM, text, () -> {
-			screen.dropdown.close();
+			host.dropdown().close();
 			if (how != picked) Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withAverageSpawn(how)));
-			screen.rebuild(true);
+			host.rebuild(true);
 		})));
 		return under(list, items.size(), listWidth, button);
 	}
 
 	private UIComponent under(FlowLayout list, int count, int width, UIComponent button) {
 		Dropdown.Anchor left = new Dropdown.Anchor(button.x(), button.y(), width + 4, button.height());
-		return Dropdown.under(list, count, width, left, screen.height, PADDING);
+		return Dropdown.under(list, count, width, left, host.screen().height, PADDING);
 	}
 
 	private ButtonComponent rowButton(String list, String text, Function<UIComponent, UIComponent> open) {
-		ButtonComponent button = PackButton.button(Component.literal(text + Dropdown.ARROW), b -> screen.dropdown.toggle(list, b, () -> open.apply(b)));
+		ButtonComponent button = PackButton.button(Component.literal(text + Dropdown.ARROW), b -> host.dropdown().toggle(list, b, () -> open.apply(b)));
 		button.horizontalSizing(Sizing.fixed(Dropdown.buttonWidth(font(), List.of(text), 10)));
 		button.verticalSizing(Sizing.fixed(GuideBoxes.HEIGHT));
 		return button;
@@ -225,9 +225,9 @@ final class GuideNumbers {
 		for (String[] item : items) {
 			String code = item[0];
 			list.child(Dropdown.item(Sizing.fixed(listWidth), Dropdown.ITEM, item[1], () -> {
-				screen.dropdown.close();
+				host.dropdown().close();
 				if (!Objects.equals(code, picked)) Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withSpawnGem(code)));
-				screen.rebuild(true);
+				host.rebuild(true);
 			}));
 		}
 		return under(list, items.size(), listWidth, button);

@@ -45,13 +45,13 @@ import io.wispforest.owo.ui.core.VerticalAlignment;
 import io.wispforest.owo.ui.util.FocusHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
-import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.card.ShareCard;
 import dev.skysurveyor.data.CorpseType;
@@ -73,7 +73,6 @@ import dev.skysurveyor.journal.FlaskUse;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.AllTime;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
@@ -98,7 +97,6 @@ import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.PristineCoins;
-import dev.skysurveyor.money.RareDrops;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
@@ -143,19 +141,8 @@ import static dev.skysurveyor.screen.ScreenParts.panelWith;
 import static dev.skysurveyor.screen.ScreenParts.withTips;
 import static dev.skysurveyor.screen.ScreenParts.wrapped;
 
-public final class JournalScreen extends OwoScreen {
+public final class JournalScreen extends OwoScreen implements PageHost {
 	private enum Tab { OVERVIEW, STATS, GUIDE, PROGRESSION }
-
-	private record StatsData(List<SessionSummary> sessions, List<JournalEntry> entries, List<MiningEntry> mining, AllTime stats,
-			JournalStats.Campfires campfires, Long recentSpawn, Long allTimeSpawn) {
-	}
-
-	private record MoneyData(StatsData of, int changes, MoneyStats money, double tax, List<Worth> sessionWorths, MoneyStats mined,
-			long moneyMillis, PristineCoins pristine, RareDrops rare) {
-		Double perHour() {
-			return SessionMoney.perHour(money, rare, moneyMillis);
-		}
-	}
 
 	private record ShiftTip(FlowLayout row, List<ClientTooltipComponent> normal, List<ClientTooltipComponent> shifted) {
 	}
@@ -199,29 +186,18 @@ public final class JournalScreen extends OwoScreen {
 	private static final int STRIP_WIDTH = 12;
 	private static final int SIDE_PADDING = 3;
 	private static final String ARCHIVE = "Archive session";
-	private static final int RECENT_SESSIONS = 5;
 	private static final ZoneId ZONE = ZoneId.systemDefault();
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT);
 
 	private List<JournalEntry> entries;
-	private Long allTimeSpawn;
-	private Map<String, Double> usualEfficiency;
 	private List<MiningEntry> mining;
 	private List<BreakEntry> breaks;
 	private List<SessionSummary> sessions;
-	private int seenEntries;
-	private JournalEntry seenFirstEntry;
-	private int seenMining;
-	private MiningEntry seenFirstMining;
-	private int seenBreaks;
-	private BreakEntry seenFirstBreak;
-	private long seenBreakAfter;
-	private int seenViews;
-	private Long seenActive;
+	private final JournalData data = new JournalData();
 	private final ItemIcons icons = new ItemIcons();
 	private final ShaftNames shaftNames = ShaftNames.defaults();
-	final Dropdown.Open dropdown = new Dropdown.Open();
-	private final PbPanel pbs = new PbPanel(this);
+	private final Dropdown.Open dropdown = new Dropdown.Open();
+	private final PbPanel pbs = new PbPanel(this, this::statsLeftRoom);
 	private final GuidePanel guide = new GuidePanel(this);
 	private final ProgressionPanel progression = new ProgressionPanel(this);
 	private final LayoutPanel layout = new LayoutPanel(this);
@@ -245,15 +221,12 @@ public final class JournalScreen extends OwoScreen {
 	private final List<KeptScroll> scrolls = new ArrayList<>();
 	private boolean rebuildOnReturn;
 	private final List<ShiftTip> shiftTips = new ArrayList<>();
-	private final Map<Object, StatsData> statsCache = new HashMap<>();
-	private final Map<Object, MoneyData> moneyCache = new HashMap<>();
 	private final Picked<Long> picked = new Picked<>();
 	private boolean pickedStats;
 	private final PickTable<Long> sessionRows = new PickTable<>(picked, this::plainSurface);
 	private final Picked<Long> pickedShafts = new Picked<>();
 	private final PickTable<Long> shaftRows = new PickTable<>(pickedShafts, this::plainSurface);
 	private double dragY = Double.NaN;
-	private boolean showArchived;
 	private List<Long> undo;
 	private final SessionFields fields = new SessionFields();
 	private final GroupPopup groupPopup = new GroupPopup(() -> {
@@ -276,7 +249,7 @@ public final class JournalScreen extends OwoScreen {
 	public JournalScreen() {
 		super(Component.literal("Shaft Journal"));
 		snapshot();
-		apply(JournalRefresh.opened(sessions, seenActive));
+		apply(JournalRefresh.opened(sessions, data.active()));
 		tab = Tab.OVERVIEW;
 		Surveyor.GUIDE.refresh();
 	}
@@ -289,39 +262,10 @@ public final class JournalScreen extends OwoScreen {
 	}
 
 	private void snapshot() {
-		JournalRun journal = Surveyor.JOURNAL;
-		seenEntries = journal.entryCount();
-		seenFirstEntry = journal.firstEntry();
-		seenMining = journal.miningCount();
-		seenFirstMining = journal.firstMining();
-		seenBreaks = journal.breakCount();
-		seenFirstBreak = journal.firstBreak();
-		seenBreakAfter = breakAfter();
-		seenViews = journal.views();
-		seenActive = activeId();
-		boolean all = showArchived && !journal.archived().isEmpty();
-		entries = all ? journal.allEntries() : journal.entries();
-		allTimeSpawn = JournalStats.averageSearch(all ? journal.entries() : entries);
-		usualEfficiency = EfficiencyStats.usual(journal.entries());
-		mining = all ? journal.allMining() : journal.mining(0);
-		breaks = all ? journal.allBreaks() : journal.breaks();
-		sessions = JournalStats.sessions(entries, mining, breaks, seenBreakAfter, journal.sessionBook());
-	}
-
-	private static long breakAfter() {
-		return journalSettings().tracking().breakMillis();
-	}
-
-	private static Long activeId() {
-		Journal.Session active = Surveyor.JOURNAL.activeSession(System.currentTimeMillis());
-		return active == null ? null : active.id();
-	}
-
-	private boolean journalChanged() {
-		JournalRun journal = Surveyor.JOURNAL;
-		return journal.entryCount() != seenEntries || journal.firstEntry() != seenFirstEntry || journal.miningCount() != seenMining
-				|| journal.firstMining() != seenFirstMining || journal.breakCount() != seenBreaks || journal.firstBreak() != seenFirstBreak || journal.views() != seenViews
-				|| !Objects.equals(activeId(), seenActive) || breakAfter() != seenBreakAfter;
+		entries = data.entries();
+		mining = data.mining();
+		breaks = data.breaks();
+		sessions = data.sessions();
 	}
 
 	private boolean busy() {
@@ -339,17 +283,16 @@ public final class JournalScreen extends OwoScreen {
 		List<SessionSummary> before = sessions;
 		JournalRefresh.View view = new JournalRefresh.View(sessionIndex, selected, viewing, current, started);
 		JournalEntry shown = selectedEntry();
+		data.take();
 		snapshot();
 		picked.retain(sessions.stream().map(SessionSummary::id).toList());
 		if (picked.isEmpty()) pickedStats = false;
-		apply(JournalRefresh.after(before, sessions, view, seenActive, !touched));
+		apply(JournalRefresh.after(before, sessions, view, data.active(), !touched));
 		pickedShafts.retain(viewing && sessionIndex >= 0 && sessionIndex < sessions.size()
 				? sessions.get(sessionIndex).entries().stream().map(JournalEntry::enteredAt).toList()
 				: List.of());
 		if (!Objects.equals(selectedEntry(), shown)) revealSelected = true;
 		pbs.forget();
-		statsCache.clear();
-		moneyCache.clear();
 		moneyChanges = Surveyor.MONEY.changes();
 	}
 
@@ -376,7 +319,7 @@ public final class JournalScreen extends OwoScreen {
 			rebuild();
 			return;
 		}
-		if (journalChanged() && !busy()) {
+		if (data.changed() && !busy()) {
 			takeChanges();
 			rebuild(true);
 			return;
@@ -507,7 +450,7 @@ public final class JournalScreen extends OwoScreen {
 	protected void refill(boolean resized) {
 		boolean back = rebuildOnReturn;
 		rebuildOnReturn = false;
-		boolean journal = journalChanged() && !busy();
+		boolean journal = data.changed() && !busy();
 		if (journal) takeChanges();
 		if (byDayChanged()) rebuild();
 		else if (journal || back || resized) rebuild(true);
@@ -549,7 +492,8 @@ public final class JournalScreen extends OwoScreen {
 		rebuild(false);
 	}
 
-	void rebuild(boolean keepScroll) {
+	@Override
+	public void rebuild(boolean keepScroll) {
 		// a click can rebuild before poll() sees the box lose focus, so save what's typed first
 		guide.saveTyped();
 		fields.save();
@@ -573,15 +517,26 @@ public final class JournalScreen extends OwoScreen {
 		}
 	}
 
-	KeptScroll scroll(Sizing horizontalSizing, Sizing verticalSizing, FlowLayout child) {
+	@Override
+	public KeptScroll scroll(Sizing horizontalSizing, Sizing verticalSizing, FlowLayout child) {
 		KeptScroll scroll = new KeptScroll(horizontalSizing, verticalSizing, child);
 		scrolls.add(scroll);
 		return scroll;
 	}
 
+	@Override
+	public Dropdown.Open dropdown() {
+		return dropdown;
+	}
+
+	@Override
+	public Screen screen() {
+		return this;
+	}
+
 	private void buildScreen() {
-		if (showArchived && !viewing && tab != Tab.OVERVIEW) {
-			showArchived = false;
+		if (data.showArchived() && !viewing && tab != Tab.OVERVIEW) {
+			data.showArchived(false);
 			takeChanges();
 		}
 		sideScroll = null;
@@ -668,8 +623,8 @@ public final class JournalScreen extends OwoScreen {
 		}
 		int count = Surveyor.JOURNAL.archived().sessions().size();
 		if (count == 0) return;
-		bar.right(PageBar.button((showArchived ? "Hide archived (" : "Show archived (") + count + ")", null, () -> {
-			showArchived = !showArchived;
+		bar.right(PageBar.button((data.showArchived() ? "Hide archived (" : "Show archived (") + count + ")", null, () -> {
+			data.showArchived(!data.showArchived());
 			picked.clear();
 			takeChanges();
 			rebuild(true);
@@ -826,7 +781,7 @@ public final class JournalScreen extends OwoScreen {
 		Journal.Session active = Surveyor.JOURNAL.activeSession(now);
 		List<MiningEntry> outside = active == null ? List.of() : mining.stream().filter(m -> m.sessionId() == active.id()).toList();
 		List<BreakEntry> paused = active == null ? List.of() : breaks.stream().filter(b -> b.sessionId() == active.id()).toList();
-		Double coins = active == null ? null : Surveyor.MONEY.sessionMoney().live(active.id(), List.of(), outside, paused, seenBreakAfter, now, null)
+		Double coins = active == null ? null : Surveyor.MONEY.sessionMoney().live(active.id(), List.of(), outside, paused, data.breakAfter(), now, null)
 				.outside();
 		if (coins != null && Math.round(coins) != 0) panel.child(wrapped("§7Mined outside shafts so far " + CoinBreakdown.coins(coins)));
 		content.child(panelWith(panel, Sizing.fill(100), Sizing.content()));
@@ -843,7 +798,8 @@ public final class JournalScreen extends OwoScreen {
 		rebuild();
 	}
 
-	void openShaft(JournalEntry entry) {
+	@Override
+	public void openShaft(JournalEntry entry) {
 		for (int i = 0; i < sessions.size(); i++) {
 			int index = sessions.get(i).entries().indexOf(entry);
 			if (index >= 0) {
@@ -859,6 +815,7 @@ public final class JournalScreen extends OwoScreen {
 		}
 	}
 
+	@Override
 	public void openSession(SessionSummary session) {
 		int index = indexOf(session.id());
 		if (index >= 0) showSession(index);
@@ -1026,7 +983,7 @@ public final class JournalScreen extends OwoScreen {
 		FlaskLine.gutter(row, shaftGutter);
 		for (Column column : columns) {
 			row.child(switch (column.key()) {
-				case "spawn" -> barCell(column, entry.searchMillis(), slowest, allTimeSpawn);
+				case "spawn" -> barCell(column, entry.searchMillis(), slowest, data.allTimeSpawn());
 				case "mined" -> minedCell(column, entry);
 				case "eff" -> efficiencyCell(column, entry);
 				case "shaft" -> inFold ? indented(column, shaftCell(entry)) : cell(column, shaftCell(entry));
@@ -1060,7 +1017,7 @@ public final class JournalScreen extends OwoScreen {
 	}
 
 	private LabelComponent efficiencyCell(Column column, JournalEntry entry) {
-		Double usual = usualEfficiency.get(entry.shaftType());
+		Double usual = data.usualEfficiency(entry.shaftType());
 		LabelComponent cell = cell(column, efficiency(entry, usual));
 		if (EfficiencyStats.slow(Efficiency.shown(entry.mining()), usual)) cell.tooltip(usualLine(entry, usual));
 		return cell;
@@ -1205,7 +1162,7 @@ public final class JournalScreen extends OwoScreen {
 			case "corpses" -> corpses(entry);
 			case "powder" -> "§f" + Format.number(JournalStats.powder(entry));
 			case "mined" -> minedText(entry);
-			case "eff" -> efficiency(entry, usualEfficiency.get(entry.shaftType()));
+			case "eff" -> efficiency(entry, data.usualEfficiency(entry.shaftType()));
 			case "coins" -> coinText(coins);
 			case "campfire" -> campfireCell(entry);
 			case "exit" -> JournalText.exit(entry);
@@ -1329,8 +1286,8 @@ public final class JournalScreen extends OwoScreen {
 		sideScroll = scroll;
 		panel.child(scroll);
 		SessionSummary open = sessions.get(sessionIndex);
-		if (!archived(open)) {
-			boolean running = Objects.equals(activeId(), open.id());
+		if (!JournalData.archived(open)) {
+			boolean running = Objects.equals(JournalData.activeNow(), open.id());
 			ButtonComponent archive = PackButton.button(Component.literal(ARCHIVE), b -> {
 				back();
 				archive(Surveyor.JOURNAL.archived().with(List.of(open.id())), List.of(open.id()));
@@ -1491,7 +1448,7 @@ public final class JournalScreen extends OwoScreen {
 			boolean fits = font.width("Efficiency") + KEY_GAP + font.width("§f" + mining.value() + aside) <= detailInner;
 			List<Component> tooltip = new ArrayList<>();
 			for (String line : mining.tooltip()) tooltip.add(Component.literal(line));
-			Double usual = usualEfficiency.get(entry.shaftType());
+			Double usual = data.usualEfficiency(entry.shaftType());
 			boolean slow = EfficiencyStats.slow(Efficiency.shown(entry.mining()), usual);
 			if (slow) tooltip.add(1, usualLine(entry, usual));
 			FlowLayout row = keyValue("Efficiency", (slow ? "§c" : "§f") + mining.value() + (fits ? aside : ""));
@@ -1554,7 +1511,7 @@ public final class JournalScreen extends OwoScreen {
 			prices.margins(Insets.top(4));
 			detail.child(prices);
 		}
-		if (session.shafts() > 0 && !Objects.equals(activeId(), session.id())) copyCardButton(session);
+		if (session.shafts() > 0 && !Objects.equals(JournalData.activeNow(), session.id())) copyCardButton(session);
 	}
 
 	private void copyCardButton(SessionSummary session) {
@@ -1567,10 +1524,10 @@ public final class JournalScreen extends OwoScreen {
 	ShareCard shareCard(SessionSummary session) {
 		Valuer prices = Surveyor.MONEY.freshValuer();
 		SessionMoney money = Surveyor.MONEY.sessionMoney(prices);
-		List<SessionSummary> all = StatsRange.ALL_TIME.sessions(visible(), System.currentTimeMillis());
-		List<JournalEntry> allEntries = showArchived ? StatsRange.flat(all, SessionSummary::entries) : entries;
+		List<SessionSummary> all = StatsRange.ALL_TIME.sessions(data.notArchived(), System.currentTimeMillis());
+		List<JournalEntry> allEntries = data.showArchived() ? StatsRange.flat(all, SessionSummary::entries) : entries;
 		Double perHour = money.perHour(all, allEntries, StatsRange.flat(all, SessionSummary::mining));
-		return ShareCard.of(session, money.of(session), money::withSales, new ShareCard.Journal(all.size(), perHour, allTimeSpawn, Surveyor.MONEY.settings().metalTierUsed().tier()));
+		return ShareCard.of(session, money.of(session), money::withSales, new ShareCard.Journal(all.size(), perHour, data.allTimeSpawn(), Surveyor.MONEY.settings().metalTierUsed().tier()));
 	}
 
 	private void cardNumber(CardNumber number, String value, Card card) {
@@ -1824,7 +1781,7 @@ public final class JournalScreen extends OwoScreen {
 			if (i < sessions.size() && date(sessions.get(i).start()).equals(date(sessions.get(first).start()))) continue;
 			List<Integer> indexes = new ArrayList<>();
 			for (int j = first; j < i; j++) indexes.add(j);
-			List<Integer> counted = indexes.stream().filter(j -> !archived(sessions.get(j))).toList();
+			List<Integer> counted = indexes.stream().filter(j -> !JournalData.archived(sessions.get(j))).toList();
 			if (counted.isEmpty()) counted = indexes;
 			days.add(new Day(sessions.get(first).start(), indexes, counted, SessionTotals.of(counted.stream().map(sessions::get).toList()),
 					sum(counted.stream().map(worths::get).toList())));
@@ -1886,7 +1843,7 @@ public final class JournalScreen extends OwoScreen {
 				FlowLayout dayRow = dayRow(columns, day);
 				if (!rows.children().isEmpty()) dayRow.margins(Insets.top(DAY_GAP));
 				List<Long> ids = day.sessions().stream().map(i -> sessions.get(i).id()).toList();
-				if (day.sessions().stream().allMatch(i -> archived(sessions.get(i)))) grey(dayRow);
+				if (day.sessions().stream().allMatch(i -> JournalData.archived(sessions.get(i)))) grey(dayRow);
 				dayRow.mouseDown().subscribe((event, doubleClick) -> {
 					if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT || layout.editing()) return false;
 					if (!picked.isEmpty() && !event.hasControlDown() && !event.hasShiftDown()) picked.clear();
@@ -1905,14 +1862,14 @@ public final class JournalScreen extends OwoScreen {
 						case "start" -> startCell(column, 0, fiestas.get(i), flasks.get(i), clocks.get(i));
 						case "length" -> lengthTooltip(cell(column, "§f" + Format.duration(session.lengthMillis())), session.breakMillis(),
 								session.rateMillis());
-						case "spawn" -> barCell(column, session.averageSearchMillis(), slowest, allTimeSpawn);
+						case "spawn" -> barCell(column, session.averageSearchMillis(), slowest, data.allTimeSpawn());
 						default -> cell(column, sessionText(column.key(), session, worths.get(i)));
 					});
 				}
 				long id = session.id();
 				List<Component> tip = new ArrayList<>();
 				if (names.get(i) != null) tip.add(Component.literal("§f" + day(session.start()) + " " + clock(session.start())));
-				if (archived(session)) {
+				if (JournalData.archived(session)) {
 					grey(row);
 					tip.add(Component.literal("§7Archived. Pick it and Restore on the panel"));
 				}
@@ -2088,7 +2045,7 @@ public final class JournalScreen extends OwoScreen {
 		Map<Long, Integer> index = new HashMap<>();
 		for (int i = 0; i < sessions.size(); i++) index.put(sessions.get(i).id(), i);
 		List<SessionSummary> pick = pickedSessions();
-		List<SessionSummary> all = visible();
+		List<SessionSummary> all = data.notArchived();
 		SessionTotals p = SessionTotals.of(pick);
 		SessionTotals a = SessionTotals.of(all);
 		Worth pw = sum(pick.stream().map(s -> worths.get(index.get(s.id()))).toList());
@@ -2171,18 +2128,10 @@ public final class JournalScreen extends OwoScreen {
 		return List.of(List.of(stats), line);
 	}
 
-	private static boolean archived(SessionSummary session) {
-		return Surveyor.JOURNAL.archived().has(session.id());
-	}
-
-	private List<SessionSummary> visible() {
-		return showArchived ? sessions.stream().filter(s -> !archived(s)).toList() : sessions;
-	}
-
 	private PickedPanel.Button archiveButton(List<SessionSummary> pick) {
-		Long active = activeId();
-		List<Long> visibleIds = pick.stream().filter(s -> !archived(s) && !Objects.equals(active, s.id())).map(SessionSummary::id).toList();
-		List<Long> archivedIds = pick.stream().filter(JournalScreen::archived).map(SessionSummary::id).toList();
+		Long active = JournalData.activeNow();
+		List<Long> visibleIds = pick.stream().filter(s -> !JournalData.archived(s) && !Objects.equals(active, s.id())).map(SessionSummary::id).toList();
+		List<Long> archivedIds = pick.stream().filter(JournalData::archived).map(SessionSummary::id).toList();
 		if (!visibleIds.isEmpty()) {
 			return new PickedPanel.Button("Archive " + visibleIds.size(), "Leaves the list, Stats, personal bests and the HUD. Undo right after", b -> {
 				archive(Surveyor.JOURNAL.archived().with(visibleIds), visibleIds);
@@ -2201,7 +2150,7 @@ public final class JournalScreen extends OwoScreen {
 		undo = archivedIds;
 		picked.clear();
 		pickedStats = false;
-		if (Surveyor.JOURNAL.archived().isEmpty()) showArchived = false;
+		if (Surveyor.JOURNAL.archived().isEmpty()) data.showArchived(false);
 		takeChanges();
 		rebuild(true);
 	}
@@ -2292,66 +2241,25 @@ public final class JournalScreen extends OwoScreen {
 		return rateText(perHour) + (perHour == null ? "" : " §8(avg)");
 	}
 
-	private StatsData statsData() {
-		Object key = statsKey();
-		List<SessionSummary> rangeSessions = pickedOn() ? pickedSessions().stream().filter(s -> !archived(s)).toList()
-				: statsRange().sessions(visible(), System.currentTimeMillis());
-		StatsData cached = statsCache.get(key);
-		// ranges like the last 7 days move with the clock, so the same key can mean other sessions
-		if (cached != null && sameItems(cached.sessions(), rangeSessions)) return cached;
-		boolean all = !pickedOn() && statsRange() == StatsRange.ALL_TIME;
-		List<JournalEntry> rangeEntries = all && !showArchived ? entries : StatsRange.flat(rangeSessions, SessionSummary::entries);
-		List<MiningEntry> rangeMining = StatsRange.flat(rangeSessions, SessionSummary::mining);
-		StatsData data = rangeEntries.isEmpty() ? new StatsData(rangeSessions, rangeEntries, rangeMining, null, null, null, null)
-				: new StatsData(rangeSessions, rangeEntries, rangeMining,
-						JournalStats.allTime(rangeEntries, rangeMining, StatsRange.flat(rangeSessions, SessionSummary::breaks), seenBreakAfter,
-								Surveyor.JOURNAL.sessionBook()),
-						JournalStats.campfires(rangeEntries), JournalStats.recentAverage(sessions, RECENT_SESSIONS),
-						JournalStats.averageSearch(entries));
-		statsCache.put(key, data);
-		return data;
-	}
-
-	private MoneyData moneyData(StatsData data) {
-		int changes = Surveyor.MONEY.changes();
-		Object key = statsKey();
-		MoneyData cached = moneyCache.get(key);
-		if (cached != null && cached.of() == data && cached.changes() == changes) return cached;
-		SessionMoney sessionMoney = Surveyor.MONEY.sessionMoney();
-		MoneyStats money = sessionMoney.breakdown(data.sessions(), data.entries(), data.mining());
-		List<Worth> worths = data.stats().oldestFirst().stream().map(sessionMoney::of).toList();
-		List<JournalEntry> minedEntries = data.entries().stream().filter(Learner::mined).toList();
-		MoneyStats mined = sessionMoney.breakdown(minedEntries, List.of());
-		Worth range = sessionMoney.of(data.sessions());
-		MoneyData fresh = new MoneyData(data, changes, money, sessionMoney.tax(data.entries(), data.mining(), money), worths, mined,
-				range.moneyMillis(), sessionMoney.pristine(minedEntries, entry -> GameData.defaults().sharePerCorpse(entry.perfection())), range.rare());
-		moneyCache.put(key, fresh);
-		return fresh;
-	}
-
-	private static <T> boolean sameItems(List<T> a, List<T> b) {
-		if (a.size() != b.size()) return false;
-		for (int i = 0; i < a.size(); i++) {
-			if (a.get(i) != b.get(i)) return false;
-		}
-		return true;
+	private JournalData.Stats statsData() {
+		return pickedOn() ? data.stats(pickedSessions()) : data.stats(statsRange());
 	}
 
 	private void buildStatsTab(FlowLayout content) {
 		statsColumns = Columns.of(width);
 		statsColumnsWidth = width;
 		boolean all = !pickedOn() && statsRange() == StatsRange.ALL_TIME;
-		StatsData data = statsData();
-		List<SessionSummary> rangeSessions = data.sessions();
-		List<JournalEntry> rangeEntries = data.entries();
+		JournalData.Stats range = statsData();
+		List<SessionSummary> rangeSessions = range.sessions();
+		List<JournalEntry> rangeEntries = range.entries();
 		FlowLayout totals = column();
 		if (rangeEntries.isEmpty()) {
 			totals.child(wrapped("§8No shafts in this range"));
 			content.child(statsColumns(totals, column(), column()));
 			return;
 		}
-		AllTime stats = data.stats();
-		MoneyData moneyData = moneyData(data);
+		AllTime stats = range.stats();
+		JournalData.Money moneyData = data.money(range);
 		MoneyStats money = moneyData.money();
 
 		totals.child(coinsTotal(money, moneyData, beforeOutside(rangeSessions)));
@@ -2375,7 +2283,7 @@ public final class JournalScreen extends OwoScreen {
 				Component.literal("§7Inside mined shafts §f" + Format.duration(inMined)),
 				Component.literal("§8The rest: skipped shafts and the way back")));
 		totals.child(split);
-		JournalStats.Campfires campfires = data.campfires();
+		JournalStats.Campfires campfires = range.campfires();
 		if (campfires.placed() > 0) {
 			Double cold = campfires.averageCold();
 			totals.child(keyValue("Campfires", "§f" + campfires.placed()
@@ -2397,14 +2305,14 @@ public final class JournalScreen extends OwoScreen {
 		if (all) {
 			spawn.child(keyValue("All-time avg", stats.averageSearchMillis() == null ? "§8-"
 					: "§f" + Format.duration(stats.averageSearchMillis())));
-			Long recent = data.recentSpawn();
-			if (recent != null && stats.averageSearchMillis() != null && sessions.size() > RECENT_SESSIONS) {
-				spawn.child(keyValue("Last " + RECENT_SESSIONS + " sessions",
+			Long recent = range.recentSpawn();
+			if (recent != null && stats.averageSearchMillis() != null && sessions.size() > JournalData.RECENT_SESSIONS) {
+				spawn.child(keyValue("Last " + JournalData.RECENT_SESSIONS + " sessions",
 						"§f" + Format.duration(recent) + change(recent, stats.averageSearchMillis())));
 			}
 		} else {
 			Long average = stats.averageSearchMillis();
-			Long allTime = data.allTimeSpawn();
+			Long allTime = range.allTimeSpawn();
 			spawn.child(keyValue("Avg", average == null ? "§8-"
 					: "§f" + Format.duration(average) + (allTime == null ? "" : change(average, allTime))));
 			spawn.child(keyValue("All-time avg", allTime == null ? "§8-" : "§f" + Format.duration(allTime)));
@@ -2553,12 +2461,12 @@ public final class JournalScreen extends OwoScreen {
 		}
 	}
 
-	private FlowLayout perHourRow(MoneyData moneyData) {
+	private FlowLayout perHourRow(JournalData.Money moneyData) {
 		Double perHour = moneyData.perHour();
 		long moneyMillis = moneyData.moneyMillis();
 		FlowLayout row = keyValue("Coins / h", perHour == null ? "§8-" : coinText(perHour));
 		List<Component> tooltip = new ArrayList<>(List.of(Component.literal("§fCoins / h"), Component.literal("§7Coins over " + Format.duration(moneyMillis)
-				+ " shafting"), Component.literal("§8Breaks past their first " + minutes(seenBreakAfter) + " left out")));
+				+ " shafting"), Component.literal("§8Breaks past their first " + minutes(data.breakAfter()) + " left out")));
 		String rare = CoinBreakdown.rare(moneyData.rare());
 		if (rare != null) tooltip.add(Component.literal(rare));
 		if (!Surveyor.MONEY.excluded().isEmpty()) tooltip.add(Component.literal("§8Excluded shafts and their time left out"));
@@ -2587,7 +2495,7 @@ public final class JournalScreen extends OwoScreen {
 		}
 	}
 
-	private FlowLayout coinsTotal(MoneyStats money, MoneyData moneyData, boolean beforeOutside) {
+	private FlowLayout coinsTotal(MoneyStats money, JournalData.Money moneyData, boolean beforeOutside) {
 		FlowLayout row = keyValue("Coins", coinText(money.total()));
 		if (money.total() == null) return row;
 		Double perHour = moneyData.perHour();
@@ -2662,10 +2570,6 @@ public final class JournalScreen extends OwoScreen {
 
 	private boolean pickedOn() {
 		return pickedStats && !picked.isEmpty();
-	}
-
-	private Object statsKey() {
-		return pickedOn() ? picked.keys() : statsRange();
 	}
 
 	private List<SessionSummary> pickedSessions() {
@@ -2976,7 +2880,7 @@ public final class JournalScreen extends OwoScreen {
 	private <T extends UIComponent> T breakTooltip(T component, long breakMillis) {
 		if (breakMillis <= 0) return component;
 		component.tooltip(List.of(Component.literal("§7Breaks left out: §f" + Format.duration(breakMillis)),
-				Component.literal("§8After " + minutes(seenBreakAfter) + " without mining, or while paused, time stops counting per hour")));
+				Component.literal("§8After " + minutes(data.breakAfter()) + " without mining, or while paused, time stops counting per hour")));
 		return component;
 	}
 
@@ -2984,7 +2888,7 @@ public final class JournalScreen extends OwoScreen {
 		if (breakMillis <= 0) return component;
 		component.tooltip(List.of(Component.literal("§7Breaks: §f" + Format.duration(breakMillis)),
 				Component.literal("§7Without breaks: §f" + Format.duration(rateMillis)),
-				Component.literal("§8After " + minutes(seenBreakAfter) + " without mining, or while paused, time stops counting per hour")));
+				Component.literal("§8After " + minutes(data.breakAfter()) + " without mining, or while paused, time stops counting per hour")));
 		return component;
 	}
 
@@ -3072,7 +2976,7 @@ public final class JournalScreen extends OwoScreen {
 		return width - used;
 	}
 
-	int statsLeftRoom() {
+	private int statsLeftRoom() {
 		return columns().left() - 2 * COLUMN_PADDING;
 	}
 

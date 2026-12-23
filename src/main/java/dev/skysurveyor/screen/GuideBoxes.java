@@ -61,15 +61,15 @@ final class GuideBoxes {
 		}
 	}
 
-	private final JournalScreen screen;
+	private final PageHost host;
 	private final List<Field> fields = new ArrayList<>();
 	private final Map<String, String> unread = new HashMap<>(); // text a box couldn't read, kept so it stays there in red
 	private boolean needsRehome;
 	private String editingKey;
 	private String refocus;
 
-	GuideBoxes(JournalScreen screen) {
-		this.screen = screen;
+	GuideBoxes(PageHost host) {
+		this.host = host;
 	}
 
 	void beforeBuild() {
@@ -176,7 +176,7 @@ final class GuideBoxes {
 	void edit(Spot spot) {
 		editingKey = spot.key();
 		refocus = editingKey;
-		screen.rebuild(true);
+		host.rebuild(true);
 	}
 
 	void leave() {
@@ -192,7 +192,7 @@ final class GuideBoxes {
 		// drop the box first, or the rebuild saves what's typed in it again
 		fields.removeIf(f -> f.spot.key().equals(spot.key()));
 		unread.remove(spot.key());
-		screen.rebuild(true);
+		host.rebuild(true);
 	}
 
 	void clear() {
@@ -238,7 +238,7 @@ final class GuideBoxes {
 			if (field.wasFocused && !focused) {
 				refocus = fields.stream().filter(f -> f.box.isFocused()).map(f -> f.spot.key()).findFirst().orElse(null);
 				editingKey = refocus;
-				screen.rebuild(true);
+				host.rebuild(true);
 				return;
 			}
 			field.wasFocused = focused;
@@ -261,7 +261,7 @@ final class GuideBoxes {
 		for (Field field : fields) {
 			if (field.box.isFocused()) {
 				editingKey = null;
-				screen.rebuild(true);
+				host.rebuild(true);
 				return true;
 			}
 		}

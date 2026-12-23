@@ -186,7 +186,7 @@ final class ProgressionSide {
 		ButtonComponent goalButton = !bundle && !isGoal && row != null && row.priced() && row.valued().gain() > 0
 				? PackButton.button(Component.literal("Set as goal"), b -> Guard.run("progression set goal", () -> {
 					Surveyor.PROGRESSION.setGoal(id, row.tier());
-					tab.screen.rebuild(true);
+					tab.host.rebuild(true);
 				}))
 				: null;
 		if (goalButton != null) {
@@ -242,7 +242,7 @@ final class ProgressionSide {
 				else Surveyor.PROGRESSION.mark(id, -1);
 			}));
 		}
-		more.child(half("Report", half, "progression report", () -> Minecraft.getInstance().gui.setScreen(new ReportScreen(tab.screen, about(up)))));
+		more.child(half("Report", half, "progression report", () -> Minecraft.getInstance().gui.setScreen(new ReportScreen(tab.host.screen(), about(up)))));
 		panel.child(more);
 		return panel;
 	}
@@ -295,7 +295,7 @@ final class ProgressionSide {
 					if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 					Guard.run("progression worth group", () -> {
 						if (!opened.remove(g.name())) opened.add(g.name());
-						tab.screen.rebuild(true);
+						tab.host.rebuild(true);
 					});
 					return true;
 				});
@@ -392,7 +392,7 @@ final class ProgressionSide {
 		panel.surface(overlay ? ScreenParts.OPAQUE_PANEL : PANEL);
 		panel.padding(Insets.of(PAD));
 		panel.gap(3);
-		KeptScroll scroll = tab.screen.scroll(Sizing.fill(100), Sizing.expand(), body);
+		KeptScroll scroll = tab.host.scroll(Sizing.fill(100), Sizing.expand(), body);
 		scroll.tag("progression panel");
 		panel.child(scroll);
 		return panel;

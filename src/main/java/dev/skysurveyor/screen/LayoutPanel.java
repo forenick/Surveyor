@@ -105,7 +105,7 @@ final class LayoutPanel {
 	private static final int GREEN = 0xCC55FF55;
 	private static final int RED = 0xCCFF5555;
 
-	private final JournalScreen screen;
+	private final PageHost host;
 	private boolean editing;
 	private final List<Row> rows = new ArrayList<>();
 	private final Map<Which, UIComponent> notShown = new EnumMap<>(Which.class);
@@ -130,8 +130,8 @@ final class LayoutPanel {
 	private int mouseX;
 	private int mouseY;
 
-	LayoutPanel(JournalScreen screen) {
-		this.screen = screen;
+	LayoutPanel(PageHost host) {
+		this.host = host;
 	}
 
 	private static JournalLayout layout() {
@@ -207,7 +207,7 @@ final class LayoutPanel {
 			parts.put(part.which(), part);
 			part(content, part, inner - KeptScroll.GUTTER);
 		}
-		scroll = screen.scroll(Sizing.fill(100), Sizing.expand(), content);
+		scroll = host.scroll(Sizing.fill(100), Sizing.expand(), content);
 		scroll.tag("layout");
 		content.padding(Insets.right(KeptScroll.GUTTER));
 		panel.child(scroll);
@@ -308,7 +308,7 @@ final class LayoutPanel {
 
 	private void done() {
 		close();
-		screen.rebuild(true);
+		host.rebuild(true);
 	}
 
 	private void reset(List<Part> list) {
@@ -317,7 +317,7 @@ final class LayoutPanel {
 			for (Part part : list) layout = part.which().with(layout, null);
 			return s.withJournalLayout(layout);
 		});
-		screen.rebuild(true);
+		host.rebuild(true);
 	}
 
 	private void save(Part part, List<String> shown) {
@@ -325,7 +325,7 @@ final class LayoutPanel {
 		List<String> known = part.known();
 		Surveyor.SETTINGS.change(s -> s.withJournalLayout(
 				which.with(s.journalLayout(), LayoutEdit.saved(shown, which.saved(s.journalLayout()), known))));
-		screen.rebuild(true);
+		host.rebuild(true);
 	}
 
 	boolean grab(MouseButtonEvent click) {
@@ -413,7 +413,7 @@ final class LayoutPanel {
 		}
 		Part part = tableOf == null ? null : parts.get(tableOf);
 		if (part == null || titles.isEmpty()) {
-			screen.rebuild(true);
+			host.rebuild(true);
 			return;
 		}
 		List<String> shown = part.shown();
@@ -425,7 +425,7 @@ final class LayoutPanel {
 			after = LayoutEdit.show(shown, key, LayoutEdit.titleTo(shown, keys, gap, leftTitles, pastMiddle));
 		}
 		if (!after.equals(shown)) save(part, after);
-		else screen.rebuild(true);
+		else host.rebuild(true);
 	}
 
 	private void drawTitle(GuiGraphicsExtractor graphics) {

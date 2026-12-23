@@ -166,7 +166,7 @@ final class ProgressionTable {
 			default -> upgrades(panel, rows, result, on, main, room, pick, font, plan);
 		}
 		rows.padding(Insets.right(KeptScroll.GUTTER));
-		KeptScroll scroll = tab.screen.scroll(Sizing.fill(100), Sizing.expand(), rows);
+		KeptScroll scroll = tab.host.scroll(Sizing.fill(100), Sizing.expand(), rows);
 		scroll.tag(v != ProgressionPanel.View.UPGRADES ? "progression " + v.name() : on != null ? "progression " + on.key() : plan ? "progression plan" : "progression");
 		panel.child(scroll);
 		return panel;
@@ -332,7 +332,7 @@ final class ProgressionTable {
 				if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 				Guard.run("progression sort", () -> {
 					sorts.put(list, sort(list).click(c.key(), LOW_FIRST.contains(c.key())));
-					tab.screen.rebuild(true);
+					tab.host.rebuild(true);
 				});
 				return true;
 			});

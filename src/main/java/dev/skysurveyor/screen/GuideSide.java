@@ -74,13 +74,13 @@ final class GuideSide {
 		return body;
 	}
 
-	static FlowLayout frame(JournalScreen screen, FlowLayout title, FlowLayout body, int width, boolean overlay, String tag, ButtonComponent button) {
+	static FlowLayout frame(PageHost host, FlowLayout title, FlowLayout body, int width, boolean overlay, String tag, ButtonComponent button) {
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.fill(100));
 		panel.surface(overlay ? ScreenParts.OPAQUE_PANEL : PANEL);
 		panel.padding(Insets.of(PAD));
 		panel.gap(3);
 		if (title != null) panel.child(title);
-		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.expand(), body);
+		KeptScroll scroll = host.scroll(Sizing.fill(100), Sizing.expand(), body);
 		scroll.tag(tag);
 		panel.child(scroll);
 		if (button != null) panel.child(button);

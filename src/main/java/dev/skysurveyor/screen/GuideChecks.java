@@ -45,7 +45,7 @@ final class GuideChecks {
 	private static final int FLAG_GAP = 3;
 	private static final int VALUE_GAP = 8;
 
-	private final JournalScreen screen;
+	private final PageHost host;
 	private TableChecks.Without preview;
 	private boolean listing;
 	private TableChecks found = TableChecks.NONE;
@@ -59,8 +59,8 @@ final class GuideChecks {
 	private record Item(String name, UnaryOperator<LeftOut> back) {
 	}
 
-	GuideChecks(JournalScreen screen) {
-		this.screen = screen;
+	GuideChecks(PageHost host) {
+		this.host = host;
 	}
 
 	void refresh(boolean grey) {
@@ -147,13 +147,13 @@ final class GuideChecks {
 		for (TableChecks.Without row : found.rows()) {
 			rows.add(new Go("§f" + text.row(row), "§f" + row.cells() + " cells ›", true, () -> {
 				preview = row;
-				screen.rebuild(true);
+				host.rebuild(true);
 			}));
 		}
 		if (!leftOut.isEmpty()) {
 			rows.add(new Go("§7" + leftOut.text(), "§7›", false, () -> {
 				listing = true;
-				screen.rebuild(true);
+				host.rebuild(true);
 			}));
 		}
 		return rows.stream().map(go -> row(go, width)).toList();
@@ -238,13 +238,13 @@ final class GuideChecks {
 	private ButtonComponent back() {
 		return button(BACK, () -> {
 			close();
-			screen.rebuild(true);
+			host.rebuild(true);
 		});
 	}
 
 	private void save(UnaryOperator<LeftOut> change) {
 		Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withLeftOut(change.apply(s.calculator().leftOutOrNone()))));
-		screen.rebuild(true);
+		host.rebuild(true);
 	}
 
 	private static ButtonComponent button(String text, Runnable click) {

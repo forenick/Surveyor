@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -77,7 +78,8 @@ final class PbPanel {
 	private static final int DROPDOWN_ITEM = 11;
 	private static final int DROPDOWN_HEADING = 13;
 
-	private final JournalScreen screen;
+	private final PageHost host;
+	private final IntSupplier listRoom;
 	private boolean editing;
 	private boolean resetArmed;
 	private Draft draft;
@@ -96,16 +98,17 @@ final class PbPanel {
 	private int drag = -1;
 	private int gap = -1;
 
-	PbPanel(JournalScreen screen) {
-		this.screen = screen;
+	PbPanel(PageHost host, IntSupplier listRoom) {
+		this.host = host;
+		this.listRoom = listRoom;
 	}
 
 	private Font font() {
-		return screen.getFont();
+		return host.screen().getFont();
 	}
 
 	private void rebuild() {
-		screen.rebuild(true);
+		host.rebuild(true);
 	}
 
 	boolean editing() {
@@ -130,7 +133,7 @@ final class PbPanel {
 
 	void closeBuilder() {
 		draft = null;
-		screen.dropdown.close();
+		host.dropdown().close();
 	}
 
 	void beforeBuild() {
@@ -201,8 +204,8 @@ final class PbPanel {
 				totals.child(editRow(def, defName, text(def, result, defName)));
 				continue;
 			}
-			Runnable open = result.entry() != null ? () -> screen.openShaft(result.entry())
-					: result.session() != null ? () -> screen.openSession(result.session()) : null;
+			Runnable open = result.entry() != null ? () -> host.openShaft(result.entry())
+					: result.session() != null ? () -> host.openSession(result.session()) : null;
 			String longest = shortStreak(def, result, defName) ? "§7Longest §f" + Math.round(result.value()) : null;
 			totals.child(record(defName, text(def, result, defName), open, longest));
 		}
@@ -234,7 +237,7 @@ final class PbPanel {
 		if (stat == null || result.value() == null) return null;
 		int tier = Surveyor.MONEY.settings().metalTierUsed().tier();
 		String text = HudData.pbText(def, result, tier);
-		int room = screen.statsLeftRoom() - 20;
+		int room = listRoom.getAsInt() - 20;
 		if (stat == Stat.SHAFT_METAL && font().width(key + " " + text) > room) text = result.entry().metal().amount(tier);
 		if (shortStreak(def, result, key)) text = String.valueOf(result.current());
 		String color = switch (stat) {
@@ -250,7 +253,7 @@ final class PbPanel {
 	private boolean shortStreak(Def def, PersonalBests.Result result, String key) {
 		if (def.type() == null || def.type().per() != Per.STREAK || result.value() == null || result.current() == null) return false;
 		String text = HudData.pbText(def, result, Surveyor.MONEY.settings().metalTierUsed().tier());
-		return font().width(key + " " + text) > screen.statsLeftRoom() - 20;
+		return font().width(key + " " + text) > listRoom.getAsInt() - 20;
 	}
 
 	private FlowLayout editRow(Def def, String key, String value) {
@@ -305,8 +308,8 @@ final class PbPanel {
 
 	void buildBuilder(FlowLayout root) {
 		if (draft == null) return;
-		int width = screen.width;
-		int height = screen.height;
+		int width = host.screen().width;
+		int height = host.screen().height;
 		ShaftNames names = ShaftNames.defaults();
 		Def def = draft.def();
 		boolean streak = draft.stat.per() == Per.STREAK;
@@ -421,7 +424,7 @@ final class PbPanel {
 		draft.best = null;
 		if (stat == Stat.DRYSTREAK && draft.shaft == null) draft.shaft = PersonalBests.DEFAULT_DRY;
 		keepTypedName();
-		screen.dropdown.close();
+		host.dropdown().close();
 		rebuild();
 	}
 
@@ -437,7 +440,7 @@ final class PbPanel {
 
 	private void openDropdown(String which, UIComponent anchor) {
 		keepTypedName();
-		screen.dropdown.toggle(which, anchor, () -> dropdownList(which, Dropdown.Anchor.of(anchor)));
+		host.dropdown().toggle(which, anchor, () -> dropdownList(which, Dropdown.Anchor.of(anchor)));
 	}
 
 	private FlowLayout dropdownList(String which, Dropdown.Anchor anchor) {
@@ -459,12 +462,12 @@ final class PbPanel {
 		int pad = PADDING;
 		// owo can't size a vertical scroll to its content, so add the rows up
 		int needed = items.children().stream().mapToInt(c -> c instanceof HoverFlow ? DROPDOWN_ITEM : DROPDOWN_HEADING).sum();
-		int below = screen.height - pad - (anchor.y() + anchor.height());
+		int below = host.screen().height - pad - (anchor.y() + anchor.height());
 		int above = anchor.y() - pad;
 		boolean up = needed + 4 > below && above > below;
 		int listHeight = Math.max(40, Math.min(needed, (up ? above : below) - 4));
 		int top = up ? anchor.y() - listHeight - 4 : anchor.y() + anchor.height();
-		// not through screen.scroll(), a list that comes and goes would cost the Stats columns their place on a rebuild
+		// not through host.scroll(), a list that comes and goes would cost the Stats columns their place on a rebuild
 		KeptScroll scroll = new KeptScroll(Sizing.fixed(listWidth), Sizing.fixed(listHeight), items);
 		FlowLayout panel = Dropdown.panel(scroll);
 		panel.positioning(Positioning.absolute(anchor.x() - pad, top - pad));
@@ -478,7 +481,7 @@ final class PbPanel {
 	private void setShaft(String code) {
 		draft.shaft = code;
 		keepTypedName();
-		screen.dropdown.close();
+		host.dropdown().close();
 		rebuild();
 	}
 

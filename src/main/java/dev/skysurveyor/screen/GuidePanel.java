@@ -74,7 +74,7 @@ final class GuidePanel {
 	private static View view = View.SHAFTS;
 	private static boolean helpOpen;
 
-	private final JournalScreen screen;
+	private final PageHost host;
 	private final GuideChecks checks;
 	private final GuideBoxes boxes;
 	private int shown = -1;
@@ -86,10 +86,10 @@ final class GuidePanel {
 	private int pickedLapis;
 	private boolean overlay;
 
-	GuidePanel(JournalScreen screen) {
-		this.screen = screen;
-		checks = new GuideChecks(screen);
-		boxes = new GuideBoxes(screen);
+	GuidePanel(PageHost host) {
+		this.host = host;
+		checks = new GuideChecks(host);
+		boxes = new GuideBoxes(host);
 	}
 
 	YourNumbers numbers() {
@@ -163,7 +163,7 @@ final class GuidePanel {
 				under(page, rows, pageWidth);
 			}
 			case NUMBERS -> {
-				GuideNumbers list = new GuideNumbers(screen, boxes, yours, pageWidth);
+				GuideNumbers list = new GuideNumbers(host, boxes, yours, pageWidth);
 				main.child(list.heading());
 				list.rows(page);
 			}
@@ -177,7 +177,7 @@ final class GuidePanel {
 				}
 			}
 		}
-		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.expand(), page);
+		KeptScroll scroll = host.scroll(Sizing.fill(100), Sizing.expand(), page);
 		scroll.tag("guide " + (helpOpen ? PageBar.HELP : checks.previewing() ? "preview" : view.label));
 		main.child(scroll);
 		if (table != null && view == View.SHAFTS) main.child(cellsButton());
@@ -228,7 +228,7 @@ final class GuidePanel {
 		if (checks.open() && (side || !checks.previewing())) {
 			FlowLayout body = GuideSide.body();
 			checks.open(body, width - 2 * PAD - KeptScroll.GUTTER);
-			return GuideSide.frame(screen, null, body, width, !side, "guide left out", null);
+			return GuideSide.frame(host, null, body, width, !side, "guide left out", null);
 		}
 		if (!side && !overlay) return null;
 		FlowLayout body = GuideSide.body();
@@ -242,7 +242,7 @@ final class GuidePanel {
 			} else {
 				top = parts.pickedTitle(pick, pickedLapis, () -> {
 					closeOverlay();
-					screen.rebuild(true);
+					host.rebuild(true);
 				});
 				tag = "guide picked " + pick.gem().code();
 			}
@@ -251,7 +251,7 @@ final class GuidePanel {
 			body.child(parts.mineFrom());
 		}
 		MathSheet.Pick math = pick == null ? null : new MathSheet.Pick(pick.gem().code(), 0, pickedLapis);
-		return GuideSide.frame(screen, top, body, width, !side, tag, math == null ? null : GuideSide.math(() -> Minecraft.getInstance().gui.setScreen(new MathScreen(screen, math))));
+		return GuideSide.frame(host, top, body, width, !side, tag, math == null ? null : GuideSide.math(() -> Minecraft.getInstance().gui.setScreen(new MathScreen(host.screen(), math))));
 	}
 
 	private List<FlowLayout> summary(GuideSide parts, int width) {
@@ -307,7 +307,7 @@ final class GuidePanel {
 		overlay = true;
 		checks.close();
 		boxes.leave();
-		screen.rebuild(true);
+		host.rebuild(true);
 	}
 
 	private void show(View to) {
@@ -315,7 +315,7 @@ final class GuidePanel {
 		helpOpen = false;
 		overlay = false;
 		boxes.leave();
-		screen.rebuild(true);
+		host.rebuild(true);
 	}
 
 	private void closeOverlay() {
@@ -353,7 +353,7 @@ final class GuidePanel {
 		bar.ranges(Surveyor.SETTINGS.get().calculator().range(), range -> {
 			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withRange(range)));
 			checks.close();
-			screen.rebuild(true);
+			host.rebuild(true);
 		});
 	}
 
@@ -361,7 +361,7 @@ final class GuidePanel {
 		return PageBar.help(() -> helpOpen, b -> {
 			helpOpen = !helpOpen;
 			boxes.leave();
-			screen.rebuild(true);
+			host.rebuild(true);
 		});
 	}
 
@@ -430,7 +430,7 @@ final class GuidePanel {
 		boolean on = Surveyor.SETTINGS.get().calculator().legacy();
 		IconButton button = new IconButton(Component.empty(), on ? CELLS_ON_ICON : CELLS_ICON, 8, 8, b -> Guard.run("legacy cells", () -> {
 			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withLegacyCells(!on)));
-			screen.rebuild(true);
+			host.rebuild(true);
 		}));
 		button.sizing(Sizing.fixed(CELLS_BUTTON));
 		tip(button, List.of(on ? "§eLegacy cells" : "§fLegacy cells"));
@@ -445,13 +445,13 @@ final class GuidePanel {
 			if (!resetArmed) {
 				resetArmed = true;
 				keepArmed = true;
-				screen.rebuild(true);
+				host.rebuild(true);
 				return;
 			}
 			// a box still open would save its text again on the rebuild
 			boxes.clear();
 			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().reset()));
-			screen.rebuild(true);
+			host.rebuild(true);
 		});
 		reset.height(PageBar.SQUARE);
 		if (resetArmed) reset.setMessage(Component.literal("§cReally?"));
@@ -499,7 +499,7 @@ final class GuidePanel {
 		if (overlay) closeOverlay();
 		else if (helpOpen) helpOpen = false;
 		else if (!checks.close()) return false;
-		screen.rebuild(true);
+		host.rebuild(true);
 		return true;
 	}
 
