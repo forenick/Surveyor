@@ -25,6 +25,7 @@ import dev.skysurveyor.util.Format;
 
 public final class CoinBreakdown {
 	public static final String SHIFT_HINT = "§7Hold §fShift §7for the short version";
+	public static final String MORE_HINT = "§7Hold §fShift §7for more";
 	public static final int LINE_HEIGHT = 10;
 	private static final int TITLE_GAP = 2;
 	public static final int GAP_HEIGHT = 4;

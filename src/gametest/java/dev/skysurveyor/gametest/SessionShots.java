@@ -132,7 +132,7 @@ final class SessionShots {
 		}
 	}
 
-	private static List<UIComponent> flaskLines(UIComponent component) {
+	static List<UIComponent> flaskLines(UIComponent component) {
 		List<UIComponent> out = new ArrayList<>();
 		if ("flask-line".equals(component.id())) out.add(component);
 		if (component instanceof ParentUIComponent parent) parent.children().forEach(c -> out.addAll(flaskLines(c)));

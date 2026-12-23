@@ -32,7 +32,6 @@ import static dev.skysurveyor.screen.ScreenParts.tip;
 
 // the Calculator of the new screen: the picked cell is its answer, on the other views what the green ones make
 final class CalculatorPage implements Page {
-	private static final int UNDER_TITLE = 6;
 	private static final int NOTICE_GAP = 3;
 	private static final int CHECKS_TOP = 6;
 
@@ -64,7 +63,6 @@ final class CalculatorPage implements Page {
 	private int pickedLapis;
 	private boolean keysShown;
 	private boolean campfireShown;
-	private int panelRoom;
 
 	CalculatorPage(PageHost host) {
 		this.host = host;
@@ -165,7 +163,6 @@ final class CalculatorPage implements Page {
 
 	@Override
 	public UIComponent list(Metrics look, int width, int height) {
-		panelRoom = look.wide() ? look.card() - 2 * AnswerView.PAD : width;
 		FlowLayout out = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
 		String missing = missing();
 		if (missing != null) {
@@ -280,7 +277,7 @@ final class CalculatorPage implements Page {
 	@Override
 	public UIComponent foot(int width, int room) {
 		ShaftModel.Row row = row();
-		return row == null ? null : ShaftPicture.of(row.gem().name(), Parts.readable(ShaftNames.defaults().minedColor(row.gem().name())), width, room);
+		return row == null ? null : ShaftPicture.of(row.gem().name(), Parts.lighter(ShaftNames.defaults().minedColor(row.gem().name())), width, room);
 	}
 
 	@Override
@@ -328,13 +325,13 @@ final class CalculatorPage implements Page {
 	@Override
 	public Panel panel() {
 		if (!checks.open() || checks.previewing() && !host.wide()) return null;
-		if (checks.previewing()) return new Panel("§f" + checks.title(), "", body -> fill(body, checks.changes()), previewButtons());
-		return new Panel("§f" + checks.title(), "", body -> fill(body, checks.leftOut(panelRoom)), List.of(Parts.button(GuideChecks.BACK, checks::goBack)));
+		if (checks.previewing()) return Panel.of("§f" + checks.title(), "", width -> rows(checks.changes()), previewButtons());
+		return Panel.of("§f" + checks.title(), "", width -> rows(checks.leftOut(width)), List.of(Parts.button(GuideChecks.BACK, checks::goBack)));
 	}
 
-	private static void fill(FlowLayout body, List<FlowLayout> rows) {
-		body.padding(Insets.top(UNDER_TITLE));
-		rows.forEach(body::child);
+	// one block, a panel sets the gap under the first thing in a part
+	private static List<FlowLayout> rows(List<FlowLayout> rows) {
+		return List.of(Parts.part(Parts.part(rows.toArray(UIComponent[]::new))));
 	}
 
 	@Override

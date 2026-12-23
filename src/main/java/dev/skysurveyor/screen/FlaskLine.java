@@ -29,7 +29,7 @@ final class FlaskLine {
 
 	static void add(FlowLayout row, boolean top, boolean bottom, int shafts, Consumer<Boolean> pick) {
 		int width = row.padding().get().left();
-		FlowLayout piece = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.fixed(JournalTable.ROW_HEIGHT));
+		FlowLayout piece = UIContainers.horizontalFlow(Sizing.fixed(width), row.verticalSizing().get());
 		piece.positioning(Positioning.absolute(-width, 0));
 		// the line sits in the row's left padding, where owo clips children
 		row.allowOverflow(true);

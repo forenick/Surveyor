@@ -24,7 +24,7 @@ final class TooltipLines {
 		List<ClientTooltipComponent> components = new ArrayList<>();
 		for (String line : lines) {
 			if (line.isEmpty()) components.add(new Gap());
-			else if (line.equals(CoinBreakdown.SHIFT_HINT)) components.add(new IconLine(SHIFT_ICON, line));
+			else if (line.equals(CoinBreakdown.SHIFT_HINT) || line.equals(CoinBreakdown.MORE_HINT)) components.add(new IconLine(SHIFT_ICON, line));
 			else components.add(ClientTooltipComponent.create(Component.literal(line).getVisualOrderText()));
 		}
 		return components;

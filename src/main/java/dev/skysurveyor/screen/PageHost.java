@@ -2,6 +2,7 @@ package dev.skysurveyor.screen;
 
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.util.FocusHandler;
 import net.minecraft.client.gui.screens.Screen;
 
 import dev.skysurveyor.journal.JournalEntry;
@@ -23,6 +24,14 @@ interface PageHost {
 
 	// what the mouse points at changed, so the answer is about something else now
 	default void answerChanged() {
+	}
+
+	default FocusHandler focus() {
+		return null;
+	}
+
+	default Metrics look() {
+		return null;
 	}
 
 	default boolean wide() {

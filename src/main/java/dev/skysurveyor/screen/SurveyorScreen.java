@@ -35,7 +35,9 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	private final Map<NavPage, Page> pages = new EnumMap<>(NavPage.class);
 	private final Dropdown.Open dropdown = new Dropdown.Open();
 	private final KeptScrolls scrolls = new KeptScrolls();
+	private final SessionsPage sessions = new SessionsPage(this, data);
 	private NavPage open = NavPage.SESSIONS;
+	private SessionPage opened; // the open session, in place of the list
 	private Metrics look;
 	private FlowLayout root;
 	private FlowLayout answer;
@@ -49,12 +51,12 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 
 	public SurveyorScreen() {
 		super(Component.literal("Surveyor"));
-		pages.put(NavPage.SESSIONS, new SessionsPage(this, data));
+		pages.put(NavPage.SESSIONS, sessions);
 		pages.put(NavPage.CALCULATOR, new CalculatorPage(this));
 	}
 
 	private Page page() {
-		return pages.get(open);
+		return opened != null ? opened : pages.get(open);
 	}
 
 	void go(NavPage target) {
@@ -67,6 +69,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		page().leave();
 		dropdown.close();
 		open = target;
+		opened = null;
 		details = false;
 		help = false;
 		rebuild(false);
@@ -101,8 +104,11 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	}
 
 	private void buildScreen() {
-		page().beforeBuild();
 		look = Metrics.of(width, height);
+		if (opened != null && opened.session() == null) opened = null;
+		page().beforeBuild();
+		// without its button nobody could close it
+		if (!page().stripButtons().isEmpty()) details = false;
 		if (!look.folds()) folded = false;
 		// owo keeps a removed box focused, so let go of it first
 		if (root.focusHandler() != null) root.focusHandler().focus(null, null);
@@ -189,7 +195,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 			if (buttons.isEmpty()) buttons.add(Parts.button("Details", details, this::toggleDetails));
 			buttons.add(helpButton());
 		}
-		AnswerView.strip(answer, page.answer(), folded ? new FoldButton(open.label, this::fold) : null, buttons, font, mainWidth);
+		AnswerView.strip(answer, page.answer(), folded ? new FoldButton(open.label, this::fold) : null, buttons, font, mainWidth, page::stripPart);
 	}
 
 	private ButtonComponent helpButton() {
@@ -234,6 +240,16 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	}
 
 	@Override
+	public FocusHandler focus() {
+		return root == null ? null : root.focusHandler();
+	}
+
+	@Override
+	public Metrics look() {
+		return look;
+	}
+
+	@Override
 	public boolean wide() {
 		return look.wide();
 	}
@@ -245,16 +261,31 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 
 	@Override
 	public void openSession(SessionSummary session) {
-		JournalScreen screen = new JournalScreen();
-		screen.openSession(session);
-		minecraft.gui.setScreen(screen);
+		open(session.id(), null);
+	}
+
+	private void open(long session, JournalEntry shaft) {
+		page().leave();
+		dropdown.close();
+		open = NavPage.SESSIONS;
+		opened = new SessionPage(this, data, sessions, session, this::closeSession);
+		if (shaft != null) opened.show(shaft);
+		details = false;
+		help = false;
+		rebuild(false);
+	}
+
+	private void closeSession() {
+		sessions.show(opened.id());
+		opened = null;
+		details = false;
+		help = false;
+		rebuild(false);
 	}
 
 	@Override
 	public void openShaft(JournalEntry entry) {
-		JournalScreen screen = new JournalScreen();
-		screen.openShaft(entry);
-		minecraft.gui.setScreen(screen);
+		data.sessions().stream().filter(s -> s.entries().contains(entry)).findFirst().ifPresent(s -> open(s.id(), entry));
 	}
 
 	private boolean busy() {
@@ -292,8 +323,9 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 			return true;
 		}
 		if (page().stepBack()) return true;
-		if (!details) return false;
-		toggleDetails();
+		if (details) toggleDetails();
+		else if (opened != null) closeSession();
+		else return false;
 		return true;
 	}
 
