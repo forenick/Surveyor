@@ -161,6 +161,21 @@ class MiningNowTest {
 	}
 
 	@Test
+	void slowFossilBlocksAreNeverTheMainBlock() {
+		now.onEvent(new ShaftEntered(TestShafts.entered(0)), 0);
+		long t = 20_000;
+		for (int i = 0; i < 12; i++) {
+			t += 1_000;
+			now.onHit(t - 1_000);
+			now.onBreak(t, "quartz_block", 20, true, 0);
+		}
+		assertNull(now.percent(t), "a fossil isn't what you mine");
+		long end = mine(t + 3_000, 10, 13, 13);
+		assertEquals(100L, now.percent(end), "gems from the tenth block on");
+		assertEquals(GEM, now.current(end).block());
+	}
+
+	@Test
 	void boostIsSeenInTheTunnelsToo() {
 		now.onEvent(new PickaxeAbility("Mining Speed Boost"), 0);
 		assertTrue(now.boosting());

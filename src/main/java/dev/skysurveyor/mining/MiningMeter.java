@@ -14,6 +14,7 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.AbilityExpired;
 import dev.skysurveyor.detection.ShaftEvent.ColdChanged;
 import dev.skysurveyor.detection.ShaftEvent.PickaxeAbility;
+import dev.skysurveyor.detection.ShaftTracker;
 
 public final class MiningMeter {
 	static final int MODE_MIN = 10;
@@ -220,7 +221,7 @@ public final class MiningMeter {
 		Map<String, Long> time = new LinkedHashMap<>();
 		Set<String> slow = new HashSet<>();
 		for (Break b : breaks) {
-			if (b.ticks() > MIN_TICKS) slow.add(base(b.block()));
+			if (b.ticks() > MIN_TICKS && !ShaftTracker.FOSSIL_BLOCKS.contains(b.block())) slow.add(base(b.block()));
 		}
 		for (Break b : breaks) {
 			if (slow.contains(base(b.block()))) time.merge(base(b.block()), (long) Math.min(b.ticks(), TIME_CAP), Long::sum);
