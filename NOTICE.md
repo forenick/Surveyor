@@ -41,3 +41,7 @@ The Minecraft 26.3 build of Surveyor includes owo-lib by Wisp Forest ([wisp-fore
 ## SkyHanni
 
 Mining levels past 60 follow the overflow rule in SkyHanni's `SkillUtil.calculateSkillLevel` ([hannibal002/SkyHanni](https://github.com/hannibal002/SkyHanni), LGPL-2.1). In `src/main/resources/skysurveyor/`, some of the shaft type names in `shaft_types.txt` and the chat pattern for island ranks in `patterns.txt` also come from SkyHanni. No other SkyHanni code is included.
+
+## Shaft pictures
+
+The pictures in `src/main/resources/assets/skysurveyor/textures/gui/shaft/` are renders of Hypixel's Glacite Mineshafts, made with Minecraft's own block textures. Those belong to Mojang and aren't covered by Surveyor's license.

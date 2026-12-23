@@ -1,0 +1,3 @@
+- New look to try with `/sv new`: pages in a sidebar, one list, and what it comes down to on the right. Sessions and Calculator are in it, the other pages still open the old screens.
+- Point at a session to see what you mined, its corpse loot and its numbers.
+- The Calculator shows a picture of the shaft you picked.
