@@ -4,84 +4,42 @@
 
 ## Unreleased
 
-### 0.30.0-alpha.175
-- New mod icon with a thin dark edge.
-- Fixed the leap ring lagging behind while you walk.
+## 0.30.0-beta.5 (2026-12-23)
 
-### 0.30.0-alpha.174
-- Fixed Progression showing Surveyor and Core of the Mountain 9 as worth too much.
+### Features
 
-### 0.30.0-alpha.173
-- Fixed the Calculator's ticks for gems you didn't mine lately when your shafts read both 10.5 and 11.
-- Fixed old game logs getting deleted when you change a setting right at startup.
-- Fixed the game hanging on quit when more than one task is stuck.
-- Fixed a failed report save not showing after Copy text.
-
-### 0.30.0-alpha.172
-- Calculator and Progression count fractional mining ticks, with a setting to turn it off
-
-### 0.30.0-alpha.171
-- Fixed the leap arc and landing ring being off while you walk, strafe or jump.
-
-### 0.30.0-alpha.167
-- Fixed typed text getting lost when you close the settings, entry title or portal screen right after.
-- Fixed the HUD layout being replaced when the HUD editor was opened right at startup.
-- Fixed a setting jumping back right after you changed it.
-- Fixed settings and progression changes getting lost when you quit during a slow download or report.
-- Fixed a bug report showing Saved when it couldn't be saved.
-- Fixed a red -0.0k on Progression for a loss under 50 coins.
-- Calculator hovers name the wiki or a measurement as their source.
-
-### 0.30.0-alpha.166
-- A Surveyor screen that hits an error closes and no longer crashes the game.
-
-### 0.30.0-alpha.165
-- Removed /sv pause, /sv bug report and /sv debug info. /sv session pause and /sv report do the same.
-
-### 0.30.0-alpha.164
-- No changes in game.
-
-### 0.30.0-alpha.163
-- No changes in game.
-
-### 0.30.0-alpha.162
-- No changes in game.
-
-### 0.30.0-alpha.161
-- No changes in game.
-
-### 0.30.0-alpha.160
-- No changes in game.
-
-### 0.30.0-alpha.159
-- No changes in game.
-
-### 0.30.0-alpha.155
-- Fixed the leap arc and landing ring being off when you sneak, and after sneaking leaps.
-
-### 0.30.0-alpha.149
-- A shaft's efficiency shows red when it's 15% or more under your usual (suggested by gpotato458 on Discord).
-
-### 0.30.0-alpha.147
-- Gem price for the HUD and entry title: the shaft's gem at your Gem tier (suggested by pyr3__ on Discord).
-
-### 0.30.0-alpha.146
-- Click a column on Progression to sort by it (suggested by gpotato458 on Discord).
-
-### 0.30.0-alpha.145
-- The leap landing ring shows where your slide ends, not where you first touch the ground.
-- The leap landing ring stops at a ledge while you sneak, like you do (reported by pimentoenjoyer on Discord).
-
-### 0.30.0-alpha.142
-- A Vanguard shaft's details show its sale.
-- A trade where you give items away doesn't count as a Vanguard sale.
-
-### 0.30.0-alpha.141
+#### Journal
 - Vanguard shafts show what you sold them for, in the journal and on the card (reported by pyr3__ on Discord).
 - Vanguard sales count items you get in the trade, like a gemstone (reported by pyr3__ on Discord).
+- A shaft's efficiency shows red when it's 15% or more under your usual (suggested by gpotato458 on Discord).
+
+#### Calculator and Progression
+- Both count fractional mining ticks, with a setting to turn it off.
+- Click a column on Progression to sort by it (suggested by gpotato458 on Discord).
+
+#### HUD and alerts
+- Gem price for the HUD and entry title: the shaft's gem at your Gem tier (suggested by pyr3__ on Discord).
+
+### Changes
 - Archive session shows on your running session too, greyed out until you end it (reported by lionix__ on Discord).
-- Fixed entry title lines sometimes sitting off-centre (reported by lionix__ on Discord).
+- A trade where you give items away doesn't count as a Vanguard sale.
+- Calculator hovers name the wiki or a measurement as their source.
 - More room inside the picked cell's border with legacy cells (reported by definetlynotray on Discord).
+- The leap landing ring shows where your slide ends, not where you first touch the ground.
+- A Surveyor screen that hits an error closes and no longer crashes the game.
+- Removed /sv pause, /sv bug report and /sv debug info. /sv session pause and /sv report do the same.
+- New mod icon with a thin dark edge.
+
+### Fixes
+- Fixed Progression showing Surveyor and Core of the Mountain 9 as worth too much.
+- Fixed a red -0.0k on Progression for a loss under 50 coins.
+- Fixed the leap arc and landing ring being off while you walk, strafe, jump or sneak, or under a low ceiling like on ice (reported by pimentoenjoyer on Discord).
+- Fixed entry title lines sometimes sitting off-centre (reported by lionix__ on Discord).
+- Fixed typed text getting lost when you close the settings, entry title or portal screen right after.
+- Fixed a setting jumping back right after you changed it.
+- Fixed the HUD layout being replaced when the HUD editor was opened right at startup.
+- Fixed settings and progression changes getting lost when you quit during a slow download or report.
+- Fixed a bug report showing Saved or Text copied when the file couldn't be saved.
 
 ## 0.30.0-beta.4 (2026-12-20)
 

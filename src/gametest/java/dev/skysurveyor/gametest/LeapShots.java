@@ -120,6 +120,28 @@ final class LeapShots {
 			server.runCommand("fill -4 200 1 4 200 3 minecraft:air");
 		}
 
+		for (String floor : new String[] {"smooth_stone", "packed_ice"}) {
+			server.runCommand("fill -12 199 -6 12 199 60 minecraft:" + floor);
+			// a ceiling ahead that the leap bumps into, vanilla slides you under it instead
+			for (int step = 0; step <= 1; step++) {
+				String what = "under a low ceiling on " + floor + (step == 0 ? "" : " with a slab");
+				server.runCommand("fill -4 202 2 4 204 60 minecraft:stone_bricks");
+				if (step == 1) {
+					server.runCommand("fill -4 202 2 4 202 60 minecraft:air");
+					server.runCommand("fill -4 200 2 4 200 60 minecraft:smooth_stone_slab");
+					server.runCommand("fill -4 202 2 4 202 60 minecraft:smooth_stone_slab[type=top]");
+				}
+				leapStart(context, server, TEST_PITCH);
+				LeapPath.Point low = predicted(context, what);
+				leap(context, server);
+				close(low, land(context), what);
+				server.runCommand("fill -4 200 2 4 204 60 minecraft:air");
+			}
+		}
+		leapStart(context, server, TEST_PITCH);
+		walkingLeap(context, server, "walking on ice");
+		server.runCommand("fill -12 199 31 12 199 60 minecraft:air");
+
 		// only the side of the player is on the ice, the middle hangs over air
 		server.runCommand("fill -12 199 -6 12 199 30 minecraft:air");
 		server.runCommand("fill 1 199 -6 1 199 40 minecraft:packed_ice");

@@ -18,7 +18,7 @@ public final class LeapPath {
 	private static final double SPRINT_JUMP = 0.2;
 
 	public interface World {
-		double[] move(double x, double y, double z, double dx, double dy, double dz);
+		double[] move(double x, double y, double z, double dx, double dy, double dz, boolean onGround);
 
 		boolean fluid(double x, double y, double z);
 
@@ -113,7 +113,7 @@ public final class LeapPath {
 	public static Point glide(Point old, Point now, double partial, boolean onGround, World world) {
 		double share = partial - 0.5;
 		double up = onGround ? 0 : now.y() - old.y();
-		double[] moved = world.move(now.x(), now.y(), now.z(), (now.x() - old.x()) * share, up * share, (now.z() - old.z()) * share);
+		double[] moved = world.move(now.x(), now.y(), now.z(), (now.x() - old.x()) * share, up * share, (now.z() - old.z()) * share, false);
 		return moved == null ? now : new Point(now.x() + moved[0], now.y() + moved[1], now.z() + moved[2]);
 	}
 
@@ -170,7 +170,7 @@ public final class LeapPath {
 				dx = kept[0];
 				dz = kept[1];
 			}
-			double[] moved = world.move(x, y, z, dx, vy, dz);
+			double[] moved = world.move(x, y, z, dx, vy, dz, ground);
 			if (moved == null) return new Path(points, touch);
 			x += moved[0];
 			y += moved[1];
