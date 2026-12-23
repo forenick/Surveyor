@@ -16,6 +16,10 @@
 </p>
 
 <p align="center">
+  Website and docs: <a href="https://surveyormod.com"><b>surveyormod.com</b></a>
+</p>
+
+<p align="center">
   <b>Surveyor</b>: <i>A person whose job is to measure and record the details of areas of land</i>
 </p>
 
