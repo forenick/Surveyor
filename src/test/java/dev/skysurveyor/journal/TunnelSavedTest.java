@@ -92,6 +92,8 @@ class TunnelSavedTest {
 		}
 		int shafts = 0;
 		for (Path dir : OldSaves.withFile("journal.jsonl")) {
+			// this one has cold saved
+			if (dir.endsWith("0.30.0-alpha.167")) continue;
 			for (JournalEntry entry : OldSaves.lines(dir.resolve("journal.jsonl"), JournalEntry.class, e -> e.shaftId() != null)) {
 				if (entry.mining() == null) continue;
 				shafts++;

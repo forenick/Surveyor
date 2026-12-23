@@ -42,8 +42,10 @@ final class Valid {
 		return entry.gems() != null && atLeastZero(entry.gems().fineEquivalent()) && pristine >= 0 && pristine <= 1;
 	}
 
-	static Double measured(MiningStats mining, GameData data) {
-		if (mining == null || !boost(mining) || mining.ticks() != null && !ticks(mining.ticks(), data)) return null;
+	static Double measured(MiningStats saved, GameData data) {
+		if (saved == null) return null;
+		MiningStats mining = data.read(saved);
+		if (!boost(mining) || mining.ticks() != null && !ticks(mining.ticks(), data)) return null;
 		Double efficiency = Efficiency.shown(mining);
 		return efficiency != null && Double.isFinite(efficiency) ? efficiency : null;
 	}

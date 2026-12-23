@@ -1,5 +1,7 @@
 package dev.skysurveyor.mining;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -27,6 +29,53 @@ class MiningMeterTest {
 			meter.onBreak(now, GEM, ticks, true, 0);
 		}
 		return now;
+	}
+
+	private static List<Integer> counts(int... tickAndCount) {
+		List<Integer> out = new ArrayList<>();
+		for (int i = 0; i < tickAndCount.length; i += 2) out.addAll(Collections.nCopies(tickAndCount[i + 1], tickAndCount[i]));
+		return out;
+	}
+
+	@Test
+	void timeLostToRoundingUpIsPaidBack() {
+		assertEquals(10.5, MiningMeter.exactTicks(counts(9, 12, 10, 45, 11, 40, 12, 15)), 0.05);
+		assertEquals(10.5, MiningMeter.exactTicks(counts(9, 14, 10, 50, 11, 53, 12, 21)), 0.06);
+		assertEquals(9, MiningMeter.exactTicks(counts(8, 21, 9, 86, 10, 29, 11, 10)), "rounded down stays");
+		assertEquals(11, MiningMeter.exactTicks(counts(10, 12, 11, 60, 12, 12)), "a few faster ones are ping");
+		assertTrue(MiningMeter.exactTicks(counts(9, 5, 10, 28, 11, 43, 12, 30, 13, 10)) < 11, "both sides high is ping");
+		assertEquals(4, MiningMeter.exactTicks(counts(4, 40, 5, 36, 6, 10)), "the floor");
+	}
+
+	@Test
+	void exactTicksAreSavedNextToTheWholeOnes() {
+		MiningStats many = inTurns(80);
+		assertEquals(10.0, many.ticks());
+		assertEquals(10.0, many.blockTicks());
+		assertEquals(10.5, many.exactTicks(), 1e-9);
+		assertEquals(10.5, many.exactBlockTicks(), 1e-9);
+		assertNull(many.exactBoostTicks());
+		assertEquals(10.5, many.exact().ticks(), 1e-9);
+		assertEquals(10.5, many.exact().shownTicks(), 1e-9);
+		assertEquals(many.exact(), many.exact().exact());
+
+		MiningStats few = inTurns(MiningMeter.EXACT_MIN - 2);
+		assertNull(few.exactTicks(), "too few breaks");
+		assertEquals(few, few.exact());
+
+		MiningMeter steady = new MiningMeter();
+		long end = mine(steady, 0, 200, 13, 13);
+		assertNull(steady.stats(0, end).exactTicks(), "the same as the whole count");
+	}
+
+	private static MiningStats inTurns(int blocks) {
+		MiningMeter meter = new MiningMeter();
+		long now = 0;
+		for (int i = 0; i < blocks / 2; i++) {
+			now = mine(meter, now, 1, 11, 11);
+			now = mine(meter, now, 1, 10, 10);
+		}
+		return meter.stats(0, now);
 	}
 
 	@Test

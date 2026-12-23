@@ -217,7 +217,7 @@ public final class StatMap {
 
 	private static double boostTicks(Map<NumberId, Double> v, int strength, GameData data) {
 		int strongest = data.strengths().getFirst();
-		double scaled = Math.max(data.value("min_ticks"), Math.floor(v.get(NumberId.BOOST_TICKS) * strength / strongest + 0.5));
+		double scaled = data.rounded(v.get(NumberId.BOOST_TICKS) * strength / strongest);
 		return Math.min(v.get(YourNumbers.ticksOf(strength)), scaled);
 	}
 

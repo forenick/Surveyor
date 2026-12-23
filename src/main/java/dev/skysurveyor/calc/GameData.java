@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.util.Resources;
 
 public final class GameData {
@@ -26,6 +27,7 @@ public final class GameData {
 	static final String CRYSTAL_GROUP = "CRYS_";
 
 	private static GameData defaults;
+	private static GameData fractional;
 
 	private final List<Gem> gems;
 	private final java.util.Set<String> notInTunnels;
@@ -34,14 +36,17 @@ public final class GameData {
 	private final List<Layout> layouts;
 	private final Map<String, Layout> layoutsById = new HashMap<>();
 	private final List<Integer> strengths;
+	private final boolean fractionalTicks;
 
-	private GameData(List<Gem> gems, java.util.Set<String> notInTunnels, Map<String, Double> values, Map<String, String> blocks, List<Layout> layouts) {
+	private GameData(List<Gem> gems, java.util.Set<String> notInTunnels, Map<String, Double> values, Map<String, String> blocks, List<Layout> layouts,
+			boolean fractionalTicks) {
 		this.gems = List.copyOf(gems);
 		this.notInTunnels = java.util.Set.copyOf(notInTunnels);
 		this.values = Map.copyOf(values);
 		this.blocks = Map.copyOf(blocks);
 		this.layouts = List.copyOf(layouts);
 		for (Layout layout : layouts) layoutsById.put(layout.id(), layout);
+		this.fractionalTicks = fractionalTicks;
 		this.strengths = gems.stream().map(Gem::strength).distinct().sorted((a, b) -> b - a).toList();
 	}
 
@@ -51,6 +56,16 @@ public final class GameData {
 			defaults = parse(lines == null ? List.of() : lines);
 		}
 		return defaults;
+	}
+
+	public static synchronized GameData of(boolean fractionalTicks) {
+		if (!fractionalTicks) return defaults();
+		if (fractional == null) fractional = defaults().withFractionalTicks();
+		return fractional;
+	}
+
+	private GameData withFractionalTicks() {
+		return new GameData(gems, notInTunnels, values, blocks, layouts, true);
 	}
 
 	public static GameData parse(List<String> lines) {
@@ -91,7 +106,7 @@ public final class GameData {
 				values.put(key, Double.parseDouble(value));
 			}
 		}
-		return new GameData(gems, notInTunnels, values, blocks, layouts);
+		return new GameData(gems, notInTunnels, values, blocks, layouts, false);
 	}
 
 	public List<Gem> gems() {
@@ -156,8 +171,21 @@ public final class GameData {
 		return strengths;
 	}
 
-	public int ticks(int strength, double speed) {
-		double raw = strength * value("tick_factor") / speed;
-		return (int) Math.max(value("min_ticks"), Math.floor(raw + 0.5));
+	public boolean fractionalTicks() {
+		return fractionalTicks;
+	}
+
+	public MiningStats read(MiningStats mining) {
+		return fractionalTicks ? mining.exact() : mining;
+	}
+
+	public double ticks(int strength, double speed) {
+		return rounded(strength * value("tick_factor") / speed);
+	}
+
+	// fractional: only time that was rounded up is paid back, so 9.4 is still 9
+	public double rounded(double raw) {
+		double whole = Math.floor(raw + 0.5);
+		return Math.max(value("min_ticks"), fractionalTicks ? Math.min(raw, whole) : whole);
 	}
 }

@@ -344,6 +344,9 @@ public final class SettingsList {
 									new Option<>(MinedShafts.NEWEST_10, "Newest 10", "Steadier, new gear shows after about 6."),
 									new Option<>(MinedShafts.RANGE, "The range", "The range on the Calculator tab.")),
 									s -> s.calculator().minedShafts(), (s, v) -> s.withCalculator(s.calculator().withMinedShafts(v))),
+							new Toggle("Fractional ticks", "Counts 10.5 ticks as 10.5, not 11. Not confirmed by Hypixel yet.",
+									"Counts 10.5 ticks as 10.5, not 11. Not confirmed by Hypixel yet.",
+									s -> s.calculator().countsFractionalTicks(), (s, v) -> s.withCalculator(s.calculator().withFractionalTicks(v))),
 							new Number("Yellow up to", "A shaft making 0 up to this over leaving shows yellow.", "A gain under this share of the shaft's coins shows yellow.", "", 0,
 									YELLOW_MAX, s -> s.calculator().typedOr(NumberId.CLOSE_CALL, start(NumberId.CLOSE_CALL)),
 									(s, v) -> s.withCalculator(s.calculator().withSetting(NumberId.CLOSE_CALL, v, start(NumberId.CLOSE_CALL))), null, 0, NumberId.CLOSE_CALL),
@@ -490,6 +493,7 @@ public final class SettingsList {
 			case "New session after" -> "Sessions you already have stay as they are.";
 			case "Mining numbers from" -> "Efficiency, ticks, Gems per block and the rest. Spawn numbers follow the range on the "
 					+ "Calculator tab.";
+			case "Fractional ticks" -> "For the Calculator and Progression. Efficiency in the journal always counts whole ticks.";
 			case "Yellow up to" -> "On the Calculator tab, the entry title and the HUD. Takes coins too, like 500k.";
 			case "Badge place" -> "Only players with Surveyor see badges.";
 			case "Make a report" -> "Your settings, the calculator, the HUD, errors and mods, plus a session if you pick one. Save it "

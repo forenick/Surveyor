@@ -1,0 +1,1 @@
+- Calculator and Progression count fractional mining ticks, with a setting to turn it off

@@ -246,6 +246,8 @@ class ReportTest {
 		assertEquals(setup, ReportParts.GSON.fromJson(json, GuideRun.Setup.class));
 		json.remove("averageSpawn");
 		assertEquals(AverageSpawn.MIDDLE, ReportParts.GSON.fromJson(json, GuideRun.Setup.class).averageSpawn());
+		json.remove("fractionalTicks");
+		assertEquals(false, ReportParts.GSON.fromJson(json, GuideRun.Setup.class).fractionalTicks());
 	}
 
 	@Test
@@ -259,7 +261,7 @@ class ReportTest {
 		for (GuideRun.Setup setup : List.of(new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, now, 0, AverageSpawn.AVERAGE),
 				new GuideRun.Setup(Map.of("spawn", 92.0), KeyLoot.OWN, StatsRange.ALL_TIME, 0, "JADE", Fiesta.State.COLE, now, 0, AverageSpawn.MIDDLE),
 				new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.ALL_TIME, 0, null, null, now, 0, AverageSpawn.AVERAGE,
-						LeftOut.NONE.withSession(sessions.get(1).id()).withShaft(sessions.getFirst().entries().getFirst().enteredAt())))) {
+						LeftOut.NONE.withSession(sessions.get(1).id()).withShaft(sessions.getFirst().entries().getFirst().enteredAt()), true))) {
 			Valuation live = new Valuation(TODAY::get, settings.money(), ItemIds.bundled(FETCHED));
 			PriceRules rules = new PriceRules(TODAY::get, settings.money(), ItemIds.bundled(FETCHED), TextPatterns.defaults());
 			GuideRun.Result shown = GuideRun.run(entries, mining, breaks, setup, live::value, live::value, rules);

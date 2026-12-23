@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonPrimitive;
 import com.google.gson.annotations.SerializedName;
 
 import dev.skysurveyor.calc.Fiesta;
@@ -19,9 +20,9 @@ import dev.skysurveyor.journal.StatsRange;
 import static dev.skysurveyor.settings.Records.with;
 
 public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, MinedShafts minedShafts, StatsRange range, String spawnGem,
-		List<String> folded, AverageSpawn averageSpawn, LeftOut leftOut, Boolean legacyCells) {
+		List<String> folded, AverageSpawn averageSpawn, LeftOut leftOut, Boolean legacyCells, Boolean fractionalTicks) {
 	public static final CalculatorSettings DEFAULTS = new CalculatorSettings(Map.of(), KeyLoot.WIKI, MinedShafts.NEWEST_5,
-			StatsRange.LAST_5_SESSIONS, null, null, AverageSpawn.AVERAGE, null, null);
+			StatsRange.LAST_5_SESSIONS, null, null, AverageSpawn.AVERAGE, null, null, null);
 
 	public enum KeyLoot {
 		@SerializedName("wiki")
@@ -81,6 +82,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		if (averageSpawn == null) averageSpawn = AverageSpawn.AVERAGE;
 		if (leftOut != null && leftOut.isEmpty()) leftOut = null;
 		if (!Boolean.TRUE.equals(legacyCells)) legacyCells = null;
+		if (!Boolean.FALSE.equals(fractionalTicks)) fractionalTicks = null;
 	}
 
 	public LeftOut leftOutOrNone() {
@@ -119,7 +121,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 				pick(json.getAsJsonObject().get("minedShafts"), MinedShafts.class),
 				JournalSettings.range(json.getAsJsonObject().get("range"), DEFAULTS.range), spawnGem, folded(json.getAsJsonObject().get("folded")),
 				pick(json.getAsJsonObject().get("averageSpawn"), AverageSpawn.class), LeftOut.read(json.getAsJsonObject().get("leftOut")),
-				pick(json.getAsJsonObject().get("legacyCells"), Boolean.class));
+				pick(json.getAsJsonObject().get("legacyCells"), Boolean.class), pick(json.getAsJsonObject().get("fractionalTicks"), Boolean.class));
 	}
 
 	// older versions saved the panel titles, now it's ids that never change
@@ -139,6 +141,8 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 
 	// null for a bad value: a throw resets the section, and the next save would lose the typed numbers
 	private static <T> T pick(JsonElement json, Class<T> type) {
+		// gson reads any other word as false
+		if (type == Boolean.class && !(json instanceof JsonPrimitive value && value.isBoolean())) return null;
 		try {
 			return ConfigFile.GSON.fromJson(json, type);
 		} catch (RuntimeException e) {
@@ -204,6 +208,14 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 
 	public CalculatorSettings withLegacyCells(boolean value) {
 		return with(this, "legacyCells", value);
+	}
+
+	public boolean countsFractionalTicks() {
+		return fractionalTicks == null;
+	}
+
+	public CalculatorSettings withFractionalTicks(boolean value) {
+		return with(this, "fractionalTicks", value);
 	}
 
 	public CalculatorSettings withAverageSpawn(AverageSpawn value) {
