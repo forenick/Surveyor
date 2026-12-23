@@ -39,6 +39,12 @@ final class SurveyorShots {
 		picking(context, scale, end);
 		layout(context, end);
 		openSession(context, scale, end);
+		if (scale == 2) {
+			SessionWalk.run(context, end);
+			byDay(context, false);
+			context.setScreen(SurveyorScreen::new);
+			context.waitTicks(5);
+		}
 		if (scale == 4) {
 			clickButton(context, "");
 			shot(context, "ui-sessions-folded" + end);

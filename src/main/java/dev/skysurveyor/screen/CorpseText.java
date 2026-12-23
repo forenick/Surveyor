@@ -42,7 +42,7 @@ final class CorpseText {
 	static int width(Font font, Map<String, CorpseCount> counts, boolean names) {
 		if (!names) return font.width(brief(counts));
 		int width = -GAP;
-		for (Map.Entry<String, CorpseCount> e : counts.entrySet()) width += GAP + font.width(count(e.getValue()) + " " + e.getKey());
+		for (Map.Entry<String, CorpseCount> e : counts.entrySet()) width += GAP + font.width(count(e.getValue())) + ListTable.PART_GAP + font.width(e.getKey());
 		return Math.max(0, width);
 	}
 

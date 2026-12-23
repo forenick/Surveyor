@@ -245,8 +245,11 @@ final class SessionPage implements Page, ShaftList.Host {
 		int out = worth.excluded();
 		if (out > 0) notes.add("§7" + out + (out == 1 ? " shaft" : " shafts") + " left out, with " + (out == 1 ? "its" : "their") + " time");
 		notes.add("§7" + prices(session));
+		// here the short one comes first, the rows below it already say where the coins are from
+		full.remove(CoinBreakdown.SHIFT_HINT);
 		full.addAll(notes);
 		brief.addAll(notes);
+		brief.add(CoinBreakdown.MORE_HINT);
 		FlowLayout title = Parts.section("Coins from");
 		ScreenParts.withTips(title, new ShiftTip(brief, full));
 		FlowLayout part = Parts.part(title);

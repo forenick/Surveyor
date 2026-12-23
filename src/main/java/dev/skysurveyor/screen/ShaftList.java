@@ -22,6 +22,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.input.MouseButtonEvent;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.data.IconRules;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.data.SkyblockItems;
 import dev.skysurveyor.detection.TextPatterns;
@@ -287,9 +288,10 @@ final class ShaftList {
 	// a shaft looks like what's mined in it. a Vanguard shaft has no gem, so it gets its corpse's key
 	static String icon(JournalEntry shaft) {
 		String name = shaft.shaftType() == null ? "" : ShaftNames.defaults().name(shaft.shaftType());
-		SkyblockItems items = SkyblockItems.defaults();
-		for (String item : List.of(GemYield.fineName(name), "Refined " + name)) if (items.get(item) != null) return item;
-		return UNKNOWN_ICON;
+		String gem = GemYield.fineName(name);
+		if (SkyblockItems.defaults().get(gem) != null) return gem;
+		String metal = "Refined " + name;
+		return IconRules.defaults().has(metal) ? metal : UNKNOWN_ICON;
 	}
 
 	private static String foldName(NotMined.Sums sums) {

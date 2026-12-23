@@ -77,7 +77,7 @@ final class CardShots {
 				rows, card.more());
 	}
 
-	private static void cardDone(ClientGameTestContext context, String shot) {
+	static void cardDone(ClientGameTestContext context, String shot) {
 		for (int i = 0; i < 400 && context.computeOnClient(mc -> !(mc.gui.screen() instanceof CardScreen card) || card.status() == null); i++) {
 			context.waitTicks(1);
 		}

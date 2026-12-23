@@ -350,7 +350,7 @@ final class GuideShots {
 		context.waitTicks(40);
 	}
 
-	private static JournalEntry moved(JournalEntry entry, long session, long at) {
+	static JournalEntry moved(JournalEntry entry, long session, long at) {
 		Gson gson = new Gson();
 		JsonObject json = gson.toJsonTree(entry).getAsJsonObject();
 		json.addProperty("sessionId", session);
@@ -363,7 +363,7 @@ final class GuideShots {
 	}
 
 	@SuppressWarnings("unchecked")
-	private static <T> List<T> journalList(String name) {
+	static <T> List<T> journalList(String name) {
 		try {
 			Field list = JournalRun.class.getDeclaredField(name);
 			list.setAccessible(true);
@@ -603,7 +603,7 @@ final class GuideShots {
 	}
 
 	@SuppressWarnings("unchecked")
-	private static void showShafts(List<JournalEntry> entries) {
+	static void showShafts(List<JournalEntry> entries) {
 		try {
 			Field shown = JournalRun.class.getDeclaredField("shown");
 			shown.setAccessible(true);
