@@ -1,32 +1,25 @@
 <p align="center">
-  <img src="docs/banner.png" alt="Surveyor">
-</p>
-
-<h1 align="center">SURVEYOR IS IN BETA</h1>
-
-<h3 align="center">Join the Discord for the latest releases, updates and bug reports</h3>
-
-<p align="center">
-  <a href="https://discord.gg/5zt9YnW44d"><img src="https://img.shields.io/badge/JOIN_THE_DISCORD-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord" height="60"></a>
+  <a href="https://surveyormod.com"><img src="docs/banner.png" alt="Surveyor, an open source mining mod for Hypixel SkyBlock"></a>
 </p>
 
 <p align="center">
-  Multi Purpose Mining Mod for Hypixel SkyBlock.<br>
-  (For now, mainly focused around the Glacite Tunnels!)
+  Walk into a Glacite Mineshaft and Surveyor tells you if it's worth mining.<br>
+  It keeps a journal of every shaft you enter, and gets its numbers from them.
 </p>
 
 <p align="center">
-  Website and docs: <a href="https://surveyormod.com"><b>surveyormod.com</b></a>
+  <a href="../../releases"><img src="https://img.shields.io/github/v/release/forenick/surveyor?include_prereleases&label=Download&labelColor=14181d&color=ffdf5e" alt="Download" height="32"></a>&nbsp;
+  <a href="https://discord.gg/5zt9YnW44d"><img src="https://img.shields.io/badge/Join_the_Discord-14181d?logo=discord&logoColor=white" alt="Join the Discord" height="32"></a>&nbsp;
+  <a href="https://surveyormod.com"><img src="https://img.shields.io/badge/Website_and_docs-14181d" alt="Website and docs" height="32"></a>
+</p>
+
+<p align="center">
+  Surveyor is in beta: free, for Fabric on Minecraft 26.2 and 26.3, and not finished yet.<br>
+  New betas, updates and bug reports are on the Discord.
 </p>
 
 <p align="center">
   <b>Surveyor</b>: <i>A person whose job is to measure and record the details of areas of land</i>
-</p>
-
-<p align="center">
-  <a href="../../releases"><img src="https://img.shields.io/github/v/release/forenick/surveyor?include_prereleases&label=download&color=e0a526" alt="Download"></a>
-  <img src="https://img.shields.io/badge/Minecraft-26.2_and_26.3-5b8731" alt="Minecraft 26.2 and 26.3">
-  <img src="https://img.shields.io/badge/Fabric-0.20.1+-dbd0b4" alt="Fabric">
 </p>
 
 <p align="center">
