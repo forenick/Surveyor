@@ -410,7 +410,7 @@ public final class LiveHud {
 				.game(game(client, now));
 		if (shaft != null) {
 			data.shaft(EntryShaft.live(shaft, FossilSpots.defaults()::has, shaftEvent.get(), EntryTitleOverlay.fiesta(fiesta.get()),
-					verdictText(shaft, guide, numbers)), ShaftNames.defaults());
+					Verdict.line(guide, numbers, shaft.id(), shaft.corpses())), ShaftNames.defaults());
 		}
 		goal = goalStatus(session, sessionEntries, sessionMining, shaft != null ? shaftCoins : null, changes);
 		data.goal(goal);
@@ -467,13 +467,6 @@ public final class LiveHud {
 	private static Double campfireGain(Shaft shaft, ShaftModel.Guide guide, YourNumbers numbers) {
 		if (shaft == null) return null;
 		return Verdict.campfire(guide, numbers, shaft.id(), shaft.corpses(), shaft.campfiresPlaced().size());
-	}
-
-	private static String verdictText(Shaft shaft, ShaftModel.Guide guide, YourNumbers numbers) {
-		if (shaft.corpses().isEmpty() || guide == null) return null;
-		Verdict verdict = Verdict.of(guide, numbers, shaft.id(), shaft.corpses());
-		if (verdict != null) return verdict.text();
-		return Verdict.waiting(guide, numbers, shaft.id(), shaft.corpses());
 	}
 
 	private static Double shaftGain(Shaft shaft, ShaftModel.Guide guide, YourNumbers numbers) {

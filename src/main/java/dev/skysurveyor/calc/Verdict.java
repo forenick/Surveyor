@@ -56,6 +56,11 @@ public record Verdict(State state, double gain) {
 		return WAITING + spawns + " and a shaft mined for " + minutes;
 	}
 
+	public static String line(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
+		Verdict verdict = of(guide, numbers, id, corpses);
+		return verdict != null ? verdict.text() : waiting(guide, numbers, id, corpses);
+	}
+
 	public static Double campfire(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, int placed) {
 		ShaftModel.Row row = row(guide, numbers, id, corpses);
 		if (row == null || row.perFine() == null || guide.campfireCost() == null) return null;

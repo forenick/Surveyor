@@ -59,10 +59,7 @@ public final class EntryTitleOverlay {
 	}
 
 	public static String verdict(LiveGuide guide, Shaft shaft, EntryTitleSettings shown) {
-		if (!shown.isVerdict()) return null;
-		Verdict verdict = Verdict.of(guide.verdictGuide(), guide.cachedNumbers(), shaft.id(), shaft.corpses());
-		if (verdict != null) return verdict.text();
-		return Verdict.waiting(guide.verdictGuide(), guide.cachedNumbers(), shaft.id(), shaft.corpses());
+		return shown.isVerdict() ? Verdict.line(guide.verdictGuide(), guide.cachedNumbers(), shaft.id(), shaft.corpses()) : null;
 	}
 
 	public void onEvent(ShaftEvent event) {

@@ -65,7 +65,7 @@ public final class AlertTitle {
 		float alpha = Math.min(1, left / (float) FADE_MILLIS);
 		EntryTitle.Text faded = new EntryTitle.Text(text.title(), text.lines(), alpha);
 		if (spot == null) {
-			EntryTitleOverlay.draw(graphics, client.font, faded, graphics.guiWidth() / 2f, graphics.guiHeight() / 2f, graphics.guiWidth() - 20, 1);
+			EntryTitleOverlay.draw(graphics, client.font, faded);
 			return;
 		}
 		TitleSettings shown = titles.get();
