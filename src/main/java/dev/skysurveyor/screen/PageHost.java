@@ -22,6 +22,10 @@ interface PageHost {
 
 	void openShaft(JournalEntry entry);
 
+	// Stats on just the picked sessions
+	default void openPickedStats() {
+	}
+
 	// what the mouse points at changed, so the answer is about something else now
 	default void answerChanged() {
 	}

@@ -2,6 +2,7 @@ package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
@@ -13,6 +14,8 @@ import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.gui.Font;
+
+import dev.skysurveyor.journal.StatsRange;
 
 // the one row above a list. a page's views fold into a list when there's no room for their buttons
 final class ViewBar {
@@ -99,6 +102,32 @@ final class ViewBar {
 		self[0].litWhile(() -> host.dropdown().isOpen(key));
 		self[0].horizontalSizing(Sizing.fixed(Dropdown.buttonWidth(font, labels, PageBar.BUTTON_PAD)));
 		return self[0];
+	}
+
+	// Picked is there while sessions are picked, and picks null
+	static ButtonComponent ranges(Font font, PageHost host, StatsRange on, int picked, Consumer<StatsRange> pick) {
+		List<StatsRange> ranges = new ArrayList<>(List.of(StatsRange.values()));
+		if (picked > 0) ranges.add(null);
+		List<String> names = ranges.stream().map(range -> rangeName(range, picked)).toList();
+		String shown = rangeName(on, picked);
+		return dropdown(font, host, "range", shown, List.of(shown), () -> {
+			FlowLayout list = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
+			int wide = Dropdown.width(0, font, names);
+			for (int i = 0; i < names.size(); i++) {
+				StatsRange range = ranges.get(i);
+				FlowLayout item = Dropdown.item(Sizing.fixed(wide), Dropdown.ITEM, Dropdown.itemText(names.get(i), range == on, false), () -> {
+					host.dropdown().close();
+					pick.accept(range);
+				});
+				ScreenParts.tip(item, List.of("§f" + names.get(i), "§7" + (range == null ? "The sessions you picked on Sessions" : range.description())));
+				list.child(item);
+			}
+			return new Choices(list, names.size(), wide);
+		});
+	}
+
+	static String rangeName(StatsRange range, int picked) {
+		return range == null ? "Picked (" + picked + ")" : range.displayName();
 	}
 
 	private static int width(List<? extends UIComponent> parts) {

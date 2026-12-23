@@ -287,7 +287,10 @@ final class ShaftList {
 
 	// a shaft looks like what's mined in it. a Vanguard shaft has no gem, so it gets its corpse's key
 	static String icon(JournalEntry shaft) {
-		String name = shaft.shaftType() == null ? "" : ShaftNames.defaults().name(shaft.shaftType());
+		return icon(shaft.shaftType() == null ? "" : ShaftNames.defaults().name(shaft.shaftType()));
+	}
+
+	static String icon(String name) {
 		String gem = GemYield.fineName(name);
 		if (SkyblockItems.defaults().get(gem) != null) return gem;
 		String metal = "Refined " + name;

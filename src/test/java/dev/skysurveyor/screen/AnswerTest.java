@@ -1,5 +1,7 @@
 package dev.skysurveyor.screen;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,5 +23,13 @@ class AnswerTest {
 		assertEquals("under", answer.stripUnder());
 		assertEquals("Mine it", answer.line());
 		assertTrue(answer.better(true).strip("a", "b").better());
+	}
+
+	@Test
+	void shiftKeepsTheRest() {
+		Answer answer = new Answer("§fAll-time", "§729 sessions", "§651.9M / h", "§f+569.8M coins", "").tips(List.of("big"), List.of("line")).shift(List.of("more"));
+		assertEquals(List.of("more"), answer.lineShift());
+		assertEquals(List.of("line"), answer.lineTip());
+		assertEquals(List.of("more"), answer.strip("a", "b").better(true).lineShift());
 	}
 }

@@ -7,11 +7,9 @@ import java.util.List;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
-import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
-import io.wispforest.owo.ui.core.VerticalAlignment;
 import io.wispforest.owo.ui.util.FocusHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -124,25 +122,12 @@ final class CalculatorPage implements Page {
 	}
 
 	private ButtonComponent ranges() {
-		List<StatsRange> ranges = List.of(StatsRange.values());
-		List<String> names = ranges.stream().map(StatsRange::displayName).toList();
-		StatsRange on = Surveyor.SETTINGS.get().calculator().range();
-		ButtonComponent button = ViewBar.dropdown(font, host, "range", on.displayName(), List.of(on.displayName()), () -> {
-			FlowLayout list = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
-			int wide = Dropdown.width(0, font, names);
-			for (StatsRange range : ranges) {
-				FlowLayout item = Dropdown.item(Sizing.fixed(wide), Dropdown.ITEM, Dropdown.itemText(range.displayName(), range == on, false), () -> pick(range));
-				tip(item, List.of("§f" + range.displayName(), "§7" + range.description()));
-				list.child(item);
-			}
-			return new ViewBar.Choices(list, ranges.size(), wide);
-		});
+		ButtonComponent button = ViewBar.ranges(font, host, Surveyor.SETTINGS.get().calculator().range(), 0, this::pick);
 		tip(button, GuidePanel.rangeTip());
 		return button;
 	}
 
 	private void pick(StatsRange range) {
-		host.dropdown().close();
 		Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withRange(range)));
 		checks.close();
 		host.rebuild(true);
@@ -167,7 +152,7 @@ final class CalculatorPage implements Page {
 		String missing = missing();
 		if (missing != null) {
 			notices(out, look.cellPad(), width);
-			out.child(message(missing));
+			out.child(Parts.message(missing));
 			return out;
 		}
 		int room = width - KeptScroll.GUTTER;
@@ -239,13 +224,6 @@ final class CalculatorPage implements Page {
 		if (check == null) return;
 		check.margins(Insets.left(pad));
 		out.child(check);
-	}
-
-	private static UIComponent message(String text) {
-		FlowLayout box = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
-		box.alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
-		box.child(label(text));
-		return box;
 	}
 
 	@Override

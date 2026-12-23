@@ -8,6 +8,7 @@ import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Color;
+import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.OwoUIGraphics;
 import io.wispforest.owo.ui.core.ParentUIComponent;
@@ -76,6 +77,15 @@ final class Parts {
 
 	static UIComponent space() {
 		return UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1));
+	}
+
+	// in the middle of a list with nothing in it
+	static FlowLayout message(String... lines) {
+		FlowLayout box = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
+		box.alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
+		box.gap(5);
+		for (String line : lines) box.child(label(line));
+		return box;
 	}
 
 	static FlowLayout pair(String left, String right) {

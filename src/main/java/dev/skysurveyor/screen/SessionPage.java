@@ -53,6 +53,7 @@ final class SessionPage implements Page, ShaftList.Host {
 	private final JournalData data;
 	private final SessionsPage sessions;
 	private final Runnable close;
+	private final String back;
 	private final ItemIcons icons = new ItemIcons();
 	private final Font font = Minecraft.getInstance().font;
 	private final Picked<Long> picked = new Picked<>();
@@ -62,11 +63,12 @@ final class SessionPage implements Page, ShaftList.Host {
 	private Long open; // when the clicked shaft was entered, null = the whole session
 	private JournalLayout builtLayout;
 
-	SessionPage(PageHost host, JournalData data, SessionsPage sessions, long id, Runnable close) {
+	SessionPage(PageHost host, JournalData data, SessionsPage sessions, long id, String back, Runnable close) {
 		this.host = host;
 		this.data = data;
 		this.sessions = sessions;
 		this.id = id;
+		this.back = back;
 		this.close = close;
 		list = new ShaftList(host, this, data, icons, picked);
 		layout = new LayoutCard(host, new LayoutCard.Columns(ShaftColumns.ids(), () -> ShaftColumns.shown(saved()), name -> ShaftColumns.of(name).title(),
@@ -138,7 +140,7 @@ final class SessionPage implements Page, ShaftList.Host {
 		UIComponent title = label("§f" + (name == null ? when : ScreenParts.clip(font, name, host.wide() ? NAME_ROOM : NARROW_NAME_ROOM)));
 		if (name != null) ScreenParts.tip(title, List.of("§f" + name, "§7" + when));
 		title.margins(Insets.horizontal(3));
-		bar.left(Parts.button("< Sessions", close)).left(UIContainers.horizontalFlow(Sizing.fixed(5), Sizing.fixed(1)));
+		bar.left(Parts.button("< " + back, close)).left(UIContainers.horizontalFlow(Sizing.fixed(5), Sizing.fixed(1)));
 		bar.left(step("<", at + 1)).left(title).left(step(">", at - 1));
 		if (host.wide()) bar.right(layout.button());
 		else ends().forEach(bar::right);

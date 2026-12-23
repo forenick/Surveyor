@@ -175,7 +175,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	}
 
 	private Page.Panel panel(Page page) {
-		return help ? AnswerView.help(open.label, page.help(), this::toggleHelp) : page.panel();
+		return help ? AnswerView.help(opened != null ? NavPage.SESSIONS.label : open.label, page.help(), this::toggleHelp) : page.panel();
 	}
 
 	private void fillAnswer() {
@@ -267,16 +267,16 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	private void open(long session, JournalEntry shaft) {
 		page().leave();
 		dropdown.close();
-		open = NavPage.SESSIONS;
-		opened = new SessionPage(this, data, sessions, session, this::closeSession);
+		opened = new SessionPage(this, data, sessions, session, open.label, this::closeSession);
 		if (shaft != null) opened.show(shaft);
 		details = false;
 		help = false;
 		rebuild(false);
 	}
 
+	// back to the page it was opened from
 	private void closeSession() {
-		sessions.show(opened.id());
+		if (open == NavPage.SESSIONS) sessions.show(opened.id());
 		opened = null;
 		details = false;
 		help = false;

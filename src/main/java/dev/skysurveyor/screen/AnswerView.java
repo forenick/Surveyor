@@ -61,7 +61,7 @@ final class AnswerView {
 		if (!answer.line().isEmpty()) {
 			FlowLayout line = Parts.pair(answer.line(), answer.lineSide());
 			if (answer.better()) line.child(0, arrow());
-			tip(line, answer.lineTip());
+			lineTip(line, answer);
 			body.child(line);
 		}
 		page.details(look, width).forEach(body::child);
@@ -79,6 +79,11 @@ final class AnswerView {
 
 	private static void tip(UIComponent part, List<String> lines) {
 		if (!lines.isEmpty()) ScreenParts.tip(part, lines);
+	}
+
+	private static void lineTip(FlowLayout line, Answer answer) {
+		if (answer.lineShift().isEmpty()) tip(line, answer.lineTip());
+		else ScreenParts.withTips(line, new ShiftTip(answer.lineTip(), answer.lineShift()));
 	}
 
 	private static UIComponent arrow() {
@@ -162,7 +167,7 @@ final class AnswerView {
 			FlowLayout line = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 			if (answer.better()) line.child(arrow());
 			line.child(label(clip(font, answer.stripLine(), answer.better() ? text - UpArrow.WIDTH - 3 : text)));
-			tip(line, answer.lineTip());
+			lineTip(line, answer);
 			lines.child(line);
 		}
 		if (!answer.stripUnder().isEmpty()) lines.child(label(clip(font, answer.stripUnder(), text)));
