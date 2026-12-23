@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.172
+- Calculator and Progression count fractional mining ticks, with a setting to turn it off
+
 ### 0.30.0-alpha.171
 - Fixed the leap arc and landing ring being off while you walk, strafe or jump.
 

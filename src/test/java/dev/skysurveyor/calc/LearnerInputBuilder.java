@@ -25,6 +25,7 @@ public final class LearnerInputBuilder {
 	private int minedShafts;
 	private String spawnGem;
 	private AverageSpawn averageSpawn = AverageSpawn.AVERAGE;
+	private boolean fractionalTicks;
 
 	private LearnerInputBuilder(List<SessionSummary> sessions) {
 		this.sessions = sessions;
@@ -40,11 +41,11 @@ public final class LearnerInputBuilder {
 
 	public Learner.Input build() {
 		return new Learner.Input(sessions, values, outside, typed, patchStart, TextPatterns.defaults(), state, glossy, allTime, minedShafts, spawnGem,
-				averageSpawn, Set.of());
+				averageSpawn, Set.of(), fractionalTicks);
 	}
 
 	public YourNumbers learn() {
-		return Learner.learn(build(), GameData.defaults());
+		return Learner.learn(build(), GameData.of(fractionalTicks));
 	}
 
 	public LearnerInputBuilder values(Function<JournalEntry, ShaftValue> value) {
@@ -93,6 +94,11 @@ public final class LearnerInputBuilder {
 
 	public LearnerInputBuilder spawnGem(String value) {
 		spawnGem = value;
+		return this;
+	}
+
+	public LearnerInputBuilder fractionalTicks() {
+		fractionalTicks = true;
 		return this;
 	}
 

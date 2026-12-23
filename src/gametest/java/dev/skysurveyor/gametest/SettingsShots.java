@@ -150,6 +150,12 @@ final class SettingsShots {
 		hover(context, label("Mine or skip"), "Mine or skip row");
 		shot(context, "settings-help-verdict-scale2");
 		parkCursor(context);
+		clickLabel(context, "Journal");
+		context.waitTicks(10);
+		scrollIn(context, label("Fractional ticks"), -60);
+		hover(context, label("Fractional ticks"), "Fractional ticks row");
+		shot(context, "settings-help-ticks-scale2");
+		parkCursor(context);
 		clickLabel(context, "Coins");
 		context.waitTicks(10);
 		scrollIn(context, label("Ironman"), -60);

@@ -126,6 +126,8 @@ class WrittenConfigTest {
 		steps.add(new Step("calculator range", s -> s.withCalculator(s.calculator().withRange(StatsRange.ALL_TIME))));
 		steps.add(new Step("average spawn", s -> s.withCalculator(s.calculator().withAverageSpawn(CalculatorSettings.AverageSpawn.MIDDLE))));
 		steps.add(new Step("legacy cells", s -> s.withCalculator(s.calculator().withLegacyCells(true))));
+		steps.add(new Step("whole ticks", s -> s.withCalculator(s.calculator().withFractionalTicks(false))));
+		steps.add(new Step("fractional ticks again", s -> s.withCalculator(s.calculator().withFractionalTicks(true))));
 		steps.add(new Step("folded", s -> s.withCalculator(s.calculator().withFolded("past", true))));
 		steps.add(new Step("left out", s -> s.withCalculator(s.calculator().withLeftOut(new LeftOut(List.of(7L), List.of(70L))))));
 		steps.add(new Step("left out, none known", s -> s.withCalculator(s.calculator().withKnown(List.of()))));

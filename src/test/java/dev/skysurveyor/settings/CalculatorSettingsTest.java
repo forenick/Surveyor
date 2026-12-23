@@ -131,6 +131,20 @@ class CalculatorSettingsTest {
 	}
 
 	@Test
+	void fractionalTicksAreOnUntilTurnedOff() {
+		JsonObject config = JsonParser.parseString(OldSaves.read(OldSaves.ROOT.resolve("0.30.0-alpha.167/config.json"))).getAsJsonObject();
+		CalculatorSettings old = CalculatorSettings.read(config.get("calculator"));
+		assertTrue(old.countsFractionalTicks());
+		assertFalse(ConfigFile.GSON.toJsonTree(old).getAsJsonObject().has("fractionalTicks"));
+		CalculatorSettings off = old.withFractionalTicks(false);
+		assertFalse(off.countsFractionalTicks());
+		assertFalse(off.reset().countsFractionalTicks());
+		JsonObject json = ConfigFile.GSON.toJsonTree(off).getAsJsonObject();
+		assertEquals(off, CalculatorSettings.read(json));
+		assertEquals(old, off.withFractionalTicks(true));
+	}
+
+	@Test
 	void averageSpawnSavesAndLoads() {
 		JsonObject config = JsonParser.parseString(OldSaves.read(OldSaves.ROOT.resolve("0.30.0-beta.3/config.json"))).getAsJsonObject();
 		CalculatorSettings old = CalculatorSettings.read(config.get("calculator"));
