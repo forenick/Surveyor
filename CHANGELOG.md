@@ -4,7 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.175
 - New mod icon with a thin dark edge.
+- Fixed the leap ring lagging behind while you walk.
 
 ### 0.30.0-alpha.174
 - Fixed Progression showing Surveyor and Core of the Mountain 9 as worth too much.
