@@ -70,6 +70,7 @@ jar {
 
 [
 	report: ['Report', 'Reads a pasted Surveyor report and works its numbers out again'],
+	bestTree: ['BestTree', 'Works out the best HOTM trees for a data folder'],
 	progression: ['ProgressionDump', 'Prints the Progression tab of a data folder as text'],
 	replay: ['Replay', 'Prints a recording as a timeline and checks it against what the game saw live'],
 ].each { name, tool ->

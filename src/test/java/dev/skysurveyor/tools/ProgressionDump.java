@@ -70,6 +70,10 @@ public final class ProgressionDump {
 		return RowsBuild.build(read(dir, Map.of(), live).snapshot());
 	}
 
+	public static RowsBuild.Snapshot snapshot(Path dir) throws IOException {
+		return read(dir, Map.of(), Live.NONE).snapshot();
+	}
+
 	private static Built read(Path dir, Map<String, Integer> marks, Live live) throws IOException {
 		Settings settings = LiveSettings.fromJson(json(dir.resolve("config.json")));
 		PriceBook book = PriceBook.fromJson(json(dir.resolve("prices.json")));
