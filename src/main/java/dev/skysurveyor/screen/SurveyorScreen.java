@@ -36,6 +36,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	private final Dropdown.Open dropdown = new Dropdown.Open();
 	private final KeptScrolls scrolls = new KeptScrolls();
 	private final SessionsPage sessions = new SessionsPage(this, data);
+	private final Screen parent;
 	private NavPage open = NavPage.SESSIONS;
 	private SessionPage opened; // the open session, in place of the list
 	private Metrics look;
@@ -50,9 +51,23 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	private int moneyChanges = Surveyor.MONEY.changes();
 
 	public SurveyorScreen() {
+		this(null);
+	}
+
+	private SurveyorScreen(Screen parent) {
 		super(Component.literal("Surveyor"));
+		this.parent = parent;
 		pages.put(NavPage.SESSIONS, sessions);
 		pages.put(NavPage.CALCULATOR, new CalculatorPage(this));
+	}
+
+	boolean on(NavPage page) {
+		return open == page;
+	}
+
+	@Override
+	public void onClose() {
+		minecraft.gui.setScreen(parent);
 	}
 
 	private Page page() {
@@ -117,8 +132,8 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		Page page = page();
 		boolean plain = page.answer() == null;
 		int side = look.wide() && !plain ? look.card() + look.gap() : 0;
-		int bar = folded ? 0 : Sidebar.width(font, look) + look.gap();
-		int main = width - 2 * look.margin() - bar - side;
+		int nav = folded ? 0 : Sidebar.width(font, look) + look.gap();
+		int main = width - 2 * look.margin() - nav - side;
 		mainWidth = main;
 		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fill(100));
 		body.gap(look.gap());
@@ -127,12 +142,17 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		middle.gap(look.gap());
 		int room = height - 2 * look.margin();
 		answer = null;
-		if (!look.wide() && (!plain || folded)) {
+		ViewBar bar = new ViewBar(font, this);
+		page.bar(bar);
+		// a page without an answer has its own row on top, the button that unfolds the sidebar goes there
+		boolean inBar = plain && folded && !bar.empty();
+		if (inBar) bar.first(new FoldButton(open.label, this::fold));
+		if (!look.wide() && (!plain || folded && !inBar)) {
 			answer = AnswerView.stripFrame(look);
 			middle.child(answer);
 			room -= look.strip() + look.gap();
 		}
-		middle.child(content(page, main, room));
+		middle.child(content(page, bar, main, room));
 		body.child(middle);
 		if (side > 0) {
 			answer = AnswerView.cardFrame(look);
@@ -147,7 +167,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		fresh = true;
 	}
 
-	private FlowLayout content(Page page, int width, int height) {
+	private FlowLayout content(Page page, ViewBar bar, int width, int height) {
 		int inner = width - 2 * look.pad();
 		FlowLayout list = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
 		list.surface(Parts.PANEL);
@@ -162,9 +182,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 			AnswerView.columns(list, page, this, look, inner);
 			return list;
 		}
-		ViewBar bar = new ViewBar(font, this);
-		page.bar(bar);
-		if (look.wide() && page.answer() != null) bar.right(helpButton());
+		if (look.wide() && page.answer() != null && !page.help().isEmpty()) bar.right(helpButton());
 		int room = height;
 		if (!bar.empty()) {
 			list.child(bar.build(look, inner));

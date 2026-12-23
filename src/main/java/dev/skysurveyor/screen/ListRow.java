@@ -11,7 +11,7 @@ import io.wispforest.owo.ui.core.VerticalAlignment;
 
 // a row that says when the mouse comes over it. the row the answer is about stays lit
 final class ListRow extends FlowLayout {
-	private static final int LIT = 0x1BFFFFFF;
+	static final int LIT = 0x1BFFFFFF;
 	private final BooleanSupplier shown;
 	private final Runnable point;
 
@@ -26,15 +26,15 @@ final class ListRow extends FlowLayout {
 
 	@Override
 	public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
-		if (!shown.getAsBoolean() && over(mouseX, mouseY)) point.run();
+		if (!shown.getAsBoolean() && over(this, mouseX, mouseY)) point.run();
 		super.draw(graphics, mouseX, mouseY, partialTicks, delta);
 		if (shown.getAsBoolean()) graphics.fill(x, y, x + width, y + height, LIT);
 	}
 
 	// a row scrolled out of its list, or under an open menu, still has the mouse in its box
-	private boolean over(int mouseX, int mouseY) {
-		if (!isInBoundingBox(mouseX, mouseY) || root() == null) return false;
-		for (UIComponent at = root().childAt(mouseX, mouseY); at != null; at = at.parent()) if (at == this) return true;
+	static boolean over(UIComponent row, int mouseX, int mouseY) {
+		if (!row.isInBoundingBox(mouseX, mouseY) || row.root() == null) return false;
+		for (UIComponent at = row.root().childAt(mouseX, mouseY); at != null; at = at.parent()) if (at == row) return true;
 		return false;
 	}
 }

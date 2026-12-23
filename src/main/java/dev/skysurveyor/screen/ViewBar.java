@@ -18,6 +18,7 @@ import net.minecraft.client.gui.Font;
 final class ViewBar {
 	private final Font font;
 	private final PageHost host;
+	private final List<UIComponent> first = new ArrayList<>();
 	private final List<UIComponent> left = new ArrayList<>();
 	private final List<UIComponent> right = new ArrayList<>();
 	private List<String> views = List.of();
@@ -41,6 +42,12 @@ final class ViewBar {
 		return this;
 	}
 
+	// left of the views too
+	ViewBar first(UIComponent part) {
+		first.add(part);
+		return this;
+	}
+
 	ViewBar right(UIComponent part) {
 		right.add(part);
 		return this;
@@ -55,12 +62,13 @@ final class ViewBar {
 		row.gap(Parts.BUTTON_GAP);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		row.margins(Insets.of(look.pad(), look.pad() / 2, 0, 0));
+		first.forEach(row::child);
 		List<ButtonComponent> buttons = new ArrayList<>();
 		for (int i = 0; i < views.size(); i++) {
 			int at = i;
 			buttons.add(Parts.button(views.get(i), i == view, () -> pick.accept(at)));
 		}
-		if (width(buttons) + width(left) + width(right) <= width) buttons.forEach(row::child);
+		if (width(buttons) + width(first) + width(left) + width(right) <= width) buttons.forEach(row::child);
 		else if (!views.isEmpty()) row.child(list());
 		left.forEach(row::child);
 		row.child(Parts.space());
