@@ -33,16 +33,18 @@ public final class GuideRun {
 	}
 
 	public record Setup(Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, int minedShafts, String spawnGem, Fiesta.State fiesta,
-			long millis, long patchStart, AverageSpawn averageSpawn, LeftOut leftOut) {
+			long millis, long patchStart, AverageSpawn averageSpawn, LeftOut leftOut, Boolean fractionalTicks) {
 		public Setup {
 			// null = a report from before this setting, the calculator always used the middle then
 			if (averageSpawn == null) averageSpawn = AverageSpawn.MIDDLE;
 			if (leftOut == null) leftOut = LeftOut.NONE;
+			// null = a report from before this setting, ticks were always whole then
+			if (fractionalTicks == null) fractionalTicks = false;
 		}
 
 		public Setup(Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, int minedShafts, String spawnGem, Fiesta.State fiesta,
 				long millis, long patchStart, AverageSpawn averageSpawn) {
-			this(typed, keyLoot, range, minedShafts, spawnGem, fiesta, millis, patchStart, averageSpawn, LeftOut.NONE);
+			this(typed, keyLoot, range, minedShafts, spawnGem, fiesta, millis, patchStart, averageSpawn, LeftOut.NONE, false);
 		}
 	}
 
@@ -56,7 +58,7 @@ public final class GuideRun {
 			Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside, PriceRules rules) {
 		Learner.Input input = input(entries, mining, breaks, setup, values, outside, rules);
 		Redraw.Table table = table(input, setup.keyLoot(), rules);
-		return new Result(input, table.learned(), table.numbers(), table.guide(), TunnelNumbers.of(input, GameData.defaults()));
+		return new Result(input, table.learned(), table.numbers(), table.guide(), TunnelNumbers.of(input, input.data()));
 	}
 
 	private static Learner.Input input(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, Setup setup,
@@ -66,7 +68,7 @@ public final class GuideRun {
 		List<JournalStats.SessionSummary> inRange = setup.leftOut().keptSessions(setup.range().sessions(sessions, setup.millis()));
 		return new Learner.Input(inRange, values, outside, setup.typed(), setup.patchStart(),
 				TextPatterns.defaults(), setup.fiesta(), rules == null ? null : rules.sell(ShaftValue.Part.GLOSSY, GLOSSY), setup.leftOut().keptEntries(entries),
-				setup.minedShafts(), setup.spawnGem(), setup.averageSpawn(), Set.copyOf(setup.leftOut().shafts()));
+				setup.minedShafts(), setup.spawnGem(), setup.averageSpawn(), Set.copyOf(setup.leftOut().shafts()), setup.fractionalTicks());
 	}
 
 	public static Redraw.Table beforeNewest(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, Setup setup,
@@ -83,7 +85,7 @@ public final class GuideRun {
 	}
 
 	static Redraw.Table table(Learner.Input input, KeyLoot keyLoot, PriceRules rules) {
-		YourNumbers learned = Learner.learn(input, GameData.defaults());
+		YourNumbers learned = Learner.learn(input, input.data());
 		YourNumbers numbers = rules == null ? learned : withKeyLoot(learned, rules, keyLoot);
 		ShaftModel.Guide guide = guide(numbers, rules);
 		if (guide != null) check(guide, numbers);
@@ -174,7 +176,7 @@ public final class GuideRun {
 			Double key = rules.key(CorpseType.key(type.label()));
 			if (key != null) keys.put(type.label(), key);
 		}
-		return ShaftModel.run(numbers, prices, rules.campfireCost(), keys, GameData.defaults());
+		return ShaftModel.run(numbers, prices, rules.campfireCost(), keys, numbers.data());
 	}
 
 	static YourNumbers withKeyLoot(YourNumbers numbers, PriceRules rules, KeyLoot choice) {

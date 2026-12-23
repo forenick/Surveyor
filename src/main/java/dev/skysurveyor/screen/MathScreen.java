@@ -144,7 +144,7 @@ public final class MathScreen extends OwoScreen {
 			if (pick == null) pick = gem != null ? livePick(guide, shaft) : MathSheet.first(guide);
 			MathSheet.Moment moment = pick.code().equals(gem) ? moment(shaft) : null;
 			live = moment != null;
-			sheet = MathSheet.build(guide, Surveyor.GUIDE.verdictGuide(), numbers, GameData.defaults(), ShaftNames.defaults(), pick, prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope(),
+			sheet = MathSheet.build(guide, Surveyor.GUIDE.verdictGuide(), numbers, numbers.data(), ShaftNames.defaults(), pick, prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope(),
 					Surveyor.GUIDE.unsure(), System.currentTimeMillis());
 			if (sheet != null) pick = sheet.pick();
 		}
@@ -189,7 +189,7 @@ public final class MathScreen extends OwoScreen {
 		ShaftModel.Guide guide = Surveyor.GUIDE.cachedGuide();
 		YourNumbers numbers = Surveyor.GUIDE.cachedNumbers();
 		MathSheet.Sheet next = sheet == null || guide == null || numbers == null ? null
-				: MathSheet.withLive(sheet, guide, Surveyor.GUIDE.verdictGuide(), numbers, GameData.defaults(), ShaftNames.defaults(), prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope());
+				: MathSheet.withLive(sheet, guide, Surveyor.GUIDE.verdictGuide(), numbers, numbers.data(), ShaftNames.defaults(), prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope());
 		MathSheet.Section section = next == null ? null : next.section("live");
 		UIComponent old = sections.get("live");
 		IndexItem item = indexItems.get("live");

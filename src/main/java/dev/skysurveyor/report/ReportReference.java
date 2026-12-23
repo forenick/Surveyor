@@ -9,6 +9,7 @@ import java.util.Map;
 import com.google.gson.JsonObject;
 
 import dev.skysurveyor.calc.GuideRun;
+import dev.skysurveyor.calc.LeftOut;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.YourNumbers;
 
@@ -21,7 +22,7 @@ public final class ReportReference {
 	public static List<String> lines(JsonObject shown, GuideRun.Setup setup) {
 		if (shown == null || !shown.has("numbers")) return List.of("not shown: the calculator wasn't worked out yet");
 		GuideRun.Setup fresh = new GuideRun.Setup(Map.of(), setup.keyLoot(), setup.range(), setup.minedShafts(), null, setup.fiesta(), setup.millis(),
-				setup.patchStart(), setup.averageSpawn());
+				setup.patchStart(), setup.averageSpawn(), LeftOut.NONE, setup.fractionalTicks());
 		YourNumbers starts = GuideRun.run(List.of(), List.of(), List.of(), fresh, entry -> null, entry -> null, null).numbers();
 		JsonObject numbers = shown.getAsJsonObject("numbers");
 		List<Row> rows = new ArrayList<>();

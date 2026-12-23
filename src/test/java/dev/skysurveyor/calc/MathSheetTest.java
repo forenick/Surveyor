@@ -41,7 +41,7 @@ class MathSheetTest {
 		layouts.put("CITR_C", new LayoutNum(eff(0.66, Source.CALCULATED), route(0, Source.START), 1, 1, 3, null));
 		layouts.put("TOPA_1", new LayoutNum(eff(0.6, Source.CALCULATED), route(1937, Source.CALCULATED), 6, 6, 6, null));
 		return base.withLayouts(layouts).withSpeed(new YourNumbers.Speed(new Num((90_000 / 8.5 + 120_000 / 10.5) / 2, Source.CALCULATED, null, 7, "shafts"),
-				90_000 / 8.5, 120_000 / 10.5)).withNum(NumberId.TICKS_3500, base.num(NumberId.TICKS_3500).withDetail(new YourNumbers.Open(9, 10)));
+				90_000 / 8.5, 120_000 / 10.5, false)).withNum(NumberId.TICKS_3500, base.num(NumberId.TICKS_3500).withDetail(new YourNumbers.Open(9, 10)));
 	}
 
 	private static YourNumbers inFiesta(YourNumbers plain, Map<NumberId, Num> nums, Fiesta.State now,

@@ -69,7 +69,7 @@ public final class RowsBuild {
 	}
 
 	static Valued.Player player(Snapshot s) {
-		GameData data = GameData.defaults();
+		GameData data = s.numbers().data();
 		Upgrades.Game game = s.all().game();
 		Fiesta.State fiesta = s.numbers().fiesta() == null ? null : s.numbers().fiesta().now();
 		StatMap.Context start = game.start().withBoost(ProgressionList.boostLevel(s.all(), s.shaft()), game.start().boostGemSpeed());

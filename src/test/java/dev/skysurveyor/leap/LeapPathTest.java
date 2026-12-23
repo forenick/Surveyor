@@ -5,6 +5,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.leap.LeapPath.Body;
+import dev.skysurveyor.leap.LeapPath.Jump;
+import dev.skysurveyor.leap.LeapPath.Launch;
 import dev.skysurveyor.leap.LeapPath.Path;
 import dev.skysurveyor.leap.LeapPath.Point;
 import dev.skysurveyor.leap.LeapPath.Push;
@@ -19,6 +21,7 @@ class LeapPathTest {
 	private static final Body VANILLA = Body.of(0.08, 1);
 	private static final float STONE = 0.6F;
 	private static final float ICE = 0.98F;
+	private static final Push FORWARD = Push.of(0, 0.98F, 0, true, 0.13F, STONE);
 	private static final LeapPath.World OPEN = room(Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY);
 
 	private static LeapPath.World room(double floor, double ceiling, double wallX) {
@@ -190,11 +193,71 @@ class LeapPathTest {
 	@Test
 	void heldForwardCarriesFurther() {
 		Path still = LeapPath.simulate(from(0, 0.6, 1, true, STONE), VANILLA, Push.NONE, room(0, 100, 100), LeapPath.MAX_TICKS);
-		Path held = LeapPath.simulate(from(0, 0.6, 1, true, STONE), VANILLA, Push.of(0, 0.98F, 0, true, 0.13F, STONE), room(0, 100, 100),
-				LeapPath.MAX_TICKS);
+		Path held = LeapPath.simulate(from(0, 0.6, 1, true, STONE), VANILLA, FORWARD, room(0, 100, 100), LeapPath.MAX_TICKS);
 		assertEquals(touch(still), touch(held));
 		assertEquals(1 + (double) 0.98F * (0.13F * (0.21600002F / (STONE * STONE * STONE))), held.points().get(1).z(), 1e-12);
-		assertTrue(held.end().z() > still.end().z() + 1);
+		assertTrue(held.touch().z() > still.touch().z() + 1);
+	}
+
+	@Test
+	void ringStaysAtTheLandingWithKeysHeld() {
+		Push fast = Push.of(0, 0.98F, 0, true, 0.65F, STONE);
+		Path path = LeapPath.simulate(from(0, 0.78, 2.4, true, STONE), VANILLA, fast, room(0, 100, 100), LeapPath.MAX_TICKS);
+		int touch = touch(path);
+		double last = path.points().get(touch).z() - path.points().get(touch - 1).z();
+		double next = path.points().get(touch + 1).z() - path.points().get(touch).z();
+		assertEquals(path.touch(), path.points().get(touch));
+		assertEquals(last * 0.91F, next, 1e-9);
+		assertTrue(path.end().z() - path.touch().z() < 1.2);
+	}
+
+	@Test
+	void walkingOnUntilTheLaunchMovesTheRing() {
+		LeapPath.World floor = room(0, 100, 100);
+		double walk = 0.3;
+		Start walking = from(0, -0.0784, walk * (STONE * 0.91F), true, STONE);
+		Path early = LeapPath.simulate(walking, new Launch(0, 0, 0.78, 2.4), VANILLA, FORWARD, floor, LeapPath.MAX_TICKS);
+		Path real = LeapPath.simulate(walking, new Launch(4, 0, 0.78, 2.4), VANILLA, FORWARD, floor, LeapPath.MAX_TICKS);
+		double before = real.points().get(4).z();
+		assertTrue(before > 1);
+		assertEquals(0, real.points().get(4).y());
+		assertEquals(early.touch().z() + before, real.touch().z(), 1e-6);
+	}
+
+	@Test
+	void standingStillTheWaitChangesNothing() {
+		Start still = from(0, -0.0784, 0, true, STONE);
+		Path now = LeapPath.simulate(still, new Launch(0, 0, 0.78, 2.4), VANILLA, Push.NONE, room(0, 100, 100), LeapPath.MAX_TICKS);
+		Path later = LeapPath.simulate(still, new Launch(4, 0, 0.78, 2.4), VANILLA, Push.NONE, room(0, 100, 100), LeapPath.MAX_TICKS);
+		assertEquals(now.end(), later.end());
+	}
+
+	@Test
+	void touchingTheFloorBeforeTheLaunchIsNoLanding() {
+		Start falling = new Start(new Point(0, 0.1, 0), 0, -0.5, 0.2, false, STONE);
+		Path path = LeapPath.simulate(falling, new Launch(3, 0, 0.78, 2.4), VANILLA, Push.NONE, room(0, 100, 100), LeapPath.MAX_TICKS);
+		assertEquals(0, path.points().get(1).y());
+		assertTrue(path.touch().z() > 5);
+	}
+
+	@Test
+	void heldJumpLeavesTheFloorBeforeTheLaunch() {
+		Push jumping = Push.NONE.jumping(Jump.of(0.42F, 0, true));
+		Path path = LeapPath.simulate(from(0, -0.0784, 0, true, STONE), new Launch(2, 0, 0.78, 2.4), VANILLA, jumping, room(0, 100, 100),
+				LeapPath.MAX_TICKS);
+		assertEquals(0.42F, path.points().get(1).y(), 1e-12);
+		assertEquals(0.2, path.points().get(1).z(), 1e-12);
+		assertEquals(2.4 * 0.91F, path.points().get(4).z() - path.points().get(3).z(), 1e-9);
+	}
+
+	@Test
+	void heldJumpUnderALowCeilingJumpsOnce() {
+		Push jumping = Push.NONE.jumping(Jump.of(0.42F, 0, false));
+		Path path = LeapPath.simulate(from(0, -0.0784, 0, true, STONE), new Launch(8, 0, 0.78, 2.4), VANILLA, jumping, room(0, 0.2, 100),
+				LeapPath.MAX_TICKS);
+		assertEquals(0.2, path.points().get(1).y());
+		assertEquals(0, path.points().get(5).y());
+		assertEquals(0, path.points().get(8).y());
 	}
 
 	private static int touch(Path path) {
@@ -239,14 +302,6 @@ class LeapPathTest {
 		Path onStone = LeapPath.simulate(from(0, 0.6, 1, false, STONE), VANILLA, Push.NONE, stone, LeapPath.MAX_TICKS);
 		Path onIce = LeapPath.simulate(from(0, 0.6, 1, false, STONE), VANILLA, Push.NONE, ice, LeapPath.MAX_TICKS);
 		assertTrue(onIce.end().z() > onStone.end().z() + 1);
-	}
-
-	@Test
-	void heldKeysSettleOnTheGround() {
-		Path path = LeapPath.simulate(from(0, 0.6, 1, false, STONE), VANILLA, Push.of(0, 0.98F, 0, false, 0.1F, STONE), room(0, 100, 100),
-				LeapPath.MAX_TICKS);
-		assertTrue(path.landed());
-		assertTrue(path.points().size() < LeapPath.MAX_TICKS / 2);
 	}
 
 	@Test

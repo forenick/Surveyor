@@ -25,6 +25,7 @@ import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.money.ShaftValues;
+import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 
 import static dev.skysurveyor.calc.LearnerInputBuilder.input;
@@ -32,6 +33,7 @@ import static dev.skysurveyor.journal.SessionBuilder.session;
 import static dev.skysurveyor.mining.MiningStatsBuilder.stats;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -1240,6 +1242,68 @@ class LearnerTest {
 		YourNumbers numbers = newest(List.of(ticksShaft(0, "JASP_1", "magenta_stained_glass", 10.5)), Map.of());
 		assertEquals(120_000 / 11.5, numbers.speed().low(), 1e-6);
 		assertEquals(120_000 / 9.5, numbers.speed().high(), 1e-6);
+	}
+
+	private static JournalEntry exactJasper(long at, double exact) {
+		return EntryBuilder.from(jasper(at)).mining(stats().ticks(11.0).blockTicks(11.0).exact(exact).build()).build();
+	}
+
+	private static YourNumbers fractional(List<JournalEntry> entries) {
+		return input(new SessionSummary(1, entries)).outside(100_000.0).allTime(entries).minedShafts(5).fractionalTicks().learn();
+	}
+
+	@Test
+	void exactTicksSetTheSpeedOnlyWithFractionalTicks() {
+		List<JournalEntry> entries = List.of(exactJasper(0, 10.6), exactJasper(1_000_000L, 10.6));
+		YourNumbers whole = newest(entries, Map.of());
+		assertEquals(11, whole.get(NumberId.TICKS_4000));
+		assertEquals(10, whole.get(NumberId.TICKS_3500));
+		assertSameTicks(newest(List.of(jasper(0), jasper(1_000_000L)), Map.of()), whole);
+
+		YourNumbers exact = fractional(entries);
+		assertEquals(10.6, exact.get(NumberId.TICKS_4000));
+		assertEquals(120_000 / 10.85, exact.speed().low(), 1e-6);
+		assertEquals(120_000 / 10.35, exact.speed().high(), 1e-6);
+		double speed = exact.speed().num().value();
+		assertEquals(9, exact.get(NumberId.TICKS_3500), "9.3 rounds down");
+		assertEquals(75_000 / speed, exact.get(NumberId.TICKS_2500), 0.01, "6.6 is 6.6");
+		assertTrue(exact.data().fractionalTicks());
+		assertFalse(whole.data().fractionalTicks());
+	}
+
+	@Test
+	void olderWholeCountsStillTeachWithFractionalTicks() {
+		YourNumbers numbers = fractional(List.of(jasper(0), jasper(1_000_000L)));
+		assertEquals(11, numbers.get(NumberId.TICKS_4000));
+		assertEquals(120_000 / 11.5, numbers.speed().low(), 1e-6);
+		assertEquals(120_000 / 10.5, numbers.speed().high(), 1e-6);
+		assertEquals("9 to 10", numbers.open(NumberId.TICKS_3500).text());
+		assertEquals(105_000 / numbers.speed().num().value(), numbers.get(NumberId.TICKS_3500), 1e-9);
+	}
+
+	@Test
+	void theChecksLookAtTheShaftsTheNumbersCameFrom() {
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i < 5; i++) entries.add(EntryBuilder.from(jasper(i * 1_000_000L)).mining(stats().ticks(11.0).blockTicks(11.0).noBoost().build()).build());
+		// 98% on whole ticks, over 100% and left out on exact ones
+		entries.add(EntryBuilder.from(jasper(5_000_000L)).mining(stats().millis(306_000).paused(0).blocks(600).ticks(10.0).blockTicks(10.0).noBoost().exact(10.5).build()).build());
+		LearnerInputBuilder input = input(new SessionSummary(1, entries)).outside(100_000.0).allTime(entries).minedShafts(5);
+		JournalEntry oldest = entries.getFirst();
+		assertFalse(new Redraw(input.build(), CalculatorSettings.KeyLoot.WIKI, null).mined().contains(oldest));
+		assertTrue(new Redraw(input.fractionalTicks().build(), CalculatorSettings.KeyLoot.WIKI, null).mined().contains(oldest));
+	}
+
+	// ticks and efficiency come from the same shafts, so the pace on a gem you mined can't depend on the setting
+	@Test
+	void theMeasuredPaceIsTheSameEitherWay() {
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i < 5; i++) {
+			entries.add(EntryBuilder.from(jasper(i * 1_000_000L)).mining(stats().ticks(11.0).blockTicks(11.0).noBoost().exact(10.6).build()).build());
+		}
+		YourNumbers whole = newest(entries, Map.of());
+		YourNumbers exact = fractional(entries);
+		assertNotEquals(whole.get(NumberId.EFFICIENCY), exact.get(NumberId.EFFICIENCY));
+		assertEquals(whole.get(NumberId.EFFICIENCY) / whole.get(NumberId.TICKS_4000), exact.get(NumberId.EFFICIENCY) / exact.get(NumberId.TICKS_4000), 1e-9);
 	}
 
 	@Test

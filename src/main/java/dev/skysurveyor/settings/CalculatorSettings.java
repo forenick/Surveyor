@@ -19,9 +19,9 @@ import dev.skysurveyor.journal.StatsRange;
 import static dev.skysurveyor.settings.Records.with;
 
 public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, MinedShafts minedShafts, StatsRange range, String spawnGem,
-		List<String> folded, AverageSpawn averageSpawn, LeftOut leftOut, Boolean legacyCells) {
+		List<String> folded, AverageSpawn averageSpawn, LeftOut leftOut, Boolean legacyCells, Boolean fractionalTicks) {
 	public static final CalculatorSettings DEFAULTS = new CalculatorSettings(Map.of(), KeyLoot.WIKI, MinedShafts.NEWEST_5,
-			StatsRange.LAST_5_SESSIONS, null, null, AverageSpawn.AVERAGE, null, null);
+			StatsRange.LAST_5_SESSIONS, null, null, AverageSpawn.AVERAGE, null, null, null);
 
 	public enum KeyLoot {
 		@SerializedName("wiki")
@@ -81,6 +81,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		if (averageSpawn == null) averageSpawn = AverageSpawn.AVERAGE;
 		if (leftOut != null && leftOut.isEmpty()) leftOut = null;
 		if (!Boolean.TRUE.equals(legacyCells)) legacyCells = null;
+		if (!Boolean.FALSE.equals(fractionalTicks)) fractionalTicks = null;
 	}
 
 	public LeftOut leftOutOrNone() {
@@ -119,7 +120,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 				pick(json.getAsJsonObject().get("minedShafts"), MinedShafts.class),
 				JournalSettings.range(json.getAsJsonObject().get("range"), DEFAULTS.range), spawnGem, folded(json.getAsJsonObject().get("folded")),
 				pick(json.getAsJsonObject().get("averageSpawn"), AverageSpawn.class), LeftOut.read(json.getAsJsonObject().get("leftOut")),
-				pick(json.getAsJsonObject().get("legacyCells"), Boolean.class));
+				pick(json.getAsJsonObject().get("legacyCells"), Boolean.class), pick(json.getAsJsonObject().get("fractionalTicks"), Boolean.class));
 	}
 
 	// older versions saved the panel titles, now it's ids that never change
@@ -204,6 +205,14 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 
 	public CalculatorSettings withLegacyCells(boolean value) {
 		return with(this, "legacyCells", value);
+	}
+
+	public boolean countsFractionalTicks() {
+		return fractionalTicks == null;
+	}
+
+	public CalculatorSettings withFractionalTicks(boolean value) {
+		return with(this, "fractionalTicks", value);
 	}
 
 	public CalculatorSettings withAverageSpawn(AverageSpawn value) {

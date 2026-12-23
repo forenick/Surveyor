@@ -106,15 +106,15 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		}
 	}
 
-	public record Speed(Num num, double low, double high) {
-		public Speed(Num num) {
-			this(num, num.value(), num.value());
+	public record Speed(Num num, double low, double high, boolean fractionalTicks) {
+		Speed(Num num, boolean fractionalTicks) {
+			this(num, num.value(), num.value(), fractionalTicks);
 		}
 	}
 
-	public record Open(int fast, int slow) implements Detail {
+	public record Open(double fast, double slow) implements Detail {
 		public String text() {
-			return slow - fast == 1 ? fast + " or " + slow : fast + " to " + slow;
+			return NumberId.TICKS_4000.format(fast) + " to " + NumberId.TICKS_4000.format(slow);
 		}
 
 		public static String gems(NumberId id) {
@@ -190,6 +190,11 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 
 	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta) {
 		this(numbers, spawnGem, fiesta, Map.of(), null, null);
+	}
+
+	// the game data with the tick rule these numbers were worked out with
+	public GameData data() {
+		return GameData.of(speed != null && speed.fractionalTicks());
 	}
 
 	public YourNumbers withLayouts(Map<String, LayoutNum> value, Num level) {

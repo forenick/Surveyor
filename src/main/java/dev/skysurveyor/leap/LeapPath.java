@@ -13,9 +13,9 @@ public final class LeapPath {
 	static final double STILL_FLAT_SQR = 9.0E-6;
 	static final double STILL_UP = 0.003;
 	static final double SAME = 1.0E-5F;
-	static final double SETTLED = 0.005;
 	private static final float GROUND_SPEED = 0.21600002F;
 	private static final float SLIPPERY = 0.6F;
+	private static final double SPRINT_JUMP = 0.2;
 
 	public interface World {
 		double[] move(double x, double y, double z, double dx, double dy, double dz);
@@ -43,18 +43,44 @@ public final class LeapPath {
 		}
 	}
 
-	public record Push(double airX, double airZ, double groundX, double groundZ) {
-		public static final Push NONE = new Push(0, 0, 0, 0);
+	// what the server's leap sets your speed to, and how many ticks you still move by yourself before it arrives
+	public record Launch(int delay, double vx, double vy, double vz) {
+	}
+
+	public record Jump(double up, double x, double z) {
+		public static final Jump NONE = new Jump(0, 0, 0);
+
+		public static Jump of(double power, float yaw, boolean sprinting) {
+			double boost = sprinting ? SPRINT_JUMP : 0;
+			double radians = Math.toRadians(yaw);
+			return new Jump(power, -Math.sin(radians) * boost, Math.cos(radians) * boost);
+		}
+	}
+
+	public record Push(double airX, double airZ, double groundX, double groundZ, Jump jump) {
+		public static final Push NONE = new Push(0, 0, 0, 0, Jump.NONE);
 
 		public static Push of(float sideways, float forward, float yaw, boolean sprinting, float walkSpeed, float groundFriction) {
 			float ground = walkSpeed * groundFactor(groundFriction);
 			double[] air = input(sideways, forward, yaw, sprinting ? SPRINT_AIR_SPEED : AIR_SPEED);
 			double[] walk = input(sideways, forward, yaw, ground);
-			return new Push(air[0], air[1], walk[0], walk[1]);
+			return new Push(air[0], air[1], walk[0], walk[1], Jump.NONE);
+		}
+
+		public Push jumping(Jump held) {
+			return new Push(airX, airZ, groundX, groundZ, held);
 		}
 	}
 
-	public record Path(List<Point> points, boolean landed) {
+	public record Path(List<Point> points, int touchIndex) {
+		public boolean landed() {
+			return touchIndex >= 0;
+		}
+
+		public Point touch() {
+			return landed() ? points.get(touchIndex) : null;
+		}
+
 		public Point end() {
 			return points.get(points.size() - 1);
 		}
@@ -84,6 +110,11 @@ public final class LeapPath {
 	}
 
 	public static Path simulate(Start start, Body body, Push push, World world, int maxTicks) {
+		return simulate(start, new Launch(0, start.vx(), start.vy(), start.vz()), body, push, world, maxTicks);
+	}
+
+	// the keys count as let go at the first touch: held on, you would just walk away from the landing spot
+	public static Path simulate(Start start, Launch launch, Body body, Push push, World world, int maxTicks) {
 		List<Point> points = new ArrayList<>();
 		points.add(start.at());
 		double x = start.at().x();
@@ -93,10 +124,14 @@ public final class LeapPath {
 		double vy = start.vy();
 		double vz = start.vz();
 		boolean ground = start.onGround();
-		boolean landed = false;
-		double lastSpeed = Double.NaN;
-		boolean pushed = push.groundX() != 0 || push.groundZ() != 0;
-		for (int tick = 0; tick < maxTicks; tick++) {
+		int touch = -1;
+		Push keys = push;
+		for (int tick = 0; tick < launch.delay() + maxTicks; tick++) {
+			if (tick == launch.delay()) {
+				vx = launch.vx();
+				vy = launch.vy();
+				vz = launch.vz();
+			}
 			if (vx * vx + vz * vz < STILL_FLAT_SQR) {
 				vx = 0;
 				vz = 0;
@@ -104,13 +139,20 @@ public final class LeapPath {
 			if (Math.abs(vy) < STILL_UP) vy = 0;
 			float groundFriction = ground && tick > 0 ? world.friction(x, y, z, start.groundFriction()) : start.groundFriction();
 			float friction = ground ? groundFriction * body.airDrag() : body.airDrag();
+			if (ground && keys.jump().up() > 0) {
+				vx += keys.jump().x();
+				vy = Math.max(keys.jump().up(), vy);
+				vz += keys.jump().z();
+				// vanilla waits 10 ticks before a held key jumps again
+				keys = keys.jumping(Jump.NONE);
+			}
 			if (ground) {
 				double scale = groundFactor(groundFriction) / groundFactor(start.groundFriction());
-				vx += push.groundX() * scale;
-				vz += push.groundZ() * scale;
+				vx += keys.groundX() * scale;
+				vz += keys.groundZ() * scale;
 			} else {
-				vx += push.airX();
-				vz += push.airZ();
+				vx += keys.airX();
+				vz += keys.airZ();
 			}
 			double dx = vx;
 			double dz = vz;
@@ -120,12 +162,13 @@ public final class LeapPath {
 				dz = kept[1];
 			}
 			double[] moved = world.move(x, y, z, dx, vy, dz);
-			if (moved == null) return new Path(points, landed);
+			if (moved == null) return new Path(points, touch);
 			x += moved[0];
 			y += moved[1];
 			z += moved[2];
 			points.add(new Point(x, y, z));
-			if (world.fluid(x, y, z)) return new Path(points, true);
+			boolean launched = tick >= launch.delay();
+			if (world.fluid(x, y, z)) return new Path(points, !launched || touch >= 0 ? touch : points.size() - 1);
 			boolean hitY = moved[1] != vy;
 			ground = hitY && vy < 0;
 			if (Math.abs(moved[0] - dx) >= SAME) vx = 0;
@@ -135,15 +178,13 @@ public final class LeapPath {
 			vx *= friction;
 			vy *= body.verticalDrag();
 			vz *= friction;
-			if (!ground) {
-				lastSpeed = Double.NaN;
-				continue;
+			if (!ground || !launched) continue;
+			if (touch < 0) {
+				touch = points.size() - 1;
+				keys = Push.NONE;
 			}
-			landed = true;
-			double speed = Math.sqrt(vx * vx + vz * vz);
-			if (!pushed && speed * speed < STILL_FLAT_SQR || Math.abs(speed - lastSpeed) < SETTLED) return new Path(points, true);
-			lastSpeed = speed;
+			if (vx * vx + vz * vz < STILL_FLAT_SQR) break;
 		}
-		return new Path(points, landed);
+		return new Path(points, touch);
 	}
 }

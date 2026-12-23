@@ -111,15 +111,17 @@ class JournalFileTest {
 		JournalEntry old = file.load().join().getFirst();
 		MiningStats before = stats().block("green_stained_glass").boostBlocks(380).cold(41.5).coldRes(java.util.Map.of(128, 1_000)).build();
 		MiningStats now = new MiningStats(700_000, 60_000, 1_000, 100, "green_stained_glass", 11.0, 4.0, 140_000, 0, 11.0, 380, 41.5,
-				java.util.Map.of(128, 1_000), java.util.Map.of("cold_resistance", 900));
+				java.util.Map.of(128, 1_000), java.util.Map.of("cold_resistance", 900), 10.5, null, 10.5);
 		file.append(EntryBuilder.from(old.withPrices(null)).shaftId("PERI_1").mining(before).build());
 		file.append(EntryBuilder.from(old.withPrices(null)).shaftId("PERI_2").mining(now).build());
 		List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
 		assertTrue(lines.get(1).contains(",\"cold\":41.5,\"coldRes\":{\"128\":1000}}"), lines.get(1));
-		assertTrue(lines.get(2).contains(",\"cold\":41.5,\"coldRes\":{\"128\":1000},\"effects\":{\"cold_resistance\":900}}"), lines.get(2));
+		assertTrue(lines.get(2).contains(",\"cold\":41.5,\"coldRes\":{\"128\":1000},\"effects\":{\"cold_resistance\":900},\"exactTicks\":10.5,\"exactBlockTicks\":10.5}"), lines.get(2));
 		List<JournalEntry> back = file.load().join();
 		assertEquals(null, back.get(0).mining());
 		assertEquals(null, back.get(1).mining().effects());
+		assertEquals(before, back.get(1).mining().exact());
+		assertEquals(now, back.get(2).mining());
 		assertEquals(java.util.Map.of(128, 1_000), back.get(1).mining().coldRes());
 		assertEquals(java.util.Map.of("cold_resistance", 900), back.get(2).mining().effects());
 	}

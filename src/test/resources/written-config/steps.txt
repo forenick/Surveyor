@@ -170,6 +170,8 @@ Journal / Mining numbers from = Newest 10
   calculator.minedShafts: "newest_10"
 Journal / Mining numbers from = The range
   calculator.minedShafts: "range"
+Journal / Fractional ticks flipped
+  calculator.fractionalTicks: false
 Journal / Yellow up to highest
   calculator.typed: {"close_call":1.0E9}
 Journal / Yellow up to lowest
@@ -264,6 +266,9 @@ average spawn
   calculator.averageSpawn: "middle"
 legacy cells
   calculator.legacyCells: true
+whole ticks
+fractional ticks again
+  -calculator.fractionalTicks
 folded
   calculator.folded: ["past"]
 left out

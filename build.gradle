@@ -3,40 +3,62 @@ plugins {
 	id 'com.diffplug.spotless' version '8.10.4'
 }
 
+def mc = project.mc
+def mcDir = file("versions/$mc")
+if (!mcDir.directory) throw new GradleException("No versions/$mc folder. There is: ${file('versions').list().sort().join(', ')}")
+def mcProps = new Properties()
+file("$mcDir/gradle.properties").withInputStream { mcProps.load(it) }
+
 base {
 	archivesName = project.name
+	libsDirectory = file('build/libs')
+}
+
+if (mc != '26.2') {
+	version = "$version+$mc"
+	// 26.2 can't read the worlds and options.txt a newer version wrote
+	layout.buildDirectory = file("build/$mc")
+	loom.runs.named('client') { runDirectory = file("run/$mc") }
 }
 
 repositories {
 	mavenCentral()
 	maven { url = "https://maven.wispforest.io/releases/" }
 	maven { url = "https://maven.terraformersmc.com/releases/" }
+	// only from here, or a busy maven central (429) fails the build
+	exclusiveContent {
+		forRepository { maven { url = file('versions/26.3/maven') } }
+		filter { includeModule('io.wispforest', 'owo-lib-26.3') }
+	}
 }
 
 dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	minecraft "com.mojang:minecraft:${mcProps.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${mcProps.fabric_api_version}"
 	// owo bundles its own libs
-	implementation("io.wispforest:owo-lib:${project.owo_version}") { transitive = false }
+	implementation(mcProps.owo) { transitive = false }
+	if (mcProps.owo_bundled) include(mcProps.owo) { transitive = false }
 
 	// owo needs it in tests
 	compileOnly "io.wispforest:endec:0.1.12"
 	testRuntimeOnly "io.wispforest:endec:0.1.12"
 
-	compileOnly("com.terraformersmc:modmenu:${project.modmenu_version}") { transitive = false }
+	compileOnly("com.terraformersmc:modmenu:${mcProps.modmenu_version}") { transitive = false }
 
 	testImplementation platform("org.junit:junit-bom:5.13.4")
 	testImplementation "org.junit.jupiter:junit-jupiter"
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
 
+sourceSets.main.java.srcDir "$mcDir/main/java"
+
 processResources {
-	def version = project.version
-	inputs.property "version", version
+	def values = [version: project.version, minecraft: mc, owo: mcProps.owo_range]
+	inputs.properties values
 
 	filesMatching("fabric.mod.json") {
-		expand "version": version
+		expand values
 	}
 	// mod fetches this file from main
 	from('badges.json') { into 'skysurveyor' }
@@ -95,7 +117,11 @@ fabricApi {
 	}
 }
 
+sourceSets.gametest.java.srcDir "$mcDir/gametest/java"
+
 def gameTestRun = layout.buildDirectory.dir('run/clientGameTest')
+// loom always uses build/run, also when the build folder is another one
+loom.runs.named('clientGameTest') { runDirectory = gameTestRun }
 def gameTestData = gameTestRun.map { it.dir('skysurveyor') }
 tasks.register('cleanGameTestRun', Delete) {
 	delete gameTestRun.map { it.dir('screenshots') }, gameTestRun.map { it.dir('saves') }, gameTestData
@@ -149,7 +175,7 @@ tasks.named('runClientGameTest') {
 
 spotless {
 	java {
-		target 'src/*/java/**/*.java'
+		target 'src/*/java/**/*.java', 'versions/*/*/java/**/*.java'
 		removeUnusedImports()
 		importOrder('java|javax', '', 'dev.skysurveyor', '\\#')
 		trimTrailingWhitespace()

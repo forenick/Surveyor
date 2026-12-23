@@ -7,12 +7,16 @@
 <h3 align="center">Join the Discord for the latest releases, updates and bug reports</h3>
 
 <p align="center">
-  <a href="https://discord.gg/UHTyzez6r"><img src="https://img.shields.io/badge/JOIN_THE_DISCORD-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord" height="60"></a>
+  <a href="https://discord.gg/5zt9YnW44d"><img src="https://img.shields.io/badge/JOIN_THE_DISCORD-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord" height="60"></a>
 </p>
 
 <p align="center">
   Multi Purpose Mining Mod for Hypixel SkyBlock.<br>
   (For now, mainly focused around the Glacite Tunnels!)
+</p>
+
+<p align="center">
+  Website and docs: <a href="https://surveyormod.com"><b>surveyormod.com</b></a>
 </p>
 
 <p align="center">

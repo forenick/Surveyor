@@ -51,6 +51,18 @@ class PaceFormulaTest {
 	}
 
 	@Test
+	void onlyTimeRoundedUpIsPaidBack() {
+		GameData whole = GameData.of(false);
+		GameData fractional = GameData.of(true);
+		assertEquals(11, whole.ticks(4000, 120_000 / 10.6));
+		assertEquals(10.6, fractional.ticks(4000, 120_000 / 10.6), 1e-9);
+		for (GameData data : java.util.List.of(whole, fractional)) {
+			assertEquals(10, data.ticks(4000, 120_000 / 10.4));
+			assertEquals(4, data.ticks(4000, 120_000 / 3.6));
+		}
+	}
+
+	@Test
 	void boostTicksStopAtTheFloor() {
 		assertEquals(DATA.value("min_ticks"), boostTicks(DATA.value("min_ticks"), 2500, 20));
 	}

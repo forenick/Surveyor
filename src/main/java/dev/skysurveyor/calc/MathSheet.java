@@ -408,7 +408,7 @@ public final class MathSheet {
 		Num ticksNum = n.num(ticksId);
 		boolean ownTicks = ticksNum.source() == Source.TRACKED || ticksNum.source() == Source.SET;
 		double factor = data.value("tick_factor");
-		double minTicks = data.value("min_ticks");
+		String rounded = ", rounded" + (data.fractionalTicks() ? " down under .5" : "") + ", " + (int) data.value("min_ticks") + " at least";
 		double ticks = c.lr().ticks();
 		double boostTicks = c.lr().boostTicks();
 		String ticksName = "Ticks on " + gem.name();
@@ -427,7 +427,7 @@ public final class MathSheet {
 			List<String> tip = new ArrayList<>(List.of("§f" + ticksName, ticksNum.source().mark().line()));
 			if (open != null) tip.add("§7" + open.text() + ", your speed is " + speedRange(n.speed()));
 			tip.add("§7Until you mine one since the newest patch");
-			lines.add(Sum.of(Part.of(ticksName), "Strength × " + plainNumber(factor) + " ÷ Mining speed, rounded, " + (int) minTicks + " at least",
+			lines.add(Sum.of(Part.of(ticksName), "Strength × " + plainNumber(factor) + " ÷ Mining speed" + rounded,
 					List.of(Part.of(gem.strength() + " × "), game(Format.number((long) factor), "Tick factor", "Ticks = strength × " + plainNumber(factor) + " ÷ speed, 0.27.3 patch notes"),
 							Part.of(" ÷ " + Format.number(Math.round(speed.value())))),
 					new Part(ticks(ticks) + (open == null ? "" : " ?"), ticksNum.source().mark(), List.copyOf(tip), null, -1), ticks,
@@ -435,14 +435,14 @@ public final class MathSheet {
 			if (open != null) {
 				YourNumbers.Speed range = n.speed();
 				String top = Double.isInfinite(range.high()) ? " the faster you are, " : " at " + Format.number(Math.round(range.high())) + ", ";
-				lines.add(new Say(List.of(Part.of("§7" + open.text() + ": " + open.fast() + top + open.slow() + " at " + Format.number(Math.round(range.low()))
+				lines.add(new Say(List.of(Part.of("§7" + open.text() + ": " + ticks(open.fast()) + top + ticks(open.slow()) + " at " + Format.number(Math.round(range.low()))
 						+ ". Mine one " + YourNumbers.Open.gems(ticksId) + " shaft to know."))));
 			}
 		}
 		if (gem.strength() != strongest) {
-			lines.add(Sum.of(Part.of("Ticks in boost"), "Ticks in boost × Strength ÷ " + strongest + ", rounded, " + (int) minTicks + " at least",
+			lines.add(Sum.of(Part.of("Ticks in boost"), "Ticks in boost × Strength ÷ " + strongest + rounded,
 					List.of(num(NumberId.BOOST_TICKS, ticks(n.get(NumberId.BOOST_TICKS))), Part.of(" × " + gem.strength() + " ÷ " + strongest)),
-					new Part(ticks(boostTicks), Mark.CALCULATED, List.of("§fTicks in boost on " + gem.name(), Mark.CALCULATED.line()), null, -1), boostTicks, x -> Math.min(x[2], Math.max(minTicks, Math.floor(x[0] * x[1] / strongest + 0.5))), n.get(NumberId.BOOST_TICKS), gem.strength(), ticks));
+					new Part(ticks(boostTicks), Mark.CALCULATED, List.of("§fTicks in boost on " + gem.name(), Mark.CALCULATED.line()), null, -1), boostTicks, x -> Math.min(x[2], data.rounded(x[0] * x[1] / strongest)), n.get(NumberId.BOOST_TICKS), gem.strength(), ticks));
 		}
 		double boost = n.get(NumberId.BOOST);
 		Part boostTicksPart = gem.strength() == strongest ? num(NumberId.BOOST_TICKS, ticks(boostTicks)) : Part.of(ticks(boostTicks));
@@ -1088,7 +1088,7 @@ public final class MathSheet {
 		if (range.low() < range.high()) tip.add("§7Between " + speedRange(range));
 		tip.add("§7From your ticks since the newest patch");
 		return Sum.of(Part.of("Mining speed"), "middle of the speeds all your ticks allow, T on strength S: S × " + factor + " ÷ (T + 0.5) to S × " + factor
-				+ " ÷ (T − 0.5), no top at " + (int) min, numbers, new Part(text, speed.source().mark(), List.copyOf(tip), null, -1),
+				+ " ÷ (T − 0.5)" + (data.fractionalTicks() ? ", ± " + SpeedRange.EXACT_NOISE + " when T isn't whole" : "") + ", no top at " + (int) min, numbers, new Part(text, speed.source().mark(), List.copyOf(tip), null, -1),
 				speed.value(), x -> Double.isInfinite(x[1]) ? x[0] * (x[2] + 0.5) / x[2] : (x[0] + x[1]) / 2, range.low(), range.high(), min);
 	}
 

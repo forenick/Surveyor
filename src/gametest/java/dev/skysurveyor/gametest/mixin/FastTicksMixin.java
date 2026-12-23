@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import dev.skysurveyor.gametest.GameSpeed;
+import dev.skysurveyor.gametest.GametestCompat;
 
 @Mixin(Minecraft.class)
 public abstract class FastTicksMixin {
@@ -26,8 +27,7 @@ public abstract class FastTicksMixin {
 		return millis / GameSpeed.times();
 	}
 
-	@ModifyArg(method = "renderFrame", at = @At(value = "INVOKE",
-			target = "Lcom/mojang/blaze3d/systems/GpuSurface$PresentMode;getSupportedVsyncMode(Ljava/util/Collection;Z)Lcom/mojang/blaze3d/systems/GpuSurface$PresentMode;"), index = 1)
+	@ModifyArg(method = "renderFrame", at = @At(value = "INVOKE", target = GametestCompat.VSYNC_MODE), index = 1)
 	private boolean skysurveyorGametest$noVsync(boolean vsync) {
 		return false;
 	}

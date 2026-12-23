@@ -58,6 +58,8 @@ public final class Learner {
 	private static final int FULL_LAPIS = 200;
 	private static final int FULL_GAPS = 10;
 	private static final int FULL_STATE_SHAFTS = 5;
+	// ends of the speed range closer than this get no ?, a display choice
+	private static final double OPEN_TICKS = 0.5;
 	private static final int FULL_STATE_SPAWNS = 10;
 	static final int MIN_SESSION_SPAWNS = 5;
 	static final long SKIPPED_MILLIS = 120_000;
@@ -71,9 +73,14 @@ public final class Learner {
 	// minedShafts 0 = the mined shafts in the range
 	public record Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
 			Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
-			int minedShafts, String spawnGem, AverageSpawn averageSpawn, Set<Long> without) {
+			int minedShafts, String spawnGem, AverageSpawn averageSpawn, Set<Long> without, boolean fractionalTicks) {
 		Input with(List<SessionSummary> sessions, List<JournalEntry> allTime, Set<Long> without) {
-			return new Input(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, spawnGem, averageSpawn, without);
+			return new Input(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, spawnGem, averageSpawn, without,
+					fractionalTicks);
+		}
+
+		GameData data() {
+			return GameData.of(fractionalTicks);
 		}
 
 		boolean teaches(JournalEntry shaft) {
@@ -895,7 +902,7 @@ public final class Learner {
 		List<TickRead> newest = shafts.window().stream().noneMatch(tracked) ? List.of() : shafts.pick(tracked).shafts().stream()
 				.sorted(Comparator.comparingLong(JournalEntry::enteredAt).reversed()).limit(Layouts.LAST_SHAFTS).map(read).toList();
 		List<TickRead> most = TickRead.most(newest);
-		Range now = TickRead.range(most, data);
+		SpeedRange now = TickRead.range(most, data);
 		Map<Integer, List<Double>> byStrength = new HashMap<>();
 		Map<Integer, List<Double>> cut = new HashMap<>();
 		Set<Integer> valid = new HashSet<>();
@@ -912,20 +919,20 @@ public final class Learner {
 		if (now != null) cut.keySet().removeAll(valid);
 		Map<Integer, Double> medians = new HashMap<>();
 		byStrength.forEach((strength, found) -> medians.put(strength, Stats.median(found)));
-		List<Range> own = new ArrayList<>();
+		List<SpeedRange> own = new ArrayList<>();
 		int basis = 0;
 		for (int strength : data.strengths()) {
 			Double set = typed.get(YourNumbers.ticksOf(strength).key());
 			List<Double> found = byStrength.get(strength);
 			if (set != null && Double.isFinite(set)) {
-				own.add(Range.of(strength, set, data));
+				own.add(SpeedRange.of(strength, set, data));
 				basis++;
 			} else if (found != null) {
-				own.add(Range.of(strength, medians.get(strength), data));
+				own.add(SpeedRange.of(strength, medians.get(strength), data));
 				basis += found.size();
 			}
 		}
-		Range range = Range.overlap(own);
+		SpeedRange range = SpeedRange.overlap(own);
 		if (range == null && now != null) {
 			range = now;
 			basis = most.size();
@@ -942,32 +949,32 @@ public final class Learner {
 					: resolve(id, mine, typed, data.ticks(strength, data.start("speed")));
 			out.put(id, num);
 			if (range == null || range.low() == range.high() || num.source() != Source.CALCULATED) continue;
-			int fast = data.ticks(strength, range.high());
+			double fast = data.ticks(strength, range.high());
 			// low itself isn't in the range, there the ticks already round one up
-			int slow = data.ticks(strength, range.low() * (1 + 1e-9));
-			if (fast != slow) out.put(id, num.withDetail(new Open(fast, slow)));
+			double slow = data.ticks(strength, range.low() * (1 + 1e-9));
+			if (slow - fast >= OPEN_TICKS) out.put(id, num.withDetail(new Open(fast, slow)));
 		}
 		out.put(NumberId.BOOST_TICKS, resolve(NumberId.BOOST_TICKS, boostTicks(shafts, patchStart, data), typed, data.start(NumberId.BOOST_TICKS.key())));
-		if (range == null) return new Speed(new Num(speed, Source.START, null, 0, null));
-		return new Speed(new Num(speed, Source.CALCULATED, null, basis, "shafts"), range.low(), range.high());
+		if (range == null) return new Speed(new Num(speed, Source.START, null, 0, null), data.fractionalTicks());
+		return new Speed(new Num(speed, Source.CALCULATED, null, basis, "shafts"), range.low(), range.high(), data.fractionalTicks());
 	}
 
 	private static Tracked boostTicks(MinedShafts shafts, long patchStart, GameData data) {
 		int strongest = data.strengths().getFirst();
 		return middle(shafts, entry -> {
 			GameData.Gem gem = data.gem(entry.shaftType());
-			Double ticks = entry.mining().boostTicks();
+			Double ticks = data.read(entry.mining()).boostTicks();
 			// no min_ticks check, measured averages in boost go under it
 			return entry.enteredAt() >= patchStart && gem != null && gem.strength() == strongest && ticks != null && ticks > 0 ? ticks : null;
 		});
 	}
 
-	private record TickRead(int strength, double ticks, Range range, boolean tracked) {
+	private record TickRead(int strength, double ticks, SpeedRange range, boolean tracked) {
 		static TickRead of(JournalEntry entry, long patchStart, GameData data) {
 			GameData.Gem gem = data.gem(entry.shaftType());
-			Double shown = entry.mining().shownTicks();
+			Double shown = data.read(entry.mining()).shownTicks();
 			if (entry.enteredAt() < patchStart || gem == null || !Valid.ticks(shown, data)) return null;
-			return new TickRead(gem.strength(), shown, Range.of(gem.strength(), shown, data), YourNumbers.ticksOf(gem.strength()).validTracked(shown));
+			return new TickRead(gem.strength(), shown, SpeedRange.of(gem.strength(), shown, data), YourNumbers.ticksOf(gem.strength()).validTracked(shown));
 		}
 
 		// the speed most shafts agree on, so one odd shaft can't set it. newest has a bit per shaft,
@@ -991,45 +998,15 @@ public final class Learner {
 			return best;
 		}
 
-		static Range range(List<TickRead> group, GameData data) {
+		static SpeedRange range(List<TickRead> group, GameData data) {
 			if (group.isEmpty()) return null;
 			Map<Integer, List<Double>> byStrength = new HashMap<>();
 			for (TickRead read : group) byStrength.computeIfAbsent(read.strength(), s -> new ArrayList<>()).add(read.ticks());
-			List<Range> ranges = new ArrayList<>();
-			byStrength.forEach((strength, ticks) -> ranges.add(Range.of(strength, Stats.median(ticks), data)));
-			double low = ranges.stream().mapToDouble(Range::low).max().orElseThrow();
-			double high = ranges.stream().mapToDouble(Range::high).min().orElseThrow();
-			return new Range(Math.min(low, high), high);
-		}
-	}
-
-	record Range(double low, double high) {
-		static Range of(int strength, double ticks, GameData data) {
-			double factor = strength * data.value("tick_factor");
-			double min = data.value("min_ticks");
-			double fewest = Math.max(min, Math.floor(ticks));
-			double most = Math.max(min, Math.ceil(ticks));
-			return new Range(factor / (most + 0.5), fewest <= min ? Double.POSITIVE_INFINITY : factor / (fewest - 0.5));
-		}
-
-		static Range overlap(List<Range> ranges) {
-			if (ranges.isEmpty()) return null;
-			double low = 0;
-			double high = Double.POSITIVE_INFINITY;
-			for (Range range : ranges) {
-				low = Math.max(low, range.low());
-				high = Math.min(high, range.high());
-			}
-			return low < high ? new Range(low, high) : null;
-		}
-
-		boolean touches(Range other) {
-			return other != null && low <= other.high() && other.low() <= high;
-		}
-
-		double middle(GameData data) {
-			double min = data.value("min_ticks");
-			return Double.isInfinite(high) ? low * (min + 0.5) / min : (low + high) / 2;
+			List<SpeedRange> ranges = new ArrayList<>();
+			byStrength.forEach((strength, ticks) -> ranges.add(SpeedRange.of(strength, Stats.median(ticks), data)));
+			double low = ranges.stream().mapToDouble(SpeedRange::low).max().orElseThrow();
+			double high = ranges.stream().mapToDouble(SpeedRange::high).min().orElseThrow();
+			return new SpeedRange(Math.min(low, high), high);
 		}
 	}
 

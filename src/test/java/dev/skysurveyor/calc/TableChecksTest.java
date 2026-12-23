@@ -65,7 +65,7 @@ class TableChecksTest {
 		}
 
 		GuideRun.Setup setup(LeftOut leftOut) {
-			return new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, entries.getLast().endedAt(), 0, AverageSpawn.AVERAGE, leftOut);
+			return new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, entries.getLast().endedAt(), 0, AverageSpawn.AVERAGE, leftOut, false);
 		}
 
 		GuideRun.Result run(LeftOut leftOut) throws IOException {
@@ -269,7 +269,7 @@ class TableChecksTest {
 	private static LiveGuide.Snapshot snapshot(Played p, LeftOut leftOut) throws IOException {
 		GuideRun.Setup setup = p.setup(leftOut);
 		LiveGuide.Inputs inputs = new LiveGuide.Inputs(0, null, 0, null, 0, null, 0, 0, Map.of(), setup.keyLoot(), setup.range(), null, 5, null,
-				setup.averageSpawn(), 0, 120_000, leftOut, Map.of());
+				setup.averageSpawn(), 0, 120_000, leftOut, Map.of(), false);
 		return new LiveGuide.Snapshot(inputs, setup.millis(), p.entries(), p.mining(), p.breaks(), rules(), setup, SessionBook.NONE);
 	}
 

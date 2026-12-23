@@ -17,6 +17,8 @@ public final class MiningStatsBuilder {
 	private Double cold;
 	private Map<Integer, Integer> coldRes;
 	private Map<String, Integer> effects;
+	private Double exactTicks;
+	private Double exactBlockTicks;
 
 	public static MiningStatsBuilder stats() {
 		return new MiningStatsBuilder();
@@ -24,7 +26,7 @@ public final class MiningStatsBuilder {
 
 	public MiningStats build() {
 		return new MiningStats(millis, setupMillis, blocks, spread, block, ticks, boostTicks, boostMillis, pausedMillis, blockTicks, boostBlocks,
-				cold, coldRes, effects);
+				cold, coldRes, effects, exactTicks, null, exactBlockTicks);
 	}
 
 	public MiningStatsBuilder millis(long value) {
@@ -74,6 +76,12 @@ public final class MiningStatsBuilder {
 
 	public MiningStatsBuilder blockTicks(Double value) {
 		blockTicks = value;
+		return this;
+	}
+
+	public MiningStatsBuilder exact(Double value) {
+		exactTicks = value;
+		exactBlockTicks = value;
 		return this;
 	}
 
