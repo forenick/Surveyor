@@ -36,7 +36,7 @@ public final class PingFinder {
 		return new Ping(x, y, z, distance((step + 1) / (double) STEPS), distance(step / (double) STEPS));
 	}
 
-	public void onPing(Shaft shaft, double x, double y, double z, float pitch, List<Spot> candidates) {
+	public void onPing(Shaft shaft, double x, double y, double z, float pitch, List<Spot> candidates, boolean complete) {
 		forShaft(shaft);
 		if (shaft == null) return;
 		pings.add(ping(x, y, z, pitch));
@@ -45,6 +45,8 @@ public final class PingFinder {
 			if (contradicted(spot, pings)) ruledOut.add(spot);
 		}
 		confirmed.removeAll(ruledOut);
+		// a corpse on a spot missing from the list can sit as far away as a listed one, however many pings agree
+		if (!complete) return;
 		confirmed.addAll(prove(candidates.stream().filter(spot -> !ruledOut.contains(spot)).toList(), pings));
 	}
 

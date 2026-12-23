@@ -130,7 +130,7 @@ public final class LiveCorpses {
 		if (!id.equals("minecraft:" + PING)) return;
 		List<Spot> candidates = map.candidates(now, spots(now));
 		if (candidates.isEmpty()) return;
-		pings.onPing(now, x, y, z, pitch, candidates);
+		pings.onPing(now, x, y, z, pitch, candidates, CorpseSpots.defaults().complete(now.id().id()));
 	}
 
 	public void render() {

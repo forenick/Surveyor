@@ -44,4 +44,10 @@ class CorpseSpotsTest {
 		assertFalse(CorpseSpots.defaults().complete("JASP_1"));
 		assertTrue(CorpseSpots.defaults().complete("TOPA_1"));
 	}
+
+	@Test
+	void opalHasTheFifthSpot() {
+		assertTrue(CorpseSpots.defaults().get("OPAL_1").contains(new CorpseSpots.Spot(-184.6, 4.4, -173.6)));
+		assertTrue(CorpseSpots.defaults().complete("OPAL_1"));
+	}
 }
