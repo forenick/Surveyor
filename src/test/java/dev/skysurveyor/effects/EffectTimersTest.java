@@ -429,4 +429,13 @@ class EffectTimersTest {
 		assertTrue(text.skyblock("§e§lSKYBLOCK"));
 		assertEquals(false, text.skyblock("§e§lBED WARS"));
 	}
+
+	@Test
+	void aRunningEffectTheTabLeftOutIsNoUse() {
+		timers.onTab(0, true, true, effects(38, TAB_FLASK));
+		timers.onTab(1_000, true, true, effects(38));
+		timers.onHeld(2_000, 4, FLASK, 1, () -> FLASK_LORE, false);
+		timers.onTab(3_000, true, true, effects(39, TAB_FLASK));
+		assertEquals(List.of(), used(), "another effect raised the count");
+	}
 }

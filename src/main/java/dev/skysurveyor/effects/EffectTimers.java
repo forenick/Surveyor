@@ -34,6 +34,7 @@ public final class EffectTimers {
 	private Integer footerCount;
 	private Integer widgetCount;
 	private EffectText.Widget lastWidget;
+	private Map<Consumable, Long> leftAtWidget = Map.of();
 	private boolean tabMissing;
 	private Long lastTick;
 	private int version;
@@ -159,6 +160,7 @@ public final class EffectTimers {
 		}
 		widgetCount = widget == null ? null : widget.count();
 		lastWidget = widget;
+		leftAtWidget = Map.copyOf(left);
 		tabMissing = skyblock && tabHasWidgets && (widget == null || leftOut(now, widget));
 	}
 
@@ -183,6 +185,8 @@ public final class EffectTimers {
 
 	// after a warp the lines can come in later than the count, only a higher count means a new effect
 	private boolean isNew(Consumable consumable, EffectTime time, int count) {
+		// the tab can leave out an effect that runs, then its line is new and its time isn't
+		if (leftAtWidget.getOrDefault(consumable, 0L) >= time.millis()) return false;
 		EffectTime before = lastWidget.shown().get(consumable);
 		return before == null ? count > lastWidget.count() : time.millis() - before.millis() >= RENEWED_MILLIS;
 	}
