@@ -8,9 +8,9 @@
 </p>
 
 <p align="center">
-  <a href="../../releases"><img src="https://img.shields.io/github/v/release/forenick/surveyor?include_prereleases&label=Download&labelColor=14181d&color=ffdf5e" alt="Download" height="32"></a>&nbsp;
-  <a href="https://discord.gg/5zt9YnW44d"><img src="https://img.shields.io/badge/Join_the_Discord-14181d?logo=discord&logoColor=white" alt="Join the Discord" height="32"></a>&nbsp;
-  <a href="https://surveyormod.com"><img src="https://img.shields.io/badge/Website_and_docs-14181d" alt="Website and docs" height="32"></a>
+  <a href="../../releases"><picture><source media="(prefers-color-scheme: light)" srcset="docs/buttons/download-light.png"><img src="docs/buttons/download-dark.png" alt="Download" width="120"></picture></a>&nbsp;
+  <a href="https://discord.gg/5zt9YnW44d"><picture><source media="(prefers-color-scheme: light)" srcset="docs/buttons/discord-light.png"><img src="docs/buttons/discord-dark.png" alt="Join the Discord" width="197"></picture></a>&nbsp;
+  <a href="https://surveyormod.com"><picture><source media="(prefers-color-scheme: light)" srcset="docs/buttons/website-light.png"><img src="docs/buttons/website-dark.png" alt="Website and docs" width="180"></picture></a>
 </p>
 
 <p align="center">
