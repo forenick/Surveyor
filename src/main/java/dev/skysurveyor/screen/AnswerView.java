@@ -128,8 +128,9 @@ final class AnswerView {
 		row.gap(COLUMN_GAP);
 		List<FlowLayout> columns = new ArrayList<>();
 		int[] filled = new int[count];
+		// a scroll bar takes its room from the last one
 		for (int i = 0; i < count; i++) {
-			columns.add(UIContainers.verticalFlow(count == 1 ? Sizing.fill(100) : Sizing.fixed(each), Sizing.content()));
+			columns.add(UIContainers.verticalFlow(i == count - 1 ? Sizing.expand() : Sizing.fixed(each), Sizing.content()));
 			row.child(columns.get(i));
 		}
 		for (FlowLayout part : parts.apply(each)) {
