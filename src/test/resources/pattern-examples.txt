@@ -1,0 +1,180 @@
+# format: <key>|<text>, one for every line in patterns.txt
+# leading spaces matter, \n is a line break
+# text from the game, player names made up
+
+spawn.found|WOW! You found a Glacite Mineshaft portal!
+spawn.nearby|MINESHAFT! A Mineshaft portal spawned nearby!
+portal.stand|Steve_1's Mineshaft Portal
+entry.menu|Glacite Mineshaft
+entry.enter|Enter Mineshaft
+entry.queuing|Queuing... (Attempt 1/3)
+scoreboard.shaft_id|12/21/26 m28M AQUA_1
+shaft.id|JADE_1
+tab.mineshaft_area|Area: Mineshaft
+tab.mining_area|Area: Dwarven Mines
+tab.area|Area: Crimson Isle
+tab.stat_cold_resistance| Cold Resistance: 18
+exit.bye|BYE! You got a +1,270 Glacite Powder bonus for leaving a Mineshaft before you died!
+exit.warp|Warping...
+exit.warp|Warping you to your SkyBlock island...
+exit.warp_failed|Couldn't warp you! Try again later. (DYNAMIC_POOL_ERROR)
+death.cold| ☠ You froze to death.
+mayhem|MAYHEM! You received a  Mining Speed buff from your Mineshaft Mayhem perk!
+mayhem|MAYHEM! Your Suspicious Scrap chance was buffed by your Mineshaft Mayhem perk!
+mayhem|MAYHEM! Your Pickaxe Ability cooldown was reduced from your Mineshaft Mayhem perk!
+corpse.extra|MORE! You have spawned 1 additional Frozen Corpse!
+shaft.event|RAFFLE STARTED!
+cave_in|The mineshaft entrance has caved in... it doesn't look like anyone else will be able to get in here.
+tab.corpses_header|Frozen Corpses:
+tab.corpse| Umber: LOOTED
+tab.pity_mineshafts| Glacite Mineshafts: 0/2,000
+tab.mayor| Mayor: Paul
+tab.minister| Minister: Cole
+tab.gear_widget|Pet:
+pet.tab| [Lvl 99] Mole
+pet.tab_none| No pet selected
+pet.chat|Autopet equipped your [Lvl 90] Mole! VIEW RULE
+pet.chat|You summoned your [Lvl 97] Ghoul!
+fiesta.candidate|Cole
+fiesta.perk|Mining Fiesta
+fiesta.drop|Glossy Gemstone
+loot.start|  UMBER CORPSE LOOT!
+loot.bonus|  +1 bonus drop!
+loot.rewards|  REWARDS
+loot.item|    Goblin Egg
+loot.end|▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+# unconfirmed
+loot.key_saved|LUCKY! Your Resourceful perk saved your key from being consumed!
+loot.powder|Glacite Powder
+loot.book|Enchanted Book (Smite VI)
+scoreboard.cold|Cold: 0❄
+campfire.placed|You placed a Portable Campfire!
+campfire.used|You've warmed your feet by your campfire. Your ❄ Cold was reduced by 50!
+pristine|PRISTINE! You found  Flawed Jade Gemstone x30!
+ability.used|You used your Pickobulus Pickaxe Ability!
+ability.expired|Your Mining Speed Boost has expired!
+ability.available|Pickobulus is now available!
+ability.on_cooldown|Your Pickaxe ability is on cooldown for 1s.
+leap.on_cooldown|This ability is on cooldown for 5s.
+tab.ability_header|Pickaxe Ability:
+tab.ability| Pickobulus: 30s
+tab.ability_none| None selected!
+scrap|EXCAVATOR! You found a Suspicious Scrap!
+fossil.essence|3,497/3,497     27,499/100k Drill Fuel     +8 Fossil Essence
+skill.mining|3,812/3,437     94,169/100k Drill Fuel     +2 Mining (473,847,021/0)
+crystal.found|                           ✦ CRYSTAL FOUND
+crystal.name|                            Aquamarine Crystal
+crystal.owned|You have already obtained this Crystal!
+supercraft|You Supercrafted  Fine Onyx Gemstone x2!
+rare_drop|RARE DROP! Glacite Jewel (+125 Magic Find)
+gem.item|Fine Jade Gemstone
+gem.any_tier|Fine Jade Gemstone
+crystal.item|Jade Crystal
+stash.count|             You have 7,311,550 materials stashed away!
+stash.transfer|You have successfully transferred your items from this stash to your sacks!
+sacks|[Sacks] +20 items. (Last 5s.)
+sacks.item|  +93 Glacite (Mining Sack)
+sacks.other|  +7 other items.
+# unconfirmed
+chat.private|From [MVP+] Steve_1: hi
+chat.private|Friend > Steve_1 joined.
+chat.private|[89] ⚝ [MVP] Steve_1: hi
+chat.sender|Steve_1: hi
+chat.sender_tagged|[89] ⚝ [MVP] Steve_1: hi
+badge.chat|[89] ⚝ [MVP] Steve_1: hi
+# unconfirmed
+badge.chat|Guild > [VIP] Steve_1: hi
+# unconfirmed
+badge.chat|From Steve_1: hi
+badge.tab|[89] Steve_1 ⚝
+badge.island|           Island
+badge.member|Steve_1
+badge.friends|-----------------------------------------------------\n                           Friends (Page 1 of 4) >>
+badge.friend|Steve_1 is currently offline
+badge.lore|Seller: [MVP+] Steve_1
+badge.lore| for 26k coins by [MVP+] Steve_1
+badge.lore|Trading with [MVP+] Steve_1.
+badge.lore| Steve_1: Tank (38)
+badge.lore|[T] Steve_1 [38 | 0] [0.0 | 0.0] [NO PB]
+badge.own_rank|§7Seller: §b[MVP] Steve_1
+recorder.ranked|[VIP] Steve_1: hi
+consumable.pristine_potato|Chilled Pristine Potato
+consumable.filet_o_fortune|Filet O' Fortune
+consumable.cold_resistance|Cold Resistance IV Splash Potion
+consumable.fiesta_flask|Fiesta Flask
+consumable.duration|Duration: 60m
+consumable.duration|Cold Resistance IV (51:12)
+consumable.buff|BUFF! You splashed yourself with Cold Resistance IV! Press TAB or type /effects to view your active effects!
+effect.pristine_potato|Chilled Pristine Potato
+effect.filet_o_fortune|Filet O' Fortune
+effect.cold_resistance|Cold Resistance
+effect.fiesta_flask|Fiesta Flask
+effect.line|Fiesta Flask I 54m
+effect.footer_start|Active Effects
+effect.footer_count|You have 2 non-god effects.
+effect.widget_start|Active Effects: (2)
+effect.widget_line| God Potion: 19h
+effect.tab_info|               Info
+effect.screen|Active Effects
+effect.screen_name|Cold Resistance IV
+effect.screen_time|Remaining: 49:06
+effect.screen_time|3:42
+scoreboard.skyblock|SKYBLOCK
+cake.eaten|Yum! You gain +5 Mining Fortune for 48 hours!
+cake.tab|Century Cakes: 4h (19/20)
+deployable.stand|Titanium Lantern 174s
+deployable.removed|Your previous Will-o'-wisp was removed!
+deployable.despawned|Your Will-o'-wisp despawned.
+deployable.item|Mining Deployable
+scoreboard.server|12/22/26 m3W
+gear.equipment_screen|Stats & Equipment
+gear.pets_screen|Pets
+gear.bag_screen|Accessory Bag
+gear.search_off|Click to search!
+gear.hotm_screen|Heart of the Mountain
+gear.close|Close
+gear.pet_name|[Lvl 100] Scatha
+gear.tab_pet|Pet:
+gear.perk_level|Level 20
+gear.perk_enabled|ENABLED
+gear.perk_disabled|DISABLED
+gear.perk_unlocked|UNLOCKED
+# unconfirmed
+gear.perk_upgrade|=====[ UPGRADE ]=====
+gear.hotm_slot|Heart of the Mountain Slot
+gear.hotm_tree|Current: crystaline
+gear.loadouts_screen|(1/3) Loadouts
+gear.loadout_line|Helmet:  Ancient Spirit Mask ✪✪✪✪✪
+gear.loadout_equipped|You equipped spawning!
+gear.next_page|Next Page
+gear.previous_page|Previous Page
+gear.scroll_up|Scroll Up
+gear.scroll_down|Scroll Down
+gear.hotm_top|Tier 10
+gear.hotm_bottom|Tier 1
+gear.hotm_tier|Tier 9
+gear.attributes_screen|(1/12) Attribute Menu
+gear.attribute_source|Source: Mist Shard (C2)
+gear.attribute_level|Attribute Level: 9
+gear.levels_screen|Ways to Level Up
+gear.xp_essence_screen|Tasks ➜ Essence Shop
+gear.xp_consumables_screen|Tasks ➜ Consumables
+gear.xp_shop|✖ Ice Essence Shop
+gear.xp_perk|✖ Deadly Greed (0/5)
+gear.xp_each|Gain +10 XP by eating a Reaper Pepper
+gear.xp_have|74/100 XP
+gear.levels_home|SkyBlock Leveling
+gear.levels_ways|Ways to Level Up
+gear.levels_essence|Essence Shop Tasks
+gear.levels_consumables|Consumables Tasks
+gear.go_back|Go Back
+gear.storage_screen|Ender Chest (8/9)
+trade.done|Trade completed with [MVP+] Steve_1!
+trade.coins_in| + 67 coins
+trade.coins_out| - 6M coins
+trade.items_in| + 1x Enchanted Book
+trade.items_out| - 48x Enchanted Rabbit Hide
+trade.menu|You                  Steve_1
+trade.menu_coins|5M coins
+trade.menu_exact|(5,000,000)
+log.keep| Pristine: 2
