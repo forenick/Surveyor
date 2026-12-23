@@ -329,7 +329,7 @@ final class UpgradeShots {
 		context.waitTicks(3);
 		if (has(context, label("Your menus"))) throw new AssertionError("Done kept the menus open");
 		view(context, "Powder");
-		context.runOnClient(mc -> MenuGuideOverlay.started(Menu.PETS, back(mc.gui.screen())));
+		context.runOnClient(mc -> MenuGuideOverlay.started(Menu.PETS, back(mc.gui.screen(), "UpgradesPage")));
 		context.setScreen(() -> ProgressionShots.fakeMenu("(1/3) Pets"));
 		context.waitTicks(10);
 		context.setScreen(() -> null);
@@ -340,12 +340,12 @@ final class UpgradeShots {
 	}
 
 	// the same way back the buttons give along
-	private static Supplier<Screen> back(Screen screen) {
+	static Supplier<Screen> back(Screen screen, String of) {
 		try {
 			Field pages = SurveyorScreen.class.getDeclaredField("pages");
 			pages.setAccessible(true);
 			for (Object page : ((Map<?, ?>) pages.get(screen)).values()) {
-				if (!page.getClass().getSimpleName().equals("UpgradesPage")) continue;
+				if (!page.getClass().getSimpleName().equals(of)) continue;
 				Field menus = page.getClass().getDeclaredField("menus");
 				menus.setAccessible(true);
 				Field back = menus.get(page).getClass().getDeclaredField("back");
@@ -354,7 +354,7 @@ final class UpgradeShots {
 				Supplier<Screen> out = (Supplier<Screen>) back.get(menus.get(page));
 				return out;
 			}
-			throw new AssertionError("No Upgrades page");
+			throw new AssertionError("No " + of);
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError(e);
 		}
@@ -421,7 +421,7 @@ final class UpgradeShots {
 		context.setScreen(() -> null);
 	}
 
-	private static void gear(ClientGameTestContext context, Gear gear) {
+	static void gear(ClientGameTestContext context, Gear gear) {
 		context.runOnClient(mc -> {
 			try {
 				Field field = Surveyor.PROGRESSION.getClass().getDeclaredField("gear");
@@ -455,12 +455,12 @@ final class UpgradeShots {
 		return context.computeOnClient(mc -> of.apply(Surveyor.PROGRESSION_ROWS.result()));
 	}
 
-	private static void escape(ClientGameTestContext context) {
+	static void escape(ClientGameTestContext context) {
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 	}
 
-	private static void must(ClientGameTestContext context, Finder finder, String wrong) {
+	static void must(ClientGameTestContext context, Finder finder, String wrong) {
 		if (!has(context, finder)) throw new AssertionError(wrong);
 	}
 }

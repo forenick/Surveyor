@@ -172,6 +172,7 @@ class PackageRulesTest {
 				"screen/GuidePanel -> Surveyor",
 				"screen/GuideSide -> Surveyor",
 				"screen/GuideTable -> Surveyor",
+				"screen/HotmPage -> Surveyor",
 				"screen/ItemIcons -> Surveyor",
 				"screen/JournalData -> Surveyor",
 				"screen/JournalScreen -> Surveyor",

@@ -47,18 +47,18 @@ import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.util.DataFolder;
 
 public class HotmPlanShots implements FabricClientGameTest {
-	private static final long AT = 4_102_444_900_000L;
-	private static final String TUNNEL = """
+	public static final long AT = 4_102_444_900_000L;
+	public static final String TUNNEL = """
 			Mining Speed=1, Mining Speed Boost=1, Precision Mining=1, Mining Fortune=1, Efficient Miner=1, Sky Mall=1, Old-School=1, Professional=1, Mole=1,
 			Gem Lover=1, Daily Grind=1, Core of the Mountain=10, Blockhead=1, Speedy Mineman=41, Fortunate Mineman=50, No Stone Unturned=50, Warm Heart=50,
 			Surveyor=20, Mineshaft Mayhem=1, Metal Head=20, Eager Adventurer=100, Crystalline=50, Gifts from the Departed=100, Mining Master=10,
 			Dead Man's Chest=50, Vanguard Seeker=50""";
-	private static final String SHAFT = """
+	public static final String SHAFT = """
 			Mining Speed=50, Mining Speed Boost=1, Precision Mining=1, Mining Fortune=50, Efficient Miner=100, Sky Mall=1, Old-School=20, Professional=140,
 			Mole=200, Gem Lover=20, Seasoned Mineman=100, Front Loaded=1, Core of the Mountain=10, Keep It Cool=1, Speedy Mineman=50, Powder Buff=50,
 			Fortunate Mineman=50, Miner's Blessing=1, No Stone Unturned=50, Strong Arm=100, Steady Hand=100, Warm Heart=50, Surveyor=20, Rags to Riches=50,
 			Eager Adventurer=100, Mining Master=10""";
-	private static final List<String> MAXED = List.of("Mining Speed", "Mining Fortune", "Efficient Miner", "Old-School", "Professional", "Mole", "Gem Lover",
+	public static final List<String> MAXED = List.of("Mining Speed", "Mining Fortune", "Efficient Miner", "Old-School", "Professional", "Mole", "Gem Lover",
 			"Blockhead", "Speedy Mineman");
 
 	private final LiveHotmPlans plans = Surveyor.HOTM_PLANS;
@@ -270,7 +270,7 @@ public class HotmPlanShots implements FabricClientGameTest {
 		context.takeScreenshot(shot);
 	}
 
-	private Screen fakeMenu(int top) {
+	public static Screen fakeMenu(int top) {
 		SimpleContainer box = new SimpleContainer(54);
 		for (int i = 0; i < 54; i++) box.setItem(i, named(Items.STAINED_GLASS_PANE.black(), " "));
 		for (int row = 0; row < 5; row++) {
@@ -291,8 +291,8 @@ public class HotmPlanShots implements FabricClientGameTest {
 		return new ContainerScreen(ChestMenu.sixRows(1, inventory, box), inventory, Component.literal("Heart of the Mountain"));
 	}
 
-	private ItemStack perk(HotmTree.Perk perk) {
-		int level = plans.plan().now().level(perk);
+	private static ItemStack perk(HotmTree.Perk perk) {
+		int level = Surveyor.HOTM_PLANS.plan().now().level(perk);
 		ItemStack stack = named(level == 0 ? Items.COAL : Items.EMERALD, "§e" + perk.name());
 		String first = perk.max() == 1 ? "§7Gives something." : "§7Level " + Math.max(1, level) + "§8/" + perk.max();
 		stack.set(DataComponents.LORE, new ItemLore(List.of(Component.literal(first), Component.literal(level == 0 ? "§7Cost" : "§a§lENABLED"))));
@@ -328,7 +328,7 @@ public class HotmPlanShots implements FabricClientGameTest {
 		if (!ok) throw new AssertionError(what);
 	}
 
-	private static void feed(String name, boolean shaft, String levels, List<String> off, long at) {
+	public static void feed(String name, boolean shaft, String levels, List<String> off, long at) {
 		Map<String, Integer> have = new HashMap<>();
 		for (String part : levels.split(",\\s+")) have.put(part.substring(0, part.indexOf('=')), Integer.parseInt(part.substring(part.indexOf('=') + 1)));
 		HotmTree table = HotmTree.defaults();

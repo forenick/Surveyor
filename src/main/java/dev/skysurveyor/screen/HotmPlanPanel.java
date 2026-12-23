@@ -4,10 +4,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.UIComponents;
@@ -24,8 +22,6 @@ import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -33,37 +29,27 @@ import dev.skysurveyor.progression.HotmPlan;
 import dev.skysurveyor.progression.HotmPlan.Changes;
 import dev.skysurveyor.progression.HotmPlan.Step;
 import dev.skysurveyor.progression.HotmText;
-import dev.skysurveyor.progression.HotmTree.Kind;
 import dev.skysurveyor.progression.HotmTree.Perk;
-import dev.skysurveyor.progression.HotmWorth;
 import dev.skysurveyor.progression.LiveHotmPlans;
 import dev.skysurveyor.progression.LiveHotmPlans.View;
 import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.util.Guard;
 
-import static dev.skysurveyor.progression.HotmTree.TIERS;
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class HotmPlanPanel {
-	private static final int HALF = 5;
-	private static final int COLUMNS = 9;
-	private static final int GAME_HEIGHT = 222;
 	private static final int GAP = 4;
 	private static final int PAD = 5;
 	private static final int LINE = 11;
 	private static final int SIDE_WIDE = 170;
 	private static final int RULE = 0x1CFFFFFF;
-	private static final int ADDED = 0x55FFFF55;
-	private static final int REMOVED = 0x66FF5555;
-	private static final String TITLE = "Heart of the Mountain";
 	private static final String BEST = "Best tree";
-	private static final String UP = "Scroll Up";
-	private static final String DOWN = "Scroll Down";
 
 	private final LiveHotmPlans plans;
 	private final Supplier<ButtonComponent> open;
 	private final HotmSavesPopup saves;
+	private final HotmBoard board;
 	private final Map<UIComponent, String> rows = new HashMap<>();
 	private Page page;
 	private FlowLayout side;
@@ -71,15 +57,15 @@ final class HotmPlanPanel {
 	private HotmChest chest;
 	private int sideWidth;
 	private int screenHeight;
-	private int tiers = TIERS;
-	private int top = HALF;
 	private int shown;
-	private HotmPlan asked;
 
 	HotmPlanPanel(LiveHotmPlans plans, Supplier<ButtonComponent> open, Dropdown.Open dropdown) {
 		this.plans = plans;
 		this.open = open;
 		saves = new HotmSavesPopup(plans, dropdown);
+		board = new HotmBoard(plans, () -> {
+			if (plans.version() != shown) fill();
+		});
 	}
 
 	static List<String> help() {
@@ -92,7 +78,7 @@ final class HotmPlanPanel {
 		sideWidth = Math.min(SIDE_WIDE, (width - HotmChest.WIDTH) / 2 - GAP - ScreenParts.PADDING);
 		page = new Page((width - HotmChest.WIDTH) / 2 - ScreenParts.PADDING);
 		scroll = null;
-		asked = null;
+		board.forget();
 		plans.refresh();
 		fill();
 		content.child(page);
@@ -121,7 +107,7 @@ final class HotmPlanPanel {
 		}
 		if (chest == null || chest.parent() != page) {
 			page.clearChildren();
-			chest = new HotmChest(TITLE);
+			chest = new HotmChest(HotmBoard.TITLE);
 			side = UIContainers.verticalFlow(Sizing.fixed(sideWidth), Sizing.fixed(0));
 			side.surface(PANEL);
 			side.padding(Insets.of(PAD, PAD, PAD, PAD - KeptScroll.GUTTER));
@@ -129,7 +115,7 @@ final class HotmPlanPanel {
 			page.child(side);
 			page.child(chest);
 		}
-		slots();
+		board.on(chest);
 		side.clearChildren();
 		View view = plans.view();
 		if (view == null) return;
@@ -163,10 +149,8 @@ final class HotmPlanPanel {
 	}
 
 	private ButtonComponent best() {
-		boolean sure = asked == plans.plan();
-		ButtonComponent out = PackButton.sized(sure ? "§cReplace?" : BEST, 8, b -> Guard.run("hotm best tree", () -> {
-			if (sure || !plans.unsaved()) plans.best();
-			else asked = plans.plan();
+		ButtonComponent out = PackButton.sized(board.bestText(), 8, b -> Guard.run("hotm best tree", () -> {
+			board.best();
 			fill();
 		}));
 		out.active(plans.hasBetter());
@@ -180,96 +164,11 @@ final class HotmPlanPanel {
 		row.gap(GAP);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		row.child(UIComponents.item(new ItemStack(Items.EMERALD)));
-		LabelComponent name = label("§f" + TITLE);
+		LabelComponent name = label("§f" + HotmBoard.TITLE);
 		name.horizontalSizing(Sizing.expand());
 		row.child(name);
 		row.child(open.get());
 		return row;
-	}
-
-	private void slots() {
-		List<HotmChest.Slot> out = new ArrayList<>();
-		HotmPlan plan = plans.plan();
-		int first = tiers == TIERS ? TIERS : top;
-		for (int row = 0; row < tiers; row++) {
-			int tier = first - row;
-			boolean open = tier <= plan.now().tier();
-			// locked pane colour unconfirmed
-			Item pane = open ? Items.STAINED_GLASS_PANE.lime() : Items.STAINED_GLASS_PANE.red();
-			out.add(new HotmChest.Slot(row, 0, pane, tier > 1 ? "" + tier : null, 0, null, () -> List.of((open ? "§aTier " : "§cTier ") + tier), null));
-			for (int column = 1; column < COLUMNS; column++) {
-				Perk perk = plan.table().at(tier, column + 1);
-				if (perk != null) out.add(perk(plan, perk, row, column));
-				else if (row == 0 && column == COLUMNS - 1 && first < TIERS) out.add(arrow(row, UP, TIERS));
-				else out.add(pane(row, column));
-			}
-		}
-		String other = plans.otherTree();
-		for (int column = 0; column < COLUMNS; column++) {
-			out.add(switch (column) {
-				case 2 -> new HotmChest.Slot(tiers, column, Items.CHEST, null, 0, null, () -> HotmText.trees(plans.tree(), other),
-						other == null ? null : left(() -> {
-							plans.swap();
-							fill();
-						}));
-				// stand-ins, real heads' skins unknown
-				case 4 -> new HotmChest.Slot(tiers, column, Items.AMETHYST_BLOCK, null, 0, null, () -> HotmText.left(plan, view(plan).changes()), null);
-				case 7 -> new HotmChest.Slot(tiers, column, Items.TNT, null, 0, null, () -> List.of("§cStart over", "§7Puts your own tree back."),
-						left(() -> {
-							plans.startOver();
-							fill();
-						}));
-				case COLUMNS - 1 -> tiers < TIERS && first == TIERS ? arrow(tiers, DOWN, HALF) : pane(tiers, column);
-				default -> pane(tiers, column);
-			});
-		}
-		chest.slots(out);
-	}
-
-	private static HotmChest.Slot pane(int row, int column) {
-		return new HotmChest.Slot(row, column, Items.STAINED_GLASS_PANE.black(), null, 0, null, null, null);
-	}
-
-	private HotmChest.Slot arrow(int row, String text, int to) {
-		return new HotmChest.Slot(row, COLUMNS - 1, Items.ARROW, null, 0, text, () -> List.of("§a" + text), left(() -> {
-			top = to;
-			slots();
-		}));
-	}
-
-	private static Consumer<MouseButtonEvent> left(Runnable click) {
-		return event -> {
-			if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) click.run();
-		};
-	}
-
-	private HotmChest.Slot perk(HotmPlan plan, Perk perk, int row, int column) {
-		int level = plan.level(perk);
-		int now = plan.now().level(perk);
-		String count = level == 0 || level == perk.max() || perk.kind() == Kind.CORE ? null : (level == now ? "" : "§e") + level;
-		return new HotmChest.Slot(row, column, item(plan, perk, level), count, level > now ? ADDED : level < now ? REMOVED : 0, perk.name(),
-				() -> HotmText.perk(plan, view(plan).worth(), perk), event -> click(perk, event));
-	}
-
-	private static Item item(HotmPlan plan, Perk perk, int level) {
-		if (perk.kind() == Kind.CORE || plan.off(perk)) return Items.REDSTONE_BLOCK;
-		if (perk.kind() == Kind.ABILITY) return level == 0 ? Items.COAL_BLOCK : Items.EMERALD_BLOCK;
-		return level == 0 ? Items.COAL : level == perk.max() ? Items.DIAMOND : Items.EMERALD;
-	}
-
-	private void click(Perk perk, MouseButtonEvent event) {
-		HotmPlan plan = plans.plan();
-		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
-			plans.change(plan.up(perk, event.hasControlDownWithQuirk() ? perk.max() : event.hasShiftDown() ? 10 : 1));
-		} else if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
-			plans.change(plan.down(perk, event.hasShiftDown() ? perk.max() : 1));
-		}
-		if (plans.version() != shown) fill();
-	}
-
-	private View view(HotmPlan plan) {
-		View view = plans.view();
-		return view != null && view.plan() == plan ? view : View.of(plans.tree(), plan, HotmWorth.NONE);
 	}
 
 	private FlowLayout side(View view) {
@@ -362,10 +261,7 @@ final class HotmPlanPanel {
 
 	private String lit(int mouseX, int mouseY) {
 		if (scroll == null || !scroll.isInBoundingBox(mouseX, mouseY)) return null;
-		String name = ScreenParts.pick(rows, mouseX, mouseY, c -> true);
-		if (name == null || tiers == TIERS) return name;
-		int tier = plans.plan().table().perk(name).tier();
-		return tier > top ? UP : tier <= top - HALF ? DOWN : name;
+		return board.lit(ScreenParts.pick(rows, mouseX, mouseY, c -> true));
 	}
 
 	private final class Page extends FlowLayout {
@@ -383,15 +279,9 @@ final class HotmPlanPanel {
 		}
 
 		private void place() {
-			int fits = height >= GAME_HEIGHT ? TIERS : HALF;
-			if (fits != tiers) {
-				tiers = fits;
-				slots();
-			}
-			int high = HotmChest.height(tiers + 1);
+			int high = board.fit(height);
 			int above = screenHeight - ScreenParts.PADDING - height;
-			// the chest sits where the game opens the real menu, GAME_HEIGHT is its six row chest with the inventory
-			int y = Math.max(0, Math.min((screenHeight - GAME_HEIGHT) / 2 - above, height - high));
+			int y = Math.max(0, Math.min((screenHeight - HotmBoard.GAME_HEIGHT) / 2 - above, height - high));
 			chest.verticalSizing(Sizing.fixed(high));
 			chest.positioning(Positioning.absolute(left, y));
 			side.verticalSizing(Sizing.fixed(high));
