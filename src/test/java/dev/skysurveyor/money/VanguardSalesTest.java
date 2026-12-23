@@ -295,6 +295,24 @@ class VanguardSalesTest {
 	}
 
 	@Test
+	void anExcludedShaftTakesItsSaleOut() {
+		SessionSummary session = session();
+		JournalEntry vanguard = session.entries().get(0);
+		JournalEntry other = session.entries().get(1);
+		Sale sale = new Sale(START + 17 * MIN, vanguard.enteredAt(), 12_000_000, START);
+		SessionMoney out = new SessionMoney(valuer(), Excluded.of(Set.of(vanguard.enteredAt())), sold(ON, sale));
+		assertNull(out.of(session).sold());
+		assertEquals(10_000_000, out.of(session).coins(), 1e-6);
+		assertNull(out.between(session, session.start(), session.end()).sold());
+		assertEquals(10_000_000, out.breakdown(session).total(), 1e-6);
+		assertNull(out.sold(List.of(START)));
+		assertEquals(0, out.paidAfter(START, START), 1e-6);
+		assertEquals(12_000_000, out.sold(vanguard), 1e-6, "its own row");
+		SessionMoney keeps = new SessionMoney(valuer(), Excluded.of(Set.of(other.enteredAt())), sold(ON, sale));
+		assertEquals(12_000_000, keeps.of(session).sold(), 1e-6);
+	}
+
+	@Test
 	void eachShaftShowsItsOwnSale() {
 		SessionSummary session = session();
 		JournalEntry vanguard = session.entries().get(0);
