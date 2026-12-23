@@ -15,7 +15,7 @@
 			<property name="countEmpty" value="false"/>
 		</module>
 		<module name="CyclomaticComplexity">
-			<property name="max" value="25"/>
+			<property name="max" value="20"/>
 			<property name="switchBlockAsSingleDecisionPoint" value="true"/>
 		</module>
 

@@ -34,7 +34,7 @@ Tests that need real game logs skip without them, because the logs hold chat and
 - Every call from the game into the mod runs inside `Guard`, so an error gets logged and doesn't crash the game.
 - Parsing and maths stay in classes without Minecraft imports, so the tests can reach them.
 - File and network work stays off the render thread.
-- Checkstyle runs with the build: a method is at most 80 lines, with a complexity of at most 25. Methods that were longer before are listed in `config/checkstyle/suppressions.xml`, and their numbers only go down.
+- Checkstyle runs with the build: a method is at most 80 lines, with a complexity of at most 20. Methods that were longer before are listed in `config/checkstyle/suppressions.xml`, and their numbers only go down.
 - Code that differs per Minecraft version goes in `McCompat`. Each version has its own in `versions/<version>/`, next to its library versions.
 
 ## AI
