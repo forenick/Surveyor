@@ -142,7 +142,7 @@ import static dev.skysurveyor.screen.ScreenParts.withTips;
 import static dev.skysurveyor.screen.ScreenParts.wrapped;
 
 public final class JournalScreen extends OwoScreen implements PageHost {
-	private enum Tab { OVERVIEW, STATS, GUIDE, PROGRESSION }
+	enum Tab { OVERVIEW, STATS, GUIDE, PROGRESSION }
 
 	private record ShiftTip(FlowLayout row, List<ClientTooltipComponent> normal, List<ClientTooltipComponent> shifted) {
 	}
@@ -255,9 +255,13 @@ public final class JournalScreen extends OwoScreen implements PageHost {
 	}
 
 	public static JournalScreen onProgression() {
+		return on(Tab.PROGRESSION);
+	}
+
+	static JournalScreen on(Tab tab) {
 		Surveyor.MONEY.refresh();
 		JournalScreen screen = new JournalScreen();
-		screen.tab = Tab.PROGRESSION;
+		screen.tab = tab;
 		return screen;
 	}
 
@@ -765,11 +769,7 @@ public final class JournalScreen extends OwoScreen implements PageHost {
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		panel.gap(4);
 		panel.child(wrapped("§fNo shafts yet"));
-		if (tab == Tab.STATS) {
-			panel.child(wrapped("§7Fills in from your first shaft."));
-		} else {
-			panel.child(wrapped("§7Each shaft shows up here when you leave it."));
-		}
+		panel.child(wrapped(tab == Tab.STATS ? "§7Fills in from your first shaft." : "§7Each shaft shows up here when you leave it."));
 		return panel;
 	}
 

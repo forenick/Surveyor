@@ -188,7 +188,9 @@ class PackageRulesTest {
 				"screen/ReportScreen -> Surveyor",
 				"screen/SessionFields -> Surveyor",
 				"screen/SettingsPreviews -> Surveyor",
-				"screen/SettingsScreen -> Surveyor");
+				"screen/SessionsPage -> Surveyor",
+				"screen/SettingsScreen -> Surveyor",
+				"screen/SurveyorScreen -> Surveyor");
 	}
 
 	@Test

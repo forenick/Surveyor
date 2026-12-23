@@ -29,9 +29,20 @@ public class PackButton extends ButtonComponent {
 				b.getWidth(), b.getHeight(), colour);
 	}
 
+	private static final ButtonComponent.Renderer LIT = (graphics, b, delta) -> {
+		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITES.disabled(), b.getX(), b.getY(), b.getWidth(), b.getHeight());
+		graphics.drawRectOutline(b.getX() + 1, b.getY() + 1, b.getWidth() - 2, b.getHeight() - 2, 0x80FFFF55);
+	};
+
 	public PackButton(Component text, Consumer<ButtonComponent> onPress) {
 		super(text, onPress);
 		renderer(RENDERER);
+	}
+
+	// some packs draw pressed and normal buttons the same, so a picked one has its own edge
+	PackButton lit() {
+		renderer(LIT);
+		return this;
 	}
 
 	public static ButtonComponent button(Component text, Consumer<ButtonComponent> onPress) {

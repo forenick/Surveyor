@@ -1,0 +1,148 @@
+package dev.skysurveyor.screen;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.container.UIContainers;
+import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.UIComponent;
+import io.wispforest.owo.ui.core.VerticalAlignment;
+import net.minecraft.client.gui.Font;
+
+import static dev.skysurveyor.screen.ScreenParts.clip;
+import static dev.skysurveyor.screen.ScreenParts.label;
+import static dev.skysurveyor.screen.ScreenParts.wrapped;
+
+// draws a page's Answer: a panel on the right, or a strip on top when the screen is narrow
+final class AnswerView {
+	static final String SCROLL = "answer";
+	static final int PAD = 10;
+	private static final int STRIP_GAP = 8;
+	private static final int COLUMN_GAP = 14;
+	private static final int COLUMN = 150;
+
+	private AnswerView() {
+	}
+
+	static FlowLayout cardFrame(Metrics look) {
+		FlowLayout card = UIContainers.verticalFlow(Sizing.fixed(look.card()), Sizing.fill(100));
+		card.surface(Parts.PANEL);
+		card.padding(Insets.of(PAD));
+		return card;
+	}
+
+	static FlowLayout stripFrame(Metrics look) {
+		FlowLayout strip = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(look.strip()));
+		strip.surface(Parts.PANEL);
+		strip.padding(Insets.horizontal(look.pad()));
+		strip.gap(STRIP_GAP);
+		strip.verticalAlignment(VerticalAlignment.CENTER);
+		return strip;
+	}
+
+	static void card(FlowLayout card, Page page, PageHost host, Metrics look) {
+		Answer answer = page.answer();
+		int width = look.card() - 2 * PAD;
+		card.child(Parts.pair(answer.title(), answer.side()));
+		FlowLayout body = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		if (!answer.big().isEmpty()) {
+			UIComponent big = new BigText(answer.big(), width);
+			big.margins(Insets.of(7, 6, 0, 0));
+			body.child(big);
+		}
+		if (!answer.line().isEmpty()) {
+			FlowLayout line = Parts.pair(answer.line(), answer.lineSide());
+			if (answer.better()) line.child(0, arrow());
+			body.child(line);
+		}
+		page.details(look, width).forEach(body::child);
+		foot(card, body, page.buttons(), host, width);
+	}
+
+	private static UIComponent arrow() {
+		UIComponent arrow = new UpArrow();
+		arrow.margins(Insets.right(3));
+		return arrow;
+	}
+
+	static void panel(FlowLayout into, Page.Panel panel, PageHost host, int width) {
+		into.child(Parts.pair(panel.title(), panel.side()));
+		FlowLayout body = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		panel.body().accept(body);
+		foot(into, body, panel.buttons(), host, width);
+	}
+
+	static void columns(FlowLayout into, Page page, PageHost host, Metrics look, int width) {
+		int count = Math.clamp((width + COLUMN_GAP) / (COLUMN + COLUMN_GAP), 1, 3);
+		int each = (width - COLUMN_GAP * (count - 1)) / count;
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		row.gap(COLUMN_GAP);
+		List<FlowLayout> columns = new ArrayList<>();
+		int[] filled = new int[count];
+		for (int i = 0; i < count; i++) {
+			columns.add(UIContainers.verticalFlow(Sizing.fixed(each), Sizing.content()));
+			row.child(columns.get(i));
+		}
+		for (FlowLayout part : page.details(look, each)) {
+			int shortest = 0;
+			for (int i = 1; i < count; i++) if (filled[i] < filled[shortest]) shortest = i;
+			if (filled[shortest] == 0) part.children().getFirst().margins(Insets.bottom(Parts.SECTION_UNDER));
+			columns.get(shortest).child(part);
+			filled[shortest] += part.children().size();
+		}
+		foot(into, row, page.buttons(), host, width);
+	}
+
+	private static void foot(FlowLayout into, FlowLayout body, List<ButtonComponent> buttons, PageHost host, int width) {
+		KeptScroll scroll = host.scroll(Sizing.fill(100), Sizing.expand(), body);
+		scroll.tag(SCROLL);
+		into.child(scroll);
+		if (buttons.isEmpty()) return;
+		FlowLayout row = Parts.buttons(buttons, width);
+		row.margins(Insets.top(PAD));
+		into.child(row);
+	}
+
+	static void strip(FlowLayout strip, Answer answer, ButtonComponent fold, List<ButtonComponent> buttons, Font font, int width) {
+		int room = width - 2 * strip.padding().get().left();
+		if (fold != null) {
+			strip.child(fold);
+			room -= fold.horizontalSizing().get().value + STRIP_GAP;
+		}
+		if (answer == null) return;
+		FlowLayout right = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+		right.gap(Parts.BUTTON_GAP);
+		for (ButtonComponent button : buttons) {
+			right.child(button);
+			room -= button.horizontalSizing().get().value + Parts.BUTTON_GAP;
+		}
+		if (!answer.big().isEmpty()) {
+			strip.child(new BigText(answer.big(), room));
+			room -= 2 * font.width(answer.big()) + STRIP_GAP;
+		}
+		FlowLayout lines = UIContainers.verticalFlow(Sizing.expand(), Sizing.content());
+		lines.gap(2);
+		int text = Math.max(0, room - STRIP_GAP);
+		if (!answer.stripLine().isEmpty()) {
+			FlowLayout line = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+			if (answer.better()) line.child(arrow());
+			line.child(label(clip(font, answer.stripLine(), answer.better() ? text - UpArrow.WIDTH - 3 : text)));
+			lines.child(line);
+		}
+		if (!answer.stripUnder().isEmpty()) lines.child(label(clip(font, answer.stripUnder(), text)));
+		strip.child(lines);
+		strip.child(right);
+	}
+
+	static Page.Panel help(String title, List<Page.Help> parts, Runnable close) {
+		return new Page.Panel("§f" + title, "", body -> {
+			for (Page.Help part : parts) {
+				body.child(Parts.section(part.title()));
+				body.child(wrapped("§f" + part.text()));
+			}
+		}, List.of(Parts.button("Done", close)));
+	}
+}

@@ -39,6 +39,13 @@ final class ItemIcons {
 		return cache.computeIfAbsent("#" + id, key -> createById(id, name));
 	}
 
+	// SkyBlock's own look comes with Hypixel's server pack, without it every gem is the same item
+	boolean ownLook(String name) {
+		SkyblockItems.Info info = items.get(name);
+		Identifier model = info == null || info.model() == null ? null : Identifier.tryParse(info.model());
+		return model != null && isLoaded(model);
+	}
+
 	static ItemStack head(String id, String value, String signature) {
 		ItemStack stack = new ItemStack(Items.PLAYER_HEAD);
 		CompoundTag data = new CompoundTag();

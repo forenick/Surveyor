@@ -20,4 +20,16 @@ interface PageHost {
 	void openSession(SessionSummary session);
 
 	void openShaft(JournalEntry entry);
+
+	// what the mouse points at changed, so the answer is about something else now
+	default void answerChanged() {
+	}
+
+	default boolean wide() {
+		return true;
+	}
+
+	default int margin() {
+		return ScreenParts.PADDING;
+	}
 }

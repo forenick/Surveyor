@@ -1,0 +1,147 @@
+package dev.skysurveyor.screen;
+
+import java.util.List;
+
+import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.LabelComponent;
+import io.wispforest.owo.ui.component.UIComponents;
+import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.container.UIContainers;
+import io.wispforest.owo.ui.core.Color;
+import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.OwoUIGraphics;
+import io.wispforest.owo.ui.core.ParentUIComponent;
+import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.Surface;
+import io.wispforest.owo.ui.core.UIComponent;
+import io.wispforest.owo.ui.core.VerticalAlignment;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+
+import dev.skysurveyor.util.Guard;
+
+import static dev.skysurveyor.screen.ScreenParts.label;
+
+// the pieces every page of SurveyorScreen is made of
+final class Parts {
+	static final int BUTTON_GAP = 3;
+	static final int LAPIS = 0x7777FF; // the game's own blue is hard to read on a dark panel
+	static final int SECTION_UNDER = 4;
+	static final int SQUARE = PackButton.HEIGHT;
+	private static final int BUTTON_PAD = 14;
+	private static final int LINE = 0x24FFFFFF;
+	private static final int TEXT = 9;
+	static final Surface PANEL = (graphics, c) -> {
+		graphics.drawRectOutline(c.x() - 1, c.y() - 1, c.width() + 2, c.height() + 2, 0x90000000);
+		graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), 0xCC141414);
+		graphics.drawRectOutline(c.x(), c.y(), c.width(), c.height(), 0x38FFFFFF);
+	};
+	static final Surface ROW = Surface.flat(0x17FFFFFF).and((graphics, c) -> bottomLine(graphics, c, 0x48000000));
+	static final Surface HEADING = (graphics, c) -> bottomLine(graphics, c, LINE);
+
+	private Parts() {
+	}
+
+	private static void bottomLine(OwoUIGraphics graphics, ParentUIComponent c, int colour) {
+		graphics.fill(c.x(), c.y() + c.height() - 1, c.x() + c.width(), c.y() + c.height(), colour);
+	}
+
+	static ButtonComponent button(String text, boolean on, Runnable click) {
+		PackButton button = new PackButton(Component.literal((on ? "§e" : "") + text), b -> Guard.run("page button", click));
+		if (on) button.lit();
+		int width = Minecraft.getInstance().font.width(text);
+		button.sizing(Sizing.fixed(text.length() == 1 ? SQUARE : width + BUTTON_PAD), Sizing.fixed(PackButton.HEIGHT));
+		return button;
+	}
+
+	static ButtonComponent button(String text, Runnable click) {
+		return button(text, false, click);
+	}
+
+	static UIComponent space() {
+		return UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1));
+	}
+
+	static FlowLayout pair(String left, String right) {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TEXT));
+		row.child(label(left));
+		row.child(space());
+		if (!right.isEmpty()) row.child(label(right));
+		return row;
+	}
+
+	static FlowLayout section(String title) {
+		return section(title, "");
+	}
+
+	static LabelComponent lapis(String text) {
+		return new SafeLabel(Component.literal(text).withColor(LAPIS));
+	}
+
+	static FlowLayout section(String title, String right) {
+		return section(title, right.isEmpty() ? null : label(right));
+	}
+
+	static FlowLayout section(String title, UIComponent right) {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TEXT));
+		row.gap(5);
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		row.margins(Insets.of(11, SECTION_UNDER, 0, 0));
+		row.child(label("§7" + title));
+		row.child(UIComponents.box(Sizing.expand(), Sizing.fixed(1)).color(Color.ofArgb(LINE)).fill(true));
+		if (right != null) row.child(right);
+		return row;
+	}
+
+	static FlowLayout part(UIComponent... rows) {
+		FlowLayout part = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		part.children(List.of(rows));
+		return part;
+	}
+
+	static FlowLayout value(Metrics look, String name, String value) {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(look.line()));
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		row.child(label("§7" + name));
+		row.child(space());
+		row.child(label(value));
+		return row;
+	}
+
+	// as many on a row as fit, every row as wide as the panel
+	static FlowLayout buttons(List<ButtonComponent> buttons, int width) {
+		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		rows.gap(BUTTON_GAP);
+		for (int from = 0, to; from < buttons.size(); from = to) {
+			int widest = 0;
+			for (to = from; to < buttons.size(); to++) {
+				int wide = Math.max(widest, buttons.get(to).horizontalSizing().get().value);
+				if (to > from && (to - from + 1) * (wide + BUTTON_GAP) - BUTTON_GAP > width) break;
+				widest = wide;
+			}
+			rows.child(buttonRow(buttons.subList(from, to), width));
+		}
+		return rows;
+	}
+
+	private static FlowLayout buttonRow(List<ButtonComponent> buttons, int width) {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		row.gap(BUTTON_GAP);
+		int left = width - BUTTON_GAP * (buttons.size() - 1);
+		for (int i = 0; i < buttons.size(); i++) {
+			int each = left / (buttons.size() - i);
+			buttons.get(i).horizontalSizing(Sizing.fixed(each));
+			left -= each;
+			row.child(buttons.get(i));
+		}
+		return row;
+	}
+
+	// pages use parts of the older screens, which draw their text without the game's shadow
+	static void shadows(ParentUIComponent parent) {
+		for (UIComponent child : parent.children()) {
+			if (child instanceof LabelComponent text) text.shadow(true);
+			else if (child instanceof ParentUIComponent inner) shadows(inner);
+		}
+	}
+}
