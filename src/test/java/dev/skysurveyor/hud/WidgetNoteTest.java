@@ -5,10 +5,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.TabListParser;
-import dev.skysurveyor.hud.HudData.SessionTotals;
-import dev.skysurveyor.hud.HudData.Totals;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.util.MissingNote;
 
@@ -21,7 +18,7 @@ class WidgetNoteTest {
 	void pityNoteInsteadOfADash() {
 		Box pity = HudLayout.defaults().boxes.get(4);
 		assertEquals("pity", pity.id);
-		HudData none = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+		HudData none = HudFixtures.empty();
 		assertEquals(List.of("§7Pity: §b-"), HudFixtures.lines(pity, none, false), "no note till the tab list says so");
 		assertEquals(WidgetNote.PITY.text(), HudFixtures.lines(pity, none.notes(Set.of(WidgetNote.PITY)), false));
 		assertEquals(List.of("§7Pity: §b1,498/2,000"), HudFixtures.lines(pity, HudData.EXAMPLE, true), "editor shows the example");

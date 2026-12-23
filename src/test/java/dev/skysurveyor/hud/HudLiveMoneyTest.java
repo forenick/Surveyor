@@ -20,8 +20,6 @@ import dev.skysurveyor.hud.HudValue.Range;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalFile;
-import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.money.ConsumableUse;
@@ -54,9 +52,9 @@ class HudLiveMoneyTest {
 	@BeforeAll
 	static void read() throws Exception {
 		Path dir = OldSaves.ROOT.resolve("0.28.0-alpha.4");
-		entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).load().get();
-		mining = new JsonLinesFile<>(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null, Runnable::run).load().get();
-		breaks = new JsonLinesFile<>(dir.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from(), Runnable::run).load().get();
+		entries = OldSaves.journal(dir);
+		mining = OldSaves.mining(dir);
+		breaks = OldSaves.breaks(dir);
 		assertEquals(6, of(entries, RUNNING).size());
 		assertEquals(0, of(entries, NO_SHAFT).size());
 	}

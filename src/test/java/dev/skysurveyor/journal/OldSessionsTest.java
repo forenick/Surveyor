@@ -17,7 +17,7 @@ class OldSessionsTest {
 	Stream<DynamicTest> oldSessionsKeepTheirRates() {
 		return OldSaves.withFile("mining.jsonl").stream().map(dir -> DynamicTest.dynamicTest(dir.getFileName().toString(), () -> {
 			List<JournalEntry> entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).read();
-			List<MiningEntry> mining = OldSaves.lines(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
+			List<MiningEntry> mining = OldSaves.mining(dir);
 			Path breaksFile = dir.resolve("breaks.jsonl");
 			List<BreakEntry> breaks = OldSaves.lines(breaksFile, BreakEntry.class, e -> e.to() > e.from());
 			Path stashFile = dir.resolve("stash.jsonl");

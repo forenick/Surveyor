@@ -8,9 +8,6 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.OldSaves;
-import dev.skysurveyor.data.ShaftNames;
-import dev.skysurveyor.hud.HudData.SessionTotals;
-import dev.skysurveyor.hud.HudData.Totals;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.ColorRule;
 import dev.skysurveyor.hud.HudLayout.Line;
@@ -40,7 +37,7 @@ class OldRulesTest {
 			String key = HudExpr.key(new HudExpr.Val(value, range, null, value.defaultTarget()));
 			List<HudRules.Rule> rules = HudRules.parse(line.advancedRules());
 			for (Number number : sweep(line)) {
-				HudData data = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
+				HudData data = HudFixtures.empty()
 						.put(value, range, number).put(HudValue.AVERAGE_SPAWN, Range.SESSION, 85_000L)
 						.put(HudValue.COINS_PER_SHAFT, Range.ALL_TIME, 2_000_000.0);
 				String old = oldColor(line, range, data);

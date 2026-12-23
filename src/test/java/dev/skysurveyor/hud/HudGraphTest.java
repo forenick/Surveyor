@@ -6,8 +6,6 @@ import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.TabListParser;
-import dev.skysurveyor.hud.HudData.SessionTotals;
-import dev.skysurveyor.hud.HudData.Totals;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
 import dev.skysurveyor.hud.HudValue.Range;
@@ -17,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 class HudGraphTest {
 	private static HudData pityData(long now, long max) {
-		return HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
+		return HudFixtures.empty()
 				.pity(new TabListParser.Pity(now, max));
 	}
 
@@ -54,7 +52,7 @@ class HudGraphTest {
 		line.showAs(HudLayout.ShowAs.BOTH);
 		assertEquals("§7Shaft 1,498/2,000", HudBoxText.rows(box, data, false).getFirst().text());
 
-		HudData none = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+		HudData none = HudFixtures.empty();
 		line.advanced = false;
 		line.showAs(HudLayout.ShowAs.GRAPH);
 		assertEquals(List.of(HudRow.text("§7Pity: §a-")), HudBoxText.rows(box, none, false), "no data: no bar, the text stays");
@@ -115,7 +113,7 @@ class HudGraphTest {
 
 	@Test
 	void averageSpawnChartRows() {
-		HudData data = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
+		HudData data = HudFixtures.empty()
 				.recentSpawns(List.of(new HudData.Spawn(40_000, "JADE"), new HudData.Spawn(80_000, "JASP")));
 		data.put(HudValue.AVERAGE_SPAWN, Range.SESSION, 60_000L);
 		Line line = new Line(HudValue.AVERAGE_SPAWN);
@@ -134,14 +132,14 @@ class HudGraphTest {
 		assertNull(HudBoxText.rows(box, data, false).getFirst().graph());
 		line.setRange(Range.ALL_TIME);
 		assertNull(((HudGraph.Chart) HudBoxText.rows(box, data, false).getFirst().graph()).line(), "no all-time avg here");
-		HudData none = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+		HudData none = HudFixtures.empty();
 		assertNull(HudBoxText.rows(box, none, false).getFirst().graph(), "no shafts, no chart");
 		assertEquals(12, ((HudGraph.Chart) HudBoxText.rows(box, none, true).getFirst().graph()).columns().size(), "editor example");
 	}
 
 	@Test
 	void efficiencyLineRows() {
-		HudData data = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
+		HudData data = HudFixtures.empty()
 				.efficiency(66L).efficiencyTrack(List.of(0.5, 0.8, 0.66), 0.7);
 		Line line = new Line(HudValue.EFFICIENCY);
 		line.valueColor = null;
@@ -154,7 +152,7 @@ class HudGraphTest {
 		assertEquals(0.7, chart.usual());
 		line.showAs(HudLayout.ShowAs.GRAPH);
 		assertEquals("§7Efficiency", HudBoxText.rows(box, data, false).getFirst().text());
-		HudData one = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
+		HudData one = HudFixtures.empty()
 				.efficiency(66L).efficiencyTrack(List.of(0.66), null);
 		assertNull(HudBoxText.rows(box, one, false).getFirst().graph(), "one point is no line yet");
 		assertEquals(11, ((HudGraph.Line) HudBoxText.rows(box, one, true).getFirst().graph()).points().size(), "editor example");

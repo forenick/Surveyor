@@ -23,7 +23,6 @@ import dev.skysurveyor.journal.DayText;
 import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
@@ -77,7 +76,7 @@ class TableChecksTest {
 		}
 	}
 
-	private static PriceBook prices() throws IOException {
+	static PriceBook prices() throws IOException {
 		return PriceBook.fromJson(JsonParser.parseString(Files.readString(Path.of("src/gametest/resources/seed/prices.json"))).getAsJsonObject());
 	}
 
@@ -120,9 +119,9 @@ class TableChecksTest {
 	}
 
 	private static Played saved() {
-		return new Played(new JournalFile(SAVE.resolve("journal.jsonl"), Runnable::run).load().join(),
-				OldSaves.lines(SAVE.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null),
-				OldSaves.lines(SAVE.resolve("breaks.jsonl"), BreakEntry.class, e -> true));
+		return new Played(OldSaves.journal(SAVE),
+				OldSaves.mining(SAVE),
+				OldSaves.breaks(SAVE));
 	}
 
 	private static void sameTable(Redraw.Table expected, GuideRun.Result found) {

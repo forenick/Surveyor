@@ -4,9 +4,6 @@ import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.ability.AbilityTimer.Phase;
 import dev.skysurveyor.ability.AbilityTimer.View;
-import dev.skysurveyor.data.ShaftNames;
-import dev.skysurveyor.hud.HudData.SessionTotals;
-import dev.skysurveyor.hud.HudData.Totals;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
 
@@ -19,7 +16,7 @@ class HudAbilityLineTest {
 	private static final String BOOST = "Mining Speed Boost";
 
 	private static HudData data(View view) {
-		return HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults()).ability(view);
+		return HudFixtures.empty().ability(view);
 	}
 
 	private static Box box(Line line) {

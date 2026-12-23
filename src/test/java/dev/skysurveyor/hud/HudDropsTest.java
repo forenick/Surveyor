@@ -5,9 +5,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import dev.skysurveyor.data.ShaftNames;
-import dev.skysurveyor.hud.HudData.SessionTotals;
-import dev.skysurveyor.hud.HudData.Totals;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
 import dev.skysurveyor.hud.HudValue.Range;
@@ -21,10 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HudDropsTest {
-	private static HudData empty() {
-		return HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
-	}
-
 	private static DropList list(int items, int unpriced) {
 		List<Row> rows = new ArrayList<>();
 		for (int i = 0; i < items; i++) rows.add(new Row(Kind.ITEM, "Item " + i, 2, 800_000 - i * 100_000, 'f'));
@@ -49,7 +42,7 @@ class HudDropsTest {
 	@Test
 	void rowsUnderTheLines() {
 		Line drops = drops(Range.SESSION);
-		HudData data = empty().drops(Range.SESSION, list(7, 2));
+		HudData data = HudFixtures.empty().drops(Range.SESSION, list(7, 2));
 		List<HudRow> rows = HudBoxText.rows(box(drops), data, false);
 		assertEquals("§eProfit", rows.getFirst().text());
 		assertFalse(rows.getFirst().columns());
@@ -85,7 +78,7 @@ class HudDropsTest {
 		Line drops = drops(Range.SESSION);
 		drops.dropsView(HudLayout.DropsView.SOURCES);
 		assertEquals("sources", drops.view);
-		HudData data = empty().drops(Range.SESSION, withSources());
+		HudData data = HudFixtures.empty().drops(Range.SESSION, withSources());
 		List<HudRow> rows = HudBoxText.rows(box(drops), data, false);
 		assertEquals(List.of(HudRow.columns("§fMined gems", "§6+42.7M", true), HudRow.columns("§fOutside shafts", "§6+20.7M", false),
 				HudRow.columns("§fTungsten Key §8x3", "§c-10.4M", false)), rows.subList(1, rows.size()), "no amounts on sources");
@@ -104,7 +97,7 @@ class HudDropsTest {
 		Line drops = drops(Range.SESSION);
 		drops.view = "pie";
 		assertEquals(HudLayout.DropsView.ITEMS, drops.dropsView());
-		HudData data = empty().drops(Range.SESSION, withSources());
+		HudData data = HudFixtures.empty().drops(Range.SESSION, withSources());
 		assertEquals("§9Fine Jasper Gemstone §8x931", HudBoxText.rows(box(drops), data, false).get(1).text());
 		HudLayout layout = new HudLayout();
 		layout.boxes.add(box(drops));
@@ -119,7 +112,7 @@ class HudDropsTest {
 	void firstRowNoRule() {
 		Box box = box(drops(Range.SESSION));
 		box.showTitle = false;
-		List<HudRow> rows = HudBoxText.rows(box, empty().drops(Range.SESSION, list(1, 0)), false);
+		List<HudRow> rows = HudBoxText.rows(box, HudFixtures.empty().drops(Range.SESSION, list(1, 0)), false);
 		assertFalse(rows.getFirst().rule());
 		assertEquals(2, rows.size());
 	}
@@ -127,41 +120,41 @@ class HudDropsTest {
 	@Test
 	void emptyAndWaiting() {
 		Box box = box(drops(Range.SESSION));
-		assertEquals(HudRow.columns("§7No drops yet", "", true), HudBoxText.rows(box, empty(), false).get(1));
+		assertEquals(HudRow.columns("§7No drops yet", "", true), HudBoxText.rows(box, HudFixtures.empty(), false).get(1));
 		assertEquals(HudRow.columns("§7No drops yet", "", true),
-				HudBoxText.rows(box, empty().drops(Range.SESSION, DropList.NONE), false).get(1));
+				HudBoxText.rows(box, HudFixtures.empty().drops(Range.SESSION, DropList.NONE), false).get(1));
 		assertEquals(HudRow.columns("§7No prices yet", "", true),
-				HudBoxText.rows(box, empty().drops(Range.SESSION, DropList.NO_PRICES), false).get(1));
+				HudBoxText.rows(box, HudFixtures.empty().drops(Range.SESSION, DropList.NO_PRICES), false).get(1));
 		DropList cost = new DropList(List.of(), List.of(new Row(Kind.SPENT, "Fiesta Flask", 1, -2_500_000, 'f')), 0, false, true);
-		List<HudRow> known = HudBoxText.rows(box, empty().drops(Range.SESSION, cost), false);
+		List<HudRow> known = HudBoxText.rows(box, HudFixtures.empty().drops(Range.SESSION, cost), false);
 		assertEquals(HudRow.columns("§7No prices yet", "", true), known.get(1), "the cost doesnt hide it");
 		assertEquals(3, known.size());
 		Box hidden = box(drops(Range.SESSION));
 		hidden.lines.getFirst().hideSpent = true;
 		assertEquals(List.of(HudRow.columns("§7No prices yet", "", true)),
-				HudBoxText.rows(hidden, empty().drops(Range.SESSION, cost), false).subList(1, 2), "not No drops yet");
-		assertEquals(2, HudBoxText.rows(hidden, empty().drops(Range.SESSION, cost), false).size());
+				HudBoxText.rows(hidden, HudFixtures.empty().drops(Range.SESSION, cost), false).subList(1, 2), "not No drops yet");
+		assertEquals(2, HudBoxText.rows(hidden, HudFixtures.empty().drops(Range.SESSION, cost), false).size());
 		DropList unpriced = new DropList(List.of(), List.of(), 3, true, false);
 		assertEquals(HudRow.columns("§73 items with no NPC price", "", true),
-				HudBoxText.rows(box, empty().drops(Range.SESSION, unpriced), false).get(1), "nothing else to show");
-		assertEquals(9, HudBoxText.rows(box, empty(), true).size(), "editor shows the mockup rows");
+				HudBoxText.rows(box, HudFixtures.empty().drops(Range.SESSION, unpriced), false).get(1), "nothing else to show");
+		assertEquals(9, HudBoxText.rows(box, HudFixtures.empty(), true).size(), "editor shows the mockup rows");
 	}
 
 	@Test
 	void allTimeWaitsForTheIoThread() {
 		Box box = box(drops(Range.ALL_TIME));
-		HudRow waiting = HudBoxText.rows(box, empty(), false).get(1);
+		HudRow waiting = HudBoxText.rows(box, HudFixtures.empty(), false).get(1);
 		assertTrue(waiting.text().startsWith("§7."), "dots like other all-time values");
 		assertTrue(waiting.rule());
-		assertEquals(9, HudBoxText.rows(box, empty(), true).size(), "editor shows the example");
-		assertEquals("§9Fine Jasper Gemstone §8x931", HudBoxText.rows(box, empty().drops(Range.ALL_TIME, list(0, 0)).drops(Range.ALL_TIME, withSources()), false)
+		assertEquals(9, HudBoxText.rows(box, HudFixtures.empty(), true).size(), "editor shows the example");
+		assertEquals("§9Fine Jasper Gemstone §8x931", HudBoxText.rows(box, HudFixtures.empty().drops(Range.ALL_TIME, list(0, 0)).drops(Range.ALL_TIME, withSources()), false)
 				.get(1).text());
 	}
 
 	@Test
 	void thisShaftOutside() {
 		Line shaft = drops(Range.SHAFT);
-		HudData data = empty().drops(Range.SHAFT, list(2, 0));
+		HudData data = HudFixtures.empty().drops(Range.SHAFT, list(2, 0));
 		assertEquals(4, HudBoxText.rows(box(shaft), data, false).size(), "the last shaft");
 		shaft.dashOutside = true;
 		assertEquals(List.of(HudRow.columns("§7-", "", true)), HudBoxText.rows(box(shaft), data, false).subList(1, 2));
@@ -179,7 +172,7 @@ class HudDropsTest {
 		assertEquals("", drops.prefix, "every default label is empty");
 		assertEquals(Range.SESSION, drops.range());
 		assertEquals("12 items", HudBoxText.text(HudValue.DROPS, Range.SESSION, null, 0, HudData.EXAMPLE, true));
-		assertEquals("-", HudBoxText.text(HudValue.DROPS, Range.SESSION, null, 0, empty(), false));
+		assertEquals("-", HudBoxText.text(HudValue.DROPS, Range.SESSION, null, 0, HudFixtures.empty(), false));
 	}
 
 	@Test

@@ -19,6 +19,10 @@ final class HudFixtures {
 		return HudData.live(session, allTime, thisShaft, spawnTimer, shaft, now, names, MetalYield.ENCHANTED);
 	}
 
+	static HudData empty() {
+		return live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+	}
+
 	static List<String> lines(Box box, HudData data, boolean example) {
 		List<String> lines = new ArrayList<>();
 		for (HudRow row : HudBoxText.rows(box, data, example)) {

@@ -156,7 +156,7 @@ class HudExprTest {
 
 	@Test
 	void hintsUnderTheRules() {
-		HudData data = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults()).cold(-63)
+		HudData data = HudFixtures.empty().cold(-63)
 				.put(HudValue.COINS, Range.PER_HOUR, 46_800_000.0);
 		HudExpr.Values values = HudBoxText.values(data, false);
 		assertEquals(List.of("§7Now: {cold} §eyellow§7 (rule 2)."),

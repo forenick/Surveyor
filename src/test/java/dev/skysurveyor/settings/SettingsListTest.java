@@ -21,7 +21,7 @@ class SettingsListTest {
 		return SettingsList.CATEGORIES.stream().filter(c -> c.id().equals(SettingsList.MONEY)).findFirst().orElseThrow();
 	}
 
-	private static Setting named(String name) {
+	static Setting named(String name) {
 		return SettingsList.CATEGORIES.stream().flatMap(c -> c.settings().stream()).filter(s -> s.name().equals(name)).findFirst()
 				.orElseThrow();
 	}

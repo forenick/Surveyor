@@ -18,6 +18,8 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.settings.LiveSettings;
 
+import static dev.skysurveyor.debug.ChecksTest.line;
+import static dev.skysurveyor.debug.ChecksTest.status;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class LiveChecksTest {
@@ -85,13 +87,5 @@ class LiveChecksTest {
 	void aCrashComesFirst() {
 		crash = new CrashPickup.Crash(Path.of("crash-reports", "crash-client.txt"), true, "Rendering screen", List.of());
 		assertEquals("crash", checks.run().getFirst().id());
-	}
-
-	private static Status status(List<Check> checks, String id) {
-		return checks.stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow().status();
-	}
-
-	private static String line(List<Check> checks, String id) {
-		return checks.stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow().line();
 	}
 }

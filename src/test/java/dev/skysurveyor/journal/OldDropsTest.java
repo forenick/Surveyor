@@ -37,7 +37,7 @@ class OldDropsTest {
 				MoneySettings.DEFAULTS.withIronman(true));
 		return OldSaves.withFile("journal.jsonl").stream().map(dir -> DynamicTest.dynamicTest(dir.getFileName().toString(), () -> {
 			List<JournalEntry> entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).read();
-			List<MiningEntry> mining = OldSaves.lines(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
+			List<MiningEntry> mining = OldSaves.mining(dir);
 			int sessions = 0;
 			for (MoneySettings money : settings) {
 				Function<JournalEntry, ShaftValue> values = e -> ShaftValue.of(e, ShaftValue.layered(e.prices(), id -> null),

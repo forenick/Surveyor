@@ -1,14 +1,12 @@
 package dev.skysurveyor.calc;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.OldSaves;
@@ -20,7 +18,6 @@ import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.StatsRange;
@@ -55,13 +52,9 @@ class UnsureTest {
 		}
 	}
 
-	private static PriceBook prices() throws IOException {
-		return PriceBook.fromJson(JsonParser.parseString(Files.readString(Path.of("src/gametest/resources/seed/prices.json"))).getAsJsonObject());
-	}
-
 	private static Run run(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, Map<String, Double> typed, Fiesta.State state)
 			throws IOException {
-		PriceBook book = prices();
+		PriceBook book = TableChecksTest.prices();
 		ItemIds ids = ItemIds.bundled(Map.of());
 		Valuation values = new Valuation(book::get, Settings.DEFAULTS.money(), ids);
 		PriceRules rules = new PriceRules(book::get, Settings.DEFAULTS.money(), ids, TextPatterns.defaults());
@@ -72,9 +65,9 @@ class UnsureTest {
 	}
 
 	private static Run saved(Map<String, Double> typed) throws IOException {
-		List<JournalEntry> entries = new JournalFile(SAVE.resolve("journal.jsonl"), Runnable::run).load().join();
-		List<MiningEntry> mining = OldSaves.lines(SAVE.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
-		List<BreakEntry> breaks = OldSaves.lines(SAVE.resolve("breaks.jsonl"), BreakEntry.class, e -> true);
+		List<JournalEntry> entries = OldSaves.journal(SAVE);
+		List<MiningEntry> mining = OldSaves.mining(SAVE);
+		List<BreakEntry> breaks = OldSaves.breaks(SAVE);
 		return run(entries, mining, breaks, typed, Fiesta.State.NONE);
 	}
 

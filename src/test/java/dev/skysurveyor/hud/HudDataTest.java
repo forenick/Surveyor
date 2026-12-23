@@ -10,6 +10,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.CorpseLoot;
@@ -29,7 +30,6 @@ import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MetalYield;
@@ -90,7 +90,7 @@ class HudDataTest {
 
 	@Test
 	void sessionValuesFromTheRealJournal() throws Exception {
-		List<JournalEntry> entries = realJournal();
+		List<JournalEntry> entries = OldSaves.sampleJournal();
 		HudData data = live(entries, 0);
 		assertEquals(6L, data.get(HudValue.SESSION_SHAFTS, HudValue.SESSION_SHAFTS.defaultRange()));
 		assertEquals(43_436L, data.get(HudValue.SESSION_POWDER, HudValue.SESSION_POWDER.defaultRange()));
@@ -105,7 +105,7 @@ class HudDataTest {
 
 	@Test
 	void timeRanges() throws Exception {
-		List<JournalEntry> entries = realJournal();
+		List<JournalEntry> entries = OldSaves.sampleJournal();
 		long start = entries.getFirst().sessionId();
 		long end = new JournalStats.SessionSummary(start, entries).end();
 		HudData data = live(entries, end);
@@ -131,7 +131,7 @@ class HudDataTest {
 		campfires.valueColor = null;
 		assertNull(campfires.range, "values that aren't counted over shafts have no range");
 		assertEquals(List.of("§7Shaft powder: §f137.2k/h", "§7Campfires: §f1"), HudFixtures.lines(box, HudData.EXAMPLE, false));
-		HudData empty = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+		HudData empty = HudFixtures.empty();
 		assertEquals(List.of("§7Shaft powder: §f.§\uE000..§\uE001", "§7Campfires: §f-"), HudFixtures.lines(box, empty, false),
 				"a rate thats not ready yet shows waiting dots, no /h");
 		HudData later = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 1_200, ShaftNames.defaults());
@@ -147,16 +147,9 @@ class HudDataTest {
 		assertEquals("§7Shaft powder: §f1.2M", HudFixtures.lines(box, empty, true).getFirst(), "the editor shows the example");
 	}
 
-	private static List<JournalEntry> realJournal() throws Exception {
-		Path path = Path.of(HudDataTest.class.getResource("/samples/journal-2026-11-11.jsonl").toURI());
-		JournalFile file = new JournalFile(path, Runnable::run);
-		List<JournalEntry> entries = file.load().join();
-		return entries;
-	}
-
 	@Test
 	void typedValues() throws Exception {
-		List<JournalEntry> entries = realJournal();
+		List<JournalEntry> entries = OldSaves.sampleJournal();
 		long end = new JournalStats.SessionSummary(entries.getFirst().sessionId(), entries).end();
 		HudData data = live(entries, end);
 		long lapis = new JournalStats.SessionSummary(entries.getFirst().sessionId(), entries).looted("Lapis");
@@ -204,7 +197,7 @@ class HudDataTest {
 
 	@Test
 	void liveRatesLeaveBreaksOut() throws Exception {
-		List<JournalEntry> entries = realJournal();
+		List<JournalEntry> entries = OldSaves.sampleJournal();
 		long end = entries.getLast().enteredAt() + entries.getLast().durationMillis();
 		long start = entries.getFirst().sessionId();
 		long now = end + 20 * 60_000;
@@ -228,7 +221,7 @@ class HudDataTest {
 
 	@Test
 	void excludedShaftTimeOffCoinRate() throws Exception {
-		List<JournalEntry> entries = realJournal();
+		List<JournalEntry> entries = OldSaves.sampleJournal();
 		long end = entries.getLast().enteredAt() + entries.getLast().durationMillis();
 		long start = entries.getFirst().sessionId();
 		long inside = entries.getFirst().durationMillis();
@@ -262,7 +255,7 @@ class HudDataTest {
 
 	@Test
 	void coldIsANumber() {
-		HudData data = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults()).cold(-12);
+		HudData data = HudFixtures.empty().cold(-12);
 		assertEquals("-12❄", HudBoxText.text(HudValue.SHAFT_COLD, null, null, 0, data, false));
 		assertEquals(-12.0, data.number(HudValue.SHAFT_COLD, null, false));
 		assertNull(data.number(HudValue.SHAFT_TYPE, null, true), "text has no number");
@@ -270,7 +263,7 @@ class HudDataTest {
 
 	@Test
 	void outsideCoinsAddToSessionHourAndAllTime() throws Exception {
-		List<JournalEntry> entries = realJournal();
+		List<JournalEntry> entries = OldSaves.sampleJournal();
 		long end = entries.getLast().enteredAt() + entries.getLast().durationMillis();
 		long start = entries.getFirst().sessionId();
 		HudData data = live(entries, end).money(new HudData.Money(-250_000.0,
@@ -308,7 +301,7 @@ class HudDataTest {
 
 	@Test
 	void coinValues() throws Exception {
-		List<JournalEntry> entries = realJournal();
+		List<JournalEntry> entries = OldSaves.sampleJournal();
 		long end = entries.getLast().enteredAt() + entries.getLast().durationMillis();
 		long start = entries.getFirst().sessionId();
 		HudData data = live(entries, end).money(new HudData.Money(-250_000.0,
@@ -404,7 +397,7 @@ class HudDataTest {
 
 	@Test
 	void shaftValuesShowTheLastShaftOutside() throws Exception {
-		List<JournalEntry> entries = realJournal();
+		List<JournalEntry> entries = OldSaves.sampleJournal();
 		JournalEntry last = entries.getLast();
 		HudData data = live(entries, last.enteredAt() + last.durationMillis()).lastShaft(last, ShaftNames.defaults());
 		assertEquals(last.durationMillis(), data.get(HudValue.SHAFT_TIME, null));

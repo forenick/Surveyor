@@ -31,7 +31,7 @@ class HudBoxTextTest {
 		Box box = HudLayout.defaults().boxes.get(2);
 		Line freeze = box.lines.get(1);
 		assertEquals(HudValue.FREEZE_IN, freeze.hudValue());
-		HudData none = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+		HudData none = HudFixtures.empty();
 		assertEquals("§7Freeze in: §b-", HudBoxText.line(box, freeze, none, false), "- outside a shaft + before the cold says enough");
 		assertEquals("§7Freeze in: §b5:08", HudBoxText.line(box, freeze, none.freezeIn(308_000L), false));
 		assertEquals("§7Freeze in: §b0:49", HudBoxText.line(box, freeze, none.freezeIn(49_000L), false), "easy lines have no rules");
@@ -55,7 +55,7 @@ class HudBoxTextTest {
 	}
 
 	private static HudData gain(Double gain, Double closeCall) {
-		return HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults()).shaftGain(gain).closeCall(closeCall);
+		return HudFixtures.empty().shaftGain(gain).closeCall(closeCall);
 	}
 
 	@Test
@@ -77,7 +77,7 @@ class HudBoxTextTest {
 	@Test
 	void missingValuesShowADashOrTheExample() {
 		Box spawn = HudLayout.defaults().boxes.get(1);
-		HudData empty = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+		HudData empty = HudFixtures.empty();
 		assertEquals(List.of("§7Spawn: §f-", "§7Avg: §f-", "§7Efficiency: §f-"), HudFixtures.lines(spawn, empty, false));
 		assertEquals(List.of("§7Spawn: §f1:42", "§7Avg: §f1:25", "§7Efficiency: §f69%"), HudFixtures.lines(spawn, empty, true));
 		assertEquals("Shaft", HudBoxText.tags("{shaft_type} Shaft", empty, false).strip(), "a missing tag is left out");
@@ -193,8 +193,8 @@ class HudBoxTextTest {
 
 	@Test
 	void pityShowsBothNumbers() {
-		HudData none = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
-		HudData data = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
+		HudData none = HudFixtures.empty();
+		HudData data = HudFixtures.empty()
 				.pity(new TabListParser.Pity(1_498, 2_000));
 		assertEquals("1,498/2,000", HudBoxText.text(HudValue.PITY, null, null, 0, data, false));
 		assertEquals("1.5k/2.0k", HudBoxText.text(HudValue.PITY, null, null, 1, data, false), "short format on both");
@@ -213,14 +213,14 @@ class HudBoxTextTest {
 
 		List<HudRules.Rule> rules = HudRules.parse(List.of("{pity} >= 1500 &c"));
 		assertNull(HudRules.colors(rules, HudBoxText.values(data, false)).get("pity"));
-		HudData at1500 = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
+		HudData at1500 = HudFixtures.empty()
 				.pity(new TabListParser.Pity(1_500, 2_000));
 		assertEquals("c", HudRules.colors(rules, HudBoxText.values(at1500, false)).get("pity"));
 	}
 
 	@Test
 	void gameValuesShowWithUnits() {
-		HudData data = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
+		HudData data = HudFixtures.empty()
 				.game(new HudData.Game(144, 42L, 19.94, "21:42", "0.13.0", "26.2"));
 		Box box = new Box();
 		for (HudValue value : List.of(HudValue.FPS, HudValue.PING, HudValue.TPS, HudValue.CLOCK, HudValue.MOD_VERSION,
@@ -229,7 +229,7 @@ class HudBoxTextTest {
 		}
 		assertEquals(List.of("§7FPS: §f144", "§7Ping: §f42ms", "§7TPS: §f19.9", "§7Clock: §f21:42", "§7Surveyor §f0.13.0",
 				"§7Minecraft §f26.2"), HudFixtures.lines(box, data, false));
-		HudData unknown = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
+		HudData unknown = HudFixtures.empty()
 				.game(new HudData.Game(60, null, null, "21:42", null, "26.2"));
 		assertEquals("§7Ping: §f-", HudBoxText.line(box, box.lines.get(1), unknown, false), "no ms after a missing ping");
 		assertEquals("§7Ping: §f42ms", HudBoxText.line(box, box.lines.get(1), unknown, true), "editor example");
@@ -245,7 +245,7 @@ class HudBoxTextTest {
 		money.lines.add(new Line(HudValue.SPAWN_TIMER));
 		money.lines.add(shaftCoins);
 		money.lines.add(new Line(HudValue.COINS, "Session: ", true, 0));
-		HudData outside = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
+		HudData outside = HudFixtures.empty()
 				.money(new HudData.Money(2_431_000.0, Worth.NONE, Worth.NONE));
 		assertEquals("§7Last shaft: §62.4M", HudFixtures.lines(money, outside, false).get(1));
 		assertEquals("§7This shaft: §62.4M", HudFixtures.lines(money, HudData.EXAMPLE, false).get(1));
@@ -268,7 +268,7 @@ class HudBoxTextTest {
 		Box box = new Box();
 		box.lines.add(spawn);
 		assertEquals("§7Spawn time this shaft: §f1:42", HudFixtures.lines(box, HudData.EXAMPLE, false).getFirst());
-		HudData outside = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+		HudData outside = HudFixtures.empty();
 		assertEquals("§7Spawn time last shaft: §f-", HudFixtures.lines(box, outside, false).getFirst());
 		spawn.setRange(Range.ALL_TIME);
 		assertEquals("§7Avg spawn all-time: §f1:31", HudFixtures.lines(box, HudData.EXAMPLE, false).getFirst());
@@ -319,7 +319,7 @@ class HudBoxTextTest {
 	void pbReadsAreNoted() {
 		Box plain = new Box();
 		plain.lines.add(new Line(HudValue.SESSION_SHAFTS));
-		HudData data = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+		HudData data = HudFixtures.empty();
 		HudBoxText.rows(plain, data, false);
 		assertFalse(data.pbRead());
 
@@ -333,7 +333,7 @@ class HudBoxTextTest {
 		text.advanced = true;
 		text.text = "Best: {pb:shaft_coins}";
 		tagged.lines.add(text);
-		HudData other = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+		HudData other = HudFixtures.empty();
 		HudBoxText.rows(tagged, other, false);
 		assertTrue(other.pbRead(), "a tag in advanced text");
 	}

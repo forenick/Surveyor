@@ -80,7 +80,7 @@ class TunnelSavedTest {
 	void oldLinesHaveNoTunnelNumbers() throws Exception {
 		int lines = 0;
 		for (Path dir : OldSaves.withFile("mining.jsonl")) {
-			for (MiningEntry entry : OldSaves.lines(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null)) {
+			for (MiningEntry entry : OldSaves.mining(dir)) {
 				lines++;
 				assertNull(entry.blocks());
 				assertNull(entry.spread());

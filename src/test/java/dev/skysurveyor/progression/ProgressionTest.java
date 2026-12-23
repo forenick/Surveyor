@@ -72,11 +72,19 @@ class ProgressionTest {
 	}
 
 	static Valued.Player midPlayer() {
-		return new Valued.Player(mid(), midContext(), PRICES, GAME, DATA, Rules.State.NONE);
+		return midPlayer(Rules.State.NONE);
 	}
 
 	static Valued.Player midPlayer(Rules.State rules) {
 		return new Valued.Player(mid(), midContext(), PRICES, GAME, DATA, rules);
+	}
+
+	static Valued.Player r19Player() {
+		return r19Player(Rules.State.NONE);
+	}
+
+	static Valued.Player r19Player(Rules.State rules) {
+		return new Valued.Player(r19(), r19Context(), R19_PRICES, GAME, DATA, rules);
 	}
 
 	static YourNumbers r19() {

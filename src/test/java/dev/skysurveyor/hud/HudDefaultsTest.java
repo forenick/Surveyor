@@ -4,9 +4,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import dev.skysurveyor.data.ShaftNames;
-import dev.skysurveyor.hud.HudData.SessionTotals;
-import dev.skysurveyor.hud.HudData.Totals;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
 
@@ -29,7 +26,7 @@ class HudDefaultsTest {
 		assertEquals(List.of("§eSession profit", "§7Total: §614.8M", "§7Per hour: §646.8M",
 				"§7Time: §f19:02", "§9Fine Jasper Gemstone §8x202", "§fGlossy Gemstone §8x2", "§9Fine Jade Gemstone §8x78",
 				"§fRefined Mineral §8x7", "§fSuspicious Scrap §8x5", "§77 more", "§fTungsten Key", "§fChilled Pristine Potato"), HudFixtures.lines(boxes.get(3), example, false), "/h once, drops last");
-		HudData noShaft = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+		HudData noShaft = HudFixtures.empty();
 		assertEquals("§7Time inside: §f-", HudFixtures.lines(boxes.get(2), noShaft, false).getFirst(), "no title w/o a shaft");
 		Box old = boxes.get(2);
 		old.title = "{shaft_type} Shaft";

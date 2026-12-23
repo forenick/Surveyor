@@ -20,7 +20,6 @@ import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
@@ -64,9 +63,9 @@ class OldMoneyTest {
 	@TestFactory
 	Stream<DynamicTest> oldSavesKeepTheirMoney() {
 		return OldSaves.withFile("journal.jsonl").stream().map(dir -> DynamicTest.dynamicTest(dir.getFileName().toString(), () -> {
-			List<JournalEntry> entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).load().join();
-			List<MiningEntry> mining = OldSaves.lines(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
-			List<BreakEntry> breaks = OldSaves.lines(dir.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from());
+			List<JournalEntry> entries = OldSaves.journal(dir);
+			List<MiningEntry> mining = OldSaves.mining(dir);
+			List<BreakEntry> breaks = OldSaves.breaks(dir);
 			StringBuilder out = new StringBuilder();
 			out.append("# nothing excluded\n");
 			money(out, entries, mining, breaks, Excluded.NONE);

@@ -83,7 +83,7 @@ class PowderListTest {
 		Gear.Trees trees = gear.trees(NOW);
 		assertEquals("crystaline", trees.shaft());
 		assertEquals("crystaline", trees.tunnels());
-		Valued.Player p = ConsumableRowsTest.player();
+		Valued.Player p = ProgressionTest.r19Player();
 		List<PerkRow> rows = PowderList.build(p, ALL, trees);
 		assertEquals(List.of("hotm:speedy_mineman"), rows.stream().map(PerkRow::id).toList());
 		PerkRow r = rows.getFirst();
@@ -129,7 +129,7 @@ class PowderListTest {
 		Gear.Trees trees = gear.trees(NOW + 2);
 		assertEquals("shaft mine", trees.shaft());
 		assertEquals("spawning", trees.tunnels());
-		Valued.Player p = ConsumableRowsTest.player();
+		Valued.Player p = ProgressionTest.r19Player();
 		List<PerkRow> rows = PowderList.build(p, ALL, trees);
 		Map<String, PerkRow> by = new LinkedHashMap<>();
 		for (PerkRow r : rows) by.put(r.id(), r);
@@ -152,7 +152,7 @@ class PowderListTest {
 		Gear empty = new Gear();
 		assertFalse(empty.toJson().has("trees"));
 		assertSame(Gear.Trees.NONE, empty.trees(NOW));
-		assertEquals(List.of(), PowderList.build(ConsumableRowsTest.player(), ALL, Gear.Trees.NONE));
+		assertEquals(List.of(), PowderList.build(ProgressionTest.r19Player(), ALL, Gear.Trees.NONE));
 		String old = "{\"version\":1,\"slots\":{},\"pages\":{},\"perks\":{\"Speedy Mineman\":{\"at\":" + NOW
 				+ ",\"level\":42,\"max\":50,\"enabled\":true}},\"active_pet\":{},\"marks\":{}}";
 		Gear back = Gear.fromJson(old);
@@ -161,7 +161,7 @@ class PowderListTest {
 		assertEquals(42, back.perk("Speedy Mineman", NOW).level());
 		assertEquals(0, back.perk("Speedy Mineman", NOW).next());
 		Owned owned = Owned.of(ALL, back);
-		ProgressionList.Input in = ProgressionInputBuilder.input(ConsumableRowsTest.player(), ALL, owned, NOW).book(id -> null).build();
+		ProgressionList.Input in = ProgressionInputBuilder.input(ProgressionTest.r19Player(), ALL, owned, NOW).book(id -> null).build();
 		ProgressionList.Result result = ProgressionList.build(in);
 		assertFalse(result.perksSeen());
 		assertEquals(List.of(), result.perks());

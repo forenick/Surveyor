@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
@@ -39,9 +38,9 @@ class MadePerHourTest {
 	@Test
 	void madeIsTheStatsTabsCoinsPerHour() {
 		Path dir = OldSaves.ROOT.resolve("0.26.0-alpha.20");
-		List<JournalEntry> entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).load().join();
-		List<MiningEntry> mining = OldSaves.lines(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
-		List<BreakEntry> breaks = OldSaves.lines(dir.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from());
+		List<JournalEntry> entries = OldSaves.journal(dir);
+		List<MiningEntry> mining = OldSaves.mining(dir);
+		List<BreakEntry> breaks = OldSaves.breaks(dir);
 		JournalEntry out = entries.stream().filter(Excluded::canExclude).reduce((a, b) -> b).orElseThrow();
 		long now = entries.getLast().endedAt();
 		SessionBook ended = SessionBook.NONE.withEnded(entries.getLast().sessionId(), now + 3_600_000);

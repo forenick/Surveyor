@@ -16,9 +16,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JsonLinesFile;
+import dev.skysurveyor.journal.MiningEntry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -60,6 +62,18 @@ public final class OldSaves {
 		List<T> entries = lines.load().join();
 		assertFalse(lines.failed(), "can't read all of " + file);
 		return entries;
+	}
+
+	public static List<JournalEntry> journal(Path dir) {
+		return new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).load().join();
+	}
+
+	public static List<MiningEntry> mining(Path dir) {
+		return lines(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
+	}
+
+	public static List<BreakEntry> breaks(Path dir) {
+		return lines(dir.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from());
 	}
 
 	public static List<JournalEntry> sampleJournal() {

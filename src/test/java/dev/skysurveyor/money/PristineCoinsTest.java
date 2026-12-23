@@ -11,7 +11,6 @@ import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.settings.MoneySettings;
 
@@ -33,7 +32,7 @@ class PristineCoinsTest {
 	@Test
 	void playerJournalSplitsPerType() throws Exception {
 		Path dir = OldSaves.newest("journal.jsonl");
-		List<JournalEntry> entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).load().join();
+		List<JournalEntry> entries = OldSaves.journal(dir);
 		List<JournalEntry> mined = entries.stream().filter(Learner::mined).toList();
 		Valuation valuer = new Valuation(id -> null, MoneySettings.DEFAULTS, ItemIds.bundled(Map.of()));
 		SessionMoney money = new SessionMoney(valuer, Excluded.NONE);

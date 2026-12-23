@@ -24,6 +24,7 @@ import static dev.skysurveyor.progression.ProgressionTest.price;
 import static dev.skysurveyor.progression.ProgressionTest.prototypeUpgrades;
 import static dev.skysurveyor.progression.ProgressionTest.r19;
 import static dev.skysurveyor.progression.ProgressionTest.r19Context;
+import static dev.skysurveyor.progression.ProgressionTest.r19Player;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -126,7 +127,7 @@ class ProgressionPinTest {
 
 	@Test
 	void lustrousAgainstGlacial() {
-		Valued.Player glacial = new Valued.Player(r19(), r19Context(), R19_PRICES, GAME, DATA, Rules.State.NONE);
+		Valued.Player glacial = r19Player();
 		assertEquals(52322075.05803134, glacial.leaving(), 0.01);
 		assertEquals(52261034.63000173 - 52322075.05803134, glacial.gain(LUSTROUS), 0.5);
 		YourNumbers lus = glacial.with(LUSTROUS);
@@ -191,7 +192,7 @@ class ProgressionPinTest {
 
 	@Test
 	void whatPointsAreWorthForPlayer() {
-		Valued.Player p = new Valued.Player(r19(), r19Context(), R19_PRICES, GAME, DATA, Rules.State.NONE);
+		Valued.Player p = r19Player();
 		assertEquals(225971.21338674243, p.gain(Map.of("mining_speed", 100.0)), 0.5);
 		assertEquals(1869666.3148778114, p.gain(Map.of("mining_fortune", 100.0)), 0.5);
 		assertEquals(2681267.052872023, p.gain(Map.of("pristine", 1.0)), 0.5);

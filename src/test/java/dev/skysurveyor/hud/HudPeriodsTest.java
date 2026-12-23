@@ -9,9 +9,6 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.OldSaves;
-import dev.skysurveyor.data.ShaftNames;
-import dev.skysurveyor.hud.HudData.SessionTotals;
-import dev.skysurveyor.hud.HudData.Totals;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
 import dev.skysurveyor.hud.HudValue.Range;
@@ -21,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HudPeriodsTest {
-	private static final HudData OUTSIDE = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+	private static final HudData OUTSIDE = HudFixtures.empty();
 
 	private static final Map<HudValue, List<String>> TABLE = Map.ofEntries(
 			Map.entry(HudValue.SESSION_SHAFTS, Arrays.asList(null, "Shafts: ", null, "Shafts all-time: ")),
@@ -171,7 +168,7 @@ class HudPeriodsTest {
 	@Test
 	void pausedLinesSaySo() {
 		Box box = new Box();
-		HudData paused = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults()).paused(true);
+		HudData paused = HudFixtures.empty().paused(true);
 		Line rate = new Line(HudValue.COINS, "Coins/h: ", true, 0);
 		rate.range = Range.PER_HOUR;
 		assertTrue(strip(HudBoxText.line(box, rate, paused, false)).endsWith("(paused)"));

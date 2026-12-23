@@ -79,11 +79,11 @@ class ChecksTest {
 		assertEquals("ok SkyBlock seen, Corpse list in the tab list, Area in the tab list, Sacks messages", lines.getLast());
 	}
 
-	private static Status status(List<Check> checks, String id) {
+	static Status status(List<Check> checks, String id) {
 		return checks.stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow().status();
 	}
 
-	private static String line(List<Check> checks, String id) {
+	static String line(List<Check> checks, String id) {
 		return checks.stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow().line();
 	}
 }
