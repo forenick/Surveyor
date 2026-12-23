@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- New mod icon with a thin dark edge.
+
 ### 0.30.0-alpha.174
 - Fixed Progression showing Surveyor and Core of the Mountain 9 as worth too much.
 
