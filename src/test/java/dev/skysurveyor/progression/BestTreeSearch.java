@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.PriorityQueue;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import dev.skysurveyor.progression.HotmTree.Kind;
@@ -94,27 +95,27 @@ public final class BestTreeSearch {
 		};
 	}
 
-	private List<Integer> next(int v, int tiers) {
+	private List<Integer> next(int v, int tiers, boolean core) {
 		List<Integer> out = new ArrayList<>();
 		Perk p = nodes.get(v);
 		for (Perk q : TREE.around(p)) {
-			if (q.tier() > tiers) continue;
+			if (q.tier() > tiers || !core && (p.kind() == Kind.CORE || q.kind() == Kind.CORE)) continue;
 			// the core opens only upwards, and is as good as a start
 			if (p.kind() == Kind.CORE && q.tier() < p.tier() || q.kind() == Kind.CORE && p.tier() < q.tier()) continue;
 			out.add(nodes.indexOf(q));
 		}
-		if (p.kind() == Kind.CORE) out.add(nodes.indexOf(TREE.perk("Mining Speed")));
-		if (p.name().equals("Mining Speed")) out.add(nodes.indexOf(TREE.perk("Core of the Mountain")));
+		if (core && p.kind() == Kind.CORE) out.add(nodes.indexOf(TREE.perk("Mining Speed")));
+		if (core && p.name().equals("Mining Speed")) out.add(nodes.indexOf(TREE.perk("Core of the Mountain")));
 		return out;
 	}
 
-	private void connect(int tiers) {
+	private void connect(int tiers, boolean core) {
 		int n = nodes.size();
 		int k = USEFUL.size();
 		int[] price = new int[n];
 		for (int v = 0; v < n; v++) price[v] = nodes.get(v).kind() == Kind.CORE || FORCED.contains(nodes.get(v).name()) ? 0 : 1;
 		int[][] edges = new int[n][];
-		for (int v = 0; v < n; v++) edges[v] = nodes.get(v).tier() > tiers ? new int[0] : next(v, tiers).stream().mapToInt(i -> i).toArray();
+		for (int v = 0; v < n; v++) edges[v] = nodes.get(v).tier() > tiers ? new int[0] : next(v, tiers, core).stream().mapToInt(i -> i).toArray();
 		cost = new int[1 << k][n];
 		from = new int[1 << k][n][];
 		int root = nodes.indexOf(TREE.perk("Mining Speed"));
@@ -307,6 +308,49 @@ public final class BestTreeSearch {
 				.collect(Collectors.joining(", "));
 	}
 
+	// what the button fills in, for a cleared tree with a share of the powder a full one needs
+	public static String button(RowsBuild.Snapshot s) {
+		Valued.Player player = RowsBuild.player(s);
+		Map<String, Integer> core = Map.of("Core of the Mountain", 10);
+		StringBuilder out = new StringBuilder();
+		for (Gear.Trees trees : List.of(new Gear.Trees("a", "a", Map.of()), new Gear.Trees("a", "b", Map.of()), new Gear.Trees("b", "a", Map.of()))) {
+			for (double share : new double[] {2, 0.5, 0.1}) {
+				Map<String, Long> free = Map.of(HotmTree.TOKEN, 25L, "mithril", (long) (3_873_088 * share), "gemstone", (long) (12_076_732 * share), "glacite",
+						(long) (19_876_978 * share));
+				HotmPlan plan = HotmBest.of(player, Upgrades.current(), trees, "a", TREE, new HotmNow(core, free, Map.of(), true, Set.of(), 10));
+				String side = HotmWorth.side(trees, "a");
+				out.append(side == null ? "both " : side + " ").append(share).append("  ").append(HotmCode.write(TREE, plan.levels())).append('\n');
+			}
+		}
+		return out.toString();
+	}
+
+	// the lines of hotm_best.txt
+	public static String file(RowsBuild.Snapshot s) {
+		BestTreeSearch b = new BestTreeSearch(s);
+		Map<String, Long> rich = Map.of("mithril", 1L << 40, "gemstone", 1L << 40, "glacite", 1L << 40);
+		int[] perTier = {1, 2, 2, 2, 2, 2, 3, 2, 2, 2};
+		StringBuilder out = new StringBuilder();
+		int tokens = 0;
+		for (int tier = 1; tier <= perTier.length; tier++) {
+			tokens += perTier[tier - 1];
+			if (tokens < FORCED.size()) {
+				out.append(tier).append(' ').append(tokens).append(" =");
+				FORCED.subList(0, tokens).forEach(n -> out.append(' ').append(TREE.perk(n).code()));
+				out.append('\n');
+				continue;
+			}
+			for (int core = 0; core <= (tier < 5 ? 0 : 5); core++) {
+				b.connect(tier, core > 0);
+				Map<String, Integer> levels = new LinkedHashMap<>(b.best(Use.ONE, tier, tokens + core, rich).levels());
+				if (core == 0) levels.remove("Core of the Mountain");
+				String row = TREE.perks().stream().filter(p -> levels.containsKey(p.name())).map(p -> " " + p.code()).collect(Collectors.joining());
+				if (out.indexOf(" =" + row + "\n") < 0) out.append(tier).append(' ').append(tokens + core).append(" =").append(row).append('\n');
+			}
+		}
+		return out.toString();
+	}
+
 	public static String report(RowsBuild.Snapshot s) {
 		BestTreeSearch b = new BestTreeSearch(s);
 		StringBuilder out = new StringBuilder();
@@ -329,7 +373,7 @@ public final class BestTreeSearch {
 		Map<String, Long> rich = Map.of("mithril", 1L << 40, "gemstone", 1L << 40, "glacite", 1L << 40);
 		Map<Integer, Best> one = new LinkedHashMap<>();
 		for (int[] hotm : new int[][] {{10, 25}, {10, 24}, {10, 23}, {10, 22}, {10, 21}, {10, 20}, {9, 23}, {8, 21}, {7, 19}, {7, 14}, {6, 11}}) {
-			b.connect(hotm[0]);
+			b.connect(hotm[0], true);
 			Best x = b.best(Use.ONE, hotm[0], hotm[1], rich);
 			if (hotm[1] == 25) one.put(25, x);
 			List<String> without = USEFUL.stream().filter(n -> !x.levels().containsKey(n) && TREE.perk(n).tier() <= hotm[0]).toList();
@@ -341,7 +385,7 @@ public final class BestTreeSearch {
 		Map<String, Long> full = TREE.spent(max.levels());
 		out.append("\nfull one tree costs ").append(full).append("\nyour spawning tree costs ").append(TREE.spent(SPAWN_NOW)).append("\nyour shaft tree costs ")
 				.append(TREE.spent(SHAFT_NOW)).append('\n');
-		b.connect(10);
+		b.connect(10, true);
 		for (double share : new double[] {0.5, 0.25, 0.1, 0.03}) {
 			Map<String, Long> powder = new HashMap<>();
 			for (String k : List.of("mithril", "gemstone", "glacite")) powder.put(k, (long) (full.get(k) * share));

@@ -61,9 +61,6 @@ public class HotmPlanShots implements FabricClientGameTest {
 	private static final List<String> MAXED = List.of("Mining Speed", "Mining Fortune", "Efficient Miner", "Old-School", "Professional", "Mole", "Gem Lover",
 			"Blockhead", "Speedy Mineman");
 
-	private static final int SHIFT = 1;
-	private static final int CONTROL = 2;
-
 	private final LiveHotmPlans plans = Surveyor.HOTM_PLANS;
 
 	@Override
@@ -139,7 +136,7 @@ public class HotmPlanShots implements FabricClientGameTest {
 			context.waitTicks(3);
 		}
 		int dug = context.computeOnClient(mc -> plans.plan().levels().size());
-		press(context, "Surveyor", InputConstants.MOUSE_BUTTON_RIGHT, SHIFT);
+		press(context, "Surveyor", InputConstants.MOUSE_BUTTON_RIGHT, InputConstants.MOD_SHIFT);
 		check(context.computeOnClient(mc -> plans.plan().levels().size()) < dug - 1, "what hung on Surveyor stayed");
 		park(context);
 		shot(context, "hotm-reset-scale" + scale);
@@ -179,6 +176,18 @@ public class HotmPlanShots implements FabricClientGameTest {
 		park(context);
 		shot(context, "hotm-cleared-scale" + scale);
 		check(context.computeOnClient(mc -> plans.plan() != null && plans.plan().levels().size() == 1), "cleared tree has no page");
+		text(context, "Best tree", 4);
+		context.waitTicks(20);
+		park(context);
+		shot(context, "hotm-best-scale" + scale);
+		check(context.computeOnClient(mc -> plans.plan().tokens() == 25 && !plans.hasBetter()), "Best tree filled in the wrong tree");
+		press(context, "Mole", InputConstants.MOUSE_BUTTON_RIGHT, 0);
+		text(context, "Best tree", 4);
+		park(context);
+		shot(context, "hotm-best-replace-scale" + scale);
+		check(context.computeOnClient(mc -> plans.hasBetter()), "Best tree replaced the plan without asking");
+		text(context, "Replace?", 4);
+		check(context.computeOnClient(mc -> !plans.hasBetter()), "Best tree didn't come back");
 	}
 
 	private void saves(ClientGameTestContext context, int scale) {
@@ -300,13 +309,13 @@ public class HotmPlanShots implements FabricClientGameTest {
 		context.runOnClient(mc -> plans.startOver());
 		press(context, "Professional", InputConstants.MOUSE_BUTTON_LEFT, 0);
 		level(context, "Professional", 2);
-		press(context, "Professional", InputConstants.MOUSE_BUTTON_LEFT, SHIFT);
+		press(context, "Professional", InputConstants.MOUSE_BUTTON_LEFT, InputConstants.MOD_SHIFT);
 		level(context, "Professional", 12);
 		press(context, "Professional", InputConstants.MOUSE_BUTTON_RIGHT, 0);
 		level(context, "Professional", 11);
 		park(context);
 		shot(context, "hotm-half-planned-scale" + scale);
-		press(context, "Professional", InputConstants.MOUSE_BUTTON_LEFT, CONTROL);
+		press(context, "Professional", InputConstants.MOUSE_BUTTON_LEFT, InputConstants.MOD_CONTROL);
 		level(context, "Professional", 140);
 	}
 

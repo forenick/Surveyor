@@ -21,6 +21,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.McCompat;
 
 final class HotmChest extends BaseUIComponent {
 	static final int WIDTH = 176;
@@ -109,7 +110,7 @@ final class HotmChest extends BaseUIComponent {
 		if (!shouldDrawTooltip(mouseX, mouseY)) return;
 		List<Component> lines = new ArrayList<>();
 		for (String line : at(mouseX - x, mouseY - y).tip().get()) lines.add(Component.literal(line));
-		graphics.tooltip(Minecraft.getInstance().font, ScreenParts.tips(lines), mouseX, mouseY, ScreenParts.FIT, null);
+		McCompat.tooltip(graphics, Minecraft.getInstance().font, ScreenParts.tips(lines), mouseX, mouseY, ScreenParts.FIT);
 	}
 
 	@Override

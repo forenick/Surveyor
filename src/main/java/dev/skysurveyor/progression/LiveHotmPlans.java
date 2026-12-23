@@ -47,7 +47,7 @@ public final class LiveHotmPlans {
 		}
 	}
 
-	private record Built(Valued.Player player, View view) {
+	private record Built(Valued.Player player, View view, HotmPlan best) {
 	}
 
 	private final ExecutorService worker = Threads.single("Surveyor HOTM plan");
@@ -75,6 +75,7 @@ public final class LiveHotmPlans {
 	private Valued.Player player;
 	private boolean pending;
 	private View view;
+	private HotmPlan best;
 	private int version;
 
 	public LiveHotmPlans(Executor client, LiveSettings settings, LiveGuide guide, LiveMoney money, LiveProgression progression,
@@ -94,6 +95,7 @@ public final class LiveHotmPlans {
 			// read here once, the first use would read them while the game draws
 			HotmTree.defaults();
 			HotmLore.load();
+			HotmBest.load();
 			HotmPlans read = SmallFile.read(file, HotmPlans::fromJson, HotmPlans::json, new HotmPlans(), "HOTM plans");
 			client.execute(() -> Guard.run("hotm plans load", () -> {
 				// broken file, never save over it
@@ -228,6 +230,14 @@ public final class LiveHotmPlans {
 		change(HotmPlan.of(table, plan.now(), plan.now().levels()));
 	}
 
+	public boolean hasBetter() {
+		return best != null && best.now() == plan.now() && !best.levels().equals(plan.levels());
+	}
+
+	public void best() {
+		if (hasBetter()) change(best);
+	}
+
 	public Map<String, Map<String, Integer>> saved() {
 		return plans.trees();
 	}
@@ -293,13 +303,16 @@ public final class LiveHotmPlans {
 		Upgrades upgrades = list;
 		Gear.Trees sides = progression.gear().trees(System.currentTimeMillis());
 		Valued.Player same = now.samePlayer(built) ? player : null;
+		HotmPlan known = same != null && best != null && best.now() == planned.now() ? best : null;
 		RowsBuild.Snapshot snapshot = same == null ? snapshot(now.ability()) : null;
 		pending = true;
 		try {
 			CompletableFuture.supplyAsync(() -> Guard.get("hotm plan", () -> {
 				Valued.Player p = snapshot == null ? same : RowsBuild.player(snapshot);
-				return new Built(p, View.of(of, planned, p == null ? HotmWorth.NONE : HotmWorth.of(p, upgrades, sides, of, planned)));
-			}, () -> new Built(null, View.of(of, planned, HotmWorth.NONE))), worker)
+				if (p == null) return new Built(null, View.of(of, planned, HotmWorth.NONE), null);
+				return new Built(p, View.of(of, planned, HotmWorth.of(p, upgrades, sides, of, planned)),
+						known != null ? known : HotmBest.of(p, upgrades, sides, of, planned.table(), planned.now()));
+			}, () -> new Built(null, View.of(of, planned, HotmWorth.NONE), null)), worker)
 					.whenComplete((result, error) -> client.execute(() -> Guard.run("hotm plan landed", () -> land(now, result))));
 		} catch (RejectedExecutionException e) {
 			pending = false;
@@ -323,7 +336,10 @@ public final class LiveHotmPlans {
 		pending = false;
 		built = inputs;
 		player = result.player();
-		if (result.view().tree().equals(tree)) view = result.view();
+		if (result.view().tree().equals(tree)) {
+			view = result.view();
+			best = result.best();
+		}
 		version++;
 	}
 

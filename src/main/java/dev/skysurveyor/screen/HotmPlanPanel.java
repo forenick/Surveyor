@@ -57,6 +57,7 @@ final class HotmPlanPanel {
 	private static final int ADDED = 0x55FFFF55;
 	private static final int REMOVED = 0x66FF5555;
 	private static final String TITLE = "Heart of the Mountain";
+	private static final String BEST = "Best tree";
 	private static final String UP = "Scroll Up";
 	private static final String DOWN = "Scroll Down";
 
@@ -73,6 +74,7 @@ final class HotmPlanPanel {
 	private int tiers = TIERS;
 	private int top = HALF;
 	private int shown;
+	private HotmPlan asked;
 
 	HotmPlanPanel(LiveHotmPlans plans, Supplier<ButtonComponent> open, Dropdown.Open dropdown) {
 		this.plans = plans;
@@ -82,7 +84,7 @@ final class HotmPlanPanel {
 
 	static List<String> help() {
 		return List.of("§fClick §7one level", "§fShift + click §710 levels", "§fCtrl + click §7to its max", "§fRight-click §7one level off",
-				"§fShift + right-click §7takes it out");
+				"§fShift + right-click §7takes it out", "§fBest tree §7the most coins for your powder");
 	}
 
 	void build(FlowLayout content, int width, int height) {
@@ -90,6 +92,7 @@ final class HotmPlanPanel {
 		sideWidth = Math.min(SIDE_WIDE, (width - HotmChest.WIDTH) / 2 - GAP - ScreenParts.PADDING);
 		page = new Page((width - HotmChest.WIDTH) / 2 - ScreenParts.PADDING);
 		scroll = null;
+		asked = null;
 		plans.refresh();
 		fill();
 		content.child(page);
@@ -137,18 +140,36 @@ final class HotmPlanPanel {
 	}
 
 	private FlowLayout buttons(boolean planned) {
-		Font font = Minecraft.getInstance().font;
 		ButtonComponent trees = PackButton.sized(HotmSavesPopup.TITLE, 8, b -> Guard.run("hotm saved trees", () -> saves.toggle(b, side.x(), sideWidth)));
-		ButtonComponent show = PackButton.sized((plans.shows() ? "§e" : "§f") + "Show in menu", 8,
-				b -> Guard.run("hotm plan show", () -> plans.show(!plans.shows())));
-		boolean beside = planned && font.width(HotmSavesPopup.TITLE + "Show in menu") + 16 + GAP <= sideWidth - 2 * PAD;
-		FlowLayout out = beside ? UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content()) : UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		boolean beside = Minecraft.getInstance().font.width(BEST + HotmSavesPopup.TITLE) + 16 + GAP <= sideWidth - 2 * PAD;
+		FlowLayout fill = beside ? UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content()) : UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		fill.gap(GAP);
+		ButtonComponent best = best();
+		best.horizontalSizing(beside ? Sizing.expand() : Sizing.fill(100));
+		if (!beside) trees.horizontalSizing(Sizing.fill(100));
+		fill.child(best);
+		fill.child(trees);
+		FlowLayout out = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		out.gap(GAP);
 		out.padding(Insets.right(KeptScroll.GUTTER));
-		show.horizontalSizing(beside ? Sizing.expand() : Sizing.fill(100));
-		if (!beside) trees.horizontalSizing(Sizing.fill(100));
-		if (planned) out.child(show);
-		out.child(trees);
+		if (planned) {
+			ButtonComponent show = PackButton.sized((plans.shows() ? "§e" : "§f") + "Show in menu", 8,
+					b -> Guard.run("hotm plan show", () -> plans.show(!plans.shows())));
+			show.horizontalSizing(Sizing.fill(100));
+			out.child(show);
+		}
+		out.child(fill);
+		return out;
+	}
+
+	private ButtonComponent best() {
+		boolean sure = asked == plans.plan();
+		ButtonComponent out = PackButton.sized(sure ? "§cReplace?" : BEST, 8, b -> Guard.run("hotm best tree", () -> {
+			if (sure || !plans.unsaved()) plans.best();
+			else asked = plans.plan();
+			fill();
+		}));
+		out.active(plans.hasBetter());
 		return out;
 	}
 

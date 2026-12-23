@@ -10,9 +10,15 @@ public record HotmWorth(Gain adds, Map<String, Gain> changed, Map<String, Gain> 
 	public record Gain(double coins, boolean unsure) {
 	}
 
+	// null = the tree counts in shafts and in the tunnels
+	static String side(Gear.Trees trees, String tree) {
+		boolean shaft = tree.equals(trees.shaft());
+		return shaft == tree.equals(trees.tunnels()) ? null : shaft ? Upgrades.SHAFT : Upgrades.TUNNEL;
+	}
+
 	static HotmWorth of(Valued.Player player, Upgrades list, Gear.Trees trees, String tree, HotmPlan plan) {
 		if (!tree.equals(trees.shaft()) && !tree.equals(trees.tunnels())) return NONE;
-		String side = trees.shaft().equals(trees.tunnels()) ? null : tree.equals(trees.shaft()) ? Upgrades.SHAFT : Upgrades.TUNNEL;
+		String side = side(trees, tree);
 		Map<String, Upgrades.Perk> known = new HashMap<>();
 		for (Upgrades.Perk p : list.perks()) known.put(p.name(), p);
 		HotmNow now = plan.now();
