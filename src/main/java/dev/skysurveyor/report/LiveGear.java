@@ -3,11 +3,11 @@ package dev.skysurveyor.report;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
+import dev.skysurveyor.util.GameText;
 import dev.skysurveyor.util.TextUtil;
 
 public final class LiveGear {
@@ -36,9 +36,6 @@ public final class LiveGear {
 	}
 
 	private static GearView.Item item(ItemStack stack, long at) {
-		List<String> lore = new ArrayList<>();
-		var lines = stack.get(DataComponents.LORE);
-		if (lines != null) lines.lines().forEach(line -> lore.add(TextUtil.toLegacy(line)));
-		return new GearView.Item(TextUtil.toLegacy(stack.getHoverName()), List.copyOf(lore), at);
+		return new GearView.Item(TextUtil.toLegacy(stack.getHoverName()), GameText.lore(stack), at);
 	}
 }

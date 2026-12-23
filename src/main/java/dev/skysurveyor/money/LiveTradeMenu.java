@@ -7,11 +7,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.component.ItemLore;
 
+import dev.skysurveyor.util.GameText;
 import dev.skysurveyor.util.TextUtil;
 
 public final class LiveTradeMenu {
@@ -32,9 +31,7 @@ public final class LiveTradeMenu {
 		List<VanguardSales.Item> items = new ArrayList<>();
 		for (Slot slot : shown.getMenu().slots) {
 			if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;
-			ItemLore lore = slot.getItem().get(DataComponents.LORE);
-			List<String> lines = lore == null ? List.of() : lore.lines().stream().map(TextUtil::toLegacy).toList();
-			items.add(new VanguardSales.Item(slot.index, TextUtil.toLegacy(slot.getItem().getHoverName()), lines));
+			items.add(new VanguardSales.Item(slot.index, TextUtil.toLegacy(slot.getItem().getHoverName()), GameText.lore(slot.getItem())));
 		}
 		money.onTradeMenu(title, items);
 	}
