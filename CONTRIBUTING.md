@@ -38,8 +38,7 @@ Tests that need real game logs skip without them, because the logs hold chat and
 - Code that differs per Minecraft version goes in `McCompat`. Each version has its own in `versions/<version>/`, next to its library versions.
 
 ## AI
-
-Most of Surveyor is written with AI, so you can use it too. Tick the box in the pull request, read every line before you send it, and be ready to explain it.
+Tick the box in the pull request, read every line before you send it, and be ready to explain it.
 
 ## Commits
 
