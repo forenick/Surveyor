@@ -179,7 +179,8 @@ final class ConfigFile {
 			T value = loaded == null ? section.of(Settings.DEFAULTS) : loaded;
 			memory.updateAndGet(settings -> unsaved.containsKey(section.key()) ? settings : section.in(settings, value));
 			unread.remove(section.key());
-			return true;
+			// a change made before the first read sits on defaults, those may not decide which logs go
+			return !unsaved.containsKey(section.key());
 		} catch (RuntimeException e) {
 			unread.add(section.key());
 			LOGGER.warn("Could not read \"{}\" in {}: {}", section.key(), file, e.toString());
