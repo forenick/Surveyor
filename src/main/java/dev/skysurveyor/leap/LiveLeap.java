@@ -12,12 +12,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockCollisions;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -39,6 +43,7 @@ public final class LiveLeap {
 	private static final int LIFT_OFF_TICKS = 2;
 	private static final double HAND_SIDE = 0.35;
 	private static final double EDGE_STEP = 0.05;
+	private static final float ON_POS = 0.500001F;
 
 	private final Supplier<WaypointSettings> settings;
 	private final Consumer<LeapWatch.Leap> log;
@@ -305,8 +310,8 @@ public final class LiveLeap {
 			}
 
 			@Override
-			public float friction(double x, double y, double z, float fallback) {
-				BlockPos below = BlockPos.containing(x, y - 0.500001, z);
+			public float friction(LeapPath.Point at, LeapPath.Point before, float fallback) {
+				BlockPos below = below(player, level, at, before);
 				if (!level.isLoaded(below)) return fallback;
 				return LeapPath.modified(level.getBlockState(below).getBlock().getFriction(), frictionModifier);
 			}
@@ -343,6 +348,31 @@ public final class LiveLeap {
 						box.maxX - 1.0E-7 + dx, box.minY, box.maxZ - 1.0E-7 + dz));
 			}
 		};
+	}
+
+	// Entity.getOnPos for a spot ahead of you: at an edge the block that holds you isn't under your middle
+	private static BlockPos below(LocalPlayer player, Level level, LeapPath.Point at, LeapPath.Point before) {
+		BlockPos under = BlockPos.containing(at.x(), at.y() - ON_POS, at.z());
+		BlockPos support = support(player, level, at, at);
+		if (support == null) support = support(player, level, at, before);
+		if (support == null) return under;
+		BlockState state = level.getBlockState(support);
+		return state.is(BlockTags.WALLS) || state.getBlock() instanceof FenceGateBlock ? support : support.atY(under.getY());
+	}
+
+	private static BlockPos support(LocalPlayer player, Level level, LeapPath.Point at, LeapPath.Point feet) {
+		AABB box = player.getDimensions(player.getPose()).makeBoundingBox(feet.x(), at.y(), feet.z());
+		AABB under = new AABB(box.minX, box.minY - 1.0E-6, box.minZ, box.maxX, box.minY, box.maxZ);
+		BlockPos nearest = null;
+		double least = Double.MAX_VALUE;
+		for (BlockPos pos : (Iterable<BlockPos>) () -> new BlockCollisions<>(level, player, under, false, (p, shape) -> p.immutable())) {
+			double distance = pos.distToCenterSqr(at.x(), at.y(), at.z());
+			if (distance < least || distance == least && nearest.compareTo(pos) < 0) {
+				nearest = pos;
+				least = distance;
+			}
+		}
+		return nearest;
 	}
 
 	private String held(LocalPlayer player) {

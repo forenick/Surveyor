@@ -22,7 +22,7 @@ public final class LeapPath {
 
 		boolean fluid(double x, double y, double z);
 
-		default float friction(double x, double y, double z, float fallback) {
+		default float friction(Point at, Point before, float fallback) {
 			return fallback;
 		}
 
@@ -137,7 +137,8 @@ public final class LeapPath {
 				vz = 0;
 			}
 			if (Math.abs(vy) < STILL_UP) vy = 0;
-			float groundFriction = ground && tick > 0 ? world.friction(x, y, z, start.groundFriction()) : start.groundFriction();
+			float groundFriction = ground && tick > 0 ? world.friction(points.getLast(), points.get(points.size() - 2), start.groundFriction())
+					: start.groundFriction();
 			float friction = ground ? groundFriction * body.airDrag() : body.airDrag();
 			if (ground && keys.jump().up() > 0) {
 				vx += keys.jump().x();

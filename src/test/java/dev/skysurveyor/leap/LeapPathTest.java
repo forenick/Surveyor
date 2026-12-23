@@ -1,5 +1,6 @@
 package dev.skysurveyor.leap;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -282,6 +283,7 @@ class LeapPathTest {
 
 	@Test
 	void iceSlidesFurther() {
+		List<List<Point>> steps = new ArrayList<>();
 		LeapPath.World stone = room(0, 100, 100);
 		LeapPath.World ice = new LeapPath.World() {
 			@Override
@@ -295,13 +297,16 @@ class LeapPathTest {
 			}
 
 			@Override
-			public float friction(double x, double y, double z, float fallback) {
+			public float friction(Point at, Point before, float fallback) {
+				steps.add(List.of(before, at));
 				return ICE;
 			}
 		};
 		Path onStone = LeapPath.simulate(from(0, 0.6, 1, false, STONE), VANILLA, Push.NONE, stone, LeapPath.MAX_TICKS);
 		Path onIce = LeapPath.simulate(from(0, 0.6, 1, false, STONE), VANILLA, Push.NONE, ice, LeapPath.MAX_TICKS);
 		assertTrue(onIce.end().z() > onStone.end().z() + 1);
+		List<Point> slide = onIce.points().subList(onIce.touchIndex() - 1, onIce.points().size());
+		for (int i = 0; i < steps.size(); i++) assertEquals(slide.subList(i, i + 2), steps.get(i));
 	}
 
 	@Test

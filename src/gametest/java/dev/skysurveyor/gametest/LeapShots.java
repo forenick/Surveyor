@@ -119,6 +119,17 @@ final class LeapShots {
 			server.runCommand("fill -4 200 1 4 200 3 minecraft:air");
 		}
 
+		// only the side of the player is on the ice, the middle hangs over air
+		server.runCommand("fill -12 199 -6 12 199 30 minecraft:air");
+		server.runCommand("fill 1 199 -6 1 199 40 minecraft:packed_ice");
+		server.runCommand("tp @a 0.8 200 0.5 0 " + TEST_PITCH);
+		context.waitTicks(15);
+		LeapPath.Point ice = predicted(context, "side on ice");
+		leap(context, server);
+		close(ice, land(context), "side on ice");
+		server.runCommand("fill 1 199 -6 1 199 40 minecraft:air");
+		server.runCommand("fill -12 199 -6 12 199 30 minecraft:smooth_stone");
+
 		leapStart(context, server, TEST_PITCH);
 		context.getInput().holdKey(options -> options.keyShift);
 		context.waitTicks(3);
