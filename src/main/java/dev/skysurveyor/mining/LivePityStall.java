@@ -35,7 +35,7 @@ public final class LivePityStall {
 	}
 
 	public void onBreak(String block) {
-		if (inTunnels()) stall.onBreak(System.currentTimeMillis(), block);
+		if (inTunnels()) stall.onBreak(block);
 	}
 
 	public void onEvent(ShaftEvent event) {
