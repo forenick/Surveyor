@@ -177,7 +177,7 @@ class PackageRulesTest {
 				"screen/JournalTable -> Surveyor",
 				"screen/LayoutPanel -> Surveyor",
 				"screen/MathScreen -> Surveyor",
-				"screen/PbPanel -> Surveyor",
+				"screen/PbResults -> Surveyor",
 				"screen/PerItemScreen -> Surveyor",
 				"screen/PortalScreen -> Surveyor",
 				"screen/ProgressionCells -> Surveyor",
