@@ -197,6 +197,8 @@ public final class StatMap {
 		return strength * 30.0 / ticks;
 	}
 
+	// not rounded like the Calculator's ticks: a reading can be 0.25 off, and near a half
+	// the rounding would make 1 Mining Speed worth 4%
 	static double faster(double ticks, int strength, double speed, boolean carry, double floor) {
 		if (speed == 0) return ticks;
 		double raw = strength * 30.0 / (speedOf(strength, ticks) + speed);

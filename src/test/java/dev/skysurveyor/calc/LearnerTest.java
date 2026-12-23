@@ -1282,6 +1282,25 @@ class LearnerTest {
 	}
 
 	@Test
+	void anOlderShaftCantPullTheSpeedOutsideWhatTheNewestAgreeOn() {
+		JournalEntry before = topaz(0, 10);
+		List<JournalEntry> entries = List.of(before, jasper(1_000_000L), jasper(2_000_000L), jasper(3_000_000L), exactJasper(4_000_000L, 10.5),
+				exactJasper(5_000_000L, 10.5));
+		YourNumbers numbers = fractional(entries);
+		assertEquals(120_000 / 10.75, numbers.speed().low(), 1e-6);
+		assertEquals(120_000 / 10.5, numbers.speed().high(), 1e-6);
+		assertEquals(Source.CALCULATED, numbers.num(NumberId.TICKS_3500).source());
+		assertEquals(9, numbers.get(NumberId.TICKS_3500));
+		assertEquals(10, newest(entries, Map.of()).get(NumberId.TICKS_3500), "whole ticks still take the older Topaz");
+	}
+
+	@Test
+	void countsThatOnlyTouchStillCoverBoth() {
+		YourNumbers numbers = fractional(List.of(jasper(0, 10), jasper(1_000_000L, 11)));
+		assertTrue(numbers.speed().low() < numbers.speed().high());
+	}
+
+	@Test
 	void theChecksLookAtTheShaftsTheNumbersCameFrom() {
 		List<JournalEntry> entries = new ArrayList<>();
 		for (int i = 0; i < 5; i++) entries.add(EntryBuilder.from(jasper(i * 1_000_000L)).mining(stats().ticks(11.0).blockTicks(11.0).noBoost().build()).build());

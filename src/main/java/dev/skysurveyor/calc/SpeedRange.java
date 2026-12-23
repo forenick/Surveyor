@@ -32,6 +32,11 @@ record SpeedRange(double low, double high) {
 		return low < high ? new SpeedRange(low, high) : null;
 	}
 
+	SpeedRange within(SpeedRange other) {
+		SpeedRange both = overlap(List.of(this, other));
+		return both == null ? this : both;
+	}
+
 	boolean touches(SpeedRange other) {
 		return other != null && low <= other.high() && other.low() <= high;
 	}

@@ -50,6 +50,13 @@ class ProgressionPinTest {
 	}
 
 	@Test
+	void onePointOfSpeedIsNeverAWholeStep() {
+		YourNumbers player = r19().withNum(NumberId.TICKS_4000, new Num(10.5, Source.TRACKED, 10.5, 5, "shafts"));
+		YourNumbers faster = StatMap.apply(player, Map.of("mining_speed", 1.0), r19Context(), GAME, GameData.of(true));
+		assertEquals(120_000 / (120_000 / 10.5 + 1), faster.get(NumberId.TICKS_4000), 1e-12);
+	}
+
+	@Test
 	void theNumbersThatMove() {
 		YourNumbers lustrous = midPlayer().with(prototypeUpgrades().get("drill_lustrous"));
 		assertEquals(80.4, lustrous.get(NumberId.GEMS_PER_BLOCK), 1e-9);
