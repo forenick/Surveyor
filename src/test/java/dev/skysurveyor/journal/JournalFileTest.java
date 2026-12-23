@@ -200,4 +200,21 @@ class JournalFileTest {
 		assertTrue(lines.stream().noneMatch(String::isBlank));
 		assertEquals(2, file.read().size());
 	}
+
+	@Test
+	void linesThatCouldNotBeWrittenGoInLater(@TempDir Path dir) throws IOException {
+		Path path = dir.resolve("probe.jsonl");
+		JsonLinesFile<Probe> file = new JsonLinesFile<>(path, Probe.class, probe -> true, Runnable::run);
+		file.append(new Probe("a"));
+		Path aside = Files.move(path, dir.resolve("aside"));
+		Files.createDirectory(path);
+		file.append(new Probe("b"));
+		file.append(new Probe("c"));
+		assertEquals(2, file.unwritten());
+		Files.delete(path);
+		Files.move(aside, path);
+		file.retry();
+		assertEquals(0, file.unwritten());
+		assertEquals(List.of("a", "b", "c"), file.read().stream().map(Probe::name).toList());
+	}
 }

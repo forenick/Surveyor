@@ -108,7 +108,8 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveCorpses CORPSES = new LiveCorpses(TRACKER::currentShaft, () -> SETTINGS.get().waypoints());
 	public static final LiveLeap LEAP = new LiveLeap(() -> SETTINGS.get().waypoints(), RECORDER::onLeap, RECORDER::onLeapLanding);
 	public static volatile CrashPickup.Crash lastCrash;
-	public static final LiveChecks CHECKS = new LiveChecks(EFFECTS::onSkyblock, MONEY, GUIDE, EVENT_LOG, JOURNAL, LIVE_JOURNAL::skippedLines, SETTINGS,
+	public static final LiveChecks CHECKS = new LiveChecks(EFFECTS::onSkyblock, MONEY, GUIDE, EVENT_LOG, JOURNAL, LIVE_JOURNAL::skippedLines,
+			LIVE_JOURNAL::unwrittenLines, LIVE_JOURNAL::unreadFiles, SETTINGS,
 			() -> lastCrash);
 	public static final LiveGear GEAR = new LiveGear();
 	public static final LiveReport REPORT = new LiveReport(JOURNAL, SETTINGS, MONEY, GUIDE, PROGRESSION_ROWS, PROGRESSION::goal, ABILITY::view, EFFECTS,

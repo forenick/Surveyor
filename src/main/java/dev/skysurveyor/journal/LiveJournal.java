@@ -1,6 +1,7 @@
 package dev.skysurveyor.journal;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -287,12 +288,24 @@ public final class LiveJournal {
 		if (!wasRunning && run.searchRunning()) LOGGER.info("Spawn timer started");
 	}
 
+	private List<JsonLinesFile<?>> files() {
+		List<JsonLinesFile<?>> files = new ArrayList<>();
+		for (Saved<?> part : List.of(saved, savedMining, savedStash, savedBreaks)) if (part.file != null) files.add(part.file);
+		return files;
+	}
+
 	public Map<String, Integer> skippedLines() {
 		Map<String, Integer> skipped = new LinkedHashMap<>();
-		for (Saved<?> part : List.of(saved, savedMining, savedStash, savedBreaks)) {
-			if (part.file != null) skipped.put(part.file.path().getFileName().toString(), part.file.skipped());
-		}
+		for (JsonLinesFile<?> file : files()) skipped.put(file.path().getFileName().toString(), file.skipped());
 		return skipped;
+	}
+
+	public int unwrittenLines() {
+		return files().stream().mapToInt(JsonLinesFile::unwritten).sum();
+	}
+
+	public List<String> unreadFiles() {
+		return files().stream().filter(JsonLinesFile::failed).map(file -> file.path().getFileName().toString()).toList();
 	}
 
 	public void newSession() {
@@ -301,6 +314,7 @@ public final class LiveJournal {
 
 	public void close() {
 		run.close(System.currentTimeMillis());
+		files().forEach(JsonLinesFile::retry);
 		io.shutdown();
 		try {
 			if (!io.awaitTermination(5, TimeUnit.SECONDS)) LOGGER.warn("Journal writes did not finish in time");

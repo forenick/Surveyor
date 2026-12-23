@@ -86,4 +86,12 @@ class ChecksTest {
 	static String line(List<Check> checks, String id) {
 		return checks.stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow().line();
 	}
+
+	@Test
+	void journalFilesThatFailAreShown() {
+		List<Check> waiting = Checks.run(fine().files(1).build());
+		assertEquals(Status.BAD, status(waiting, "files"));
+		assertEquals("1 journal line not saved yet", line(waiting, "files"));
+		assertEquals("journal.jsonl couldn't be read", line(Checks.run(fine().files(0, "journal.jsonl").build()), "files"));
+	}
 }

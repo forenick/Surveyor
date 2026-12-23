@@ -33,7 +33,7 @@ class LiveChecksTest {
 	private Map<String, Integer> skipped = Map.of();
 	private CrashPickup.Crash crash;
 	private final LiveChecks checks = new LiveChecks(() -> onSkyblock, money, guide, new EventLog(), new Feed(TextPatterns.defaults()).run(),
-			() -> skipped, settings, () -> crash);
+			() -> skipped, () -> 0, List::of, settings, () -> crash);
 
 	@AfterEach
 	void close() {

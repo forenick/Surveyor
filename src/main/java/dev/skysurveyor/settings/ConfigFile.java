@@ -102,6 +102,7 @@ final class ConfigFile {
 	private void save(Consumer<JsonObject> edit) {
 		try {
 			// a file with a typo throws here, so a broken hand edit is never written over
+			moveLostAside();
 			JsonObject json = Files.exists(file)
 					? JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject()
 					: json(memory.get());
@@ -143,8 +144,18 @@ final class ConfigFile {
 		return json.has(section.key()) ? section.read(json.get(section.key())) : null;
 	}
 
+	// a power cut can leave the file empty or full of zeros, and then no save would ever work again
+	private boolean moveLostAside() throws IOException {
+		if (!Files.exists(file) || !Files.readString(file, StandardCharsets.UTF_8).chars().allMatch(c -> c == 0 || Character.isWhitespace(c))) return false;
+		Path aside = file.resolveSibling(file.getFileName() + "." + System.currentTimeMillis() + ".bad");
+		Files.move(file, aside);
+		LOGGER.warn("{} was empty, moved it to {}", file, aside);
+		return true;
+	}
+
 	void reloadIfChanged() {
 		try {
+			boolean lost = Files.exists(file) && Files.getLastModifiedTime(file).toMillis() != loadedMtime && moveLostAside();
 			if (!Files.exists(file)) {
 				memory.set(Settings.DEFAULTS);
 				SafeWrite.write(file, GSON.toJson(json(memory.get())));
@@ -156,7 +167,7 @@ final class ConfigFile {
 			boolean clean = true;
 			for (ConfigSection<?> section : ConfigSection.ALL) clean &= load(section, json);
 			sectionsRead = true;
-			readCleanly = clean && !keepUnknown(json);
+			readCleanly = clean && !lost && !keepUnknown(json);
 			saveError = null;
 		} catch (IOException | RuntimeException e) {
 			readCleanly = false;
