@@ -141,7 +141,9 @@ final class ConfigFile {
 	}
 
 	private static <T> T read(ConfigSection<T> section, JsonObject json) {
-		return json.has(section.key()) ? section.read(json.get(section.key())) : null;
+		if (json.has(section.key())) return section.read(json.get(section.key()));
+		// a file from before this section reads like one with none of its keys, not like a new install
+		return section.whole() ? null : section.read(new JsonObject());
 	}
 
 	// a power cut can leave the file empty or full of zeros, and then no save would ever work again

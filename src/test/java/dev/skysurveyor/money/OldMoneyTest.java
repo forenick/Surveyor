@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class OldMoneyTest {
 	private static final ItemIds IDS = ItemIds.bundled(Map.of());
-	private static final Valuation TAXED = new Valuation(id -> null, MoneySettings.DEFAULTS.withRareDrops(MoneySettings.RareDrops.AS_DROPPED), IDS);
+	private static final Valuation TAXED = new Valuation(id -> null, PricedShafts.INSTA_SELL.withRareDrops(MoneySettings.RareDrops.AS_DROPPED), IDS);
 	private static final Map<String, ItemPrice> RARE_TODAY = Map.ofEntries(Map.entry("SKELETON_KEY", new ItemPrice(null, null, 40_000_000.0)),
 			Map.entry("CAGED_WISP", new ItemPrice(null, null, 30_000_000.0)), Map.entry("FROZEN_SCUTE", new ItemPrice(null, null, 20_000_000.0)),
 			Map.entry("SHATTERED_PENDANT", new ItemPrice(null, null, 50_000_000.0)),
@@ -54,7 +54,7 @@ class OldMoneyTest {
 		}
 	};
 	private static final Valuation RARE_AS_DROPPED = new Valuation(RARE_PRICES, TAXED.settings(), IDS);
-	private static final Valuation RARE_AT_AVG = new Valuation(RARE_PRICES, MoneySettings.DEFAULTS, IDS);
+	private static final Valuation RARE_AT_AVG = new Valuation(RARE_PRICES, PricedShafts.INSTA_SELL, IDS);
 	private static final List<PersonalBests.Def> PBS = List.of(new PersonalBests.Def("shaft_coins", null, null, null),
 			new PersonalBests.Def("session_coins", null, null, null), new PersonalBests.Def("session_coin_rate", null, null, null),
 			new PersonalBests.Def("shaft_coins", "JASP", null, null), new PersonalBests.Def("session_coins", "JASP", null, null),

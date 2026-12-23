@@ -1,6 +1,7 @@
 Coins / Ironman flipped
   money.ironman: true
 Coins / Sell price = Insta-sell
+  money.sellPrice: "insta_sell"
 Coins / Sell price = Sell offer
   money.sellPrice: "sell_offer"
 Coins / Sell price = Insta-sell or NPC
