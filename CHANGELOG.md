@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.174
+- Fixed Progression showing Surveyor and Core of the Mountain 9 as worth too much.
+
 ### 0.30.0-alpha.173
 - Fixed the Calculator's ticks for gems you didn't mine lately when your shafts read both 10.5 and 11.
 - Fixed old game logs getting deleted when you change a setting right at startup.
