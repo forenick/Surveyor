@@ -57,8 +57,9 @@ final class SettingsPageShots {
 		opening(context, narrow);
 		if (narrow) folding(context, scale, end);
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> before));
-		context.setScreen(() -> null);
-		context.waitTicks(3);
+		// closing to the world puts the mouse in the middle, over a row of the next picture
+		context.setScreen(SurveyorScreen::new);
+		parkCursor(context);
 	}
 
 	private static void categories(ClientGameTestContext context, String end, boolean narrow) {
