@@ -65,7 +65,12 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 		}
 	}
 
-	public record CorpseValue(String type, double loot, double key, int unpriced, List<Line> items) {
+	public record CorpseValue(String type, double loot, double key, int unpriced, List<Line> items, RareDrops rare) {
+		// one lucky drop would set the average of the first few corpses
+		public double averageLoot() {
+			return rare == null ? loot : loot + rare.shift();
+		}
+
 		public double net() {
 			return loot + key;
 		}
@@ -158,8 +163,8 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 				keyCost = v.key(key);
 				if (keyCost == null) unpriced++;
 			}
-			corpses.add(new CorpseValue(corpse.type(), lootCoins, keyCost == null ? 0 : -keyCost, unpriced, List.copyOf(items)));
 			RareDrops one = today == null ? null : RareDrops.of(corpse, items, today, ids);
+			corpses.add(new CorpseValue(corpse.type(), lootCoins, keyCost == null ? 0 : -keyCost, unpriced, List.copyOf(items), one));
 			if (one != null) rare = one.plus(rare);
 		}
 		loot.forEach((item, count) -> lines.add(line(v, Part.CORPSES, item, count)));

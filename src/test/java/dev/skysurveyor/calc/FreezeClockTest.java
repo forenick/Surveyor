@@ -66,6 +66,19 @@ class FreezeClockTest {
 	}
 
 	@Test
+	void earlyMobHitsDontSetThePace() {
+		List<ColdStep> steps = new ArrayList<>(shaft(PER_COLD, 1));
+		long hit = steps.getLast().millis();
+		for (int cold = 2; cold <= 5; cold++) steps.add(new ColdStep(hit += 2_000, -cold));
+		double built = ColdModel.exposure(hit / 1000.0) / PER_COLD;
+		long expected = Math.round(ColdModel.secondsUntil(built + 95, PER_COLD) * 1000);
+		assertEquals(expected, FreezeClock.freezeAt(steps, PER_COLD), 1_000);
+		for (int cold = 6; cold <= 8; cold++) steps.add(new ColdStep(seen(built + cold - 5, PER_COLD), -cold));
+		assertEquals(expected, FreezeClock.freezeAt(steps, PER_COLD), 5_000);
+		assertEquals(2, FreezeClock.fit(steps, PER_COLD).gaps(), "only 7 and 8");
+	}
+
+	@Test
 	void aCampfireMovesTheFreeze() {
 		List<ColdStep> steps = new ArrayList<>(shaft(PER_COLD, 80));
 		steps.add(new ColdStep(steps.getLast().millis() + 2_000, -30));

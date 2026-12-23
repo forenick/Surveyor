@@ -756,4 +756,26 @@ class ConfigFileTest {
 		assertTrue(config.get().summary().show().toast());
 		assertFalse(config.get().summary().show().chat());
 	}
+
+	@Test
+	void emptyOrZeroedFileStartsOver(@TempDir Path tmp) throws Exception {
+		for (String lost : List.of("", "\0".repeat(200))) {
+			Path folder = Files.createTempDirectory(tmp, "game");
+			Path file = folder.resolve("config.json");
+			Files.writeString(file, lost);
+			ConfigFile config = new ConfigFile(folder);
+			config.reloadIfChanged();
+			assertFalse(config.readCleanly(), "defaults may not decide which logs go");
+			config.save(ConfigSection.MONEY, config.get().money(), config.get().money().withBazaarTax(1));
+			assertNull(config.saveError());
+			ConfigFile again = new ConfigFile(folder);
+			again.reloadIfChanged();
+			assertEquals(1, again.get().money().bazaarTax());
+			assertTrue(again.readCleanly());
+			assertEquals(DevSettings.KeepRecordings.FOREVER, again.get().dev().keepRecordings(), "the lost file may have said so");
+			try (var files = Files.list(folder)) {
+				assertEquals(1, files.filter(f -> f.toString().endsWith(".bad")).count());
+			}
+		}
+	}
 }

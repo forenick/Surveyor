@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 import dev.skysurveyor.calc.GuideProgress;
@@ -31,6 +32,8 @@ public final class LiveChecks {
 	private final EventLog log;
 	private final JournalRun journal;
 	private final Supplier<Map<String, Integer>> skippedLines;
+	private final IntSupplier unwrittenLines;
+	private final Supplier<List<String>> unreadFiles;
 	private final LiveSettings settings;
 	private final Supplier<CrashPickup.Crash> lastCrash;
 	private final long started = System.currentTimeMillis();
@@ -47,13 +50,15 @@ public final class LiveChecks {
 	private int unpricedCount;
 
 	public LiveChecks(BooleanSupplier onSkyblock, LiveMoney money, LiveGuide guide, EventLog log, JournalRun journal,
-			Supplier<Map<String, Integer>> skippedLines, LiveSettings settings, Supplier<CrashPickup.Crash> lastCrash) {
+			Supplier<Map<String, Integer>> skippedLines, IntSupplier unwrittenLines, Supplier<List<String>> unreadFiles, LiveSettings settings, Supplier<CrashPickup.Crash> lastCrash) {
 		this.onSkyblock = onSkyblock;
 		this.money = money;
 		this.guide = guide;
 		this.log = log;
 		this.journal = journal;
 		this.skippedLines = skippedLines;
+		this.unwrittenLines = unwrittenLines;
+		this.unreadFiles = unreadFiles;
 		this.settings = settings;
 		this.lastCrash = lastCrash;
 	}
@@ -97,7 +102,7 @@ public final class LiveChecks {
 		Checks.Input in = new Checks.Input(now - started, skyblockSeen, areaSeen, shaftsEntered, shaftsWithCorpses, blocks,
 				firstBlock < 0 ? 0 : now - firstBlock, sacks, log.unmatched(), TextPatterns.overrides().size(),
 				book.bazaarAt() <= 0 ? -1 : now - book.bazaarAt(), book.binsAt() <= 0 ? -1 : now - book.binsAt(), money.lastPriceFailure(), unpriced(),
-				skippedLines.get().values().stream().mapToInt(Integer::intValue).sum(), settings.saveError(),
+				skippedLines.get().values().stream().mapToInt(Integer::intValue).sum(), unwrittenLines.getAsInt(), unreadFiles.get(), settings.saveError(),
 				Guard.errorCount(), errors.size(), settings.get().dev().autoRecord() == DevSettings.AutoRecord.MINING_AREAS,
 				settings.get().dev().isFullLog(),
 				progress.shows() ? TextPatterns.strip(progress.line()) : null, numbers != null,

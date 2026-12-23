@@ -42,7 +42,7 @@ public enum NumberId {
 			"Your Pristine in a shaft before any corpse is looted: the share of your gems that drop Flawed. Each looted corpse adds Pristine per corpse"),
 	FREEZE("freeze", "Freeze after", Segment.SHAFTS, Kind.SECONDS, Sample.MINED, Place.PAGE, "Time in a shaft until you freeze, no campfire"),
 	CAMPFIRE("campfire", "Campfire adds", Segment.SHAFTS, Kind.SECONDS, Sample.MINED, Place.HOVER, "Time one campfire adds, from your freeze time. A 2nd adds less"),
-	SPAWN_GEM("spawn_gem", "Shafts of your spawn gem", Segment.SHAFTS, Kind.PERCENT, Sample.RANGE, Place.PAGE, "How many of your shafts are the gem you mine to spawn them"),
+	SPAWN_GEM("spawn_gem", "Shafts of your spawn gem", Segment.SHAFTS, Kind.PERCENT, Sample.RANGE, Place.PAGE, "How often a portal gives the gem you mined last"),
 	EXTRA_CORPSE("extra_corpse", "Extra corpse chance", Segment.SHAFTS, Kind.PERCENT, Sample.EVERY_SHAFT, Place.PAGE, "Share of your shafts with an extra corpse"),
 	LAPIS_SHARE("lapis_share", "Lapis share", Segment.SHAFTS, Kind.PERCENT, Sample.EVERY_SHAFT, Place.PAGE_WHEN_SET, "Share of your corpses that are Lapis"),
 	KEY_LOOT("key_loot", "Key corpse loot", Segment.SHAFTS, Kind.COINS, Sample.RANGE, Place.PAGE,

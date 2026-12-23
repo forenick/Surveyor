@@ -145,6 +145,22 @@ class ProgressionListTest {
 		assertTrue(build(nothing(), id -> null, cold(127)).plan().isEmpty());
 	}
 
+	private static ItemPrice gemPrice(String id) {
+		return new ItemPrice(null, null, id.startsWith("FLAWED_") ? 480.0 : id.startsWith("FINE_") ? 32_000.0 : id.startsWith("FLAWLESS_") ? 2_600_000.0
+				: id.startsWith("PERFECT_") ? 17_000_000.0 : id.equals("RECOMBOBULATOR_3000") ? 10_000_000.0 : 1e12);
+	}
+
+	@Test
+	void emptyRingSlotsGetTheirBestGems() {
+		Gear gear = new Gear();
+		JsonObject ring = new JsonObject();
+		ring.addProperty("id", "POWER_RING");
+		gear.page(Gear.ACCESSORIES, 1, 1, List.of(new Gear.Item("Ring of Power", ring)), NOW);
+		Result r = build(gear, ProgressionListTest::gemPrice);
+		assertEquals(List.of("Flawless Amber", "Recombobulator", "Perfect Jade"), r.plan().stream().map(s -> s.row().name()).toList());
+		for (ProgressionList.PlanStep s : r.plan()) assertTrue(s.row().valued().gain() >= 1, s.row().name() + " adds " + s.row().valued().gain());
+	}
+
 	@Test
 	void slowOnesStayInTheList() {
 		Result r = build(nothing(), id -> new ItemPrice(null, null, 1e13), cold(127));

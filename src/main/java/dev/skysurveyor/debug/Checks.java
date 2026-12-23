@@ -49,7 +49,7 @@ public final class Checks {
 
 	public record Input(long sinceStart, boolean skyblockSeen, boolean areaSeen, int shaftsEntered, int shaftsWithCorpses,
 			int blocksBroken, long sinceFirstBlock, int sacksMessages, int unmatched, int overrides, long bazaarAge, long binsAge,
-			String lastPriceFailure, int unpriced, int skippedLines, String saveError, long errors, int errorKinds, boolean autoRecord, boolean fullLog,
+			String lastPriceFailure, int unpriced, int skippedLines, int unwrittenLines, List<String> unreadFiles, String saveError, long errors, int errorKinds, boolean autoRecord, boolean fullLog,
 			String calculatorMissing, boolean calculatorBuilt, String calculatorLeftOut) {
 	}
 
@@ -214,6 +214,13 @@ public final class Checks {
 		if (in.saveError() != null) {
 			return c.is(Status.BAD, "Settings couldn't be saved: " + in.saveError(),
 					"Check skysurveyor/config.json, a hand edit may have broken it.");
+		}
+		if (!in.unreadFiles().isEmpty()) {
+			return c.is(Status.BAD, String.join(", ", in.unreadFiles()) + " couldn't be read", "Another program may be using it. Restart the game to try again.");
+		}
+		if (in.unwrittenLines() > 0) {
+			return c.is(Status.BAD, in.unwrittenLines() + (in.unwrittenLines() == 1 ? " journal line" : " journal lines") + " not saved yet",
+					"Is the disk full, or another program using the file? Surveyor keeps trying.");
 		}
 		if (in.skippedLines() > 0) {
 			return c.is(Status.WARN, in.skippedLines() + (in.skippedLines() == 1 ? " line" : " lines") + " couldn't be read",

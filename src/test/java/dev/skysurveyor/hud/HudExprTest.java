@@ -250,6 +250,11 @@ class HudExprTest {
 		assertEquals("too long", error("coins" + "+1".repeat(2000)));
 		assertEquals("too long", error("-".repeat(5000) + "coins"));
 
+		for (String time : List.of("99999999999999999999s", "99999999999999999999:00", "99999999999999999999m 5s")) {
+			assertEquals("too long", error("spawn - " + time));
+			assertEquals("too long", error(time + " - spawn"));
+		}
+
 		String deepest = "(".repeat(HudExpr.MAX_DEPTH) + "coins" + ")".repeat(HudExpr.MAX_DEPTH);
 		assertEquals(show("coins"), show(deepest));
 		assertEquals("too many ( inside each other", error("(" + deepest + ")"));

@@ -176,7 +176,14 @@ public final class Gear {
 	}
 
 	public Trees trees(long now) {
-		return trees.sides(now);
+		return trees.sides(loadoutTree(Owned.Place.SHAFT, now), loadoutTree(Owned.Place.TUNNELS, now), now);
+	}
+
+	private String loadoutTree(Owned.Place place, long now) {
+		Placed placed = loadoutAt(place.key, now);
+		Loadout l = placed == null ? null : loadout(placed.name(), now);
+		GearTrees.Tree t = l == null ? null : trees.all().get(l.tree());
+		return t != null && fresh(Math.max(t.shaft(), t.outside()), now) ? l.tree() : null;
 	}
 
 	public boolean activePet(String place, String name, int level, long at) {
@@ -282,8 +289,7 @@ public final class Gear {
 
 	public boolean whole(String menu, long now) {
 		Map<Integer, Page> all = pages.getOrDefault(menu, Map.of());
-		int of = 0;
-		for (Page p : all.values()) of = Math.max(of, p.of());
+		int of = pageCount(menu);
 		if (of == 0) return false;
 		for (int i = 1; i <= of; i++) {
 			Page p = all.get(i);
@@ -308,7 +314,6 @@ public final class Gear {
 		for (int i = 1; i <= pageCount(menu); i++) at = Math.min(at, all.get(i).at());
 		return at;
 	}
-
 
 	public long[] hotmEnds(long now) {
 		return trees.ends(now);
@@ -416,6 +421,10 @@ public final class Gear {
 	}
 
 	public Map<String, Perk> perks(long now) {
+		return fresh(perks, now);
+	}
+
+	static Map<String, Perk> fresh(Map<String, Perk> perks, long now) {
 		Map<String, Perk> out = new LinkedHashMap<>();
 		perks.forEach((name, p) -> {
 			if (fresh(p.at(), now)) out.put(name, p);

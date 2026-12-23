@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.LongConsumer;
@@ -43,6 +44,8 @@ public final class RecordingReplay {
 	static final String SPAWN_RULE_SINCE = "0.28.1-alpha.4";
 	static final String EVERY_HIT_SINCE = "0.30.0-alpha.124";
 	private static final String BETA_WITHOUT_EVERY_HIT = "0.30.0-beta.3";
+	static final String LATE_START_SINCE = "0.30.0-alpha.179";
+	private static final Set<String> BETAS_WITHOUT_LATE_START = Set.of("0.30.0-beta.1", "0.30.0-beta.2", "0.30.0-beta.3", "0.30.0-beta.4", "0.30.0-beta.5");
 	static final long ENTRY_MILLIS = 5;
 	static final double PERFECTION_OFF = 0.005;
 
@@ -67,13 +70,14 @@ public final class RecordingReplay {
 		}
 	}
 
-	public record EntryRow(Entry live, Entry replayed, boolean spawnChecked, boolean perfectionChecked, boolean beforeLog) {
+	public record EntryRow(Entry live, Entry replayed, boolean spawnChecked, boolean perfectionChecked, boolean beforeLog, boolean lateStart) {
 		public boolean ok() {
 			if (beforeLog) return true;
 			if (replayed == null) return false;
 			if (live.perfection() != null && replayed.perfection() == null) return false;
 			if (perfectionChecked && live.perfection() != null && Math.abs(live.perfection() - replayed.perfection()) > PERFECTION_OFF) return false;
 			if (!spawnChecked) return true;
+			if (!lateStart && replayed.search() == null) return true;
 			if (live.search() == null || replayed.search() == null) return Objects.equals(live.search(), replayed.search());
 			return Math.abs(live.search() - replayed.search()) <= ENTRY_MILLIS;
 		}
@@ -351,6 +355,7 @@ public final class RecordingReplay {
 		String version = version(records);
 		boolean spawnRule = version != null && compareVersions(version, SPAWN_RULE_SINCE) >= 0;
 		boolean everyHit = version != null && !version.equals(BETA_WITHOUT_EVERY_HIT) && compareVersions(version, EVERY_HIT_SINCE) >= 0;
+		boolean lateStart = version != null && !BETAS_WITHOUT_LATE_START.contains(version) && compareVersions(version, LATE_START_SINCE) >= 0;
 		List<EntryRow> rows = new ArrayList<>();
 		long logStart = records.isEmpty() ? 0 : time(records.getFirst());
 		for (JsonObject record : records) {
@@ -361,7 +366,7 @@ public final class RecordingReplay {
 			Entry match = replayed.stream()
 					.filter(entry -> Objects.equals(entry.shaft(), live.shaft()) && Math.abs(entry.entered() - live.entered()) <= ENTRY_MILLIS)
 					.findFirst().orElse(null);
-			rows.add(new EntryRow(live, match, spawnRule && !rows.isEmpty(), everyHit, live.entered() < logStart));
+			rows.add(new EntryRow(live, match, spawnRule && !rows.isEmpty(), everyHit, live.entered() < logStart, lateStart));
 		}
 		return rows;
 	}

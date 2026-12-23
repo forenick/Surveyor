@@ -1,5 +1,7 @@
 package dev.skysurveyor.debug;
 
+import java.util.List;
+
 final class ChecksInputBuilder {
 	private long sinceStart = 30 * 60_000L;
 	private boolean skyblockSeen = true;
@@ -16,6 +18,8 @@ final class ChecksInputBuilder {
 	private String lastPriceFailure;
 	private int unpriced;
 	private int skippedLines;
+	private int unwrittenLines;
+	private List<String> unreadFiles = List.of();
 	private long errors;
 	private int errorKinds;
 	private boolean autoRecord = true;
@@ -35,7 +39,7 @@ final class ChecksInputBuilder {
 
 	Checks.Input build() {
 		return new Checks.Input(sinceStart, skyblockSeen, areaSeen, shaftsEntered, shaftsWithCorpses, blocksBroken, sinceFirstBlock, sacksMessages,
-				unmatched, overrides, bazaarAge, binsAge, lastPriceFailure, unpriced, skippedLines, null, errors, errorKinds, autoRecord, fullLog,
+				unmatched, overrides, bazaarAge, binsAge, lastPriceFailure, unpriced, skippedLines, unwrittenLines, unreadFiles, null, errors, errorKinds, autoRecord, fullLog,
 				calculatorMissing, calculatorBuilt, calculatorLeftOut);
 	}
 
@@ -86,6 +90,12 @@ final class ChecksInputBuilder {
 
 	ChecksInputBuilder unpriced(int value) {
 		unpriced = value;
+		return this;
+	}
+
+	ChecksInputBuilder files(int unwritten, String... unread) {
+		unwrittenLines = unwritten;
+		unreadFiles = List.of(unread);
 		return this;
 	}
 

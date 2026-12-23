@@ -254,5 +254,3 @@ Ideas go in a [feature idea](../../issues/new/choose).
 Made by [forenick](https://github.com/forenick).
 
 Glossy Gemstone chance fix by [NotWilcode](https://github.com/NotWilcode).
-
-Surveyor is built with AI tools. I decide what goes in and test every build in game. Contributors choose their own tools.

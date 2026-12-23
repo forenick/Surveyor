@@ -310,7 +310,8 @@ public final class ShaftModel {
 	}
 
 	static double typeChance(YourNumbers n, String code, GameData data) {
-		return n.spawnGem() != null && code.equals(n.spawnGem()) ? n.get(NumberId.SPAWN_GEM) : otherTypeChance(n, data);
+		double last = n.spawnShare(code);
+		return last * n.get(NumberId.SPAWN_GEM) + (1 - last) * otherTypeChance(n, data);
 	}
 
 	public static double vanguardChance(YourNumbers n, GameData data) {

@@ -292,9 +292,18 @@ public final class Owned {
 			}
 			if (slot.equals("drill")) return add(place.key + "." + slot, pool) || drills(pool);
 			if (GearText.ARMOR.contains(slot)) return add(worn(slot), pool) || add(GearText.MENU + "." + slot, pool);
+			String menu = GearText.MENU + "." + slot;
 			String loadout = gear.loadoutKey(place.key, slot, now);
-			if (loadout != null && add(loadout, pool)) return true;
-			return add(GearText.MENU + "." + slot, pool);
+			if (loadout != null && !newerLook(menu, loadout) && add(loadout, pool)) return true;
+			return add(menu, pool);
+		}
+
+		private boolean newerLook(String key, String than) {
+			Gear.Seen a = gear.slot(key, now);
+			Gear.Seen b = gear.slot(than, now);
+			if (a == null || b == null || a.item() == null || b.item() == null || a.at() <= b.at()) return false;
+			String uuid = text(a.item().data(), "uuid");
+			return uuid != null && uuid.equals(text(b.item().data(), "uuid"));
 		}
 
 		private String worn(String slot) {

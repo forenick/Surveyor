@@ -36,6 +36,14 @@ public final class LiveSkills {
 		if (f != null) f.append(line);
 	}
 
+	public int unwrittenLines() {
+		return file == null ? 0 : file.unwritten();
+	}
+
+	public void close() {
+		if (file != null) file.retry();
+	}
+
 	public void onActionBar(String legacy, long now, Long session, Long shaft) {
 		xp.onActionBar(legacy, now, session, shaft);
 	}

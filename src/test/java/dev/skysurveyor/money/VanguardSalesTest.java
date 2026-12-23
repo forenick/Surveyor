@@ -93,6 +93,25 @@ class VanguardSalesTest {
 	}
 
 	@Test
+	void aSaleTheFileWasBusyForGoesInOnQuit(@TempDir Path dir) throws Exception {
+		LiveSettings settings = new LiveSettings();
+		settings.start(dir, Runnable::run);
+		settings.change(m -> m.withMoney(ON));
+		LiveMoney money = new LiveMoney(settings, Runnable::run);
+		money.start(dir, "test", Set::of);
+		JournalEntry vanguard = shaft(START, START, "Vanguard");
+		money.onShaftLeft(vanguard);
+		Path busy = Files.createDirectory(dir.resolve(Sale.FILE));
+		money.onTradeChat(DONE, vanguard.endedAt() + MIN);
+		money.onTradeChat(IN_67, vanguard.endedAt() + MIN + 10);
+		assertEquals(1, money.unwrittenLines());
+		Files.delete(busy);
+		money.close();
+		assertEquals(0, money.unwrittenLines());
+		assertEquals(1, Files.readAllLines(busy).size());
+	}
+
+	@Test
 	void patternsOnRealLines() {
 		assertEquals("Player299", PATTERNS.match("trade.done", clean(DONE)).group("name"));
 		assertEquals("Player187", PATTERNS.match("trade.done", clean(DONE_187)).group("name"));
@@ -292,6 +311,24 @@ class VanguardSalesTest {
 		assertEquals(0, stats.costs(), 1e-6);
 		assertEquals(worth.coins(), money.breakdown(List.of(session), session.entries(), session.mining()).total(), 1e-6);
 		assertEquals(0, MoneyStats.tax(stats, new SessionMoney(valuer(), Excluded.NONE).breakdown(session.entries(), session.mining())), 1e-6);
+	}
+
+	@Test
+	void anExcludedShaftTakesItsSaleOut() {
+		SessionSummary session = session();
+		JournalEntry vanguard = session.entries().get(0);
+		JournalEntry other = session.entries().get(1);
+		Sale sale = new Sale(START + 17 * MIN, vanguard.enteredAt(), 12_000_000, START);
+		SessionMoney out = new SessionMoney(valuer(), Excluded.of(Set.of(vanguard.enteredAt())), sold(ON, sale));
+		assertNull(out.of(session).sold());
+		assertEquals(10_000_000, out.of(session).coins(), 1e-6);
+		assertNull(out.between(session, session.start(), session.end()).sold());
+		assertEquals(10_000_000, out.breakdown(session).total(), 1e-6);
+		assertNull(out.sold(List.of(START)));
+		assertEquals(0, out.paidAfter(START, START), 1e-6);
+		assertEquals(12_000_000, out.sold(vanguard), 1e-6, "its own row");
+		SessionMoney keeps = new SessionMoney(valuer(), Excluded.of(Set.of(other.enteredAt())), sold(ON, sale));
+		assertEquals(12_000_000, keeps.of(session).sold(), 1e-6);
 	}
 
 	@Test

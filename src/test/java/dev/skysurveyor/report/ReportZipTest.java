@@ -18,6 +18,7 @@ import dev.skysurveyor.recorder.NameMask;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReportZipTest {
@@ -165,5 +166,18 @@ class ReportZipTest {
 			while ((entry = in.getNextEntry()) != null) files.put(entry.getName(), new String(in.readAllBytes(), StandardCharsets.UTF_8));
 		}
 		return files;
+	}
+
+	@Test
+	void ownSoundNamesAndSessionNotesStayOut(@TempDir Path game) throws IOException {
+		Scrub scrub = new Scrub(NameMask.defaults());
+		assertEquals("sounds.shaft: file:(custom)", scrub.line("sounds.shaft: file:my dog's bark.ogg"));
+		assertEquals("{\"text\":\"shaft file:(custom), pity file:(custom)\"}",
+				scrub.json("{\"text\":\"shaft file:my dog.ogg, pity file:cat.OGG\"}"));
+		assertEquals("Profile: Apple", scrub.line("Profile: Apple"));
+		Path data = game.resolve("skysurveyor");
+		Files.createDirectories(data);
+		Files.writeString(data.resolve("sessions.json.1.old"), "{\"note\":\"mine\"}");
+		assertNull(ReportZip.newestBackup(data));
 	}
 }

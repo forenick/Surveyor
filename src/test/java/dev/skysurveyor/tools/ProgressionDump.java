@@ -96,7 +96,7 @@ public final class ProgressionDump {
 		dev.skysurveyor.calc.TunnelNumbers t = run.tunnel();
 		dev.skysurveyor.calc.TunnelNumbers tunnel = coldRes == null ? t
 				: new dev.skysurveyor.calc.TunnelNumbers(t.coldShaft(), t.coldTunnel(), t.gemsPerBlock(), t.boost(), t.ability(), t.shafts(), t.spawns(), t.blocks(),
-						Map.of(coldRes, 1000L), t.mix());
+						Map.of(coldRes, 1000L), t.mix(), t.gemShare());
 		List<dev.skysurveyor.money.ConsumableUse> uses = Files.exists(dir.resolve("consumables.jsonl"))
 				? lines(dir.resolve("consumables.jsonl"), dev.skysurveyor.money.ConsumableUse.class) : List.of();
 		Gear gear = Files.exists(dir.resolve("progression.json")) ? Gear.fromJson(Files.readString(dir.resolve("progression.json"))) : new Gear();

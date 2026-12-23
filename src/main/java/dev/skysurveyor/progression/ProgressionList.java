@@ -174,7 +174,6 @@ public final class ProgressionList {
 			new Chip("cold", "Cold Resistance", List.of("cold_resistance"), 0));
 
 	static final int PLAN_STEPS = 15;
-	private static final int PLAN_SPARE = 10;
 	// our own pick: nobody buys something to replace it within the hour
 	static final double PLAN_KEEP_HOURS = 1;
 	static final int PLAN_LOOKS = 90;
@@ -504,6 +503,7 @@ public final class ProgressionList {
 
 	private static List<PlanStep> plan(Input in, List<Eligible> eligible, Buys start, List<Cand> first) {
 		List<Spec> specs = new ArrayList<>();
+		BuyOrder<Spec> order = new BuyOrder<>(raw -> replay(in, raw, start), (raw, steps) -> wasted(in, raw, steps, start));
 		Buys now = start;
 		for (int i = 0; i < PLAN_LOOKS; i++) {
 			Cand best = null;
@@ -516,17 +516,12 @@ public final class ProgressionList {
 			if (best == null) break;
 			Spec spec = new Spec(best.picks().stream().map(Pick::e).toList(), best.picks().stream().map(Pick::tier).toList(), best.rule(), best.target());
 			if (!join(specs, spec)) {
-				if (specs.size() >= PLAN_STEPS + PLAN_SPARE) break;
+				if (order.full(specs)) break;
 				specs.add(spec);
 			}
 			now = after(in, now, best);
 		}
-		List<PlanStep> out = replay(in, specs, start);
-		for (int i = wasted(in, specs, out, start); i >= 0; i = wasted(in, specs, out, start)) {
-			specs.remove(i);
-			out = replay(in, specs, start);
-		}
-		return List.copyOf(out);
+		return order.rows(specs);
 	}
 
 	// the first buy a later one replaces before it earned its extra cost: Flowstate I then III goes straight to III

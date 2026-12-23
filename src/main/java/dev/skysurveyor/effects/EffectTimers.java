@@ -16,6 +16,8 @@ public final class EffectTimers {
 	static final long ENDING_MILLIS = 30_000;
 	// the splash message comes after the potion left your hand
 	static final long BUFF_ITEM_MILLIS = 10_000;
+	// the tab only shows minutes, so a new time has to be this much over the old one
+	static final long RENEWED_MILLIS = 2 * 60_000;
 	static final long SAME_USE_MILLIS = 2_000;
 	static final long SAVE_CHANGE_MILLIS = 2_000;
 	// swapped to another slot before the server took the item off the stack
@@ -31,6 +33,8 @@ public final class EffectTimers {
 	private final Map<Integer, Swapped> swapped = new HashMap<>();
 	private Integer footerCount;
 	private Integer widgetCount;
+	private EffectText.Widget lastWidget;
+	private Map<Consumable, Long> leftAtWidget = Map.of();
 	private boolean tabMissing;
 	private Long lastTick;
 	private int version;
@@ -121,6 +125,7 @@ public final class EffectTimers {
 
 	// a new player has an empty inventory for a moment, that isn't eating
 	public void onNewPlayer() {
+		lastWidget = null;
 		swapped.clear();
 		held = null;
 	}
@@ -149,11 +154,41 @@ public final class EffectTimers {
 
 	public void onTab(long now, boolean skyblock, boolean tabHasWidgets, EffectText.Widget widget) {
 		if (widget != null) {
+			eatenUnseen(now, widget);
 			correctAll(widget.shown(), now);
 			if (widgetCount != null && widget.count() < widgetCount) ended(widgetCount - widget.count(), widget.shown().keySet());
 		}
 		widgetCount = widget == null ? null : widget.count();
+		lastWidget = widget;
+		leftAtWidget = Map.copyOf(left);
 		tabMissing = skyblock && tabHasWidgets && (widget == null || leftOut(now, widget));
+	}
+
+	// some clicks are missed, then a full time that is new in the tab right after holding the item says it was eaten
+	private void eatenUnseen(long now, EffectText.Widget widget) {
+		if (lastWidget == null) return;
+		widget.shown().forEach((consumable, time) -> {
+			// others can splash you too, and your own splash has its chat line
+			if (consumable == Consumable.COLD_RESISTANCE || !justHeld(consumable, now)) return;
+			Long started = startedAt.get(consumable);
+			if (started != null && now - started < RENEWED_MILLIS) return;
+			long full = seen.get(consumable).duration().millis();
+			if (time.millis() + time.step() < full || !isNew(consumable, time, widget.count())) return;
+			start(consumable, full, now, false);
+		});
+	}
+
+	private boolean justHeld(Consumable consumable, long now) {
+		Seen item = seen.get(consumable);
+		return item != null && (now - item.at() <= BUFF_ITEM_MILLIS || held != null && held.consumable() == consumable);
+	}
+
+	// after a warp the lines can come in later than the count, only a higher count means a new effect
+	private boolean isNew(Consumable consumable, EffectTime time, int count) {
+		// the tab can leave out an effect that runs, then its line is new and its time isn't
+		if (leftAtWidget.getOrDefault(consumable, 0L) >= time.millis()) return false;
+		EffectTime before = lastWidget.shown().get(consumable);
+		return before == null ? count > lastWidget.count() : time.millis() - before.millis() >= RENEWED_MILLIS;
 	}
 
 	public boolean tabMissing() {

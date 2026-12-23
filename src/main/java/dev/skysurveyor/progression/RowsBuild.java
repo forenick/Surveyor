@@ -116,7 +116,7 @@ public final class RowsBuild {
 		Double boost = t.boost();
 		if (boost == null && timerAbility != null && !MiningMeter.BOOST.equals(timerAbility)) boost = 0.0;
 		return c.withTunnel(t.coldShaft(), t.coldTunnel() == null ? c.coldTunnel() : t.coldTunnel(), t.gemsPerBlock(), boost == null ? null : 1 - boost,
-				null, boost, null);
+				null, boost, null).withGemShare(t.gemShare());
 	}
 
 	public static Map<String, Double> gemPrices(PriceRules rules) {

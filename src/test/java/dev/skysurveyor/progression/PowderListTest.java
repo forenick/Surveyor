@@ -148,6 +148,38 @@ class PowderListTest {
 	}
 
 	@Test
+	void loadoutsSayWhichTreeIsWhere() {
+		Gear gear = new Gear();
+		gear.tree("mining tree", false, Map.of("Speedy Mineman", seen(41, 50, 41)), true, true, NOW);
+		gear.tree("spawn tree", false, Map.of("Surveyor", seen(5, 20, 6)), true, true, NOW + 1);
+		assertEquals("spawn tree", gear.trees(NOW + 2).shaft());
+		gear.loadout("mining", Map.of(), "mining tree", NOW);
+		gear.loadout("spawning", Map.of(), "spawn tree", NOW);
+		gear.loadoutAt(Owned.Place.SHAFT.key, "mining", NOW);
+		assertEquals("mining tree", gear.trees(NOW + 2).shaft());
+		assertEquals("spawn tree", gear.trees(NOW + 2).tunnels());
+		gear.loadoutAt(Owned.Place.TUNNELS.key, "spawning", NOW);
+		gear.tree("dungeon tree", false, Map.of("Surveyor", seen(1, 20, 2)), true, true, NOW + 1);
+		Gear.Trees trees = gear.trees(NOW + 2);
+		assertEquals("mining tree", trees.shaft());
+		assertEquals("spawn tree", trees.tunnels());
+		assertEquals(List.of("hotm:speedy_mineman:mining tree", "hotm:surveyor:spawn tree"),
+				PowderList.build(ProgressionTest.r19Player(), ALL, trees).stream().map(PerkRow::id).sorted().toList());
+	}
+
+	@Test
+	void loadoutTreeNeverOpenedFallsBack() {
+		Gear gear = new Gear();
+		gear.tree("spawn tree", false, Map.of("Surveyor", seen(5, 20, 6)), true, true, NOW);
+		gear.loadout("mining", Map.of(), "mining tree", NOW);
+		gear.loadout("bare", Map.of(), null, NOW);
+		gear.loadoutAt(Owned.Place.SHAFT.key, "mining", NOW);
+		gear.loadoutAt(Owned.Place.TUNNELS.key, "bare", NOW);
+		assertEquals("spawn tree", gear.trees(NOW).shaft());
+		assertEquals("spawn tree", gear.trees(NOW).tunnels());
+	}
+
+	@Test
 	void saveWithoutPerks() {
 		Gear empty = new Gear();
 		assertFalse(empty.toJson().has("trees"));

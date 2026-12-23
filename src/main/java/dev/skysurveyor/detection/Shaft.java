@@ -225,6 +225,8 @@ public final class Shaft {
 	}
 
 	void setCold(long now, Integer cold) {
+		// the scoreboard can go back to 0 between the freeze and the warp out
+		if (pendingExit == ExitReason.DEATH) return;
 		this.cold = cold;
 		if (cold != null) coldSteps.add(new ColdStep(now - enteredAt, cold));
 	}

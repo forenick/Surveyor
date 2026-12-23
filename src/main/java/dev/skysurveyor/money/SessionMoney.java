@@ -20,6 +20,8 @@ public final class SessionMoney {
 	private final Valuer valuer;
 	private final Excluded excluded;
 	private final Spend spend;
+	// an excluded shaft still shows its own sale, only the sums leave it out
+	private final Sales everySale;
 
 	public SessionMoney(Valuer valuer, Excluded excluded) {
 		this(valuer, excluded, Spend.NONE);
@@ -28,7 +30,8 @@ public final class SessionMoney {
 	public SessionMoney(Valuer valuer, Excluded excluded, Spend spend) {
 		this.valuer = valuer;
 		this.excluded = excluded;
-		this.spend = spend;
+		this.spend = spend.withSales(spend.sales().without(excluded));
+		this.everySale = spend.sales();
 	}
 
 	public Double shaft(JournalEntry entry) {
@@ -40,7 +43,7 @@ public final class SessionMoney {
 	}
 
 	public Double sold(JournalEntry entry) {
-		return Sales.coins(spend.sales().sales(entry.sessionId()).stream().filter(sale -> sale.shaft() == entry.enteredAt()).toList());
+		return Sales.coins(everySale.sales(entry.sessionId()).stream().filter(sale -> sale.shaft() == entry.enteredAt()).toList());
 	}
 
 	public Worth of(SessionSummary session) {

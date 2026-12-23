@@ -3,6 +3,7 @@ package dev.skysurveyor.progression;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.ToLongFunction;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -64,37 +65,26 @@ public final class GearTrees {
 		return Collections.unmodifiableMap(trees);
 	}
 
-	Gear.Trees sides(long now) {
-		String shaft = null;
-		long best = 0;
-		for (Map.Entry<String, Tree> e : trees.entrySet()) {
-			long t = e.getValue().shaft();
-			if (t > best && Gear.fresh(t, now)) {
-				best = t;
-				shaft = e.getKey();
-			}
-		}
-		String tunnels = null;
-		best = 0;
-		for (Map.Entry<String, Tree> e : trees.entrySet()) {
-			long t = e.getValue().outside();
-			if (t > best && Gear.fresh(t, now) && !e.getKey().equals(shaft)) {
-				best = t;
-				tunnels = e.getKey();
-			}
-		}
+	// shaft and tunnels: the trees of the loadouts for them, null when no loadout says
+	Gear.Trees sides(String shaft, String tunnels, long now) {
+		if (shaft == null) shaft = newest(Tree::shaft, null, now);
+		if (tunnels == null) tunnels = newest(Tree::outside, shaft, now);
 		if (shaft == null) shaft = tunnels;
 		if (tunnels == null) tunnels = shaft;
 		if (shaft == null) return Gear.Trees.NONE;
 		Map<String, Map<String, Perk>> perks = new LinkedHashMap<>();
-		for (String name : new String[] {shaft, tunnels}) {
-			Map<String, Perk> fresh = new LinkedHashMap<>();
-			trees.get(name).perks().forEach((perk, p) -> {
-				if (Gear.fresh(p.at(), now)) fresh.put(perk, p);
-			});
-			perks.put(name, Collections.unmodifiableMap(fresh));
-		}
+		for (String name : new String[] {shaft, tunnels}) perks.put(name, Collections.unmodifiableMap(Gear.fresh(trees.get(name).perks(), now)));
 		return new Gear.Trees(shaft, tunnels, Collections.unmodifiableMap(perks));
+	}
+
+	private String newest(ToLongFunction<Tree> opened, String not, long now) {
+		String newest = null;
+		for (Map.Entry<String, Tree> e : trees.entrySet()) {
+			long at = opened.applyAsLong(e.getValue());
+			if (at <= 0 || !Gear.fresh(at, now) || e.getKey().equals(not)) continue;
+			if (newest == null || at > opened.applyAsLong(trees.get(newest))) newest = e.getKey();
+		}
+		return newest;
 	}
 
 	long[] ends(long now) {

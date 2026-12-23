@@ -64,6 +64,8 @@ public final class Learner {
 	static final int MIN_SESSION_SPAWNS = 5;
 	static final long SKIPPED_MILLIS = 120_000;
 	static final long MAX_CYCLE_MILLIS = 600_000;
+	// a guess: the mined time and the spawn timer normally differ by a few seconds
+	private static final long TIMER_SLACK_MILLIS = 60_000;
 	private static final Set<Part> OTHER_PARTS = EnumSet.of(Part.OTHER, Part.GLOSSY, Part.SCRAP, Part.FOSSIL);
 
 	private Learner() {
@@ -94,7 +96,7 @@ public final class Learner {
 
 	// value can have a mix in it, own never does. covered = spawns of basis with tunnel coins,
 	// cut = outside the limits, only shown as left out
-	private record Tracked(double value, int basis, String unit, double own, int covered, boolean cut, boolean older) {
+	record Tracked(double value, int basis, String unit, double own, int covered, boolean cut, boolean older) {
 		Tracked(double value, int basis, String unit, double own) {
 			this(value, basis, unit, own, basis, false, false);
 		}
@@ -254,11 +256,11 @@ public final class Learner {
 			put(tracked, NumberId.FREEZE, new Tracked(ColdModel.secondsUntil(ColdModel.FREEZE_COLD, prior.perCold()), prior.shafts(), "shafts"));
 		}
 		String picked = in.spawnGem() != null && data.gems().stream().anyMatch(g -> g.code().equals(in.spawnGem())) ? in.spawnGem() : null;
-		Portals portals = portals(entries, data);
-		String byPortals = portals.total() >= MIN_SHAFTS ? portals.most(data) : null;
+		Portals portals = Portals.of(entries, data);
+		String byPortals = portals.enough() ? portals.most(data) : null;
 		String guess = byPortals != null ? null : spawnGem(StatsRange.flat(in.sessions(), SessionSummary::mining), in.patterns(), data);
 		String spawnGem = picked != null ? picked : byPortals != null ? byPortals : guess != null ? guess : portals.most(data);
-		int[] own = spawnGem == null ? null : portals.byGem().get(spawnGem);
+		int[] own = portals.own(spawnGem, picked == null);
 		if (own != null) {
 			put(tracked, NumberId.SPAWN_GEM, mixed(NumberId.SPAWN_GEM, (double) own[1] / own[0], own[0], spawnRule(data), "portals", mixes));
 		} else if (guess != null && entries.size() >= MIN_SHAFTS && (picked == null || picked.equals(guess))) {
@@ -289,7 +291,8 @@ public final class Learner {
 		if (otherSpawn != null && out.get(NumberId.SPAWN).source() == Source.TRACKED) {
 			out.put(NumberId.SPAWN, out.get(NumberId.SPAWN).withDetail(new OtherSpawn(middle ? AverageSpawn.AVERAGE : AverageSpawn.MIDDLE, otherSpawn.value())));
 		}
-		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states, flasks)).withSpeed(speed);
+		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states, flasks)).withSpeed(speed)
+				.withSpawnShare(portals.shares(picked));
 		shafts.used().addAll(perState.used());
 		return new Learned(Layouts.learn(numbers, shafts, allTime, in.typed(), data), shafts.used());
 	}
@@ -606,7 +609,7 @@ public final class Learner {
 		return coinsPerSpawn(in, counts, in.outside());
 	}
 
-	private static Function<MiningEntry, Double> only(String item, Function<MiningEntry, Double> outside) {
+	static Function<MiningEntry, Double> only(String item, Function<MiningEntry, Double> outside) {
 		return entry -> {
 			Long count = entry.items().get(item);
 			return count == null ? null : outside.apply(new MiningEntry(entry.version(), entry.sessionId(), entry.at(), Map.of(item, count),
@@ -628,7 +631,7 @@ public final class Learner {
 		return found != null && found.covered() >= MIN_SPAWNS ? found : null;
 	}
 
-	private static Tracked anyCoinsPerSpawn(Input in, Predicate<JournalEntry> counts, Function<MiningEntry, Double> outside) {
+	static Tracked anyCoinsPerSpawn(Input in, Predicate<JournalEntry> counts, Function<MiningEntry, Double> outside) {
 		SpawnCoins found = spawnCoins(in, counts, outside);
 		if (found.covered() == 0) return null;
 		double value = found.coins() / found.spawns();
@@ -645,18 +648,41 @@ public final class Learner {
 			List<JournalEntry> shafts = session.entries().stream().sorted(Comparator.comparingLong(JournalEntry::enteredAt)).toList();
 			List<Tunnel> found = new ArrayList<>();
 			Set<JournalEntry> spoiled = Collections.newSetFromMap(new IdentityHashMap<>());
+			Map<JournalEntry, List<MiningEntry>> lines = new IdentityHashMap<>();
 			for (MiningEntry entry : session.mining()) {
 				JournalEntry shaft = shafts.stream().filter(entry::before).findFirst().orElse(null);
 				if (shaft == null) continue;
 				found.add(new Tunnel(entry, shaft, at));
+				lines.computeIfAbsent(shaft, s -> new ArrayList<>()).add(entry);
 				Double value = in.outside().apply(entry);
 				if (value != null && !Valid.atLeastZero(value)) spoiled.add(shaft);
 			}
+			lines.forEach((shaft, mined) -> {
+				if (Valid.timed(shaft) && !wholeSpawn(shaft, mined, in.patterns())) spoiled.add(shaft);
+			});
 			Predicate<JournalEntry> counted = shaft -> Valid.timed(shaft) && in.teaches(shaft) && !spoiled.contains(shaft);
 			shafts.stream().filter(counted).forEach(timed::add);
 			found.stream().filter(t -> counted.test(t.spawn())).forEach(tunnel::add);
 		}
 		return new Spawns(timed, tunnel);
+	}
+
+	private static boolean wholeSpawn(JournalEntry shaft, List<MiningEntry> lines, TextPatterns patterns) {
+		long mined = lines.stream().filter(line -> line.minedMillis() != null).mapToLong(MiningEntry::minedMillis).sum();
+		// mined longer than the timer ran: a portal before this one wasn't entered, which only restarts the timer
+		return !gemsMissing(lines, patterns) && mined <= shaft.searchMillis() + TIMER_SLACK_MILLIS;
+	}
+
+	// a full sack sends the gems to the stash without a message, so the blocks are there and the gems aren't
+	static boolean gemsMissing(List<MiningEntry> lines, TextPatterns patterns) {
+		int blocks = 0;
+		int withoutGems = 0;
+		for (MiningEntry line : lines) {
+			if (line.blocks() == null) continue;
+			blocks += line.blocks();
+			if (GemYield.fineByGem(line.items(), patterns).isEmpty()) withoutGems += line.blocks();
+		}
+		return withoutGems * 2 > blocks;
 	}
 
 	private static SpawnCoins spawnCoins(Input in, Predicate<JournalEntry> counts, Function<MiningEntry, Double> outside) {
@@ -795,7 +821,7 @@ public final class Learner {
 			if (value == null) continue;
 			for (ShaftValue.CorpseValue corpse : value.corpses()) {
 				if (!type.test(corpse.type()) || !Valid.atLeastZero(corpse.loot())) continue;
-				sum += corpse.loot();
+				sum += corpse.averageLoot();
 				count++;
 			}
 		}
@@ -818,31 +844,6 @@ public final class Learner {
 		return loots >= MIN_LOOTS ? new Tracked((double) bonus / loots, loots, "corpses") : null;
 	}
 
-	private record Portals(Map<String, int[]> byGem, int total) {
-		String most(GameData data) {
-			String best = null;
-			for (GameData.Gem gem : data.gems()) {
-				int[] counts = byGem.get(gem.code());
-				if (counts != null && (best == null || counts[0] > byGem.get(best)[0])) best = gem.code();
-			}
-			return best;
-		}
-	}
-
-	private static Portals portals(List<JournalEntry> entries, GameData data) {
-		Map<String, int[]> byGem = new HashMap<>();
-		int total = 0;
-		for (JournalEntry entry : entries) {
-			GameData.Gem gem = data.gemOfBlock(entry.spawnBlock());
-			if (gem == null) continue;
-			total++;
-			int[] counts = byGem.computeIfAbsent(gem.code(), code -> new int[2]);
-			counts[0]++;
-			if (gem.code().equals(entry.shaftType())) counts[1]++;
-		}
-		return new Portals(byGem, total);
-	}
-
 	static String spawnGem(List<MiningEntry> mining, TextPatterns patterns, GameData data) {
 		Map<String, Double> fine = new HashMap<>();
 		for (MiningEntry entry : mining) GemYield.fineByGem(entry.items(), patterns).forEach((gem, count) -> fine.merge(gem, count, Double::sum));
@@ -850,10 +851,12 @@ public final class Learner {
 				.map(e -> data.gemByName(e.getKey())).map(GameData.Gem::code).orElse(null);
 	}
 
-	static boolean corpseShaft(JournalEntry entry) {
+	static boolean showedCorpses(JournalEntry entry) {
 		String type = entry.shaftType();
 		// Vanguard shafts always have 1 corpse, and Littlefoot never had an extra one so far
-		return type != null && !type.equals("FAIR") && !type.equals("LITT");
+		if (type == null || type.equals("FAIR") || type.equals("LITT")) return false;
+		// every shaft has a corpse, none means you left before the tab list showed them
+		return !CorpseCounts.of(entry).isEmpty();
 	}
 
 	static int timedSpawns(Input in) {
@@ -879,7 +882,7 @@ public final class Learner {
 		int lapis = 0;
 		int corpses = 0;
 		for (JournalEntry entry : entries) {
-			if (!corpseShaft(entry)) continue;
+			if (!showedCorpses(entry)) continue;
 			shafts++;
 			if (entry.extraCorpses() > 0) extra++;
 			for (Map.Entry<String, CorpseCount> count : CorpseCounts.of(entry).entrySet()) {

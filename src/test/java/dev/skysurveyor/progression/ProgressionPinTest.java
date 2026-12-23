@@ -157,7 +157,7 @@ class ProgressionPinTest {
 	void glacialRowBeforeAndAfterTracking() {
 		YourNumbers player = r19().withNum(NumberId.SETUP, new Num(72, Source.TRACKED, 72.0, 5, "shafts"));
 		TunnelNumbers logs = new TunnelNumbers(41.80530592734225, 5.124259292512121, 102.8246073298429, 0.27010582607882283, MiningMeter.BOOST, 55, 159,
-				27845, Map.of(), List.of());
+				27845, Map.of(), List.of(), 1);
 		StatMap.Context before = RowsBuild.tracked(GAME.start(), TunnelNumbers.NONE, null);
 		StatMap.Context after = RowsBuild.tracked(GAME.start(), logs, null);
 		assertEquals(GAME.start(), before);
@@ -184,6 +184,11 @@ class ProgressionPinTest {
 		assertEquals(1673391.0022767112, now.gain(Map.of("mining_fortune", 100.0)), 0.5);
 		assertEquals(227515.48650632054, was.gain(Map.of("mining_speed", 100.0)), 0.5);
 		assertEquals(219843.9932923913, now.gain(Map.of("mining_speed", 100.0)), 0.5);
+		StatMap.Context fiesta = RowsBuild.tracked(GAME.start(), new TunnelNumbers(41.80530592734225, 5.124259292512121, 102.8246073298429, 0.27010582607882283,
+				MiningMeter.BOOST, 55, 159, 27845, Map.of(), List.of(), 0.6), null);
+		Valued.Player glossy = new Valued.Player(player, fiesta, R19_PRICES, GAME, DATA, Rules.State.NONE);
+		double shaftSide = now.gain(Map.of("shaft:mining_fortune", 100.0));
+		assertEquals(shaftSide + 0.6 * (1673391.0022767112 - shaftSide), glossy.gain(Map.of("mining_fortune", 100.0)), 2000);
 		StatMap.Context thrower = RowsBuild.tracked(GAME.start(), TunnelNumbers.NONE, "Pickobulus");
 		assertEquals(0.0, thrower.boostTunnel());
 		assertEquals(1.0, thrower.handShare());
@@ -214,5 +219,21 @@ class ProgressionPinTest {
 		assertEquals(4.3, v.payback(), 0.05);
 		assertEquals(220847.79, v.parts().get(0).gain(), 0.01);
 		assertEquals(92630.46, v.parts().get(1).gain(), 0.01);
+	}
+
+	@Test
+	void fortuneAndPristineShareOneGemPart() {
+		StatMap.Context half = r19Context().withGemShare(0.6);
+		Map<String, Double> fortune = Map.of("tunnel:mining_fortune", 100.0);
+		Map<String, Double> pristine = Map.of("tunnel:pristine", 2.0);
+		Map<String, Double> both = Map.of("tunnel:mining_fortune", 100.0, "tunnel:pristine", 2.0);
+		double base = r19().get(NumberId.COINS_PER_SPAWN);
+		double byFortune = StatMap.apply(r19(), fortune, r19Context().withGemShare(1), GAME, DATA).get(NumberId.COINS_PER_SPAWN) / base;
+		double byPristine = StatMap.apply(r19(), pristine, r19Context().withGemShare(1), GAME, DATA).get(NumberId.COINS_PER_SPAWN) / base;
+		double expected = base * (0.4 + 0.6 * byFortune * byPristine);
+		assertEquals(expected, StatMap.apply(r19(), both, half, GAME, DATA).get(NumberId.COINS_PER_SPAWN), 1e-6);
+		Valued.Player player = new Valued.Player(r19(), half, R19_PRICES, GAME, DATA, Rules.State.NONE);
+		assertEquals(expected, player.after(fortune).with(pristine).get(NumberId.COINS_PER_SPAWN), 1e-6, "one after the other");
+		assertEquals(expected, player.after(pristine).with(fortune).get(NumberId.COINS_PER_SPAWN), 1e-6);
 	}
 }

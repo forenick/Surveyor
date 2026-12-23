@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToLongFunction;
 import java.util.regex.Matcher;
@@ -15,6 +16,7 @@ import com.google.gson.JsonObject;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.detection.ShaftEvent;
+import dev.skysurveyor.detection.TabListParser;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.mining.MiningMeter;
@@ -57,6 +59,7 @@ public final class JournalRun {
 	}
 
 	private final Journal journal;
+	private final TabListParser tabList;
 	private final OutsideMining outside;
 	private final Stash stash;
 	private final Breaks breaks;
@@ -93,12 +96,14 @@ public final class JournalRun {
 	public JournalRun(TextPatterns patterns, BooleanSupplier inMiningArea, BooleanSupplier inShaft, Pricer pricer, Output output,
 			Supplier<TrackingTimes> times) {
 		journal = new Journal(patterns, inMiningArea, this::onEntry, () -> times.get().sessionGapMillis());
+		tabList = new TabListParser(patterns);
 		GameData data = GameData.defaults();
-		outside = new OutsideMining(patterns, inMiningArea, journal::activeSession, this::onMining, block -> data.gemOfBlock(block) != null);
+		Predicate<String> gemBlock = block -> data.gemOfBlock(block) != null;
+		outside = new OutsideMining(patterns, inMiningArea, journal::activeSession, this::onMining, gemBlock);
 		stash = new Stash(patterns, inMiningArea, journal::activeSession, this::onStash);
 		breaks = new Breaks(inMiningArea, journal::activeSession, this::onBreak, () -> times.get().breakMillis());
 		pauses = new Pauses(inMiningArea, journal::activeSession, this::onBreak, () -> times.get().pauseMillis());
-		meter = new MiningNow(inMiningArea);
+		meter = new MiningNow(inMiningArea, gemBlock);
 		fiesta = new Fiesta(patterns);
 		dropClock = new MiningClock(MiningClock.Scope.MINES_OR_SHAFT, inMiningArea);
 		this.inMiningArea = inMiningArea;
@@ -147,6 +152,8 @@ public final class JournalRun {
 	public void onTabList(List<String> lines, long now) {
 		fiesta.onTabList(now, lines);
 		meter.onColdResistance(coldResistance(lines));
+		TabListParser.Pity pity = tabList.pity(lines);
+		journal.onPity(pity == null ? -1 : pity.now());
 	}
 
 	public void onEffects(Set<String> running) {

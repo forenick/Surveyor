@@ -17,7 +17,7 @@ public record GuideProgress(int spawns, boolean spawnsIn, int mined, boolean min
 		List<JournalEntry> range = in.teaching(StatsRange.flat(in.sessions(), SessionSummary::entries));
 		List<JournalEntry> allTime = in.allTime() == null ? range : in.teaching(in.allTime());
 		int mined = (int) allTime.stream().filter(entry -> Learner.mined(entry, data)).count();
-		int shafts = (int) allTime.stream().filter(Learner::corpseShaft).count();
+		int shafts = (int) allTime.stream().filter(Learner::showedCorpses).count();
 		boolean odds = shafts >= Learner.MIN_SHAFTS
 				|| numbers.num(NumberId.EXTRA_CORPSE).source() == Source.SET && numbers.num(NumberId.LAPIS_SHARE).source() == Source.SET;
 		return new GuideProgress(spawns(in, numbers), numbers.ownSpawns(), mined, numbers.ownPace(), shafts, odds);

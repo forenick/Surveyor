@@ -177,4 +177,17 @@ class TunnelNumbersTest {
 		assertNull(t.coldTunnel());
 		assertNull(of(List.of(new SessionSummary(s, skips(s, 6, false))), State.NONE).coldShaft());
 	}
+
+	@Test
+	void fullSackSpawnsTeachNoGemsPerBlock() {
+		long s = 1_000_000_000L;
+		List<MiningEntry> mining = new ArrayList<>(lines(s, 5, 5.0, 11_000));
+		for (int i = 6; i <= 10; i++) {
+			mining.add(new MiningEntry(MiningEntry.VERSION, s, s + i * 100_000L - 5_000, Map.of("Hard Stone", 500L), false, null, 100, 10, 5.0, 60_000L,
+					15_000L, MiningMeter.BOOST));
+		}
+		TunnelNumbers t = of(List.of(session(s, skips(s, 10, false)).mining(mining).build()), State.NONE);
+		assertEquals(100.0, t.gemsPerBlock(), 1e-9);
+		assertEquals(10, t.spawns(), "their cold and boost still count");
+	}
 }

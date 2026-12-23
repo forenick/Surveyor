@@ -522,6 +522,28 @@ class MenuScanTest {
 		assertEquals(1, Owned.of(Upgrades.defaults(), gear).answer("cloak_base", Place.SHAFT, NOW + 31 * DAY).have().tier());
 	}
 
+	private static Gear.Item cloak(String uuid, String reforge) {
+		Gear.Item i = item("Sapphire Cloak", "SAPPHIRE_CLOAK");
+		i.data().addProperty("uuid", uuid);
+		if (reforge != null) i.data().addProperty("modifier", reforge);
+		return i;
+	}
+
+	@Test
+	void newerLookAtTheSamePieceBeatsTheLoadout() {
+		Gear gear = new Gear();
+		gear.loadout("shaft mine", Map.of("cloak", cloak("a", null)), null, NOW);
+		gear.loadoutAt(Place.SHAFT.key, "shaft mine", NOW);
+		Owned owned = Owned.of(Upgrades.defaults(), gear);
+		gear.slot("menu.cloak", cloak("a", "blazing"), NOW + 1);
+		assertEquals("menu.cloak", owned.answer("cloak_blazing", Place.SHAFT, NOW + 1).from());
+		assertEquals(State.HAS, owned.answer("cloak_blazing", Place.SHAFT, NOW + 1).state());
+		gear.slot("menu.cloak", cloak("b", "blazing"), NOW + 1);
+		assertEquals(State.NONE, owned.answer("cloak_blazing", Place.SHAFT, NOW + 1).state());
+		gear.loadout("shaft mine", Map.of("cloak", cloak("b", null)), null, NOW + 2);
+		assertEquals("loadout.shaft mine.cloak", owned.answer("cloak_blazing", Place.SHAFT, NOW + 2).from());
+	}
+
 	@Test
 	void savedKeysLast() {
 		Gear gear = new Gear();

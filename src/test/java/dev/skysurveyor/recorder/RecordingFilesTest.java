@@ -13,6 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RecordingFilesTest {
 	private static final long DAY = 86_400_000L;
@@ -67,5 +68,22 @@ class RecordingFilesTest {
 		gz.write(text.getBytes(StandardCharsets.UTF_8));
 		if (close) gz.close();
 		return file;
+	}
+
+	@Test
+	void zerosAfterAPowerCutEndTheFile(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("c.jsonl.gz");
+		try (OutputStream out = Files.newOutputStream(file)) {
+			GZIPOutputStream gz = new GZIPOutputStream(out, true);
+			for (int i = 0; i < 5_000; i++) gz.write("{\"t\":%d}\n".formatted(i).getBytes(StandardCharsets.UTF_8));
+			gz.flush();
+			out.write(new byte[4096]);
+		}
+		List<String> lines = RecordingFiles.lines(file);
+		// the last block read before the zeros is lost with them
+		assertTrue(lines.size() > 4_000, "read " + lines.size());
+		assertEquals("{\"t\":" + (lines.size() - 1) + "}", lines.getLast());
+		Path empty = Files.createFile(tmp.resolve("d.jsonl.gz"));
+		assertEquals(List.of(), RecordingFiles.lines(empty));
 	}
 }
