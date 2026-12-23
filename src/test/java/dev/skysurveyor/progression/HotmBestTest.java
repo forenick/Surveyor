@@ -71,6 +71,14 @@ class HotmBestTest {
 	}
 
 	@Test
+	void enoughPowderMakesOneTreeForBothSides() {
+		HotmNow now = now(CORE, 10, 25, RICH);
+		Map<String, Integer> one = best(ONE, "a", now).levels();
+		assertEquals(one, best(TWO, "a", now).levels());
+		assertEquals(one, best(TWO, "b", now).levels());
+	}
+
+	@Test
 	void staysWithinThePowderAndBeatsRaisingAllPerksTheSame() {
 		for (double share : new double[] {0.03, 0.1, 0.5}) {
 			HotmNow now = now(CORE, 10, 25, powder(share));

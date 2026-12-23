@@ -18,7 +18,8 @@ final class HotmBest {
 	private static final String FILE = "/skysurveyor/hotm_best.txt";
 	// only a display choice: a smaller gain than this share of the coins isn't worth telling the player to reset
 	private static final double RESET_FROM = 0.01;
-	private static final Set<String> LEFTOVER = Set.of("Gifts from the Departed", "No Stone Unturned", "Powder Buff");
+	// the first three have no value here, Surveyor is worth about 0: sooner shafts, but fewer gems on the way
+	private static final Set<String> LEFTOVER = Set.of("Gifts from the Departed", "No Stone Unturned", "Powder Buff", "Surveyor");
 	private static final List<String> SIDES = List.of(Upgrades.SHAFT, Upgrades.TUNNEL);
 
 	private record Row(int tier, int tokens, List<String> codes) {
