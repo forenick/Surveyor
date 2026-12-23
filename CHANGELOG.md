@@ -4,6 +4,41 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.179
+
+#### Calculator
+- One rare corpse drop no longer turns a new player's whole table red.
+- Spawns with a full gem sack or a skipped portal no longer count in your numbers.
+- A spawn after a skipped portal, or one you had already mined for before a restart, shows as not timed.
+- Shaft odds count every gem you spawn on, and go by the last block you mined.
+- Fixed Extra corpse chance counting shafts you left before the corpse list showed.
+- Fixed Freeze in being minutes too low early in a shaft.
+
+#### Progression
+- Fortune and Pristine no longer count Glossy Gemstones and Refined Minerals in a Fiesta.
+- Fixed What to buy listing a step that adds 0, or stopping early with empty gem slots.
+- Fixed Stats & Equipment not updating gear that is in your loadout.
+- Fixed Powder using one HOTM tree for both shafts and spawning.
+
+#### Journal and coins
+- Fixed eaten consumables sometimes missing from the costs (needs the Effects widget in the tab list).
+- Fixed an excluded Vanguard shaft keeping its sale in Coins.
+- Fixed Cold at exit showing 0 after a freeze.
+- Fixed settings, HUD and progression files that a power cut could empty.
+- Fixed journal, coin and XP lines getting lost when another program had the file open.
+
+#### HUD and alerts
+- Corpse boxes from Organ Donor pings only show on layouts where every corpse spot is known.
+- Fixed two corpses' pings sometimes boxing an empty spot.
+- Added a missing corpse spot in OPAL_1.
+- Fixed the Pity stuck alert after skipping your own portal.
+- Fixed fossil blocks setting the Efficiency.
+- Fixed an error with very long times in HUD texts.
+
+#### Bug reports
+- Names of your own sound files and session notes stay out of reports.
+- Fixed a report failing on a damaged game log.
+
 ## 0.30.0-beta.5 (2026-12-23)
 
 ### Features
