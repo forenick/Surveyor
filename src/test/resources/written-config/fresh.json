@@ -1,6 +1,6 @@
 {
   "money": {
-    "sellPrice": "insta_sell",
+    "sellPrice": "insta_sell_or_npc",
     "gemTier": "flawless",
     "bazaarTax": 1.125,
     "oldShafts": "that_day",

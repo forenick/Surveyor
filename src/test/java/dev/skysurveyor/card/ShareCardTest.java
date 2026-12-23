@@ -22,6 +22,7 @@ import dev.skysurveyor.journal.NotMined;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
+import dev.skysurveyor.money.PricedShafts;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.money.Worth;
@@ -36,10 +37,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ShareCardTest {
 	private static final Path DIR = OldSaves.ROOT.resolve("0.30.0-alpha.38");
-	private static final Valuation VALUER = new Valuation(id -> null, MoneySettings.DEFAULTS.withRareDrops(MoneySettings.RareDrops.AS_DROPPED),
+	private static final Valuation VALUER = new Valuation(id -> null, PricedShafts.INSTA_SELL.withRareDrops(MoneySettings.RareDrops.AS_DROPPED),
 			ItemIds.bundled(Map.of()));
 	private static final SessionMoney MONEY = new SessionMoney(VALUER, Excluded.NONE);
-	private static final int TIER = MoneySettings.DEFAULTS.metalTierUsed().tier();
+	private static final int TIER = PricedShafts.INSTA_SELL.metalTierUsed().tier();
 	private static final long FIESTA_FLASK = 1796551991638L;
 	private static final long NO_FLASK = 1796846966465L;
 	private static final Pattern SESSION = Pattern.compile("^session (\\d+) .* coins=(\\S+) .* perHour=(\\S+) outsidePerHour");

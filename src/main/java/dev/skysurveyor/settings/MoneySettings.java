@@ -12,12 +12,13 @@ import static dev.skysurveyor.settings.Records.within;
 public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarTax, OldShafts oldShafts, Crystals crystals,
 		Boolean ironman, MetalTier metalTier, OwnMetal ownMetal, UpgradePrice upgradePrices, ItemRules itemRules, RareDrops rareDrops,
 		Boolean vanguardSales, Integer vanguardMinutes, OwnMetal campfires, OwnMetal consumables) {
-	public static final MoneySettings DEFAULTS = new MoneySettings(null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+	public static final MoneySettings DEFAULTS = new MoneySettings(SellPrice.BEST, null, null, null, null, null, null, null, null, null, null, null, null, null,
 			null);
 	public static final int MIN_VANGUARD_MINUTES = 1;
 	public static final int MAX_VANGUARD_MINUTES = 10;
 
 	public MoneySettings {
+		// not in the file: older than this setting, so those coins stay on Insta-sell. new files start on DEFAULTS
 		sellPrice = or(sellPrice, SellPrice.INSTA_SELL);
 		gemTier = or(gemTier, GemTier.FLAWLESS);
 		bazaarTax = within(bazaarTax, 0, 100, 1.125);

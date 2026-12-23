@@ -159,7 +159,7 @@ class SettingsListTest {
 
 	@Test
 	void defaultTexts() {
-		assertEquals("Insta-sell", named("Sell price").defaultText());
+		assertEquals("Insta-sell or NPC", named("Sell price").defaultText());
 		assertEquals("Flawless", named("Gem tier").defaultText());
 		assertEquals("Off", named("Group by day").defaultText());
 	}

@@ -268,7 +268,7 @@ class ConfigFileTest {
 		assertEquals("""
 				{
 				  "money": {
-				    "sellPrice": "insta_sell",
+				    "sellPrice": "insta_sell_or_npc",
 				    "gemTier": "flawless",
 				    "bazaarTax": 1.125,
 				    "oldShafts": "that_day",
@@ -773,6 +773,27 @@ class ConfigFileTest {
 			try (var files = Files.list(folder)) {
 				assertEquals(1, files.filter(f -> f.toString().endsWith(".bad")).count());
 			}
+		}
+	}
+
+	@Test
+	void onlyNewInstallsStartOnInstaSellOrNpc(@TempDir Path tmp) throws Exception {
+		new ConfigFile(tmp).reloadIfChanged();
+		assertEquals("insta_sell_or_npc", money(tmp.resolve("config.json")).get("sellPrice").getAsString());
+		for (String old : List.of("{}", "{\"journal\": {}}", "{\"money\": {\"gemTier\": \"fine\"}}", "{\"money\": {\"sellPrice\": \"insta_sell\"}}")) {
+			Path folder = Files.createTempDirectory(tmp, "game");
+			Files.writeString(folder.resolve("config.json"), old);
+			ConfigFile config = new ConfigFile(folder);
+			config.reloadIfChanged();
+			assertEquals(MoneySettings.SellPrice.INSTA_SELL, config.get().money().sellPrice(), old);
+		}
+	}
+
+	@Test
+	void aMissingSectionIsItsDefaults() {
+		for (ConfigSection<?> section : ConfigSection.ALL) {
+			if (section.whole() || section == ConfigSection.MONEY) continue;
+			assertEquals(section.of(Settings.DEFAULTS), section.read(new JsonObject()), section.key());
 		}
 	}
 }
