@@ -184,6 +184,18 @@ class ProgressionTest {
 	}
 
 	@Test
+	void aSoonerPortalAlsoMeansFewerGems() {
+		YourNumbers now = r19();
+		YourNumbers luckier = StatMap.apply(now, Map.of("shaft_chance", 15.0), r19Context(), GAME, DATA);
+		double fewerBlocks = luckier.get(NumberId.SPAWN) / now.get(NumberId.SPAWN);
+		assertTrue(fewerBlocks < 1);
+		assertEquals(now.get(NumberId.COINS_PER_SPAWN) * fewerBlocks, luckier.get(NumberId.COINS_PER_SPAWN), 1e-6);
+		YourNumbers faster = StatMap.apply(now, Map.of("mining_speed", 100.0), r19Context(), GAME, DATA);
+		assertTrue(faster.get(NumberId.SPAWN) < now.get(NumberId.SPAWN));
+		assertEquals(now.get(NumberId.COINS_PER_SPAWN), faster.get(NumberId.COINS_PER_SPAWN), 1e-6);
+	}
+
+	@Test
 	void aNegativeGain() {
 		Valued v = Valued.of(midPlayer(), prototypeUpgrades().get("glacial_2nd"), BAZAAR.get("FRIGID_HUSK"));
 		assertTrue(v.gain() < 0);

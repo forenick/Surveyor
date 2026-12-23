@@ -169,7 +169,12 @@ public final class StatMap {
 		}
 		if (boostTunnel2 != boostTunnel) spawn *= (boostTunnel * ratio + 1 - boostTunnel) / (boostTunnel2 * ratio + 1 - boostTunnel2);
 		double chance = s.tunnel("shaft_chance");
-		if (chance != 0) spawn *= blocksToPortal(c.chance() + chance / 100, c.pityBlock(), game) / blocksToPortal(c.chance(), c.pityBlock(), game);
+		if (chance != 0) {
+			double blocks = blocksToPortal(c.chance() + chance / 100, c.pityBlock(), game) / blocksToPortal(c.chance(), c.pityBlock(), game);
+			spawn *= blocks;
+			// fewer blocks to the portal also means fewer gems mined on the way
+			v.put(NumberId.COINS_PER_SPAWN, v.get(NumberId.COINS_PER_SPAWN) * blocks);
+		}
 		v.put(NumberId.SPAWN, spawn);
 
 		for (Map.Entry<NumberId, Double> e : v.entrySet()) {

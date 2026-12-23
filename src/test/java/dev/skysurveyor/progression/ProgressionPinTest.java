@@ -33,7 +33,7 @@ class ProgressionPinTest {
 	private static final Upgrades UPGRADES = Upgrades.defaults();
 	private static final Upgrades.Game GAME = UPGRADES.game();
 
-	private static final Map<String, Double> MID_GAINS = Map.ofEntries(Map.entry("drill_blue_cheese", 1308040.808003476),
+	private static final Map<String, Double> MID_GAINS = Map.ofEntries(Map.entry("drill_blue_cheese", 1299937.1865882427),
 			Map.entry("drill_prismatic_5", 1166697.2369378356), Map.entry("drill_lapidary_5", 314228.6620208772), Map.entry("divan_helmet_topaz", 2333551.374862271),
 			Map.entry("divan_helmet_recomb", 112557.76223463342), Map.entry("drill_lustrous", 536182.2576336905), Map.entry("glacial_2nd", -189655.14102166382),
 			Map.entry("drill_flowstate_3", 609618.8059603343), Map.entry("fuel_tank_perfect", 123786.34589476434), Map.entry("helmet_ice_cold_5", 6591.878713152255),
@@ -68,7 +68,7 @@ class ProgressionPinTest {
 		assertEquals(127.18832522585129, lustrous.get(NumberId.SPAWN), 1e-9);
 		YourNumbers cheese = midPlayer().with(prototypeUpgrades().get("drill_blue_cheese"));
 		assertEquals(78.52, cheese.get(NumberId.GEMS_PER_BLOCK), 1e-9);
-		assertEquals(618023.8209128149, cheese.get(NumberId.COINS_PER_SPAWN), 1e-6);
+		assertEquals(617612.079526464, cheese.get(NumberId.COINS_PER_SPAWN), 1e-6);
 		assertEquals(0.106, cheese.get(NumberId.FLAWED), 1e-12);
 		assertEquals(0.081, cheese.get(NumberId.SPREAD), 1e-12);
 		assertEquals(641.0, cheese.get(NumberId.FREEZE), 1e-9);
@@ -87,7 +87,7 @@ class ProgressionPinTest {
 		Map<String, Double> points = Map.ofEntries(Map.entry("mining_speed", 1541.6847614737605), Map.entry("gem_speed", 1541.6847614737605),
 				Map.entry("mining_fortune", 7361.593), Map.entry("gemstone_fortune", 7361.593), Map.entry("fortune_per_cold", 112208.165),
 				Map.entry("pristine", 1166697.2369378356), Map.entry("gemstone_spread", 28447.163147763633), Map.entry("cold_resistance", 3298.1465315380374),
-				Map.entry("cold_saved", 5966.408871355356), Map.entry("cooldown_reduction", 28115.686045509847), Map.entry("shaft_chance", 11305.729029878365),
+				Map.entry("cold_saved", 5966.408871355356), Map.entry("cooldown_reduction", 28115.686045509847), Map.entry("shaft_chance", 1209.4598059356213),
 				Map.entry("extra_corpse_chance", 17908.193907135937), Map.entry("msb_level", 984212.5067564567));
 		points.forEach((stat, gain) -> assertEquals(gain, player.point(stat), 0.5, stat));
 	}
@@ -198,7 +198,7 @@ class ProgressionPinTest {
 		assertEquals(53146.734168649346, p.gain(Map.of("cold_resistance", 10.0)), 0.5);
 		assertEquals(312861.0645343031, p.gain(Map.of("gemstone_spread", 1.0)), 0.5);
 		assertEquals(162189.38337554788, p.gain(Map.of("extra_corpse_chance", 10.0)), 0.5);
-		assertEquals(10457.81611351515, p.gain(Map.of("shaft_chance", 1.0)), 0.5);
+		assertEquals(399.2973099350929, p.gain(Map.of("shaft_chance", 1.0)), 0.5);
 		assertEquals(890637.488906151, p.gain(Map.of("cooldown_reduction", 10.0)), 0.5);
 	}
 
