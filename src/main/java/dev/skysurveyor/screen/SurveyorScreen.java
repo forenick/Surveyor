@@ -11,6 +11,7 @@ import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.ParentUIComponent;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
@@ -43,11 +44,13 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	private boolean details;
 	private boolean help;
 	private boolean answerChanged;
+	private boolean fresh;
 	private int moneyChanges = Surveyor.MONEY.changes();
 
 	public SurveyorScreen() {
 		super(Component.literal("Surveyor"));
 		pages.put(NavPage.SESSIONS, new SessionsPage(this, data));
+		pages.put(NavPage.CALCULATOR, new CalculatorPage(this));
 	}
 
 	private Page page() {
@@ -73,7 +76,6 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	private Screen old(NavPage target) {
 		return switch (target) {
 			case STATS -> JournalScreen.on(JournalScreen.Tab.STATS);
-			case CALCULATOR -> JournalScreen.on(JournalScreen.Tab.GUIDE);
 			case EDIT_HUD -> new EditHudScreen(this, Surveyor.HUD);
 			case SETTINGS -> new SettingsScreen(this);
 			default -> JournalScreen.on(JournalScreen.Tab.PROGRESSION);
@@ -99,6 +101,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	}
 
 	private void buildScreen() {
+		page().beforeBuild();
 		look = Metrics.of(width, height);
 		if (!look.folds()) folded = false;
 		// owo keeps a removed box focused, so let go of it first
@@ -135,6 +138,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		Parts.shadows(root);
 		dropdown.attach(root, width, height);
 		answerChanged = false;
+		fresh = true;
 	}
 
 	private FlowLayout content(Page page, int width, int height) {
@@ -171,6 +175,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	private void fillAnswer() {
 		Page page = page();
 		if (answer == null) return;
+		fresh = true;
 		answer.clearChildren();
 		scrolls.drop(AnswerView.SCROLL);
 		if (look.wide()) {
@@ -300,6 +305,17 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 			if (answer != null) Parts.shadows(answer);
 		}
 		super.onDraw(graphics, mouseX, mouseY, delta);
+		if (fresh) {
+			fresh = false;
+			rehome(root);
+		}
+	}
+
+	private static void rehome(ParentUIComponent parent) {
+		for (UIComponent child : parent.children()) {
+			if (child instanceof TextBoxComponent box && !box.isFocused()) ScreenParts.rehome(box);
+			else if (child instanceof ParentUIComponent inner) rehome(inner);
+		}
 	}
 
 	@Override

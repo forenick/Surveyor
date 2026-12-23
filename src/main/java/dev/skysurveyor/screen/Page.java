@@ -19,6 +19,10 @@ interface Page {
 	record Panel(String title, String side, Consumer<FlowLayout> body, List<ButtonComponent> buttons) {
 	}
 
+	// the screen is about to be built again: save what was typed and take new numbers
+	default void beforeBuild() {
+	}
+
 	Answer answer();
 
 	default void bar(ViewBar bar) {
@@ -28,6 +32,11 @@ interface Page {
 
 	// the parts under the answer. on a narrow screen they're behind Details
 	List<FlowLayout> details(Metrics look, int width);
+
+	// behind Details, at most this many next to each other
+	default int detailColumns() {
+		return 3;
+	}
 
 	default List<ButtonComponent> buttons() {
 		return List.of();

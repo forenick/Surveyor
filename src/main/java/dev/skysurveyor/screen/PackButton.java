@@ -1,5 +1,6 @@
 package dev.skysurveyor.screen;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -34,6 +35,8 @@ public class PackButton extends ButtonComponent {
 		graphics.drawRectOutline(b.getX() + 1, b.getY() + 1, b.getWidth() - 2, b.getHeight() - 2, 0x80FFFF55);
 	};
 
+	private BooleanSupplier litWhile = () -> false;
+
 	public PackButton(Component text, Consumer<ButtonComponent> onPress) {
 		super(text, onPress);
 		renderer(RENDERER);
@@ -43,6 +46,19 @@ public class PackButton extends ButtonComponent {
 	PackButton lit() {
 		renderer(LIT);
 		return this;
+	}
+
+	// a menu opens and closes without a rebuild, so ask at every draw
+	PackButton litWhile(BooleanSupplier on) {
+		litWhile = on;
+		renderer((graphics, b, delta) -> (on.getAsBoolean() ? LIT : RENDERER).draw(graphics, b, delta));
+		return this;
+	}
+
+	@Override
+	public Component getMessage() {
+		// the constructor of the game's widget asks for it too, before there is a supplier
+		return litWhile != null && litWhile.getAsBoolean() ? Component.literal("§e" + ScreenParts.strip(super.getMessage().getString())) : super.getMessage();
 	}
 
 	public static ButtonComponent button(Component text, Consumer<ButtonComponent> onPress) {

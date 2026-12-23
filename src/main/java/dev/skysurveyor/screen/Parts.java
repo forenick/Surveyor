@@ -17,6 +17,7 @@ import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 import dev.skysurveyor.util.Guard;
 
@@ -25,7 +26,8 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 // the pieces every page of SurveyorScreen is made of
 final class Parts {
 	static final int BUTTON_GAP = 3;
-	static final int LAPIS = 0x7777FF; // the game's own blue is hard to read on a dark panel
+	static final int LAPIS = 0x7777FF; // the game's own blue and purple are hard to read on a dark panel
+	private static final int PURPLE = 0xD25AD2;
 	static final int SECTION_UNDER = 4;
 	static final int SQUARE = PackButton.HEIGHT;
 	private static final int BUTTON_PAD = 14;
@@ -46,7 +48,7 @@ final class Parts {
 		graphics.fill(c.x(), c.y() + c.height() - 1, c.x() + c.width(), c.y() + c.height(), colour);
 	}
 
-	static ButtonComponent button(String text, boolean on, Runnable click) {
+	static PackButton button(String text, boolean on, Runnable click) {
 		PackButton button = new PackButton(Component.literal((on ? "§e" : "") + text), b -> Guard.run("page button", click));
 		if (on) button.lit();
 		int width = Minecraft.getInstance().font.width(text);
@@ -54,7 +56,7 @@ final class Parts {
 		return button;
 	}
 
-	static ButtonComponent button(String text, Runnable click) {
+	static PackButton button(String text, Runnable click) {
 		return button(text, false, click);
 	}
 
@@ -140,8 +142,19 @@ final class Parts {
 	// pages use parts of the older screens, which draw their text without the game's shadow
 	static void shadows(ParentUIComponent parent) {
 		for (UIComponent child : parent.children()) {
-			if (child instanceof LabelComponent text) text.shadow(true);
+			if (child instanceof LabelComponent text) readable(text.shadow(true));
 			else if (child instanceof ParentUIComponent inner) shadows(inner);
 		}
+	}
+
+	private static void readable(LabelComponent label) {
+		String text = label.text().getString();
+		if (!text.contains("§9") && !text.contains("§5")) return;
+		MutableComponent out = Component.empty();
+		for (String part : text.split("(?=§[95])")) {
+			boolean blue = part.startsWith("§9");
+			out.append(blue || part.startsWith("§5") ? Component.literal(part.substring(2)).withColor(blue ? LAPIS : PURPLE) : Component.literal(part));
+		}
+		label.text(out);
 	}
 }

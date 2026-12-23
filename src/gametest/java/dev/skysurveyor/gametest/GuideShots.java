@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -195,7 +196,7 @@ final class GuideShots {
 		parkCursor(context);
 	}
 
-	private static Finder numberBox(String name) {
+	static Finder numberBox(String name) {
 		return child(sibling(label(name), 1), -1);
 	}
 
@@ -220,7 +221,7 @@ final class GuideShots {
 		if (typed(context, "boost")) throw new AssertionError("Undo kept the number");
 	}
 
-	private static Finder layoutBox(String layout, int column) {
+	static Finder layoutBox(String layout, int column) {
 		return child(sibling(label(layout), 1 + column), -1);
 	}
 
@@ -273,11 +274,12 @@ final class GuideShots {
 		if (!has(context, label("Mine from"))) throw new AssertionError("Esc left the Calculator");
 	}
 
-	private static boolean typed(ClientGameTestContext context, String key) {
+	static boolean typed(ClientGameTestContext context, String key) {
 		return context.computeOnClient(mc -> Surveyor.SETTINGS.get().calculator().typed().containsKey(key));
 	}
 
-	private static void checksShots(ClientGameTestContext context, int scale) {
+	// a made-up lucky session on top of the journal, so one session decides a lot of cells
+	static void withLuckySession(ClientGameTestContext context, Consumer<List<JournalEntry>> shots) {
 		List<JournalEntry> before = context.computeOnClient(mc -> Surveyor.JOURNAL.entries());
 		List<MiningEntry> tunnels = context.computeOnClient(mc -> List.copyOf(shownMining()));
 		CalculatorSettings settings = context.computeOnClient(mc -> Surveyor.SETTINGS.get().calculator());
@@ -296,6 +298,22 @@ final class GuideShots {
 			showShafts(shafts);
 		});
 		context.waitTicks(40);
+		shots.accept(before);
+		context.runOnClient(mc -> {
+			Surveyor.SETTINGS.change(s -> s.withCalculator(settings));
+			shownMining().clear();
+			shownMining().addAll(tunnels);
+			journalList("entries").removeAll(shafts.subList(before.size(), shafts.size()));
+			showShafts(before);
+		});
+		context.waitTicks(40);
+	}
+
+	private static void checksShots(ClientGameTestContext context, int scale) {
+		withLuckySession(context, before -> checksShots(context, scale, before));
+	}
+
+	private static void checksShots(ClientGameTestContext context, int scale, List<JournalEntry> before) {
 		toTop(context);
 		parkCursor(context);
 		shot(context, "guide-checks-flagged-scale" + scale);
@@ -340,14 +358,6 @@ final class GuideShots {
 			shot(context, "guide-checks-put-back-scale" + scale);
 			if (!has(context, label("2 shafts left out"))) throw new AssertionError("Put back left the session out");
 		}
-		context.runOnClient(mc -> {
-			Surveyor.SETTINGS.change(s -> s.withCalculator(settings));
-			shownMining().clear();
-			shownMining().addAll(tunnels);
-			journalList("entries").removeAll(shafts.subList(before.size(), shafts.size()));
-			showShafts(before);
-		});
-		context.waitTicks(40);
 	}
 
 	private static JournalEntry moved(JournalEntry entry, long session, long at) {
@@ -414,7 +424,7 @@ final class GuideShots {
 		context.waitTicks(20);
 	}
 
-	private static Object setBook(Object book) {
+	static Object setBook(Object book) {
 		try {
 			Field feed = LiveMoney.class.getDeclaredField("feed");
 			feed.setAccessible(true);

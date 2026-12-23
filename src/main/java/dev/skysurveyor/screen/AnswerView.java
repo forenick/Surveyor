@@ -51,15 +51,21 @@ final class AnswerView {
 		if (!answer.big().isEmpty()) {
 			UIComponent big = new BigText(answer.big(), width);
 			big.margins(Insets.of(7, 6, 0, 0));
+			tip(big, answer.bigTip());
 			body.child(big);
 		}
 		if (!answer.line().isEmpty()) {
 			FlowLayout line = Parts.pair(answer.line(), answer.lineSide());
 			if (answer.better()) line.child(0, arrow());
+			tip(line, answer.lineTip());
 			body.child(line);
 		}
 		page.details(look, width).forEach(body::child);
 		foot(card, body, page.buttons(), host, width);
+	}
+
+	private static void tip(UIComponent part, List<String> lines) {
+		if (!lines.isEmpty()) ScreenParts.tip(part, lines);
 	}
 
 	private static UIComponent arrow() {
@@ -76,7 +82,7 @@ final class AnswerView {
 	}
 
 	static void columns(FlowLayout into, Page page, PageHost host, Metrics look, int width) {
-		int count = Math.clamp((width + COLUMN_GAP) / (COLUMN + COLUMN_GAP), 1, 3);
+		int count = Math.clamp((width + COLUMN_GAP) / (COLUMN + COLUMN_GAP), 1, page.detailColumns());
 		int each = (width - COLUMN_GAP * (count - 1)) / count;
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(COLUMN_GAP);
@@ -120,7 +126,9 @@ final class AnswerView {
 			room -= button.horizontalSizing().get().value + Parts.BUTTON_GAP;
 		}
 		if (!answer.big().isEmpty()) {
-			strip.child(new BigText(answer.big(), room));
+			UIComponent big = new BigText(answer.big(), room);
+			tip(big, answer.bigTip());
+			strip.child(big);
 			room -= 2 * font.width(answer.big()) + STRIP_GAP;
 		}
 		FlowLayout lines = UIContainers.verticalFlow(Sizing.expand(), Sizing.content());
@@ -130,6 +138,7 @@ final class AnswerView {
 			FlowLayout line = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 			if (answer.better()) line.child(arrow());
 			line.child(label(clip(font, answer.stripLine(), answer.better() ? text - UpArrow.WIDTH - 3 : text)));
+			tip(line, answer.lineTip());
 			lines.child(line);
 		}
 		if (!answer.stripUnder().isEmpty()) lines.child(label(clip(font, answer.stripUnder(), text)));

@@ -88,7 +88,7 @@ final class ViewBar {
 	}
 
 	static ButtonComponent dropdown(Font font, PageHost host, String key, String text, List<String> labels, Supplier<Choices> choices) {
-		ButtonComponent[] self = new ButtonComponent[1];
+		PackButton[] self = new PackButton[1];
 		self[0] = Parts.button(text + Dropdown.ARROW, () -> {
 			Dropdown.Anchor anchor = Dropdown.Anchor.of(self[0]);
 			host.dropdown().toggle(key, self[0], () -> {
@@ -96,6 +96,7 @@ final class ViewBar {
 				return Dropdown.under(open.list(), open.items(), open.width(), anchor, host.screen().height, host.margin());
 			});
 		});
+		self[0].litWhile(() -> host.dropdown().isOpen(key));
 		self[0].horizontalSizing(Sizing.fixed(Dropdown.buttonWidth(font, labels, PageBar.BUTTON_PAD)));
 		return self[0];
 	}

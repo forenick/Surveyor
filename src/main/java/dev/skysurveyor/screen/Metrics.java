@@ -15,6 +15,11 @@ record Metrics(int margin, int gap, int navPad, int groupTop, int button, int ro
 		return width >= NARROW_FROM && height >= NARROW_HEIGHT ? NARROW : SMALL;
 	}
 
+	// for a table with more columns than room
+	Metrics cellPad(int pad) {
+		return new Metrics(margin, gap, navPad, groupTop, button, row, heading, this.pad, pad, card, strip, line, folds);
+	}
+
 	// the answer has a panel of its own on the right, else it's a strip on top of the list
 	boolean wide() {
 		return card > 0;

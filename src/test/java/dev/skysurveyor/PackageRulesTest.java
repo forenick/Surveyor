@@ -160,6 +160,8 @@ class PackageRulesTest {
 	void onlyLiveClassesReachForSurveyor() {
 		onlyTheseBreak(to(ROOT).and(from("mixin").negate()).and(use -> !use.live()),
 				"hud/EditHudScreen -> Surveyor",
+				"screen/CalculatorPage -> Surveyor",
+				"screen/CalculatorTable -> Surveyor",
 				"screen/CardScreen -> Surveyor",
 				"screen/EntryTitleScreen -> Surveyor",
 				"screen/GroupPopup -> Surveyor",
