@@ -212,6 +212,10 @@ public final class ReportScreen extends OwoScreen {
 		fillPreview();
 	}
 
+	private boolean fromSettings() {
+		return parent instanceof SettingsScreen || parent instanceof SurveyorScreen screen && screen.on(NavPage.SETTINGS);
+	}
+
 	private int leftWidth() {
 		return width >= 900 ? 190 : width >= 600 ? 170 : 150;
 	}
@@ -222,7 +226,7 @@ public final class ReportScreen extends OwoScreen {
 		bar.padding(Insets.of(4));
 		bar.gap(4);
 		bar.verticalAlignment(VerticalAlignment.CENTER);
-		if (parent != null) bar.child(PackButton.sized(narrow() ? "◀" : parent instanceof SettingsScreen ? "◀ Bug reports" : "◀ Progression", b -> onClose()));
+		if (parent != null) bar.child(PackButton.sized(narrow() ? "◀" : fromSettings() ? "◀ Bug reports" : "◀ Progression", b -> onClose()));
 		FlowLayout title = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		title.gap(3);
 		title.verticalAlignment(VerticalAlignment.CENTER);
@@ -231,7 +235,7 @@ public final class ReportScreen extends OwoScreen {
 		title.child(label("§fReport" + (narrow() ? "" : " §7" + id)));
 		bar.child(title);
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-		ButtonComponent close = PackButton.sized(closeArmed ? "§cNot sent, close?" : "Close", b -> leave(parent instanceof SettingsScreen ? null : parent));
+		ButtonComponent close = PackButton.sized(closeArmed ? "§cNot sent, close?" : "Close", b -> leave(fromSettings() ? null : parent));
 		if (closeArmed) ScreenParts.tip(close, List.of("§fNot sent yet", "§7Save it and send the file to @forenick first.", "§7Click again to close anyway"));
 		bar.child(close);
 		return bar;

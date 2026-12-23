@@ -86,4 +86,13 @@ class ChecksTest {
 	static String line(List<Check> checks, String id) {
 		return checks.stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow().line();
 	}
+
+	@Test
+	void countsWhatIsFineAndWhatCantTell() {
+		Check fine = new Check("a", Status.OK, "A", "", null, null);
+		Check waiting = new Check("b", Status.WAIT, "B", "", null, null);
+		assertEquals("2 fine, 1 can't tell yet", Checks.count(List.of(fine, waiting, fine)));
+		assertEquals("1 can't tell yet", Checks.count(List.of(waiting)));
+		assertEquals("1 fine", Checks.count(List.of(fine)));
+	}
 }

@@ -22,7 +22,7 @@ class FileSizeTest {
 			"hud/EditHudScreen.java", 1987,
 			"progression/ProgressionList.java", 1299,
 			"screen/JournalScreen.java", 2860,
-			"screen/SettingsScreen.java", 1613);
+			"screen/SettingsScreen.java", 1212);
 
 	@Test
 	void noFileGrowsPastItsMaximum() throws IOException {

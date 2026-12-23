@@ -78,6 +78,13 @@ public final class Checks {
 				"Minecraft writes a crash report when the game crashes. Surveyor picks up the newest one from since the last start.");
 	}
 
+	// how many are fine and how many can't say anything yet
+	public static String count(List<Check> checks) {
+		long fine = checks.stream().filter(check -> check.status() == Status.OK).count();
+		long waiting = checks.stream().filter(check -> check.status() == Status.WAIT).count();
+		return (fine > 0 ? fine + " fine" : "") + (fine > 0 && waiting > 0 ? ", " : "") + (waiting > 0 ? waiting + " can't tell yet" : "");
+	}
+
 	public static List<Check> sorted(List<Check> checks) {
 		List<Check> out = new ArrayList<>();
 		for (Status status : Status.values()) {

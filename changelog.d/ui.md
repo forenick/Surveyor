@@ -1,6 +1,7 @@
-- New look to try with `/sv new`: pages in a sidebar, one list, and what it comes down to on the right. Sessions, Stats and Calculator are in it, the other pages still open the old screens.
+- New look to try with `/sv new`: pages in a sidebar, one list, and what it comes down to on the right. Sessions, Stats, Calculator and Settings are in it, the other pages still open the old screens.
 - Point at a session to see what you mined, its corpse loot and its numbers.
 - The Calculator shows a picture of the shaft you picked.
 - Looks settings for how dark the menus and HUD boxes are, and the highlight colour.
 - Stats has pages for Coins, Shafts and Personal bests, also for just the sessions you picked.
 - Point at a personal best to see its session or shaft.
+- Settings has one line per setting, with its controls and preview on the right.
