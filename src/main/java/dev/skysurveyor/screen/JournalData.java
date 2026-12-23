@@ -9,6 +9,7 @@ import java.util.Objects;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.Learner;
+import dev.skysurveyor.card.ShareCard;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
@@ -23,6 +24,7 @@ import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.PristineCoins;
 import dev.skysurveyor.money.RareDrops;
 import dev.skysurveyor.money.SessionMoney;
+import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.money.Worth;
 
 // the journal as an open screen shows it: it stays the same until take(), even while a shaft ends
@@ -185,6 +187,15 @@ final class JournalData {
 				range.moneyMillis(), sessionMoney.pristine(minedEntries, entry -> GameData.defaults().sharePerCorpse(entry.perfection())), range.rare());
 		moneyCache.put(stats, fresh);
 		return fresh;
+	}
+
+	ShareCard shareCard(SessionSummary session) {
+		Valuer prices = Surveyor.MONEY.freshValuer();
+		SessionMoney money = Surveyor.MONEY.sessionMoney(prices);
+		List<SessionSummary> all = StatsRange.ALL_TIME.sessions(notArchived(), System.currentTimeMillis());
+		List<JournalEntry> allEntries = showArchived ? StatsRange.flat(all, SessionSummary::entries) : entries;
+		Double perHour = money.perHour(all, allEntries, StatsRange.flat(all, SessionSummary::mining));
+		return ShareCard.of(session, money.of(session), money::withSales, new ShareCard.Journal(all.size(), perHour, allTimeSpawn, Surveyor.MONEY.settings().metalTierUsed().tier()));
 	}
 
 	private static <T> boolean sameItems(List<T> a, List<T> b) {

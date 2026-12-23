@@ -17,6 +17,7 @@ final class KeptScroll extends ScrollContainer<FlowLayout> {
 	private int revealContext;
 	private int pinTop = -1;
 	private boolean laidOut;
+	private boolean makesRoom;
 
 	KeptScroll(Sizing horizontalSizing, Sizing verticalSizing, FlowLayout child) {
 		super(ScrollDirection.VERTICAL, horizontalSizing, verticalSizing, child);
@@ -30,6 +31,11 @@ final class KeptScroll extends ScrollContainer<FlowLayout> {
 	void paddedWithBar(int padding) {
 		padding(Insets.of(padding, padding, padding, padding - GUTTER));
 		child().padding(Insets.right(GUTTER));
+	}
+
+	// the bar gets room beside the text only when there's something to scroll
+	void makeRoomForBar() {
+		makesRoom = true;
 	}
 
 	double offset() {
@@ -65,6 +71,11 @@ final class KeptScroll extends ScrollContainer<FlowLayout> {
 	@Override
 	public void layout(Size space) {
 		super.layout(space);
+		if (makesRoom && maxScroll > 0) {
+			makesRoom = false;
+			child().padding(Insets.right(GUTTER + 1));
+			super.layout(space);
+		}
 		if (!laidOut) currentScrollPosition = scrollOffset;
 		laidOut = true;
 		if (revealTop >= 0) applyReveal();

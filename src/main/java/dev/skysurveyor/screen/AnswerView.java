@@ -2,6 +2,7 @@ package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntFunction;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -23,6 +24,7 @@ final class AnswerView {
 	private static final int STRIP_GAP = 8;
 	private static final int COLUMN_GAP = 14;
 	private static final int COLUMN = 150;
+	private static final int PANEL_GAP = 7;
 
 	private AnswerView() {
 	}
@@ -70,12 +72,22 @@ final class AnswerView {
 
 	static void panel(FlowLayout into, Page.Panel panel, PageHost host, int width) {
 		into.child(Parts.pair(panel.title(), panel.side()));
-		FlowLayout body = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
-		panel.body().accept(body);
+		FlowLayout body;
+		if (panel.parts() == null) {
+			body = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+			panel.body().accept(body);
+		} else {
+			body = columns(panel.parts(), width);
+			body.margins(Insets.top(PANEL_GAP));
+		}
 		foot(into, body, panel.buttons(), host, width);
 	}
 
 	static void columns(FlowLayout into, Page page, PageHost host, Metrics look, int width) {
+		foot(into, columns(each -> page.details(look, each), width), page.buttons(), host, width);
+	}
+
+	private static FlowLayout columns(IntFunction<List<FlowLayout>> parts, int width) {
 		int count = Math.clamp((width + COLUMN_GAP) / (COLUMN + COLUMN_GAP), 1, 3);
 		int each = (width - COLUMN_GAP * (count - 1)) / count;
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -83,22 +95,23 @@ final class AnswerView {
 		List<FlowLayout> columns = new ArrayList<>();
 		int[] filled = new int[count];
 		for (int i = 0; i < count; i++) {
-			columns.add(UIContainers.verticalFlow(Sizing.fixed(each), Sizing.content()));
+			columns.add(UIContainers.verticalFlow(count == 1 ? Sizing.fill(100) : Sizing.fixed(each), Sizing.content()));
 			row.child(columns.get(i));
 		}
-		for (FlowLayout part : page.details(look, each)) {
+		for (FlowLayout part : parts.apply(each)) {
 			int shortest = 0;
 			for (int i = 1; i < count; i++) if (filled[i] < filled[shortest]) shortest = i;
 			if (filled[shortest] == 0) part.children().getFirst().margins(Insets.bottom(Parts.SECTION_UNDER));
 			columns.get(shortest).child(part);
 			filled[shortest] += part.children().size();
 		}
-		foot(into, row, page.buttons(), host, width);
+		return row;
 	}
 
 	private static void foot(FlowLayout into, FlowLayout body, List<ButtonComponent> buttons, PageHost host, int width) {
 		KeptScroll scroll = host.scroll(Sizing.fill(100), Sizing.expand(), body);
 		scroll.tag(SCROLL);
+		scroll.makeRoomForBar();
 		into.child(scroll);
 		if (buttons.isEmpty()) return;
 		FlowLayout row = Parts.buttons(buttons, width);
@@ -106,7 +119,7 @@ final class AnswerView {
 		into.child(row);
 	}
 
-	static void strip(FlowLayout strip, Answer answer, ButtonComponent fold, List<ButtonComponent> buttons, Font font, int width) {
+	static void strip(FlowLayout strip, Answer answer, ButtonComponent fold, List<ButtonComponent> buttons, Font font, int width, IntFunction<UIComponent> part) {
 		int room = width - 2 * strip.padding().get().left();
 		if (fold != null) {
 			strip.child(fold);
@@ -134,6 +147,9 @@ final class AnswerView {
 		}
 		if (!answer.stripUnder().isEmpty()) lines.child(label(clip(font, answer.stripUnder(), text)));
 		strip.child(lines);
+		int words = Math.max(font.width(answer.stripLine()) + UpArrow.WIDTH + 3, font.width(answer.stripUnder()));
+		UIComponent beside = part.apply(text - words - 2 * STRIP_GAP);
+		if (beside != null) strip.child(beside);
 		strip.child(right);
 	}
 

@@ -101,7 +101,6 @@ import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
-import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.screen.JournalText.Card;
 import dev.skysurveyor.screen.TableColumns.Column;
@@ -1522,12 +1521,7 @@ public final class JournalScreen extends OwoScreen implements PageHost {
 	}
 
 	ShareCard shareCard(SessionSummary session) {
-		Valuer prices = Surveyor.MONEY.freshValuer();
-		SessionMoney money = Surveyor.MONEY.sessionMoney(prices);
-		List<SessionSummary> all = StatsRange.ALL_TIME.sessions(data.notArchived(), System.currentTimeMillis());
-		List<JournalEntry> allEntries = data.showArchived() ? StatsRange.flat(all, SessionSummary::entries) : entries;
-		Double perHour = money.perHour(all, allEntries, StatsRange.flat(all, SessionSummary::mining));
-		return ShareCard.of(session, money.of(session), money::withSales, new ShareCard.Journal(all.size(), perHour, data.allTimeSpawn(), Surveyor.MONEY.settings().metalTierUsed().tier()));
+		return data.shareCard(session);
 	}
 
 	private void cardNumber(CardNumber number, String value, Card card) {

@@ -190,6 +190,12 @@ class PackageRulesTest {
 				"screen/SettingsPreviews -> Surveyor",
 				"screen/SessionsPage -> Surveyor",
 				"screen/SettingsScreen -> Surveyor",
+				"screen/PickedShafts -> Surveyor",
+				"screen/SessionList -> Surveyor",
+				"screen/SessionPage -> Surveyor",
+				"screen/ShaftColumns -> Surveyor",
+				"screen/ShaftList -> Surveyor",
+				"screen/ShaftPanel -> Surveyor",
 				"screen/SurveyorScreen -> Surveyor");
 	}
 

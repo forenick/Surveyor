@@ -113,7 +113,7 @@ public final class JournalText {
 		return corpses(CorpseCounts.shortParts(CorpseCounts.of(entry)));
 	}
 
-	private static String corpses(List<CorpseCounts.Part> found) {
+	public static String corpses(List<CorpseCounts.Part> found) {
 		List<String> parts = new ArrayList<>();
 		for (CorpseCounts.Part part : found) parts.add("§" + part.color() + part.text());
 		return parts.isEmpty() ? "§8-" : String.join(" ", parts);

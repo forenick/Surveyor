@@ -2,6 +2,7 @@ package dev.skysurveyor.screen;
 
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -16,7 +17,15 @@ interface Page {
 	}
 
 	// what opens takes the answer's place, or the list's on a narrow screen
-	record Panel(String title, String side, Consumer<FlowLayout> body, List<ButtonComponent> buttons) {
+	record Panel(String title, String side, Consumer<FlowLayout> body, List<ButtonComponent> buttons, IntFunction<List<FlowLayout>> parts) {
+		Panel(String title, String side, Consumer<FlowLayout> body, List<ButtonComponent> buttons) {
+			this(title, side, body, buttons, null);
+		}
+
+		// parts are asked for with their width, and go next to each other when there's room
+		static Panel of(String title, String side, IntFunction<List<FlowLayout>> parts, List<ButtonComponent> buttons) {
+			return new Panel(title, side, null, buttons, parts);
+		}
 	}
 
 	Answer answer();
@@ -36,6 +45,11 @@ interface Page {
 	// on a narrow screen, in place of Details
 	default List<ButtonComponent> stripButtons() {
 		return List.of();
+	}
+
+	// beside the answer on a narrow screen, when there's room for it
+	default UIComponent stripPart(int room) {
+		return null;
 	}
 
 	default Panel panel() {

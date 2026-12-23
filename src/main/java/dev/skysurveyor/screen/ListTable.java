@@ -3,8 +3,9 @@ package dev.skysurveyor.screen;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 
-import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
@@ -91,20 +92,39 @@ final class ListTable {
 	}
 
 	FlowLayout titles() {
+		return titles(column -> "§7" + column.title(), (column, cell) -> { });
+	}
+
+	FlowLayout titles(Function<Column, String> text, BiConsumer<Column, FlowLayout> each) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(look.heading()));
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		row.surface(Parts.HEADING);
-		for (Column column : fit.columns()) row.child(text(column, "§7" + column.title()));
+		for (Column column : fit.columns()) {
+			FlowLayout cell = text(column, text.apply(column));
+			each.accept(column, cell);
+			row.child(cell);
+		}
 		return row;
 	}
 
-	Column column(String key) {
-		return fit.columns().stream().filter(c -> c.key().equals(key)).findFirst().orElseThrow();
+	boolean has(Column column) {
+		return fit.columns().contains(column);
+	}
+
+	int width(Column column) {
+		return fit.width(column.key());
+	}
+
+	// one cell over several columns
+	FlowLayout wide(int width, UIComponent part) {
+		FlowLayout cell = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.fill(100));
+		cell.padding(Insets.horizontal(look.cellPad()));
+		cell.verticalAlignment(VerticalAlignment.CENTER);
+		return cell.child(part);
 	}
 
 	FlowLayout text(Column column, String text) {
-		LabelComponent label = label(text);
-		return cell(column, label);
+		return cell(column, label(Parts.readable(text)));
 	}
 
 	FlowLayout cell(Column column, UIComponent... parts) {

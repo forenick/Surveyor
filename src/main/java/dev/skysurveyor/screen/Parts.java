@@ -31,6 +31,7 @@ final class Parts {
 	private static final int BUTTON_PAD = 14;
 	private static final int LINE = 0x24FFFFFF;
 	private static final int TEXT = 9;
+	private static final int PICKED_EDGE = 0x70FFFFFF;
 	static final Surface PANEL = (graphics, c) -> {
 		graphics.drawRectOutline(c.x() - 1, c.y() - 1, c.width() + 2, c.height() + 2, 0x90000000);
 		graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), 0xCC141414);
@@ -40,6 +41,18 @@ final class Parts {
 	static final Surface HEADING = (graphics, c) -> bottomLine(graphics, c, LINE);
 
 	private Parts() {
+	}
+
+	static Surface picked(boolean top, boolean bottom) {
+		return Surface.flat(0x30FFFFFF).and((graphics, c) -> {
+			int right = c.x() + c.width();
+			int under = c.y() + c.height();
+			graphics.fill(c.x(), c.y(), c.x() + 1, under, PICKED_EDGE);
+			graphics.fill(right - 1, c.y(), right, under, PICKED_EDGE);
+			if (top) graphics.fill(c.x() + 1, c.y(), right - 1, c.y() + 1, PICKED_EDGE);
+			if (bottom) graphics.fill(c.x() + 1, under - 1, right - 1, under, PICKED_EDGE);
+			else bottomLine(graphics, c, 0x48000000);
+		});
 	}
 
 	private static void bottomLine(OwoUIGraphics graphics, ParentUIComponent c, int colour) {
@@ -100,12 +113,21 @@ final class Parts {
 	}
 
 	static FlowLayout value(Metrics look, String name, String value) {
+		return value(look, label("§7" + name), value);
+	}
+
+	static FlowLayout value(Metrics look, UIComponent name, String value) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(look.line()));
 		row.verticalAlignment(VerticalAlignment.CENTER);
-		row.child(label("§7" + name));
+		row.child(name);
 		row.child(space());
-		row.child(label(value));
+		row.child(label(readable(value)));
 		return row;
+	}
+
+	// the older screens' dark grey is hard to read on a see-through panel
+	static String readable(String text) {
+		return text.startsWith("§8") ? "§7" + text.substring(2) : text;
 	}
 
 	// as many on a row as fit, every row as wide as the panel
