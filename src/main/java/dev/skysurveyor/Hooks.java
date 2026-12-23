@@ -143,9 +143,10 @@ final class Hooks {
 		Guard.run("hud close", HUD::close);
 		Guard.run("guide close", GUIDE::close);
 		Guard.run("progression rows close", PROGRESSION_ROWS::close);
-		// effects and progression queue a last save on the io thread, money stops a download it would wait for
+		// these queue a last save on the io thread, and money stops a download it would wait for
 		Guard.run("effects close", EFFECTS::close);
 		Guard.run("progression close", PROGRESSION::close);
+		Guard.run("skills close", SKILLS::close);
 		Guard.run("money close", MONEY::close);
 		Guard.run("io close", IO::close);
 	}

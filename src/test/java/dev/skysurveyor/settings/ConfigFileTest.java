@@ -768,6 +768,8 @@ class ConfigFileTest {
 			ConfigFile again = new ConfigFile(folder);
 			again.reloadIfChanged();
 			assertEquals(1, again.get().money().bazaarTax());
+			assertTrue(again.readCleanly());
+			assertEquals(DevSettings.KeepRecordings.FOREVER, again.get().dev().keepRecordings(), "the lost file may have said so");
 			try (var files = Files.list(folder)) {
 				assertEquals(1, files.filter(f -> f.toString().endsWith(".bad")).count());
 			}

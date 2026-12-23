@@ -34,10 +34,14 @@ public final class SafeWrite {
 		}
 	}
 
-	private static void write(FileChannel channel, String text) throws IOException {
+	static void write(FileChannel channel, String text) throws IOException {
 		ByteBuffer bytes = ByteBuffer.wrap(text.getBytes(StandardCharsets.UTF_8));
 		while (bytes.hasRemaining()) channel.write(bytes);
-		// without this a power cut right after the save leaves a file full of zeros
-		channel.force(true);
+		try {
+			// without this a power cut right after the save leaves a file full of zeros
+			channel.force(true);
+		} catch (IOException e) {
+			// some network drives can't do this. the text is in the file, and failing here would write it twice
+		}
 	}
 }

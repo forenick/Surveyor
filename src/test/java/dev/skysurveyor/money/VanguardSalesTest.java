@@ -93,6 +93,25 @@ class VanguardSalesTest {
 	}
 
 	@Test
+	void aSaleTheFileWasBusyForGoesInOnQuit(@TempDir Path dir) throws Exception {
+		LiveSettings settings = new LiveSettings();
+		settings.start(dir, Runnable::run);
+		settings.change(m -> m.withMoney(ON));
+		LiveMoney money = new LiveMoney(settings, Runnable::run);
+		money.start(dir, "test", Set::of);
+		JournalEntry vanguard = shaft(START, START, "Vanguard");
+		money.onShaftLeft(vanguard);
+		Path busy = Files.createDirectory(dir.resolve(Sale.FILE));
+		money.onTradeChat(DONE, vanguard.endedAt() + MIN);
+		money.onTradeChat(IN_67, vanguard.endedAt() + MIN + 10);
+		assertEquals(1, money.unwrittenLines());
+		Files.delete(busy);
+		money.close();
+		assertEquals(0, money.unwrittenLines());
+		assertEquals(1, Files.readAllLines(busy).size());
+	}
+
+	@Test
 	void patternsOnRealLines() {
 		assertEquals("Player299", PATTERNS.match("trade.done", clean(DONE)).group("name"));
 		assertEquals("Player187", PATTERNS.match("trade.done", clean(DONE_187)).group("name"));

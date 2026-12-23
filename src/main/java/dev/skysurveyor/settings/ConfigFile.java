@@ -157,7 +157,8 @@ final class ConfigFile {
 		try {
 			boolean lost = Files.exists(file) && Files.getLastModifiedTime(file).toMillis() != loadedMtime && moveLostAside();
 			if (!Files.exists(file)) {
-				memory.set(Settings.DEFAULTS);
+				// the lost file may have said to keep every game log, and the next start would delete them after 7 days
+				memory.set(lost ? Settings.DEFAULTS.withDev(DevSettings.DEFAULTS.withKeepRecordings(DevSettings.KeepRecordings.FOREVER)) : Settings.DEFAULTS);
 				SafeWrite.write(file, GSON.toJson(json(memory.get())));
 			}
 			long mtime = Files.getLastModifiedTime(file).toMillis();

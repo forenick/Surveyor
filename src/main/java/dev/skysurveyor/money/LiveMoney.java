@@ -494,7 +494,13 @@ public final class LiveMoney {
 		return Valuation.usesSaved(entry.prices(), settings());
 	}
 
+	public int unwrittenLines() {
+		return (usesFile == null ? 0 : usesFile.unwritten()) + (salesFile == null ? 0 : salesFile.unwritten());
+	}
+
 	public void close() {
 		if (feed != null) feed.close();
+		if (usesFile != null) usesFile.retry();
+		if (salesFile != null) salesFile.retry();
 	}
 }
