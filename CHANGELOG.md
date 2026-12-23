@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.176
+- Fixed the leap landing ring being off when you leap under a low ceiling, like on ice.
+
 ### 0.30.0-alpha.175
 - New mod icon with a thin dark edge.
 - Fixed the leap ring lagging behind while you walk.
