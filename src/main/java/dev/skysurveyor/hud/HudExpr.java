@@ -165,11 +165,11 @@ public final class HudExpr {
 					Num num = null;
 					int end;
 					if ((m = at(CLOCK, i)) != null) {
-						num = new Num(Long.parseLong(m.group(1)) * 60 + Long.parseLong(m.group(2)), Type.TIME, null, null);
+						num = new Num(whole(m.group(1)) * 60.0 + whole(m.group(2)), Type.TIME, null, null);
 					} else if ((m = at(MIN_SEC, i)) != null) {
-						num = new Num(Long.parseLong(m.group(1)) * 60 + Long.parseLong(m.group(2)), Type.TIME, null, null);
+						num = new Num(whole(m.group(1)) * 60.0 + whole(m.group(2)), Type.TIME, null, null);
 					} else if ((m = at(SECS, i)) != null) {
-						num = new Num(Long.parseLong(m.group(1)), Type.TIME, null, null);
+						num = new Num(whole(m.group(1)), Type.TIME, null, null);
 					} else if ((m = at(NUMBER, i)) != null) {
 						num = number(m.group(1), m.group(2));
 					}
@@ -233,6 +233,14 @@ public final class HudExpr {
 			}
 			tokens.add(new Token('n', new Num(prices.price(name, side), Type.COINS, null, null), null, List.of(), ' '));
 			return end;
+		}
+
+		private static long whole(String digits) {
+			try {
+				return Long.parseLong(digits);
+			} catch (NumberFormatException e) {
+				throw new Error("too long");
+			}
 		}
 
 		private Matcher at(Pattern pattern, int i) {
