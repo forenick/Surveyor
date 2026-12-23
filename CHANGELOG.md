@@ -181,7 +181,10 @@
 
 ## 0.30.0-beta.2 (2026-12-15)
 
+## Unreleased
+
 ### Features
+- `dev.skysurveyor.stats`: Beta-Binomial and Gamma-Poisson posteriors, a bootstrap for ratios like coins/h, and the mine / skip rule with an uncertain state (Chow's rule).
 
 #### Progression
 - Upgrades go up in steps: Common to Legendary Scatha and Glacite Golem, Glacite, Yog and Sorrow armor before Divan's, Haste Ring, and Titanium Talisman to Relic.
