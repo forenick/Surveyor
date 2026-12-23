@@ -10,6 +10,8 @@ import dev.skysurveyor.progression.ProgressionList.PlanStep;
 import dev.skysurveyor.progression.ProgressionList.Row;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BuyOrderTest {
 	private static PlanStep step(String name, double gain) {
@@ -55,5 +57,29 @@ class BuyOrderTest {
 		assertEquals(List.of("helmet"), rows("recomb", "helmet"));
 		assertEquals(List.of("recomb", "chip"), rows("recomb", "chip"));
 		assertEquals(List.of("gem 1", "recomb"), rows("gem 1", "recomb"));
+	}
+
+	@Test
+	void moreRoomWhenGemsFilledIt() {
+		BuyOrder<String> order = order();
+		List<String> raw = new ArrayList<>();
+		for (int i = 0; i < 24; i++) raw.add("gem " + i);
+		assertFalse(order.full(raw));
+		raw.add("gem 24");
+		assertFalse(order.full(raw));
+		assertEquals(25, raw.size());
+		for (int i = 0; i < 13; i++) raw.add("piece " + i);
+		assertFalse(order.full(raw));
+		raw.add("piece 13");
+		for (int i = 0; i < 6; i++) raw.add("piece " + (14 + i));
+		assertTrue(order.full(raw));
+	}
+
+	@Test
+	void roomEndsSomewhere() {
+		BuyOrder<String> order = order();
+		List<String> raw = new ArrayList<>();
+		while (!order.full(raw)) raw.add("gem " + raw.size());
+		assertTrue(raw.size() <= 60, "raw buys " + raw.size());
 	}
 }

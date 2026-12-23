@@ -174,7 +174,6 @@ public final class ProgressionList {
 			new Chip("cold", "Cold Resistance", List.of("cold_resistance"), 0));
 
 	static final int PLAN_STEPS = 15;
-	private static final int PLAN_SPARE = 10;
 	// our own pick: nobody buys something to replace it within the hour
 	static final double PLAN_KEEP_HOURS = 1;
 	static final int PLAN_LOOKS = 90;
@@ -517,7 +516,7 @@ public final class ProgressionList {
 			if (best == null) break;
 			Spec spec = new Spec(best.picks().stream().map(Pick::e).toList(), best.picks().stream().map(Pick::tier).toList(), best.rule(), best.target());
 			if (!join(specs, spec)) {
-				if (specs.size() >= PLAN_STEPS + PLAN_SPARE) break;
+				if (order.full(specs)) break;
 				specs.add(spec);
 			}
 			now = after(in, now, best);
