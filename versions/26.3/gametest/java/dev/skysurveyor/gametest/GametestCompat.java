@@ -4,7 +4,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerPlayer;
 import org.lwjgl.sdl.SDLMouse;
 
-final class GametestCompat {
+public final class GametestCompat {
+	public static final String VSYNC_MODE = "Lcom/mojang/renderpearl/api/device/GpuSurface$PresentMode;"
+			+ "getSupportedVsyncMode(Ljava/util/Collection;Z)Lcom/mojang/renderpearl/api/device/GpuSurface$PresentMode;";
+
 	private GametestCompat() {
 	}
 

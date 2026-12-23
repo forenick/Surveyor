@@ -4,7 +4,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerPlayer;
 import org.lwjgl.glfw.GLFW;
 
-final class GametestCompat {
+public final class GametestCompat {
+	public static final String VSYNC_MODE = "Lcom/mojang/blaze3d/systems/GpuSurface$PresentMode;"
+			+ "getSupportedVsyncMode(Ljava/util/Collection;Z)Lcom/mojang/blaze3d/systems/GpuSurface$PresentMode;";
+
 	private GametestCompat() {
 	}
 

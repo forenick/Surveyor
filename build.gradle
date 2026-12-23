@@ -119,6 +119,8 @@ fabricApi {
 sourceSets.gametest.java.srcDir "$mcDir/gametest/java"
 
 def gameTestRun = layout.buildDirectory.dir('run/clientGameTest')
+// loom always uses build/run, also when the build folder is another one
+loom.runs.named('clientGameTest') { runDirectory = gameTestRun }
 def gameTestData = gameTestRun.map { it.dir('skysurveyor') }
 tasks.register('cleanGameTestRun', Delete) {
 	delete gameTestRun.map { it.dir('screenshots') }, gameTestRun.map { it.dir('saves') }, gameTestData
