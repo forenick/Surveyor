@@ -144,4 +144,68 @@ class HotmBestTest {
 		TREE.spent(plan.levels()).forEach((kind, n) -> left.computeIfPresent(kind, (k, has) -> has - n));
 		assertEquals(plan.levels(), best(ONE, "a", now(plan.levels(), 10, 25, left)).levels());
 	}
+
+	private static Map<String, Integer> fullWith(String out, String in) {
+		Map<String, Integer> levels = new LinkedHashMap<>(best(ONE, "a", now(CORE, 10, 25, RICH)).levels());
+		levels.remove(out);
+		levels.put(in, 1);
+		return levels;
+	}
+
+	@Test
+	void lastTokenGoesToThePerkThatPays() {
+		Map<String, Integer> mine = fullWith("Gem Lover", "Titanium Insanium");
+		mine.remove("Sky Mall");
+		HotmPlan plan = best(ONE, "a", now(mine, 10, 25, RICH));
+		assertFalse(plan.reset());
+		assertEquals(20, plan.level(TREE.perk("Gem Lover")));
+	}
+
+	@Test
+	void onlyFreePowderWhenNothingIsReset() {
+		Map<String, Integer> mine = new LinkedHashMap<>(best(ONE, "a", now(CORE, 10, 25, RICH)).levels());
+		mine.put("Warm Heart", 40);
+		Map<String, Long> refund = new HashMap<>(TREE.spent(mine));
+		// the menu already counts levels that are off screen
+		refund.merge("glacite", 5_000_000L, Long::sum);
+		HotmNow now = new HotmNow(mine, Map.of("glacite", 100_000L), refund, true, Set.of(), 10);
+		HotmPlan plan = best(ONE, "a", now);
+		assertFalse(plan.reset());
+		assertTrue(TREE.spent(plan.levels()).get("glacite") - TREE.spent(mine).get("glacite") <= 100_000);
+	}
+
+	@Test
+	void perkThatIsOffGetsNoPowderAndNoReset() {
+		Map<String, Integer> mine = new LinkedHashMap<>(best(ONE, "a", now(CORE, 10, 25, RICH)).levels());
+		mine.put("Steady Hand", 97);
+		mine.put("Rags to Riches", 47);
+		mine.put("Gifts from the Departed", 1);
+		mine.put("No Stone Unturned", 1);
+		HotmNow now = new HotmNow(mine, Map.of("glacite", 1_000_000L), TREE.spent(mine), true, Set.of("Steady Hand"), 10);
+		HotmPlan plan = best(ONE, "a", now);
+		assertFalse(plan.reset());
+		assertEquals(97, plan.level(TREE.perk("Steady Hand")));
+		assertEquals(50, plan.level(TREE.perk("Rags to Riches")));
+	}
+
+	private static double value(Map<String, Integer> from, HotmPlan plan) {
+		Map<String, Double> step = new LinkedHashMap<>();
+		for (Upgrades.Perk p : Upgrades.defaults().perks()) {
+			Valued.step(p.at(from.getOrDefault(p.name(), 0)), p.at(plan.levels().getOrDefault(p.name(), 0))).forEach((key, x) -> step.merge(key, x, Double::sum));
+		}
+		return PLAYER.gain(step);
+	}
+
+	@Test
+	void treeYouDontUseIsMeasuredAgainstTheOneYouDo() {
+		Map<String, Integer> played = best(ONE, "a", now(CORE, 10, 25, RICH)).levels();
+		Map<String, Gear.Perk> used = new HashMap<>();
+		played.forEach((name, level) -> used.put(name, new Gear.Perk(1, level, level, true, 0)));
+		for (double share : new double[] {0.1, 0.25, 0.5}) {
+			HotmNow empty = now(CORE, 10, 25, powder(share));
+			HotmPlan plan = best(new Gear.Trees("a", "a", Map.of("a", used)), "b", empty);
+			HotmPlan twice = best(Gear.Trees.NONE, "b", empty);
+			assertTrue(value(played, plan) > value(played, twice), "share " + share);
+		}
+	}
 }

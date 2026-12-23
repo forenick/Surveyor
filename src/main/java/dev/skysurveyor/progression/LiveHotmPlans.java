@@ -76,6 +76,7 @@ public final class LiveHotmPlans {
 	private boolean pending;
 	private View view;
 	private HotmPlan best;
+	private Inputs bestFrom;
 	private int version;
 
 	public LiveHotmPlans(Executor client, LiveSettings settings, LiveGuide guide, LiveMoney money, LiveProgression progression,
@@ -231,7 +232,7 @@ public final class LiveHotmPlans {
 	}
 
 	public boolean hasBetter() {
-		return best != null && best.now() == plan.now() && !best.levels().equals(plan.levels());
+		return best != null && best.now() == plan.now() && inputs().samePlayer(bestFrom) && !best.levels().equals(plan.levels());
 	}
 
 	public void best() {
@@ -293,17 +294,21 @@ public final class LiveHotmPlans {
 		version++;
 	}
 
+	private Inputs inputs() {
+		AbilityTimer.View timer = ability.get();
+		return new Inputs(plan, guide.version(), money.priceChanges(), gearSeen, timer == null ? null : timer.ability());
+	}
+
 	public void refresh() {
 		if (pending || plan == null) return;
-		AbilityTimer.View ability = this.ability.get();
-		Inputs now = new Inputs(plan, guide.version(), money.priceChanges(), gearSeen, ability == null ? null : ability.ability());
+		Inputs now = inputs();
 		if (now.equals(built)) return;
 		String of = tree;
 		HotmPlan planned = plan;
 		Upgrades upgrades = list;
 		Gear.Trees sides = progression.gear().trees(System.currentTimeMillis());
 		Valued.Player same = now.samePlayer(built) ? player : null;
-		HotmPlan known = same != null && best != null && best.now() == planned.now() ? best : null;
+		HotmPlan known = same != null && best != null && now.samePlayer(bestFrom) && best.now() == planned.now() ? best : null;
 		RowsBuild.Snapshot snapshot = same == null ? snapshot(now.ability()) : null;
 		pending = true;
 		try {
@@ -339,6 +344,7 @@ public final class LiveHotmPlans {
 		if (result.view().tree().equals(tree)) {
 			view = result.view();
 			best = result.best();
+			bestFrom = inputs;
 		}
 		version++;
 	}

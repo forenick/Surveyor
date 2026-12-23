@@ -313,16 +313,22 @@ public final class BestTreeSearch {
 		Valued.Player player = RowsBuild.player(s);
 		Map<String, Integer> core = Map.of("Core of the Mountain", 10);
 		StringBuilder out = new StringBuilder();
-		for (Gear.Trees trees : List.of(new Gear.Trees("a", "a", Map.of()), new Gear.Trees("a", "b", Map.of()), new Gear.Trees("b", "a", Map.of()))) {
+		Map<String, Map<String, Gear.Perk>> played = Map.of("shaft", seen(SHAFT_NOW), "spawning", seen(SPAWN_NOW));
+		for (Gear.Trees trees : List.of(new Gear.Trees("shaft", "spawning", played), new Gear.Trees("new", "spawning", played),
+				new Gear.Trees("shaft", "new", played))) {
 			for (double share : new double[] {2, 0.5, 0.1}) {
 				Map<String, Long> free = Map.of(HotmTree.TOKEN, 25L, "mithril", (long) (3_873_088 * share), "gemstone", (long) (12_076_732 * share), "glacite",
 						(long) (19_876_978 * share));
-				HotmPlan plan = HotmBest.of(player, Upgrades.current(), trees, "a", TREE, new HotmNow(core, free, Map.of(), true, Set.of(), 10));
-				String side = HotmWorth.side(trees, "a");
-				out.append(side == null ? "both " : side + " ").append(share).append("  ").append(HotmCode.write(TREE, plan.levels())).append('\n');
+				HotmPlan plan = HotmBest.of(player, Upgrades.current(), trees, "new", TREE, new HotmNow(core, free, Map.of(), true, Set.of(), 10));
+				out.append(trees.shaft()).append(" in shafts, ").append(trees.tunnels()).append(" in the tunnels ").append(share).append("  ")
+						.append(HotmCode.write(TREE, plan.levels())).append('\n');
 			}
 		}
 		return out.toString();
+	}
+
+	private static Map<String, Gear.Perk> seen(Map<String, Integer> levels) {
+		return levels.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> new Gear.Perk(1, e.getValue(), e.getValue(), true, 0)));
 	}
 
 	// the lines of hotm_best.txt

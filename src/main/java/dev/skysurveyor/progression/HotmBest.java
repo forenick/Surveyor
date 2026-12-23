@@ -1,10 +1,13 @@
 package dev.skysurveyor.progression;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import dev.skysurveyor.progression.HotmTree.Kind;
 import dev.skysurveyor.progression.HotmTree.Perk;
@@ -15,6 +18,8 @@ final class HotmBest {
 	private static final String FILE = "/skysurveyor/hotm_best.txt";
 	// only a display choice: a smaller gain than this share of the coins isn't worth telling the player to reset
 	private static final double RESET_FROM = 0.01;
+	private static final Set<String> LEFTOVER = Set.of("Gifts from the Departed", "No Stone Unturned", "Powder Buff");
+	private static final List<String> SIDES = List.of(Upgrades.SHAFT, Upgrades.TUNNEL);
 
 	private record Row(int tier, int tokens, List<String> codes) {
 	}
@@ -24,18 +29,35 @@ final class HotmBest {
 	private final Valued.Player player;
 	private final HotmTree table;
 	private final HotmNow now;
-	private final String side;
+	private final List<String> own;
+	private final List<String> other;
+	private final Map<String, Map<String, Integer>> used = new HashMap<>();
 	private final Map<String, Upgrades.Perk> known = new HashMap<>();
-	private final Map<String, Long> powder;
 
 	private HotmBest(Valued.Player player, Upgrades list, Gear.Trees trees, String tree, HotmTree table, HotmNow now) {
 		this.player = player;
 		this.table = table;
 		this.now = now;
-		side = HotmWorth.side(trees, tree);
+		String side = HotmWorth.side(trees, tree);
+		own = side == null ? SIDES : List.of(side);
+		other = SIDES.stream().filter(s -> !own.contains(s)).toList();
+		used.put(Upgrades.SHAFT, used(trees, trees.shaft(), tree));
+		used.put(Upgrades.TUNNEL, used(trees, trees.tunnels(), tree));
 		for (Upgrades.Perk p : list.perks()) known.put(p.name(), p);
-		powder = new HashMap<>(now.free());
-		now.refund().forEach((kind, n) -> powder.merge(kind, n, Long::sum));
+	}
+
+	// the player's numbers come from the tree used on that side, which can be another one than this
+	private Map<String, Integer> used(Gear.Trees trees, String on, String tree) {
+		Map<String, Integer> out = new HashMap<>();
+		if (on == null || on.equals(tree)) {
+			out.putAll(now.levels());
+			out.keySet().removeAll(now.off());
+			return out;
+		}
+		trees.perks().getOrDefault(on, Map.of()).forEach((name, p) -> {
+			if (p.enabled()) out.put(name, p.bought());
+		});
+		return out;
 	}
 
 	static HotmPlan of(Valued.Player player, Upgrades list, Gear.Trees trees, String tree, HotmTree table, HotmNow now) {
@@ -70,61 +92,97 @@ final class HotmBest {
 		List<Perk> wanted = perks(table, now);
 		Map<String, Integer> fresh = new LinkedHashMap<>();
 		for (Perk p : wanted) fresh.put(p.name(), 1);
-		fill(fresh, wanted);
-		Map<String, Integer> kept = kept(wanted);
-		fill(kept, wanted);
-		double more = coins(fresh, side) - coins(kept, side);
-		return HotmPlan.of(table, now, more > RESET_FROM * player.leaving() ? fresh : kept);
+		Map<String, Long> all = new HashMap<>(now.free());
+		now.refund().forEach((kind, n) -> all.merge(kind, n, Long::sum));
+		fill(fresh, all, Set.of());
+		Map<String, Integer> start = kept(wanted);
+		// turning a perk back on is one click, so that alone is never a reason to reset
+		Map<String, Integer> kept = new LinkedHashMap<>(start);
+		fill(kept, now.free(), Set.of());
+		if (coins(fresh, own) - coins(kept, own) > RESET_FROM * player.leaving()) return HotmPlan.of(table, now, fresh);
+		fill(start, now.free(), now.off());
+		return HotmPlan.of(table, now, start);
 	}
 
 	private Map<String, Integer> kept(List<Perk> wanted) {
 		Map<String, Integer> out = new LinkedHashMap<>(now.levels());
-		List<Perk> left = new ArrayList<>(wanted);
-		left.removeIf(p -> now.level(p) > 0);
-		while (table.spent(out).getOrDefault(HotmTree.TOKEN, 0L) < now.tokens()) {
-			Perk next = left.stream().filter(p -> table.canOpen(out, p)).findFirst().orElse(null);
-			if (next == null) return out;
-			left.remove(next);
-			out.put(next.name(), 1);
+		Map<String, Integer> both = new LinkedHashMap<>(out);
+		for (Perk p : wanted) both.putIfAbsent(p.name(), 1);
+		Map<String, Double> worth = worth(both, own);
+		while (true) {
+			long tokens = now.tokens() - table.spent(out).getOrDefault(HotmTree.TOKEN, 0L);
+			List<Perk> best = null;
+			double most = -1;
+			for (List<Perk> path : paths(out, wanted)) {
+				if (path.size() > tokens) continue;
+				double x = path.stream().mapToDouble(p -> Math.max(0, worth.getOrDefault(p.name(), 0.0)) * p.max()).sum() / path.size();
+				if (x > most) {
+					most = x;
+					best = path;
+				}
+			}
+			if (best == null) return out;
+			for (Perk p : best) out.put(p.name(), 1);
 		}
-		return out;
 	}
 
-	private void fill(Map<String, Integer> levels, List<Perk> wanted) {
-		Map<String, Long> left = new HashMap<>(powder);
-		table.spent(levels).forEach((kind, n) -> left.merge(kind, -n, Long::sum));
-		buy(levels, left, worth(levels, side));
-		if (side != null) buy(levels, left, worth(levels, side.equals(Upgrades.SHAFT) ? Upgrades.TUNNEL : Upgrades.SHAFT));
-		Map<String, Double> rest = new HashMap<>();
-		for (Perk p : wanted) {
-			if (p.unknown() && levels.containsKey(p.name())) rest.put(p.name(), 1.0);
+	// the shortest way from the tree to every wanted perk it doesn't have
+	private List<List<Perk>> paths(Map<String, Integer> levels, List<Perk> wanted) {
+		Map<Perk, List<Perk>> out = new LinkedHashMap<>();
+		List<Perk> left = wanted.stream().filter(p -> !levels.containsKey(p.name())).toList();
+		Deque<Perk> todo = new ArrayDeque<>();
+		for (Perk p : left) {
+			if (!table.canOpen(levels, p)) continue;
+			out.put(p, List.of(p));
+			todo.add(p);
 		}
-		buy(levels, left, rest);
+		while (!todo.isEmpty()) {
+			Perk from = todo.pop();
+			for (Perk p : table.around(from)) {
+				if (!left.contains(p) || out.containsKey(p)) continue;
+				List<Perk> path = new ArrayList<>(out.get(from));
+				path.add(p);
+				out.put(p, path);
+				todo.add(p);
+			}
+		}
+		return List.copyOf(out.values());
+	}
+
+	private void fill(Map<String, Integer> levels, Map<String, Long> powder, Set<String> off) {
+		Map<String, Long> left = new HashMap<>(powder);
+		buy(levels, left, worth(levels, own), off);
+		if (!other.isEmpty()) buy(levels, left, worth(levels, other), off);
+		Map<String, Double> rest = new HashMap<>();
+		for (String name : levels.keySet()) {
+			if (LEFTOVER.contains(name)) rest.put(name, 1.0);
+		}
+		buy(levels, left, rest, off);
 	}
 
 	// what one level adds on average, with every other perk at its max
-	private Map<String, Double> worth(Map<String, Integer> levels, String side) {
+	private Map<String, Double> worth(Map<String, Integer> levels, List<String> sides) {
 		Map<String, Integer> all = new LinkedHashMap<>();
 		levels.keySet().forEach(name -> all.put(name, table.perk(name).max()));
-		double top = coins(all, side);
+		double top = coins(all, sides);
 		Map<String, Double> out = new HashMap<>();
 		for (String name : levels.keySet()) {
 			if (!known.containsKey(name)) continue;
 			Map<String, Integer> less = new LinkedHashMap<>(all);
 			less.remove(name);
-			out.put(name, (top - coins(less, side)) / table.perk(name).max());
+			out.put(name, (top - coins(less, sides)) / table.perk(name).max());
 		}
 		return out;
 	}
 
-	private void buy(Map<String, Integer> levels, Map<String, Long> left, Map<String, Double> worth) {
+	private void buy(Map<String, Integer> levels, Map<String, Long> left, Map<String, Double> worth, Set<String> off) {
 		while (true) {
 			Perk best = null;
 			double most = 0;
 			for (Map.Entry<String, Double> e : worth.entrySet()) {
 				Perk p = table.perk(e.getKey());
 				int level = levels.get(p.name());
-				if (p.kind() != Kind.LEVELS || level >= p.max()) continue;
+				if (p.kind() != Kind.LEVELS || level >= p.max() || off.contains(p.name())) continue;
 				long cost = p.cost(level + 1);
 				if (cost <= left.getOrDefault(p.powder(), 0L) && e.getValue() / cost > most) {
 					best = p;
@@ -137,14 +195,11 @@ final class HotmBest {
 		}
 	}
 
-	private double coins(Map<String, Integer> levels, String side) {
+	private double coins(Map<String, Integer> levels, List<String> sides) {
 		Map<String, Double> step = new LinkedHashMap<>();
-		for (Map.Entry<String, Upgrades.Perk> e : known.entrySet()) {
-			Perk p = table.perk(e.getKey());
-			if (p == null) continue;
-			int from = now.off().contains(p.name()) ? 0 : now.level(p);
-			PowderList.place(Valued.step(e.getValue().at(from), e.getValue().at(levels.getOrDefault(p.name(), 0))), side)
-					.forEach((key, x) -> step.merge(key, x, Double::sum));
+		for (String side : sides) {
+			known.forEach((name, p) -> PowderList.place(Valued.step(p.at(used.get(side).getOrDefault(name, 0)), p.at(levels.getOrDefault(name, 0))), side)
+					.forEach((key, x) -> step.merge(key, x, Double::sum)));
 		}
 		return step.isEmpty() ? 0 : player.gain(step);
 	}
