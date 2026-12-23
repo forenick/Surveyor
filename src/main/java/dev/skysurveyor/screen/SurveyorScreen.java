@@ -36,6 +36,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	private final Dropdown.Open dropdown = new Dropdown.Open();
 	private final KeptScrolls scrolls = new KeptScrolls();
 	private final SessionsPage sessions = new SessionsPage(this, data);
+	private final SettingsPage settings = new SettingsPage(this);
 	private final Screen parent;
 	private NavPage open = NavPage.SESSIONS;
 	private SessionPage opened; // the open session, in place of the list
@@ -59,6 +60,15 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		this.parent = parent;
 		pages.put(NavPage.SESSIONS, sessions);
 		pages.put(NavPage.CALCULATOR, new CalculatorPage(this));
+		pages.put(NavPage.SETTINGS, settings);
+	}
+
+	// at is a category's id or a setting's name, null for the settings as they open
+	public static SurveyorScreen settings(Screen parent, String at) {
+		SurveyorScreen screen = new SurveyorScreen(parent);
+		screen.open = NavPage.SETTINGS;
+		if (at != null) screen.settings.open(at);
+		return screen;
 	}
 
 	boolean on(NavPage page) {
@@ -95,7 +105,6 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		return switch (target) {
 			case STATS -> JournalScreen.on(JournalScreen.Tab.STATS);
 			case EDIT_HUD -> new EditHudScreen(this, Surveyor.HUD);
-			case SETTINGS -> new SettingsScreen(this);
 			default -> JournalScreen.on(JournalScreen.Tab.PROGRESSION);
 		};
 	}
