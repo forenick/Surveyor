@@ -255,4 +255,4 @@ Made by [forenick](https://github.com/forenick).
 
 Glossy Gemstone chance fix by [NotWilcode](https://github.com/NotWilcode).
 
-It's coded with help from AI (Claude); I decide what goes in and test every build in-game.
+Surveyor is built with AI tools. I decide what goes in and test every build in game. Contributors choose their own tools.
