@@ -96,7 +96,7 @@ public final class Learner {
 
 	// value can have a mix in it, own never does. covered = spawns of basis with tunnel coins,
 	// cut = outside the limits, only shown as left out
-	private record Tracked(double value, int basis, String unit, double own, int covered, boolean cut, boolean older) {
+	record Tracked(double value, int basis, String unit, double own, int covered, boolean cut, boolean older) {
 		Tracked(double value, int basis, String unit, double own) {
 			this(value, basis, unit, own, basis, false, false);
 		}
@@ -609,7 +609,7 @@ public final class Learner {
 		return coinsPerSpawn(in, counts, in.outside());
 	}
 
-	private static Function<MiningEntry, Double> only(String item, Function<MiningEntry, Double> outside) {
+	static Function<MiningEntry, Double> only(String item, Function<MiningEntry, Double> outside) {
 		return entry -> {
 			Long count = entry.items().get(item);
 			return count == null ? null : outside.apply(new MiningEntry(entry.version(), entry.sessionId(), entry.at(), Map.of(item, count),
@@ -631,7 +631,7 @@ public final class Learner {
 		return found != null && found.covered() >= MIN_SPAWNS ? found : null;
 	}
 
-	private static Tracked anyCoinsPerSpawn(Input in, Predicate<JournalEntry> counts, Function<MiningEntry, Double> outside) {
+	static Tracked anyCoinsPerSpawn(Input in, Predicate<JournalEntry> counts, Function<MiningEntry, Double> outside) {
 		SpawnCoins found = spawnCoins(in, counts, outside);
 		if (found.covered() == 0) return null;
 		double value = found.coins() / found.spawns();

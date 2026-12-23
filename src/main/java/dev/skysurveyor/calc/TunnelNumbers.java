@@ -23,8 +23,12 @@ import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.util.Stats;
 
 public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerBlock, Double boost, String ability, int shafts, int spawns,
-		int blocks, Map<Integer, Long> coldRes, List<Shaft> mix) {
-	public static final TunnelNumbers NONE = new TunnelNumbers(null, null, null, null, null, 0, 0, 0, Map.of(), List.of());
+		int blocks, Map<Integer, Long> coldRes, List<Shaft> mix, double gemShare) {
+	public static final TunnelNumbers NONE = new TunnelNumbers(null, null, null, null, null, 0, 0, 0, Map.of(), List.of(), 1);
+
+	TunnelNumbers withGemShare(double value) {
+		return new TunnelNumbers(coldShaft, coldTunnel, gemsPerBlock, boost, ability, shafts, spawns, blocks, coldRes, mix, value);
+	}
 
 	public record Shaft(long from, long to, int blocks, Map<String, Integer> effects) {
 	}
@@ -126,7 +130,7 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 		return new TunnelNumbers(coldBlocks > 0 ? coldSum / coldBlocks : null, enough && tunnelBlocks > 0 ? tunnelCold / tunnelBlocks : null,
 				gemsPerBlock(all, byState, in.state(), bases.isEmpty() ? null : Stats.median(bases), data), enough && minedMillis > 0 ? (double) boostMillis / minedMillis : null,
 				enough ? ability : null, shafts, spawns.size(), (int) Math.min(Integer.MAX_VALUE, tunnelBlocks), Collections.unmodifiableMap(coldRes),
-				Collections.unmodifiableList(mix));
+				Collections.unmodifiableList(mix), 1);
 	}
 
 	// by identity: a record's hash walks every list in it

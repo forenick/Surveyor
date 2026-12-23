@@ -44,6 +44,11 @@ public final class StatMap {
 					flawedTunnel, boostTunnel, boostRate, lost, wholeX);
 		}
 
+		Context withGemShare(double value) {
+			return new Context(carry, fiesta, coldShaft, coldTunnel, gpbTunnel, value, handShare, speedTunnel, pityBlock, chance, boostLevel, boostGemSpeed,
+					flawedTunnel, boostTunnel, boostRate, lost, wholeX);
+		}
+
 		Context afterFortune(Map<String, Double> stats, Upgrades.Game game) {
 			if (gpbTunnel == null) return this;
 			double more = gemShare * game.baseDrops() * fortune(split(stats).tunnel(), coldTunnel, this) / 100;

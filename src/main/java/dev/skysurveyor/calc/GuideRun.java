@@ -53,7 +53,8 @@ public final class GuideRun {
 			Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside, PriceRules rules) {
 		Learner.Input input = input(entries, mining, breaks, setup, values, outside, rules);
 		Redraw.Table table = table(input, setup.keyLoot(), rules);
-		return new Result(input, table.learned(), table.numbers(), table.guide(), TunnelNumbers.of(input, input.data()));
+		return new Result(input, table.learned(), table.numbers(), table.guide(),
+				TunnelNumbers.of(input, input.data()).withGemShare(SpawnGems.share(input, table.learned(), input.data())));
 	}
 
 	private static Learner.Input input(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, Setup setup,
