@@ -1,6 +1,7 @@
 package dev.skysurveyor.recorder;
 
 import java.util.List;
+import java.util.Locale;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -16,7 +17,7 @@ class UuidMaskTest {
 	void sameUuidSameMask() {
 		UuidMask mask = new UuidMask();
 		assertEquals("Profile ID: uuid1", mask.apply("Profile ID: " + PROFILE));
-		assertEquals("uuid2 uuid1", mask.apply(DRILL + " " + PROFILE.toUpperCase()));
+		assertEquals("uuid2 uuid1", mask.apply(DRILL + " " + PROFILE.toUpperCase(Locale.ROOT)));
 		assertEquals("uuid1", mask.apply(PROFILE.replace("-", "")), "w/o dashes");
 		mask.reset();
 		assertEquals("uuid1", mask.apply(DRILL));

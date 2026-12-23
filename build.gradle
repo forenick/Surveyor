@@ -1,4 +1,5 @@
 plugins {
+	id 'checkstyle'
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 	id 'com.diffplug.spotless' version '8.10.4'
 }
@@ -181,4 +182,14 @@ spotless {
 		endWithNewline()
 		formatAnnotations()
 	}
+}
+
+checkstyle {
+	toolVersion = '14.5.0'
+	maxWarnings = 0
+}
+
+tasks.withType(Checkstyle).configureEach {
+	// runs out of memory on the big screens with the default 512 MB
+	maxHeapSize = '1g'
 }

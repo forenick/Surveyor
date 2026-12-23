@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN" "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<suppressions>
+	<suppress checks="MethodLength|CyclomaticComplexity" files="[\\/](test|gametest)[\\/]java[\\/]"/>
+
+	<!-- Methods from before the limits. The numbers only go down: made one smaller? Lower it here, or remove the line. -->
+	<suppress checks="CyclomaticComplexity" files="calc[\\/]Layouts\.java$" message="Complexity is 26\b"/>
+	<suppress checks="CyclomaticComplexity" files="calc[\\/]Learner\.java$" message="Complexity is 31\b"/>
+	<suppress checks="CyclomaticComplexity" files="calc[\\/]Learner\.java$" message="Complexity is 38\b"/>
+	<suppress checks="CyclomaticComplexity" files="calc[\\/]MathSheet\.java$" message="Complexity is 35\b"/>
+	<suppress checks="MethodLength" files="calc[\\/]MathSheet\.java$" message="live length is 118 lines\b"/>
+	<suppress checks="MethodLength" files="calc[\\/]MathSheet\.java$" message="yours length is 105 lines\b"/>
+	<suppress checks="CyclomaticComplexity" files="calc[\\/]TunnelNumbers\.java$" message="Complexity is 36\b"/>
+	<suppress checks="CyclomaticComplexity" files="detection[\\/]ChatParser\.java$" message="Complexity is 34\b"/>
+	<suppress checks="CyclomaticComplexity" files="hud[\\/]EditHudScreen\.java$" message="Complexity is 31\b"/>
+	<suppress checks="CyclomaticComplexity" files="hud[\\/]EditHudScreen\.java$" message="Complexity is 32\b"/>
+	<suppress checks="MethodLength" files="hud[\\/]EditHudScreen\.java$" message="onDraw length is 93 lines\b"/>
+	<suppress checks="CyclomaticComplexity" files="hud[\\/]EditorGuide\.java$" message="Complexity is 27\b"/>
+	<suppress checks="CyclomaticComplexity" files="hud[\\/]HudBoxText\.java$" message="Complexity is 31\b"/>
+	<suppress checks="MethodLength" files="hud[\\/]HudExamples\.java$" message="data length is 96 lines\b"/>
+	<suppress checks="CyclomaticComplexity" files="hud[\\/]HudRepair\.java$" message="Complexity is 29\b"/>
+	<suppress checks="MethodLength" files="hud[\\/]HudValue\.java$" message="description length is 84 lines\b"/>
+	<suppress checks="CyclomaticComplexity" files="hud[\\/]LiveHud\.java$" message="Complexity is 36\b"/>
+	<suppress checks="MethodLength" files="hud[\\/]LiveHud\.java$" message="onTick length is 117 lines\b"/>
+	<suppress checks="MethodLength" files="looks[\\/]Snowman\.java$" message="draw length is 104 lines\b"/>
+	<suppress checks="CyclomaticComplexity" files="looks[\\/]XmasPaint\.java$" message="Complexity is 26\b"/>
+	<suppress checks="CyclomaticComplexity" files="looks[\\/]XmasPaint\.java$" message="Complexity is 26\b"/>
+	<suppress checks="CyclomaticComplexity" files="mining[\\/]MiningMeter\.java$" message="Complexity is 28\b"/>
+	<suppress checks="CyclomaticComplexity" files="money[\\/]ShaftValue\.java$" message="Complexity is 27\b"/>
+	<suppress checks="CyclomaticComplexity" files="money[\\/]VanguardSales\.java$" message="Complexity is 27\b"/>
+	<suppress checks="CyclomaticComplexity" files="progression[\\/]Gear\.java$" message="Complexity is 31\b"/>
+	<suppress checks="MethodLength" files="progression[\\/]Gear\.java$" message="toJson length is 105 lines\b"/>
+	<suppress checks="CyclomaticComplexity" files="progression[\\/]GearText\.java$" message="Complexity is 26\b"/>
+	<suppress checks="CyclomaticComplexity" files="progression[\\/]ProgressionList\.java$" message="Complexity is 31\b"/>
+	<suppress checks="CyclomaticComplexity" files="progression[\\/]ProgressionList\.java$" message="Complexity is 38\b"/>
+	<suppress checks="CyclomaticComplexity" files="progression[\\/]StatMap\.java$" message="Complexity is 30\b"/>
+	<suppress checks="MethodLength" files="progression[\\/]StatMap\.java$" message="apply length is 98 lines\b"/>
+	<suppress checks="CyclomaticComplexity" files="report[\\/]SessionView\.java$" message="Complexity is 26\b"/>
+	<suppress checks="MethodLength" files="screen[\\/]BarChart\.java$" message="of length is 106 lines\b"/>
+	<suppress checks="MethodLength" files="screen[\\/]GuideNumbers\.java$" message="rowTip length is 99 lines\b"/>
+	<suppress checks="CyclomaticComplexity" files="screen[\\/]GuidePanel\.java$" message="Complexity is 30\b"/>
+	<suppress checks="MethodLength" files="screen[\\/]GuidePanel\.java$" message="build length is 84 lines\b"/>
+	<suppress checks="CyclomaticComplexity" files="screen[\\/]JournalScreen\.java$" message="Complexity is 26\b"/>
+	<suppress checks="CyclomaticComplexity" files="screen[\\/]JournalScreen\.java$" message="Complexity is 30\b"/>
+	<suppress checks="CyclomaticComplexity" files="screen[\\/]JournalScreen\.java$" message="Complexity is 31\b"/>
+	<suppress checks="CyclomaticComplexity" files="screen[\\/]JournalScreen\.java$" message="Complexity is 41\b"/>
+	<suppress checks="CyclomaticComplexity" files="screen[\\/]JournalScreen\.java$" message="Complexity is 45\b"/>
+	<suppress checks="MethodLength" files="screen[\\/]JournalScreen\.java$" message="buildOverviewTab length is 121 lines\b"/>
+	<suppress checks="MethodLength" files="screen[\\/]JournalScreen\.java$" message="buildSessionTab length is 132 lines\b"/>
+	<suppress checks="MethodLength" files="screen[\\/]JournalScreen\.java$" message="buildStatsTab length is 106 lines\b"/>
+	<suppress checks="MethodLength" files="screen[\\/]JournalScreen\.java$" message="fillDetail length is 97 lines\b"/>
+	<suppress checks="CyclomaticComplexity" files="screen[\\/]ProgressionPanel\.java$" message="Complexity is 33\b"/>
+	<suppress checks="CyclomaticComplexity" files="screen[\\/]ProgressionPanel\.java$" message="Complexity is 47\b"/>
+	<suppress checks="MethodLength" files="screen[\\/]ProgressionPanel\.java$" message="build length is 82 lines\b"/>
+	<suppress checks="MethodLength" files="screen[\\/]ProgressionPanel\.java$" message="sidePanel length is 92 lines\b"/>
+	<suppress checks="MethodLength" files="screen[\\/]SettingsScreen\.java$" message="control length is 102 lines\b"/>
+	<suppress checks="MethodLength" files="screen[\\/]SettingsScreen\.java$" message="soundPopup length is 90 lines\b"/>
+	<suppress checks="MethodLength" files="screen[\\/]SetupChart\.java$" message="fill length is 92 lines\b"/>
+</suppressions>

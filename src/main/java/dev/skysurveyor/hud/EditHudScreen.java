@@ -1510,7 +1510,7 @@ public final class EditHudScreen extends OwoScreen {
 				rebuildPanel();
 			});
 			all.verticalSizing(Sizing.fixed(CHOICE));
-			tip(all, (own.size() == 1 ? "1 line has" : own.size() + " lines have") + " its own " + name.toLowerCase()
+			tip(all, (own.size() == 1 ? "1 line has" : own.size() + " lines have") + " its own " + name.toLowerCase(Locale.ROOT)
 					+ " colour, so this one doesn't reach " + (own.size() == 1 ? "it" : "them")
 					+ ". Click to use the box's colour on every line. Ctrl+Z undoes it.");
 			row.child(all);
