@@ -29,6 +29,13 @@ class GuideHelpTest {
 	}
 
 	@Test
+	void theBriefOneNamesTheColourOfASkip() {
+		assertTrue(GuideHelp.brief(false).toString().contains("§fGrey§7 skip it"));
+		assertTrue(GuideHelp.brief(true).toString().contains("§cRed§7 skip it"));
+		assertTrue(GuideHelp.brief(false).toString().contains("Spawns after " + Learner.MIN_SPAWNS + ","));
+	}
+
+	@Test
 	void theGearLineFollowsTheSetting() {
 		assertTrue(GuideHelp.blocks(5).toString().contains("after about 3 mined shafts"));
 		assertTrue(GuideHelp.blocks(10).toString().contains("after about 6 mined shafts"));

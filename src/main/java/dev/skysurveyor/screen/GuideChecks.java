@@ -32,8 +32,8 @@ import static dev.skysurveyor.screen.ScreenParts.clickable;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class GuideChecks {
-	private static final String LEAVE_OUT = "Leave out of calculator";
-	private static final String BACK = "Back";
+	static final String LEAVE_OUT = "Leave out of calculator";
+	static final String BACK = "Back";
 	private static final String PUT_BACK = "Put back";
 	private static final String LIST = "Left out";
 	private static final int ROW = 13;
@@ -171,12 +171,12 @@ final class GuideChecks {
 	}
 
 	void open(FlowLayout box, int width) {
-		LabelComponent title = label(ScreenParts.clip(font(), "§7" + (preview == null ? LIST : text.row(preview)), width));
+		LabelComponent title = label(ScreenParts.clip(font(), "§7" + title(), width));
 		title.margins(Insets.vertical(2));
 		box.child(title);
 		box.child(GuideSide.divider());
 		if (preview == null) {
-			for (Item item : items()) box.child(itemRow(item, width - font().width(PUT_BACK) - BUTTON_PAD - 4));
+			for (FlowLayout row : leftOut(width)) box.child(row);
 		} else {
 			for (FlowLayout row : changes()) box.child(row);
 		}
@@ -188,6 +188,15 @@ final class GuideChecks {
 			buttons.child(button);
 		}
 		box.child(buttons);
+	}
+
+	String title() {
+		return preview == null ? LIST : text.row(preview);
+	}
+
+	List<FlowLayout> leftOut(int width) {
+		int names = width - font().width(PUT_BACK) - BUTTON_PAD - 4;
+		return items().stream().map(item -> itemRow(item, names)).toList();
 	}
 
 	List<FlowLayout> changes() {
@@ -228,18 +237,22 @@ final class GuideChecks {
 	}
 
 	private ButtonComponent leaveOut() {
-		return button(LEAVE_OUT, () -> {
-			TableChecks.Without out = preview;
-			preview = null;
-			save(out::leaveOut);
-		});
+		return button(LEAVE_OUT, this::takeOut);
+	}
+
+	void takeOut() {
+		TableChecks.Without out = preview;
+		preview = null;
+		save(out::leaveOut);
 	}
 
 	private ButtonComponent back() {
-		return button(BACK, () -> {
-			close();
-			host.rebuild(true);
-		});
+		return button(BACK, this::goBack);
+	}
+
+	void goBack() {
+		close();
+		host.rebuild(true);
 	}
 
 	private void save(UnaryOperator<LeftOut> change) {

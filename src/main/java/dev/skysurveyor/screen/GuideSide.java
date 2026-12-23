@@ -49,8 +49,11 @@ final class GuideSide {
 	private static final int BUTTON = 20;
 	private static final int HEADING_TOP = 4;
 	private static final int COL_GAP = 12;
+	private static final int LAYOUT_GAP = 6;
+	private static final int TITLES = 11;
 	private static final int LINE = 0x24FFFFFF;
 	private static final int TIP_WIDTH = 220;
+	static final String NO_PRICE = "§7No price for its gems yet";
 
 	record Tile(String name, String value, List<String> tip) {
 	}
@@ -59,13 +62,19 @@ final class GuideSide {
 	private final ShaftModel.Guide worth;
 	private final boolean grey;
 	private final GuideBoxes boxes;
+	private final Metrics look; // null on the older screen
 	private final ShaftNames names = ShaftNames.defaults();
 
 	GuideSide(YourNumbers yours, ShaftModel.Guide worth, boolean grey, GuideBoxes boxes) {
+		this(yours, worth, grey, boxes, null);
+	}
+
+	GuideSide(YourNumbers yours, ShaftModel.Guide worth, boolean grey, GuideBoxes boxes, Metrics look) {
 		this.yours = yours;
 		this.worth = worth;
 		this.grey = grey;
 		this.boxes = boxes;
+		this.look = look;
 	}
 
 	static FlowLayout body() {
@@ -131,8 +140,14 @@ final class GuideSide {
 		return row;
 	}
 
-	private static FlowLayout row(String name, String value, List<String> tip) {
-		return row(new Tile(name, value, tip), null);
+	private FlowLayout row(String name, String value, List<String> tip) {
+		return line(new Tile(name, value, tip), null);
+	}
+
+	private FlowLayout line(Tile t, Runnable click) {
+		FlowLayout row = row(t, click);
+		if (look != null) row.verticalSizing(Sizing.fixed(look.line()));
+		return row;
 	}
 
 	static FlowLayout divider() {
@@ -142,7 +157,8 @@ final class GuideSide {
 		return line;
 	}
 
-	private static FlowLayout heading(String text) {
+	FlowLayout heading(String text) {
+		if (look != null) return Parts.section(text);
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
 		row.gap(6);
 		row.verticalAlignment(VerticalAlignment.CENTER);
@@ -154,9 +170,19 @@ final class GuideSide {
 
 	List<FlowLayout> summary(Runnable toPast) {
 		List<FlowLayout> rows = new ArrayList<>();
-		for (Tile tile : tiles()) rows.add(row(tile, null));
-		Tile past = past();
-		if (past != null) rows.add(row(past, toPast));
+		if (worth != null) rows.add(line(green(), null));
+		Tile made = made();
+		if (made != null) rows.add(line(made, null));
+		rows.addAll(now(toPast));
+		return rows;
+	}
+
+	// without a click the last row is only a number
+	List<FlowLayout> now(Runnable toPast) {
+		List<FlowLayout> rows = new ArrayList<>();
+		for (Tile tile : tiles()) rows.add(line(tile, null));
+		Tile past = past(toPast != null);
+		if (past != null) rows.add(line(past, toPast));
 		return rows;
 	}
 
@@ -186,36 +212,49 @@ final class GuideSide {
 	}
 
 	void picked(FlowLayout body, ShaftModel.Row row, int k, boolean keys, boolean campfire) {
+		if (row.perFine() == null) {
+			body.child(label(NO_PRICE));
+		} else {
+			sum(body, row, k);
+			ShaftModel.Shaft shaft = row.lapis().get(k);
+			body.child(row("§fGain over leaving", gain(shaft.gain(), worth.band(shaft), grey) + (why(row, k) == null ? "" : "§7?"), gainTip(row, k)));
+		}
+		shaft(body, row, campfire);
+		if (!keys) keys(body, row);
+		layouts(body, row);
+	}
+
+	void shaft(FlowLayout body, ShaftModel.Row row, boolean campfire) {
 		String code = row.gem().code();
-		if (row.perFine() == null) body.child(label("§7No price for its gems yet"));
-		else sum(body, row, k);
 		body.child(heading("This shaft"));
 		if (!Surveyor.GUIDE.cachedMeasured().contains(code)) {
-			FlowLayout line = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
+			FlowLayout line = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(look == null ? ROW : look.line()));
 			line.verticalAlignment(VerticalAlignment.CENTER);
 			line.child(label("§7Not measured yet"));
 			tip(line, List.of("§fNot measured yet", "§7No mined " + row.gem().name() + " shaft yet, so its row", "§7is worked out from your other shafts"));
 			body.child(line);
 		}
 		body.child(row("Your spawns", "§f" + Format.percent(row.chance()), List.of("§fYour spawns", "§7How many of the shafts you spawn are " + row.gem().name())));
-		body.child(row("Ticks a block", "§f" + NumberId.TICKS_4000.format(row.ticks()) + "§7, " + NumberId.TICKS_4000.format(row.boostTicks()) + " in boost",
+		body.child(row("Ticks a block", "§f" + NumberId.TICKS_4000.format(row.ticks()) + (look == null ? "§7, " : ", ") + NumberId.TICKS_4000.format(row.boostTicks()) + "§7 in boost",
 				List.of("§fTicks a block", "§7From " + YourNumbers.ticksOf(row.gem().strength()).displayName() + " and " + NumberId.BOOST_TICKS.displayName() + ",",
 						"§7under Your numbers")));
 		if (!campfire && row.perFine() != null && worth.campfireCost() != null && GuideTable.sameCampfire(worth) == null) {
 			body.child(row("Campfire", grey ? GuidePanel.DASH : GuideText.campfire(row, worth::band), GuideTable.campfireTip(worth, row, grey)));
 		}
-		for (CorpseType key : keys ? List.<CorpseType>of() : CorpseType.KEY_LOOT) {
+	}
+
+	void keys(FlowLayout body, ShaftModel.Row row) {
+		for (CorpseType key : CorpseType.KEY_LOOT) {
 			Double gain = GuideTable.keyGain(worth, row, key.label());
-			if (gain != null) body.child(row(key.label() + " corpse", grey ? GuidePanel.DASH : gain(gain, worth.keyBand(), false), GuideTable.keyTip(worth, row, key.label(), grey)));
+			if (gain != null) body.child(row(key.label() + " corpse", grey ? GuidePanel.DASH : gain(gain, worth.keyBand(), look != null && gain < 0), GuideTable.keyTip(worth, row, key.label(), grey)));
 		}
-		layouts(body, row);
 	}
 
 	static String gain(double gain, double band, boolean grey) {
 		return (grey ? GuideText.GREY : GuideText.colour(gain, band)) + Coins.signed(gain);
 	}
 
-	private void sum(FlowLayout body, ShaftModel.Row row, int k) {
+	void sum(FlowLayout body, ShaftModel.Row row, int k) {
 		ShaftModel.Shaft shaft = row.lapis().get(k);
 		body.child(row("Gems", "§6+" + Coins.format(shaft.gems()), List.of("§fGems",
 				"§f" + Math.round(shaft.fine()) + " Fine §7at §6" + Coins.format(row.perFine()) + " §7(" + CoinBreakdown.sellName(Surveyor.MONEY.settings()) + ")",
@@ -225,6 +264,14 @@ final class GuideSide {
 		body.child(row("Leaving instead", "§c-" + Coins.format(shaft.away() * worth.leaving()), List.of("§fLeaving instead",
 				"§f" + NumberId.FREEZE.format(shaft.away()) + " §7with the way back, at §f" + Coins.format(worth.perHour(worth.leaving())) + " / h",
 				"§8That is your Best loop: green and yellow ones mined")));
+	}
+
+	Unsure.Why why(ShaftModel.Row row, int k) {
+		return grey ? null : Surveyor.GUIDE.unsure().of(row.gem().code(), k);
+	}
+
+	List<String> gainTip(ShaftModel.Row row, int k) {
+		ShaftModel.Shaft shaft = row.lapis().get(k);
 		List<String> lines = new ArrayList<>(List.of("§fGain over leaving"));
 		List<GameData.Layout> layouts = layoutsOf(row);
 		if (layouts.size() > 1) {
@@ -234,24 +281,23 @@ final class GuideSide {
 			}
 		}
 		if (k < ShaftModel.MAX_LAPIS) lines.add("§8One more Lapis " + Coins.signed(row.lapis().get(k + 1).gain() - shaft.gain()));
-		Unsure.Why why = grey ? null : Surveyor.GUIDE.unsure().of(row.gem().code(), k);
+		Unsure.Why why = why(row, k);
 		if (why != null) lines.add("§7" + why.text(System.currentTimeMillis()));
-		body.child(row("§fGain over leaving", gain(shaft.gain(), worth.band(shaft), grey) + (why == null ? "" : "§7?"), lines));
+		return lines;
 	}
 
 	private List<GameData.Layout> layoutsOf(ShaftModel.Row row) {
 		return GameData.defaults().layoutsOf(row.gem().code()).stream().filter(l -> worth.layouts().containsKey(l.id()) && yours.layouts().containsKey(l.id())).toList();
 	}
 
-	private void layouts(FlowLayout body, ShaftModel.Row row) {
+	void layouts(FlowLayout body, ShaftModel.Row row) {
 		List<GameData.Layout> layouts = layoutsOf(row);
 		if (layouts.isEmpty()) return;
 		Font font = Minecraft.getInstance().font;
 		body.child(heading("Layouts"));
-		int box = GuideBoxes.slot();
-		int first = Math.max(box, font.width("Efficiency"));
-		int second = Math.max(box, font.width("Route blocks"));
-		FlowLayout titles = line(ROW);
+		int first = Math.max(look == null ? GuideBoxes.slot() : GuideBoxes.least("88.8%"), font.width("Efficiency"));
+		int second = Math.max(look == null ? GuideBoxes.slot() : GuideBoxes.least("88,888"), font.width("Route blocks"));
+		FlowLayout titles = line(look == null ? ROW : TITLES);
 		titles.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 		titles.child(title("Efficiency", first, List.of("§fEfficiency", "§7Your Efficiency in each shaft layout: some have", "§7their gems closer together than others",
 				"§8Click one to type your own")));
@@ -264,18 +310,22 @@ final class GuideSide {
 			FlowLayout line = line(GuideBoxes.HEIGHT + 2);
 			line.child(label("§f" + name));
 			line.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-			line.child(boxes.boxed(new GuideBoxes.Spot(Layouts.typedKey(layout), NumberId.EFFICIENCY::parse, NumberId.EFFICIENCY.hint()),
+			line.child(box(new GuideBoxes.Spot(Layouts.typedKey(layout), NumberId.EFFICIENCY::parse, NumberId.EFFICIENCY.hint()),
 					Layouts.format(mine.efficiency().value()), mine.efficiency(), first, efficiencyTip(mine, layout)));
-			line.child(boxes.boxed(new GuideBoxes.Spot(Layouts.routeKey(layout), Layouts::parseRoute, "a block count, like 784"),
+			line.child(box(new GuideBoxes.Spot(Layouts.routeKey(layout), Layouts::parseRoute, "a block count, like 784"),
 					Layouts.formatRoute(mine.route().value()), mine.route(), second, routeTip(mine.route(), layout)));
 			body.child(line);
 		}
 	}
 
-	private static FlowLayout line(int height) {
+	private FlowLayout box(GuideBoxes.Spot spot, String text, Num num, int column, List<String> tip) {
+		return look == null ? boxes.boxed(spot, text, num, column, tip) : boxes.filled(spot, text, num, column, true, tip);
+	}
+
+	private FlowLayout line(int height) {
 		FlowLayout line = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(height));
 		line.verticalAlignment(VerticalAlignment.CENTER);
-		line.gap(COL_GAP);
+		line.gap(look == null ? COL_GAP : LAYOUT_GAP);
 		return line;
 	}
 
@@ -398,29 +448,32 @@ final class GuideSide {
 		if (soFar != null) lines.add(soFar);
 	}
 
+	Tile green() {
+		String green = Coins.format(worth.perHour(worth.greenOnly())) + " / h";
+		List<String> tip = new ArrayList<>(List.of("§fGreen shafts " + green, "§7What you make per hour if you leave, spawn",
+				"§7again and mine only the green shafts", ""));
+		tip.add("§7Yellow ones too §f" + Coins.format(worth.perHour(worth.leaving())) + " / h");
+		tip.add("§8That is your Best loop, a cell's gain is against it");
+		tip.add("");
+		double cycle = yours.get(NumberId.SPAWN) + yours.get(NumberId.NOT_MINING);
+		tip.add("§7A skipped shaft takes §f" + NumberId.SPAWN.format(cycle));
+		tip.add("§7A green one §f" + NumberId.FREEZE.format(worth.away()) + " §7more on average, way back counted");
+		if (!yours.own()) {
+			String missing = yours.ownPace() ? "spawns are" : yours.ownSpawns() ? "mining is" : "spawns and mining are";
+			tip.add("§8Starting values until your " + missing + " tracked");
+		}
+		return new Tile("Green shafts", "§6" + green, tip);
+	}
+
+	static Tile made() {
+		Double made = Surveyor.GUIDE.cachedMade();
+		if (made == null) return null;
+		String text = Coins.format(made) + " / h";
+		return new Tile("You made", "§6" + text, List.of("§fYou made " + text, "§7" + Surveyor.GUIDE.cachedSetup().range().description()));
+	}
+
 	private List<Tile> tiles() {
 		List<Tile> tiles = new ArrayList<>();
-		if (worth != null) {
-			String green = Coins.format(worth.perHour(worth.greenOnly())) + " / h";
-			List<String> tip = new ArrayList<>(List.of("§fGreen shafts " + green, "§7What you make per hour if you leave, spawn",
-					"§7again and mine only the green shafts", ""));
-			tip.add("§7Yellow ones too §f" + Coins.format(worth.perHour(worth.leaving())) + " / h");
-			tip.add("§8That is your Best loop, a cell's gain is against it");
-			tip.add("");
-			double cycle = yours.get(NumberId.SPAWN) + yours.get(NumberId.NOT_MINING);
-			tip.add("§7A skipped shaft takes §f" + NumberId.SPAWN.format(cycle));
-			tip.add("§7A green one §f" + NumberId.FREEZE.format(worth.away()) + " §7more on average, way back counted");
-			if (!yours.own()) {
-				String missing = yours.ownPace() ? "spawns are" : yours.ownSpawns() ? "mining is" : "spawns and mining are";
-				tip.add("§8Starting values until your " + missing + " tracked");
-			}
-			tiles.add(new Tile("Green shafts", "§6" + green, tip));
-		}
-		Double made = Surveyor.GUIDE.cachedMade();
-		if (made != null) {
-			String text = Coins.format(made) + " / h";
-			tiles.add(new Tile("You made", "§6" + text, List.of("§fYou made " + text, "§7" + Surveyor.GUIDE.cachedSetup().range().description())));
-		}
 		if (worth != null) {
 			tiles.add(new Tile("Worth mining", (grey ? GuideText.GREY : "§f") + Format.percent(worth.minedShare()) + " §7of shafts",
 					List.of("§fWorth mining " + Format.percent(worth.minedShare()), "§7Share of the shafts you spawn that are green:",
@@ -469,14 +522,15 @@ final class GuideSide {
 		return tip;
 	}
 
-	private static Tile past() {
+	private static Tile past(boolean link) {
 		PastShafts.Check check = Surveyor.GUIDE.cachedPast();
 		if (check.lines().isEmpty() || check.medianOff() == null) return null;
 		double off = check.medianOff();
 		int count = check.lines().size();
+		List<String> tip = new ArrayList<>(List.of("§fPast shafts", (count == 1 ? "§7Your mined shaft made " : "§7The middle of your newest " + count + " mined shafts made ")
+				+ Format.percent(Math.abs(off)) + (off >= 0 ? " more" : " less"), "§7than the list said"));
+		if (link) tip.add("§8Click for Past shafts");
 		return new Tile(count == 1 ? "Your last shaft" : "Your last " + count + " shafts",
-				"§f" + Format.percent(Math.abs(off)) + (off >= 0 ? " §7over ›" : " §7under ›"),
-				List.of("§fPast shafts", (count == 1 ? "§7Your mined shaft made " : "§7The middle of your newest " + count + " mined shafts made ")
-						+ Format.percent(Math.abs(off)) + (off >= 0 ? " more" : " less"), "§7than the list said", "§8Click for Past shafts"));
+				"§f" + Format.percent(Math.abs(off)) + (off >= 0 ? " §7over" : " §7under") + (link ? " ›" : ""), tip);
 	}
 }

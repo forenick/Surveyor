@@ -66,6 +66,9 @@ final class GuideTable {
 	private static final String GROUP_LAPIS = "Gain over leaving, by Lapis corpses looted";
 	private static final String GROUP_LAPIS_SHORT = "Lapis corpses looted";
 	private static final String GROUP_KEYS = "Key corpses";
+	static final List<String> GAIN_TIP = List.of("§fGain over leaving", "§7What mining a shaft makes over leaving it", "§7and spawning the next one");
+	static final List<String> FROM_TIP = List.of("§fMine from", "§7Mine it from this many Lapis looted:", "§7the first green cell", "§cSkip §7never green");
+	static final List<String> CAMPFIRE_TIP = List.of("§fCampfire", "§7Place one from this many Lapis looted:", "§7the first green count", "§7Never never green");
 
 	private enum Kind {
 		NAME(85), FROM(70), CAMPFIRE(70), LAPIS(0), GAP(10), KEY(62);
@@ -152,24 +155,28 @@ final class GuideTable {
 		int answer = Math.max(font.width(GuideText.lapis(ShaftModel.MAX_LAPIS)), font.width("no price"));
 		List<Col> cols = new ArrayList<>();
 		cols.add(new Col(Kind.NAME, 0, "", "Shaft", PAD + name + PAD, List.of()));
-		cols.add(new Col(Kind.FROM, 0, "", "Mine from", Math.max(font.width("Mine from"), answer) + 2 * PAD, List.of("§fMine from",
-				"§7Mine it from this many Lapis looted:", "§7the first green cell", "§cSkip §7never green")));
+		cols.add(new Col(Kind.FROM, 0, "", "Mine from", Math.max(font.width("Mine from"), answer) + 2 * PAD, FROM_TIP));
 		if (sameCampfire(worth) == null) {
-			cols.add(new Col(Kind.CAMPFIRE, 0, "", "Campfire", Math.max(font.width("Campfire"), answer) + 2 * PAD, List.of("§fCampfire",
-					"§7Place one from this many Lapis looted:", "§7the first green count", "§7Never never green")));
+			cols.add(new Col(Kind.CAMPFIRE, 0, "", "Campfire", Math.max(font.width("Campfire"), answer) + 2 * PAD, CAMPFIRE_TIP));
 		}
 		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
-			cols.add(new Col(Kind.LAPIS, k, "", String.valueOf(k), 2 + cell + end, List.of("§f" + GuideText.lapis(k),
-					"§7Mining it over leaving, with " + k + " Lapis looted", "§aGreen §7mine, §eyellow §7a small gain, §cred §7skip",
-					"§8Yellow from 0 up to " + GuideText.yellowUpTo(worth), "§8" + Format.percent(worth.lapisChance()[k]) + " of shafts have " + k + " Lapis")));
+			cols.add(new Col(Kind.LAPIS, k, "", String.valueOf(k), 2 + cell + end, lapisTip(worth, k, "§cred")));
 		}
 		cols.add(new Col(Kind.GAP, 0, "", "", Kind.GAP.wide, List.of()));
 		for (CorpseType key : CorpseType.KEY_LOOT) {
 			String type = key.label();
-			cols.add(new Col(Kind.KEY, 0, type, type, Math.max(font.width(type), keyCell) + PAD + end, List.of("§f" + type + " key",
-					"§7Looting it first: its loot and the Pristine", "§7it adds, minus the key", "§8Yellow from 0 up to " + Coins.format(worth.keyBand()))));
+			cols.add(new Col(Kind.KEY, 0, type, type, Math.max(font.width(type), keyCell) + PAD + end, keyColumnTip(worth, type)));
 		}
 		return cols;
+	}
+
+	static List<String> lapisTip(ShaftModel.Guide worth, int k, String skip) {
+		return List.of("§f" + GuideText.lapis(k), "§7Mining it over leaving, with " + k + " Lapis looted", "§aGreen §7mine, §eyellow §7a small gain, " + skip + " §7skip",
+				"§8Yellow from 0 up to " + GuideText.yellowUpTo(worth), "§8" + Format.percent(worth.lapisChance()[k]) + " of shafts have " + k + " Lapis");
+	}
+
+	static List<String> keyColumnTip(ShaftModel.Guide worth, String type) {
+		return List.of("§f" + type + " key", "§7Looting it first: its loot and the Pristine", "§7it adds, minus the key", "§8Yellow from 0 up to " + Coins.format(worth.keyBand()));
 	}
 
 	FlowLayout heading() {
@@ -187,8 +194,7 @@ final class GuideTable {
 			}
 		}
 		groups.child(UIContainers.horizontalFlow(Sizing.fixed(before), Sizing.fixed(1)));
-		groups.child(group(font.width(GROUP_LAPIS) <= lapis ? GROUP_LAPIS : GROUP_LAPIS_SHORT, lapis, List.of("§fGain over leaving", "§7What mining a shaft makes over leaving it",
-				"§7and spawning the next one")));
+		groups.child(group(font.width(GROUP_LAPIS) <= lapis ? GROUP_LAPIS : GROUP_LAPIS_SHORT, lapis, GAIN_TIP));
 		if (keys > 0) {
 			groups.child(UIContainers.horizontalFlow(Sizing.fixed(Kind.GAP.wide), Sizing.fixed(1)));
 			groups.child(group(GROUP_KEYS, keys, List.of("§f" + GROUP_KEYS, "§7What looting one first makes after its key")));
@@ -238,11 +244,11 @@ final class GuideTable {
 		return cell(col.width(), height, col.kind().left(), col.kind().left() ? PAD : end);
 	}
 
-	private static final class Row extends HoverFlow {
-		private record Edge(UIComponent cell, boolean right, boolean bottom) {
+	static final class Row extends HoverFlow {
+		record Edge(UIComponent cell, boolean right, boolean bottom) {
 		}
 
-		private final List<Edge> edges = new ArrayList<>();
+		final List<Edge> edges = new ArrayList<>();
 		private final boolean lined;
 
 		Row(int height, boolean clicks, boolean lined) {
@@ -322,7 +328,7 @@ final class GuideTable {
 							mark.padding(Insets.left(1));
 							mark.child(label("§7" + UNSURE));
 							box.child(mark);
-							tip(box, List.of("§f" + row.gem().name() + ", " + GuideText.lapis(lapis), "§7" + why.text(System.currentTimeMillis())));
+							tip(box, unsureTip(row, lapis, why));
 						}
 						if (!tiles && checks.outlined(code, lapis)) {
 							line.edges.add(new Row.Edge(box, lapis == ShaftModel.MAX_LAPIS || !checks.outlined(code, lapis + 1),
@@ -344,6 +350,10 @@ final class GuideTable {
 		}
 	}
 
+	static List<String> unsureTip(ShaftModel.Row row, int lapis, Unsure.Why why) {
+		return List.of("§f" + row.gem().name() + ", " + GuideText.lapis(lapis), "§7" + why.text(System.currentTimeMillis()));
+	}
+
 	private static LabelComponent gain(double gain, double band, boolean grey) {
 		String text = Coins.signed(gain);
 		Verdict.State state = Verdict.State.of(gain, band);
@@ -355,18 +365,22 @@ final class GuideTable {
 		return label(GuideText.colour(gain, band) + Coins.signed(gain));
 	}
 
-	private static Surface tile(Verdict.State state, boolean edged) {
-		int colour = switch (state) {
-			case MINE -> OLD_MINE;
-			case CLOSE -> OLD_CALL;
-			case SKIP -> OLD_SKIP;
-		};
+	static Surface tile(Verdict.State state, boolean edged) {
+		int colour = legacyColour(state);
 		return (graphics, c) -> {
 			int left = c.x() + OLD_INSET;
 			int right = c.x() + c.width() - OLD_INSET;
 			int bottom = c.y() + c.height() - 1;
 			graphics.fill(left, c.y(), right, bottom, colour);
 			if (edged) graphics.drawRectOutline(left - 1, c.y() - 1, right - left + 2, bottom - c.y() + 2, OUTLINE);
+		};
+	}
+
+	static int legacyColour(Verdict.State state) {
+		return switch (state) {
+			case MINE -> OLD_MINE;
+			case CLOSE -> OLD_CALL;
+			case SKIP -> OLD_SKIP;
 		};
 	}
 
@@ -379,18 +393,25 @@ final class GuideTable {
 	}
 
 	FlowLayout legend() {
-		String band = GuideText.yellowUpTo(worth);
-		String keyBand = Coins.format(worth.keyBand());
 		FlowLayout legend = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		legend.gap(LEGEND_GAP);
 		legend.verticalAlignment(VerticalAlignment.CENTER);
-		legend.child(swatch(MINE_SWATCH, "Mine", List.of("§aMine", "§7Makes " + band + " or more over leaving", "§8Key corpses from " + keyBand)));
-		legend.child(swatch(CALL_SWATCH, "Your call", List.of("§eYour call", "§7Makes 0 up to " + band + " over leaving", "§8Key corpses up to " + keyBand,
-				"§8Change it in Settings, Journal")));
+		legend.child(swatch(MINE_SWATCH, "Mine", stateTip(worth, Verdict.State.MINE)));
+		legend.child(swatch(CALL_SWATCH, "Your call", stateTip(worth, Verdict.State.CLOSE)));
 		LabelComponent skip = label("§cSkip");
-		tip(skip, List.of("§cSkip", "§7Makes less than leaving"));
+		tip(skip, stateTip(worth, Verdict.State.SKIP));
 		legend.child(skip);
 		return legend;
+	}
+
+	static List<String> stateTip(ShaftModel.Guide worth, Verdict.State state) {
+		String band = GuideText.yellowUpTo(worth);
+		String keyBand = Coins.format(worth.keyBand());
+		return switch (state) {
+			case MINE -> List.of("§aMine", "§7Makes " + band + " or more over leaving", "§8Key corpses from " + keyBand);
+			case CLOSE -> List.of("§eYour call", "§7Makes 0 up to " + band + " over leaving", "§8Key corpses up to " + keyBand, "§8Change it in Settings, Journal");
+			case SKIP -> List.of("§cSkip", "§7Makes less than leaving");
+		};
 	}
 
 	int legendWidth() {
@@ -426,7 +447,7 @@ final class GuideTable {
 		return row.mineFrom() == null ? worth.keyGainSkipped(type) : worth.keyGain(row, 0, type);
 	}
 
-	private static List<String> gemTip(ShaftModel.Row row) {
+	static List<String> gemTip(ShaftModel.Row row) {
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + row.gem().name());
 		if (row.perFine() == null) {

@@ -10,14 +10,16 @@ import dev.skysurveyor.money.Coins;
 
 public record Verdict(State state, double gain) {
 	public enum State {
-		MINE("§a"),
-		CLOSE("§e"),
-		SKIP("§c");
+		MINE("§a", "Mine"),
+		CLOSE("§e", "Your call"),
+		SKIP("§c", "Skip");
 
 		private final String colour;
+		private final String label;
 
-		State(String colour) {
+		State(String colour, String label) {
 			this.colour = colour;
+			this.label = label;
 		}
 
 		public static State of(double gain, double band) {
@@ -26,6 +28,10 @@ public record Verdict(State state, double gain) {
 
 		public String colour() {
 			return colour;
+		}
+
+		public String label() {
+			return label;
 		}
 	}
 
@@ -124,10 +130,6 @@ public record Verdict(State state, double gain) {
 	private static final String WAITING = "§7Mine or skip: after ";
 
 	public String text() {
-		return switch (state) {
-			case MINE -> "§aMine: " + Coins.signed(gain) + OVER;
-			case CLOSE -> "§eYour call: " + Coins.signed(gain) + OVER;
-			case SKIP -> "§cSkip: " + Coins.signed(gain) + OVER;
-		};
+		return state.colour + state.label + ": " + Coins.signed(gain) + OVER;
 	}
 }

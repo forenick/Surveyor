@@ -25,7 +25,7 @@ final class GuidePast {
 	private static final int PAD_END = 7;
 	private static final double OFF = 0.10;
 
-	private enum Kind {
+	enum Kind {
 		SHAFT("Shaft", 120), WHEN("When", 80), LOOTED("Corpses looted", 80), LIST("List said", 75), MADE("You made", 75), OFF("Off by", 55);
 
 		final String title;
@@ -103,7 +103,7 @@ final class GuidePast {
 		return cell;
 	}
 
-	private static String text(Kind kind, PastShafts.Line line) {
+	static String text(Kind kind, PastShafts.Line line) {
 		return switch (kind) {
 			case SHAFT -> {
 				ShaftNames names = ShaftNames.defaults();
@@ -118,7 +118,7 @@ final class GuidePast {
 		};
 	}
 
-	private static List<String> tip(Kind kind) {
+	static List<String> tip(Kind kind) {
 		return switch (kind) {
 			case SHAFT -> List.of("§fShaft", "§7Your newest " + PastShafts.NEWEST + " mined shafts,", "§7ones with a campfire left out");
 			case LIST -> List.of("§fList said", "§7What the list says now for that layout", "§7and that many corpses looted");

@@ -96,7 +96,7 @@ final class GuidePanel {
 		return Surveyor.GUIDE.numbers();
 	}
 
-	private static int minedShafts() {
+	static int minedShafts() {
 		return Surveyor.SETTINGS.get().calculator().minedShafts().count();
 	}
 
@@ -180,7 +180,7 @@ final class GuidePanel {
 		KeptScroll scroll = host.scroll(Sizing.fill(100), Sizing.expand(), page);
 		scroll.tag("guide " + (helpOpen ? PageBar.HELP : checks.previewing() ? "preview" : view.label));
 		main.child(scroll);
-		if (table != null && view == View.SHAFTS) main.child(cellsButton());
+		if (table != null && view == View.SHAFTS) main.child(cellsRow());
 
 		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
 		body.gap(GAP);
@@ -291,14 +291,23 @@ final class GuidePanel {
 		for (ShaftModel.Row row : worth.rows()) {
 			if (row.gem().code().equals(picked)) return row;
 		}
+		ShaftModel.Row most = usual(worth);
+		if (most == null) return null;
+		picked = most.gem().code();
+		pickedLapis = usualLapis(most);
+		return most;
+	}
+
+	static ShaftModel.Row usual(ShaftModel.Guide worth) {
 		ShaftModel.Row most = null;
 		for (ShaftModel.Row row : worth.rows()) {
 			if (most == null || most.perFine() == null && row.perFine() != null || row.perFine() != null && row.chance() > most.chance()) most = row;
 		}
-		if (most == null) return null;
-		picked = most.gem().code();
-		pickedLapis = most.mineFrom() == null ? 2 : most.mineFrom();
 		return most;
+	}
+
+	static int usualLapis(ShaftModel.Row row) {
+		return row.mineFrom() == null ? 2 : row.mineFrom();
 	}
 
 	private void pick(String code, int lapis) {
@@ -346,15 +355,19 @@ final class GuidePanel {
 	}
 
 	void ranges(PageBar bar) {
-		int mined = minedShafts();
-		bar.word(PageBar.RANGE, List.of("§f" + PageBar.RANGE, "§7Which sessions your spawn numbers come from", "§7Recent sessions follow how you play now,",
-				"§7more sessions give steadier numbers", mined > 0 ? "§8Mining numbers use your newest " + mined + " mined shafts" : "§8Mining numbers use it too",
-				"§8Change that in Settings, Journal", "§8Corpse odds always use every shaft"));
+		bar.word(PageBar.RANGE, rangeTip());
 		bar.ranges(Surveyor.SETTINGS.get().calculator().range(), range -> {
 			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withRange(range)));
 			checks.close();
 			host.rebuild(true);
 		});
+	}
+
+	static List<String> rangeTip() {
+		int mined = minedShafts();
+		return List.of("§f" + PageBar.RANGE, "§7Which sessions your spawn numbers come from", "§7Recent sessions follow how you play now,",
+				"§7more sessions give steadier numbers", mined > 0 ? "§8Mining numbers use your newest " + mined + " mined shafts" : "§8Mining numbers use it too",
+				"§8Change that in Settings, Journal", "§8Corpse odds always use every shaft");
 	}
 
 	ButtonComponent help() {
@@ -378,7 +391,7 @@ final class GuidePanel {
 		return row;
 	}
 
-	private static FlowLayout progressLine(GuideProgress progress, int width) {
+	static FlowLayout progressLine(GuideProgress progress, int width) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(4);
 		UIComponent icon = icon(Mark.START);
@@ -421,12 +434,12 @@ final class GuidePanel {
 		return label;
 	}
 
-	private static boolean anyTyped(YourNumbers yours) {
+	static boolean anyTyped(YourNumbers yours) {
 		return yours.numbers().entrySet().stream().anyMatch(e -> e.getKey().place() != NumberId.Place.SETTINGS && e.getValue().source() == Source.SET)
 				|| yours.layouts().values().stream().anyMatch(l -> l.efficiency().source() == Source.SET || l.route().source() == Source.SET);
 	}
 
-	private FlowLayout cellsButton() {
+	static ButtonComponent cellsButton(PageHost host) {
 		boolean on = Surveyor.SETTINGS.get().calculator().legacy();
 		IconButton button = new IconButton(Component.empty(), on ? CELLS_ON_ICON : CELLS_ICON, 8, 8, b -> Guard.run("legacy cells", () -> {
 			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withLegacyCells(!on)));
@@ -434,9 +447,13 @@ final class GuidePanel {
 		}));
 		button.sizing(Sizing.fixed(CELLS_BUTTON));
 		tip(button, List.of(on ? "§eLegacy cells" : "§fLegacy cells"));
+		return button;
+	}
+
+	private FlowLayout cellsRow() {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(CELLS_BUTTON));
 		row.margins(Insets.top(PART_GAP));
-		row.child(button);
+		row.child(cellsButton(host));
 		return row;
 	}
 
@@ -455,11 +472,15 @@ final class GuidePanel {
 		});
 		reset.height(PageBar.SQUARE);
 		if (resetArmed) reset.setMessage(Component.literal("§cReally?"));
-		List<String> tip = new ArrayList<>(resetArmed ? List.of("§fReally reset all?", "§7Click again to undo every number you typed", "§7This can't be undone")
-				: List.of("§fReset all", "§7Undo every number you typed", "§8Right-click a number to undo only that"));
-		if (checks.anyLeftOut()) tip.add(2, "§7and put back what you left out");
-		tip(reset, tip);
+		tip(reset, resetTip(resetArmed, checks.anyLeftOut()));
 		return reset;
+	}
+
+	static List<String> resetTip(boolean armed, boolean leftOut) {
+		List<String> tip = new ArrayList<>(armed ? List.of("§fReally reset all?", "§7Click again to undo every number you typed", "§7This can't be undone")
+				: List.of("§fReset all", "§7Undo every number you typed", "§8Right-click a number to undo only that"));
+		if (leftOut) tip.add(2, "§7and put back what you left out");
+		return tip;
 	}
 
 	static UIComponent icon(Mark mark) {

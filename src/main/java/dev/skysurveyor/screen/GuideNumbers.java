@@ -39,7 +39,6 @@ import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.util.Format;
 
-import static dev.skysurveyor.screen.ScreenParts.PADDING;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
@@ -110,13 +109,21 @@ final class GuideNumbers {
 		return group;
 	}
 
-	private static boolean onPage(NumberId id, YourNumbers yours) {
+	static boolean onPage(NumberId id, YourNumbers yours) {
 		return id.onPage(yours.num(id).source() == Source.SET);
+	}
+
+	GuideBoxes.Spot spot(NumberId id) {
+		return new GuideBoxes.Spot(Fiesta.typedKey(id, yours.fiesta().now()), id::parse, id.hint());
+	}
+
+	ButtonComponent button(NumberId id) {
+		return buttons.get(id);
 	}
 
 	private FlowLayout row(NumberId id, int index) {
 		Num num = yours.num(id);
-		GuideBoxes.Spot spot = new GuideBoxes.Spot(Fiesta.typedKey(id, yours.fiesta().now()), id::parse, id.hint());
+		GuideBoxes.Spot spot = spot(id);
 		List<String> tip = tipOf(id, num);
 		FlowLayout row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
 		row.cursorStyle(CursorStyle.NONE);
@@ -142,13 +149,13 @@ final class GuideNumbers {
 		return row;
 	}
 
-	private String words(NumberId id, Num num, boolean unread, int room) {
+	String words(NumberId id, Num num, boolean unread, int room) {
 		String plain = num.source().mark().label();
 		List<String> choices = unread ? List.of("§cCan't read this") : List.of("§7" + GuideText.numberFrom(id, yours), (num.leftOut() ? "§c" : "§7") + plain);
 		return choices.stream().filter(text -> font().width(text) <= room).findFirst().orElse("");
 	}
 
-	private List<String> tipOf(NumberId id, Num num) {
+	List<String> tipOf(NumberId id, Num num) {
 		List<String> tip = rowTip(id, num);
 		if (!num.older() && Learner.followsRange(id, num.source(), minedShafts())) tip.add("§8Follows the range at the top");
 		if (id != NumberId.SPAWN_GEM) return tip;
@@ -194,7 +201,7 @@ final class GuideNumbers {
 
 	private UIComponent under(FlowLayout list, int count, int width, UIComponent button) {
 		Dropdown.Anchor left = new Dropdown.Anchor(button.x(), button.y(), width + 4, button.height());
-		return Dropdown.under(list, count, width, left, host.screen().height, PADDING);
+		return Dropdown.under(list, count, width, left, host.screen().height, host.margin());
 	}
 
 	private ButtonComponent rowButton(String list, String text, Function<UIComponent, UIComponent> open) {
