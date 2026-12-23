@@ -43,6 +43,8 @@ final class SettingsPreviews {
 		void paint(OwoUIGraphics graphics, int x, int y);
 	}
 
+	private static final int BACKGROUND_HEIGHT = 56;
+
 	static final class Drawn extends BaseUIComponent {
 		private final Painter painter;
 
@@ -85,6 +87,7 @@ final class SettingsPreviews {
 			case LEVEL_UP -> alert(out, settings.mining().isLevelUpAlert(), settings.titles().text(AlertText.LEVEL_UP, "84"), font, width);
 			case COUNTDOWN -> alert(out, settings.mining().isCountdownAlert(),
 					LiveAbility.countText(settings.mining().countdownSeconds(), settings.titles()), font, width);
+			case BACKGROUND -> background(out, settings.looks(), font, width);
 			case LOOKS -> looks(out, settings.looks(), font, width);
 			case READY -> alert(out, settings.mining().isReadyAlert(),
 					LiveAbility.readyText("Mining Speed Boost", settings.titles()), font, width);
@@ -95,6 +98,23 @@ final class SettingsPreviews {
 			}
 		}
 		return out;
+	}
+
+	// a panel and a HUD box over a shaft with bright ice, the worst that can be behind them
+	private static void background(List<UIComponent> out, LooksSettings looks, Font font, int width) {
+		space(out);
+		int wide = Math.min(width, ShaftPicture.WIDE);
+		out.add(new Drawn(wide, BACKGROUND_HEIGHT, (graphics, x, y) -> {
+			ShaftPicture.paint(graphics, "sapphire", x, y, wide, BACKGROUND_HEIGHT);
+			int half = wide / 2;
+			graphics.fill(x + 6, y + 6, x + half - 2, y + BACKGROUND_HEIGHT - 6, looks.panelColour());
+			graphics.text(font, "§" + looks.highlight().code + "Sessions", x + 11, y + 11, 0xFFFFFFFF, true);
+			graphics.text(font, "§7Coins", x + 11, y + 23, 0xFFFFFFFF, true);
+			graphics.text(font, "§6+39.2M", x + 11, y + 35, 0xFFFFFFFF, true);
+			graphics.fill(x + half + 2, y + 6, x + wide - 6, y + 32, looks.boxColour());
+			graphics.text(font, "§7Shafts: §f8", x + half + 5, y + 9, 0xFFFFFFFF, true);
+			graphics.text(font, "§7Spawn: §f1m 32s", x + half + 5, y + 20, 0xFFFFFFFF, true);
+		}));
 	}
 
 	private static void space(List<UIComponent> out) {
@@ -210,7 +230,7 @@ final class SettingsPreviews {
 			for (int i = 0; i < 2; i++) at[i] = new int[] { x + rects[i][0], top + rects[i][1], rects[i][2], rects[i][3] };
 			if (on) Guard.run("looks preview", () -> Surveyor.LOOKS.preview(graphics, looks, at));
 			for (int i = 0; i < 2; i++) {
-				if (!on) graphics.fill(at[i][0], at[i][1], at[i][0] + at[i][2], at[i][1] + at[i][3], 0x80000000);
+				if (!on) graphics.fill(at[i][0], at[i][1], at[i][0] + at[i][2], at[i][1] + at[i][3], looks.boxColour());
 				for (int r = 0; r < LOOK_ROWS[i].length; r++) {
 					graphics.text(font, LOOK_ROWS[i][r], at[i][0] + rooms[i][0] + 3, at[i][1] + rooms[i][1] + 3 + r * 10, 0xFFFFFFFF, true);
 				}

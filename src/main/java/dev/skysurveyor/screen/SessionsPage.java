@@ -114,7 +114,7 @@ final class SessionsPage implements Page {
 			title = name == null ? when(pick.getFirst()) : ScreenParts.clip(font, name, SessionList.NAME_ROOM);
 			if (name == null) dates = "";
 		}
-		return SessionSum.of(pick, Surveyor.MONEY.sessionMoney().of(pick)).answer("§" + (group == null ? "e" : group.color()) + title, dates.isEmpty() ? "" : "§7" + dates,
+		return SessionSum.of(pick, Surveyor.MONEY.sessionMoney().of(pick)).answer((group == null ? ScreenLook.on() : "§" + group.color()) + title, dates.isEmpty() ? "" : "§7" + dates,
 				dates.isEmpty() ? title : title + ", " + dates, average());
 	}
 

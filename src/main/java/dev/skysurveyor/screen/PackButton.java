@@ -32,7 +32,7 @@ public class PackButton extends ButtonComponent {
 
 	private static final ButtonComponent.Renderer LIT = (graphics, b, delta) -> {
 		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITES.disabled(), b.getX(), b.getY(), b.getWidth(), b.getHeight());
-		graphics.drawRectOutline(b.getX() + 1, b.getY() + 1, b.getWidth() - 2, b.getHeight() - 2, 0x80FFFF55);
+		graphics.drawRectOutline(b.getX() + 1, b.getY() + 1, b.getWidth() - 2, b.getHeight() - 2, 0x80000000 | ScreenLook.onRgb());
 	};
 
 	private BooleanSupplier litWhile = () -> false;
@@ -58,7 +58,7 @@ public class PackButton extends ButtonComponent {
 	@Override
 	public Component getMessage() {
 		// the constructor of the game's widget asks for it too, before there is a supplier
-		return litWhile != null && litWhile.getAsBoolean() ? Component.literal("§e" + ScreenParts.strip(super.getMessage().getString())) : super.getMessage();
+		return litWhile != null && litWhile.getAsBoolean() ? Component.literal(ScreenLook.on() + ScreenParts.strip(super.getMessage().getString())) : super.getMessage();
 	}
 
 	public static ButtonComponent button(Component text, Consumer<ButtonComponent> onPress) {
@@ -78,7 +78,7 @@ public class PackButton extends ButtonComponent {
 	}
 
 	public static ButtonComponent choice(String text, boolean on, int pad, int height, Consumer<ButtonComponent> onPress) {
-		return sized((on ? "§e" : "§f") + text, pad, height, onPress);
+		return sized((on ? ScreenLook.on() : "§f") + text, pad, height, onPress);
 	}
 
 	// it keeps focus after a click, and Enter would press it again

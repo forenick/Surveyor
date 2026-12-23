@@ -9,6 +9,8 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.screen.SurveyorScreen;
+import dev.skysurveyor.settings.LooksSettings;
+import dev.skysurveyor.settings.LooksSettings.Highlight;
 
 import static dev.skysurveyor.gametest.ShotKit.biggestSession;
 import static dev.skysurveyor.gametest.ShotKit.button;
@@ -42,6 +44,7 @@ final class SurveyorShots {
 		clickButton(context, "?");
 		shot(context, "ui-sessions-help" + end);
 		clickButton(context, "?");
+		looks(context, end);
 		picking(context, scale, end);
 		layout(context, end);
 		openSession(context, scale, end);
@@ -57,6 +60,20 @@ final class SurveyorShots {
 			shot(context, "ui-sessions-folded" + end);
 			clickButton(context, "Sessions");
 		}
+	}
+
+	private static void looks(ClientGameTestContext context, String end) {
+		looks(context, LooksSettings.DEFAULTS.withPanels(LooksSettings.MIN_PANELS).withHighlight(Highlight.AQUA));
+		shot(context, "ui-look-clear" + end);
+		looks(context, LooksSettings.DEFAULTS.withPanels(100).withHighlight(Highlight.PINK));
+		shot(context, "ui-look-solid" + end);
+		looks(context, LooksSettings.DEFAULTS);
+	}
+
+	private static void looks(ClientGameTestContext context, LooksSettings looks) {
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withLooks(looks)));
+		context.setScreen(SurveyorScreen::new);
+		context.waitTicks(5);
 	}
 
 	private static void picking(ClientGameTestContext context, int scale, String end) {

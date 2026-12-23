@@ -51,7 +51,6 @@ final class SessionList {
 	private static final int GEM_GAP = 4;
 	private static final int GROUP_BAR = 3;
 	private static final int TIP_WIDTH = 200;
-	private static final Color YELLOW = Color.ofRgb(0xFFFF55);
 
 	// a day's key is its first session's, below zero
 	private record Row(SessionSum sum, long key, String day, boolean newDay, String name, FiestaUse fiesta, FlaskUse flask) {
@@ -279,7 +278,7 @@ final class SessionList {
 		if (row.newDay()) {
 			LabelComponent day = label(row.day());
 			day.cursorStyle(CursorStyle.HAND);
-			day.mouseEnter().subscribe(() -> day.color(YELLOW));
+			day.mouseEnter().subscribe(() -> day.color(Color.ofRgb(ScreenLook.onRgb())));
 			day.mouseLeave().subscribe(() -> day.color(Color.WHITE));
 			if (!row.isDay()) day.mouseDown().subscribe((event, doubleClick) -> {
 				if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;

@@ -36,6 +36,7 @@ import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.UpgradeFeed;
 import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.screen.MenuGuideOverlay;
+import dev.skysurveyor.screen.ScreenLook;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
 
@@ -249,6 +250,7 @@ final class Hooks {
 		RECORDER.onMark(LIVE_EVENT_LOG::onMark);
 		EFFECTS.onUsed(use -> Guard.run("consumable used", () -> MONEY.used(use.consumable(), use.at(), use.splash(), runningSession(use.at()))));
 		HudRenderer.look(LOOKS);
+		ScreenLook.of(() -> SETTINGS.get().looks());
 		RECORDER.particlesNear(PORTAL::near);
 		LIVE_JOURNAL.onToast(HUD::showToast);
 		MONEY.onElection(LIVE_JOURNAL::onElection);

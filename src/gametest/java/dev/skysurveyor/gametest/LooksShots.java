@@ -40,11 +40,21 @@ final class LooksShots {
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withLooks(s.looks().withLook(LooksSettings.Look.OFF))));
 		context.waitTicks(20);
 		context.takeScreenshot("looks-off-scale" + scale);
+		for (int boxes : new int[] { LooksSettings.MIN_BOXES, 100 }) {
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withLooks(s.looks().withBoxes(boxes))));
+			context.waitTicks(5);
+			context.takeScreenshot("looks-boxes-" + boxes + "-scale" + scale);
+		}
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withLooks(LooksSettings.DEFAULTS)));
 		openHudEditor(context);
 		context.takeScreenshot("looks-editor-scale" + scale);
 		openSettings(context, "Looks");
 		context.takeScreenshot("looks-settings-scale" + scale);
+		hoverLabel(context, "Menu background");
+		shot(context, "looks-background-scale" + scale);
+		openDrop(context, "Highlight");
+		shot(context, "looks-highlight-drop-scale" + scale);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		hoverLabel(context, "Snowman moves");
 		shot(context, "looks-help-scale" + scale);
 		parkCursor(context);

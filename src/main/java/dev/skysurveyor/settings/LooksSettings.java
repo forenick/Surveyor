@@ -9,10 +9,14 @@ import static dev.skysurveyor.settings.Records.clamp;
 import static dev.skysurveyor.settings.Records.or;
 import static dev.skysurveyor.settings.Records.with;
 
-public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Boolean moves, Integer opacity, Boolean hud, Boolean board) {
-	public static final LooksSettings DEFAULTS = new LooksSettings(null, null, null, null, null, null, null, null);
+public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Boolean moves, Integer opacity, Boolean hud, Boolean board,
+		Integer panels, Integer boxes, Highlight highlight) {
+	public static final LooksSettings DEFAULTS = new LooksSettings(null, null, null, null, null, null, null, null, null, null, null);
 	public static final int MIN_OPACITY = 40;
 	public static final int MAX_OPACITY = 100;
+	public static final int MIN_PANELS = 40;
+	public static final int MIN_BOXES = 10;
+	private static final int PANEL = 0x141414;
 
 	public LooksSettings {
 		look = or(look, Look.AUTO);
@@ -23,6 +27,9 @@ public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Bo
 		opacity = clamp(opacity, 85, MIN_OPACITY, MAX_OPACITY);
 		hud = or(hud, true);
 		board = or(board, true);
+		panels = clamp(panels, 80, MIN_PANELS, 100);
+		boxes = clamp(boxes, 50, MIN_BOXES, 100);
+		highlight = or(highlight, Highlight.YELLOW);
 	}
 
 	public enum Look {
@@ -62,6 +69,24 @@ public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Bo
 		}
 	}
 
+	// no gold, green or red, those mean coins, gains and losses, and no white, that is a button not picked
+	public enum Highlight {
+		@SerializedName("yellow")
+		YELLOW('e', 0xFFFF55),
+		@SerializedName("aqua")
+		AQUA('b', 0x55FFFF),
+		@SerializedName("pink")
+		PINK('d', 0xFF55FF);
+
+		public final char code;
+		public final int rgb;
+
+		Highlight(char code, int rgb) {
+			this.code = code;
+			this.rgb = rgb;
+		}
+	}
+
 	public enum Snow {
 		@SerializedName("light")
 		LIGHT,
@@ -89,6 +114,30 @@ public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Bo
 
 	public boolean isBoard() {
 		return board;
+	}
+
+	public int panelColour() {
+		return alpha(panels) | PANEL;
+	}
+
+	public int boxColour() {
+		return alpha(boxes);
+	}
+
+	private static int alpha(int percent) {
+		return Math.round(percent * 2.55f) << 24;
+	}
+
+	public LooksSettings withPanels(int value) {
+		return with(this, "panels", value);
+	}
+
+	public LooksSettings withBoxes(int value) {
+		return with(this, "boxes", value);
+	}
+
+	public LooksSettings withHighlight(Highlight value) {
+		return with(this, "highlight", value);
 	}
 
 	public LooksSettings withLook(Look value) {

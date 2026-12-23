@@ -74,6 +74,11 @@ public final class LiveLooks implements HudLook {
 		return on(s) && s.isHud();
 	}
 
+	@Override
+	public int dark() {
+		return settings.get().boxColour();
+	}
+
 	public int version() {
 		LooksSettings s = settings.get();
 		return Objects.hash(hudOn(s), s.style());

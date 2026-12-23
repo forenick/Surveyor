@@ -46,7 +46,7 @@ record PickedShafts(SessionSummary session, Picked<Long> picked) {
 		List<JournalEntry> shafts = shafts();
 		String title = shafts.size() + (shafts.size() == 1 ? " shaft" : " shafts");
 		String when = clock(shafts.getFirst().enteredAt()) + " to " + clock(shafts.getLast().endedAt());
-		return SessionSum.rated("§e" + title, "§7" + when, title + ", " + when, worth(false), "the rest", worth(true).perHour());
+		return SessionSum.rated(ScreenLook.on() + title, "§7" + when, title + ", " + when, worth(false), "the rest", worth(true).perHour());
 	}
 
 	List<FlowLayout> details(Metrics look, int width, ItemIcons icons) {

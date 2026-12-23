@@ -370,7 +370,10 @@ class ConfigFileTest {
 				    "moves": true,
 				    "opacity": 85,
 				    "hud": true,
-				    "board": true
+				    "board": true,
+				    "panels": 80,
+				    "boxes": 50,
+				    "highlight": "yellow"
 				  },
 				  "portal": {
 				    "show": true,

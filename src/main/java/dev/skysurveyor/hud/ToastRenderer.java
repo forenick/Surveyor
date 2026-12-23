@@ -68,7 +68,7 @@ public final class ToastRenderer {
 				HudRenderer.drawFrame(graphics, size.width() - rim.width(), size.height() - rim.height(), white);
 				graphics.pose().popMatrix();
 			}
-			case DARK -> graphics.fill(0, 0, size.width(), size.height(), ARGB.multiplyAlpha(HudRenderer.DARK, alpha));
+			case DARK -> graphics.fill(0, 0, size.width(), size.height(), ARGB.multiplyAlpha(HudRenderer.look().dark(), alpha));
 		}
 		boolean vanilla = style == Style.VANILLA;
 		int x = vanilla ? VANILLA_X : PADDING + rim.left();

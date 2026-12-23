@@ -37,7 +37,7 @@ final class Parts {
 	private static final int PICKED_EDGE = 0x70FFFFFF;
 	static final Surface PANEL = (graphics, c) -> {
 		graphics.drawRectOutline(c.x() - 1, c.y() - 1, c.width() + 2, c.height() + 2, 0x90000000);
-		graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), 0xCC141414);
+		graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), ScreenLook.panel());
 		graphics.drawRectOutline(c.x(), c.y(), c.width(), c.height(), 0x38FFFFFF);
 	};
 	static final Surface ROW = Surface.flat(0x17FFFFFF).and((graphics, c) -> bottomLine(graphics, c, 0x48000000));
@@ -63,7 +63,7 @@ final class Parts {
 	}
 
 	static PackButton button(String text, boolean on, Runnable click) {
-		PackButton button = new PackButton(Component.literal((on ? "§e" : "") + text), b -> Guard.run("page button", click));
+		PackButton button = new PackButton(Component.literal((on ? ScreenLook.on() : "") + text), b -> Guard.run("page button", click));
 		if (on) button.lit();
 		int width = Minecraft.getInstance().font.width(text);
 		button.sizing(Sizing.fixed(text.length() == 1 ? SQUARE : width + BUTTON_PAD), Sizing.fixed(PackButton.HEIGHT));

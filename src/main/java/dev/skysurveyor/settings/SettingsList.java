@@ -1,5 +1,6 @@
 package dev.skysurveyor.settings;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -14,6 +15,7 @@ import dev.skysurveyor.settings.DevSettings.AutoRecord;
 import dev.skysurveyor.settings.DevSettings.KeepRecordings;
 import dev.skysurveyor.settings.EntryTitleSettings.ShowIn;
 import dev.skysurveyor.settings.LooksSettings.Accent;
+import dev.skysurveyor.settings.LooksSettings.Highlight;
 import dev.skysurveyor.settings.LooksSettings.Look;
 import dev.skysurveyor.settings.LooksSettings.Snow;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
@@ -133,6 +135,7 @@ public final class SettingsList {
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
 	private static final Unused NO_LEAP = new Unused(s -> !s.waypoints().isLeap(), "Not used while Leap landing is off", true);
 	private static final Unused NO_LOOK = new Unused(s -> s.looks().look() == Look.OFF, null, true);
+	private static final Unused CHRISTMAS = new Unused(s -> s.looks().isHud() && s.looks().on(LocalDate.now()), "Not used while the Christmas look is on");
 	private static final Unused NO_AUTO = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, null, true);
 	private static final Unused AUTO_OFF = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, "Not used while Auto-log is off");
 	private static final Unused SLIM = new Unused(s -> !s.dev().isFullLog(), "Not used while the Developer log is off");
@@ -363,7 +366,15 @@ public final class SettingsList {
 													new Option<>(Placement.AFTER, "After everything",
 															"After the name and Hypixel's symbols.")),
 											s -> s.badges().placement(), (s, v) -> s.withBadges(s.badges().withPlacement(v))))))),
-			new Category(LOOKS, "Looks", "snowball", "A Christmas look for your HUD boxes and the scoreboard.", List.of(
+			new Category(LOOKS, "Looks", "painting", "Backgrounds, the highlight colour and the Christmas look.", List.of(
+					new Section("Colours", List.of(
+							new Number("Menu background", "How dark Surveyor's menus are.", "How dark Surveyor's menus are.", "%",
+									LooksSettings.MIN_PANELS, 100, s -> s.looks().panels(), (s, v) -> s.withLooks(s.looks().withPanels((int) Math.round(v))), null, 5),
+							new Number("HUD background", "How dark the HUD boxes are.", "How dark HUD boxes with a Dark background are.", "%",
+									LooksSettings.MIN_BOXES, 100, s -> s.looks().boxes(), (s, v) -> s.withLooks(s.looks().withBoxes((int) Math.round(v))), CHRISTMAS, 5),
+							new Choice<>("Highlight", "The open page and what you picked.", List.of(
+											highlight(Highlight.YELLOW, "Yellow"), highlight(Highlight.AQUA, "Aqua"), highlight(Highlight.PINK, "Pink")),
+									s -> s.looks().highlight(), (s, v) -> s.withLooks(s.looks().withHighlight(v))))),
 					new Section("Christmas", List.of(
 							new Choice<>("Christmas look", "Snow, a snowman and decorations on your HUD boxes.", List.of(
 											new Option<>(Look.AUTO, "Auto", "In December."),
@@ -432,8 +443,12 @@ public final class SettingsList {
 		return new Option<>(accent, name, name + " scarf, bow and ties.", accent.rgb);
 	}
 
+	private static Option<Highlight> highlight(Highlight highlight, String name) {
+		return new Option<>(highlight, name, name + " buttons and titles.", highlight.rgb);
+	}
+
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN
+		TOAST, BACKGROUND, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN
 	}
 
 	// the log settings stay: back at 7 days, the next start would delete logs the player kept
@@ -527,6 +542,7 @@ public final class SettingsList {
 			case COOLDOWN_ALERT -> Preview.COOLDOWN;
 			case LEVEL_UP_ALERT -> Preview.LEVEL_UP;
 			case COUNTDOWN_ALERT -> Preview.COUNTDOWN;
+			case "Menu background", "HUD background", "Highlight" -> Preview.BACKGROUND;
 			case "Christmas look", "Style", "Colour", "Falling snow", "Snowman moves", "Opacity", "HUD boxes", "Scoreboard" -> Preview.LOOKS;
 			default -> null;
 		};

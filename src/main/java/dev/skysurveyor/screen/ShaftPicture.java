@@ -5,6 +5,7 @@ import java.util.Locale;
 import io.wispforest.owo.ui.base.BaseUIComponent;
 import io.wispforest.owo.ui.core.OwoUIGraphics;
 import io.wispforest.owo.ui.core.Sizing;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
@@ -14,14 +15,14 @@ final class ShaftPicture extends BaseUIComponent {
 	private static final int LEAST = 60;
 	private static final int EDGE = 3;
 	private static final int LINES = 2;
-	private static final int WIDE = 206;
+	static final int WIDE = 206;
 	private static final int HIGH = 128;
 
 	private final Identifier texture;
 	private final int gem;
 
 	private ShaftPicture(String gem, int colour, int width, int height) {
-		texture = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/shaft/" + gem.toLowerCase(Locale.ROOT) + ".png");
+		texture = texture(gem);
 		this.gem = colour;
 		sizing(Sizing.fixed(width), Sizing.fixed(height));
 	}
@@ -38,8 +39,18 @@ final class ShaftPicture extends BaseUIComponent {
 		graphics.fill(x + EDGE, y + EDGE, x + width - EDGE, y + height - EDGE, 0xFF000000);
 		graphics.fill(x + EDGE + 1, y + EDGE + 1, x + width - EDGE - 1, y + height - EDGE - 1, gem);
 		int cut = EDGE + LINES;
-		int wide = width - 2 * cut;
-		int high = height - 2 * cut;
-		graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x + cut, y + cut, (WIDE - wide) / 2, (HIGH - high) / 2, wide, high, WIDE, HIGH);
+		paint(graphics, texture, x + cut, y + cut, width - 2 * cut, height - 2 * cut);
+	}
+
+	static void paint(GuiGraphicsExtractor graphics, String gem, int x, int y, int width, int height) {
+		paint(graphics, texture(gem), x, y, width, height);
+	}
+
+	private static void paint(GuiGraphicsExtractor graphics, Identifier texture, int x, int y, int width, int height) {
+		graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, (WIDE - width) / 2, (HIGH - height) / 2, width, height, WIDE, HIGH);
+	}
+
+	private static Identifier texture(String gem) {
+		return Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/shaft/" + gem.toLowerCase(Locale.ROOT) + ".png");
 	}
 }
