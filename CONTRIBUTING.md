@@ -24,6 +24,7 @@ Tests that need real game logs skip without them, because the logs hold chat and
 `./gradlew replay --args="<log file>"` prints one log as a timeline and checks it against what the mod saw in game.
 
 - Test game text with real lines from a log, not made-up ones.
+- Every line in `patterns.txt` needs an example in `src/test/resources/pattern-examples.txt`. Change player names to made-up ones.
 - `src/test/resources/old-saves/` holds files that older versions wrote. If one of those tests fails, the change would lose someone's data: fix the code, never the files.
 - Rates, prices and chances need a source. Mark a value nobody has confirmed as `unconfirmed` in its data file.
 
@@ -33,7 +34,12 @@ Tests that need real game logs skip without them, because the logs hold chat and
 - Every call from the game into the mod runs inside `Guard`, so an error gets logged and doesn't crash the game.
 - Parsing and maths stay in classes without Minecraft imports, so the tests can reach them.
 - File and network work stays off the render thread.
+- Checkstyle runs with the build: a method is at most 80 lines, with a complexity of at most 25. Methods that were longer before are listed in `config/checkstyle/suppressions.xml`, and their numbers only go down.
 - Code that differs per Minecraft version goes in `McCompat`. Each version has its own in `versions/<version>/`, next to its library versions.
+
+## AI
+
+Most of Surveyor is written with AI, so you can use it too. Tick the box in the pull request, read every line before you send it, and be ready to explain it.
 
 ## Commits
 
