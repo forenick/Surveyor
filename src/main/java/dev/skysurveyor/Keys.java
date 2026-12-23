@@ -48,19 +48,17 @@ final class Keys {
 
 	void onTick(Minecraft client) {
 		while (journal.consumeClick()) openNext = Keys::journal;
-		if (calc.consumeClick()) {
-			while (calc.consumeClick()) {
-			}
-			if (client.gui.screen() == null) client.gui.setScreen(new QuickCalcScreen());
-		}
-		if (mark != null && mark.consumeClick()) {
-			while (mark.consumeClick()) {
-			}
-			if (client.gui.screen() == null) client.gui.setScreen(new QuickMarkScreen(System.currentTimeMillis()));
-		}
+		if (pressed(calc) && client.gui.screen() == null) client.gui.setScreen(new QuickCalcScreen());
+		if (mark != null && pressed(mark) && client.gui.screen() == null) client.gui.setScreen(new QuickMarkScreen(System.currentTimeMillis()));
 		if (openNext == null) return;
 		Supplier<Screen> next = openNext;
 		openNext = null;
 		client.gui.setScreen(next.get());
+	}
+
+	private static boolean pressed(KeyMapping key) {
+		boolean pressed = false;
+		while (key.consumeClick()) pressed = true;
+		return pressed;
 	}
 }
