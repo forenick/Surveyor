@@ -185,4 +185,9 @@ public final class GameData {
 		double whole = Math.floor(raw + 0.5);
 		return Math.max(value("min_ticks"), fractionalTicks ? Math.min(raw, whole) : whole);
 	}
+
+	// strongestTicks is for the strongest gems. unconfirmed: that the others scale with strength
+	public double boostTicks(double strongestTicks, int strength, double ticks) {
+		return Math.min(ticks, rounded(strongestTicks * strength / strengths.getFirst()));
+	}
 }

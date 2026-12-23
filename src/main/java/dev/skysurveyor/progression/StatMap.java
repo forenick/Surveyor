@@ -223,9 +223,7 @@ public final class StatMap {
 	}
 
 	private static double boostTicks(Map<NumberId, Double> v, int strength, GameData data) {
-		int strongest = data.strengths().getFirst();
-		double scaled = data.rounded(v.get(NumberId.BOOST_TICKS) * strength / strongest);
-		return Math.min(v.get(YourNumbers.ticksOf(strength)), scaled);
+		return data.boostTicks(v.get(NumberId.BOOST_TICKS), strength, v.get(YourNumbers.ticksOf(strength)));
 	}
 
 	// finds the lost ticks per block that give the old efficiency, then the efficiency at the new speed with those

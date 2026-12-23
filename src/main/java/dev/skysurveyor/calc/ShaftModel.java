@@ -281,11 +281,8 @@ public final class ShaftModel {
 		return boost * 20 / boostTicks + (1 - boost) * 20 / ticks;
 	}
 
-	// BOOST_TICKS is for the strongest gems. unconfirmed: that the others scale with strength
 	static double boostTicks(YourNumbers n, int strength, double ticks, GameData data) {
-		int strongest = data.strengths().getFirst();
-		double scaled = data.rounded(n.get(NumberId.BOOST_TICKS) * strength / strongest);
-		return Math.min(ticks, scaled);
+		return data.boostTicks(n.get(NumberId.BOOST_TICKS), strength, ticks);
 	}
 
 	public static double[] lapisChance(YourNumbers n, GameData data) {
