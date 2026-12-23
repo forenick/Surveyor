@@ -1270,16 +1270,7 @@ public final class SettingsScreen extends OwoScreen {
 					tips.put(toggle, split("§f" + setting.name() + "\n§8Default: " + (t.get().test(Settings.DEFAULTS) ? "On" : "Off")));
 					control.child(toggle);
 				}
-				case Action action -> {
-					ButtonComponent button;
-					if (actionPad(action) == EDIT_PAD) button = PackButton.sized(action.button(), EDIT_PAD, b -> runAction(action));
-					else {
-						button = PackButton.button(Component.literal(action.button()), b -> runAction(action));
-						button.horizontalSizing(Sizing.fixed(font.width(action.button()) + actionPad(action)));
-						button.verticalSizing(Sizing.fixed(BUTTON));
-					}
-					control.child(button);
-				}
+				case Action action -> control.child(PackButton.sized(action.button(), actionPad(action), b -> runAction(action)));
 			}
 		}
 
