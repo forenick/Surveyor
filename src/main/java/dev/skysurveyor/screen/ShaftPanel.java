@@ -42,6 +42,7 @@ import static dev.skysurveyor.screen.ScreenParts.wrapped;
 
 // one shaft of an open session
 record ShaftPanel(JournalEntry shaft, JournalData data, ItemIcons icons, Metrics look) {
+	static final String MONEY_PLACES = "Coins, Coins / h, Stats, HUD and personal bests";
 	static String usual(JournalEntry shaft, double usual) {
 		return "§7Usual for " + ShaftNames.defaults().name(shaft.shaftType()) + ": §f" + Format.percent(usual);
 	}
@@ -53,7 +54,7 @@ record ShaftPanel(JournalEntry shaft, JournalData data, ItemIcons icons, Metrics
 			change.run();
 		});
 		money.active(Surveyor.MONEY.canExclude(shaft));
-		tip(money, List.of(out ? "§7Back in Coins, Coins / h, Stats, HUD and personal bests" : "§7Leaves this shaft out of Coins, Coins / h, Stats, HUD and personal bests",
+		tip(money, List.of(out ? "§7Back in " + MONEY_PLACES : "§7Leaves this shaft out of " + MONEY_PLACES,
 				"§7Also: right-click its row"));
 		String name = shaft.shaftId() == null ? "§fUnknown shaft" : ShaftNames.defaults().coloredName(shaft.shaftId());
 		return Page.Panel.of(name, shaft.shaftId() == null ? "" : "§7" + shaft.shaftId(), this::parts, List.of(Parts.button("< Session", back), money));
@@ -78,7 +79,7 @@ record ShaftPanel(JournalEntry shaft, JournalData data, ItemIcons icons, Metrics
 		Map<String, CorpseCount> corpses = CorpseCounts.of(shaft);
 		if (!corpses.isEmpty()) parts.add(CorpseText.part(look, corpses));
 		LootSummary loot = LootSummary.of(shaft.loots(), TextPatterns.defaults());
-		if (loot.gems() != null || !loot.items().isEmpty()) parts.add(Parts.part(Parts.section("Corpse loot"), new LootSlots(icons, loot).build(width)));
+		if (LootSlots.any(loot)) parts.add(LootSlots.part(icons, loot, width, null));
 		if (value != null || sold != null) parts.add(coins(value, sold));
 		parts.add(times());
 		return parts;

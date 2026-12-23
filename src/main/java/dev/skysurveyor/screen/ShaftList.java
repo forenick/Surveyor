@@ -108,6 +108,7 @@ final class ShaftList {
 		List<FlaskUse.Stretch> flasks = FlaskUse.stretches(shafts);
 		int gutter = flasks.isEmpty() ? 0 : FlaskLine.GUTTER;
 		table = measure(sums, width - KeptScroll.GUTTER - gutter);
+		// only a column that's shown can sort, so the columns are picked first
 		int[] order = order(shafts);
 		NotMined.Split split = NotMined.split(shafts, order, grouped);
 		FlowLayout body = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -137,10 +138,9 @@ final class ShaftList {
 			boolean empty = ShaftColumns.leavesWhenEmpty(id) && IntStream.range(0, session.shafts()).allMatch(i -> ScreenParts.strip(text(id, i)).equals("-"));
 			if (!empty) columns.add(column);
 		}
-		corpseNames = true;
-		ListTable.Fit full = ListTable.fit(font, look, columns, content(sums), room);
-		corpseNames = false;
-		ListTable.Fit brief = ListTable.fit(font, look, columns, content(sums), room);
+		ListTable.Fit full = ListTable.fit(font, look, columns, content(sums, true), room);
+		ListTable.Fit brief = ListTable.fit(font, look, columns, content(sums, false), room);
+		// names in full only when they push no other column off
 		corpseNames = full.columns().size() == brief.columns().size() && Arrays.stream(full.widths()).sum() <= room;
 		return new ListTable(look, corpseNames ? full : brief);
 	}
@@ -150,7 +150,7 @@ final class ShaftList {
 		return ShaftColumns.text(id, shaft, index, coins.get(index), data.usualEfficiency(shaft.shaftType()));
 	}
 
-	private int[] content(NotMined.Sums sums) {
+	private int[] content(NotMined.Sums sums, boolean names) {
 		int[] content = new int[columns.size()];
 		for (int i = 0; i < session.shafts(); i++) {
 			JournalEntry shaft = session.entries().get(i);
@@ -158,7 +158,7 @@ final class ShaftList {
 			content[0] = Math.max(content[0], name);
 			for (int c = 1; c < content.length; c++) {
 				String id = columns.get(c).key();
-				int needs = id.equals(ShaftColumns.CORPSES) ? CorpseText.width(font, CorpseCounts.of(shaft), corpseNames) : font.width(text(id, i));
+				int needs = id.equals(ShaftColumns.CORPSES) ? CorpseText.width(font, CorpseCounts.of(shaft), names) : font.width(text(id, i));
 				content[c] = Math.max(content[c], needs);
 			}
 		}
@@ -166,7 +166,7 @@ final class ShaftList {
 		content[0] = Math.max(content[0], ItemSprite.SIZE + ListTable.PART_GAP + font.width(foldName(sums)));
 		for (int c = 1; c < content.length; c++) {
 			String id = columns.get(c).key();
-			content[c] = Math.max(content[c], id.equals(ShaftColumns.CORPSES) ? CorpseText.width(font, CorpseText.looted(sums.corpses()), corpseNames) : font.width(ShaftColumns.text(id, sums)));
+			content[c] = Math.max(content[c], id.equals(ShaftColumns.CORPSES) ? CorpseText.width(font, CorpseText.looted(sums.corpses()), names) : font.width(ShaftColumns.text(id, sums)));
 		}
 		return content;
 	}
@@ -405,8 +405,12 @@ final class ShaftList {
 	void reveal(JournalEntry shaft) {
 		if (scroll == null) return;
 		int top = 0;
+		boolean inFold = false;
 		for (Row row : rows) {
-			if (row.folded() && top >= 0 && row == rows.stream().filter(Row::folded).findFirst().orElse(null)) top += look.row() + GROUP_GAP;
+			if (row.folded() && !inFold) {
+				inFold = true;
+				top += look.row() + GROUP_GAP;
+			}
 			if (Objects.equals(row.shaft(), shaft)) {
 				scroll.reveal(top, top + look.row(), look.row());
 				return;

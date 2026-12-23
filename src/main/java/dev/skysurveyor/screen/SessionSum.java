@@ -47,6 +47,15 @@ record SessionSum(List<SessionSummary> sessions, Worth worth, SessionTotals tota
 				.strip(line.isEmpty() ? against : line + "  " + against, "§7" + when);
 	}
 
+	// what was made and its rate, against the average or the rest
+	static Answer rated(String title, String side, String under, Worth worth, String word, Double other) {
+		Double rate = worth.perHour();
+		String line = rate == null ? "" : rateColour(rate, other) + Coins.format(rate);
+		String against = other == null ? "" : "§7" + word + " " + Coins.format(other);
+		return new Answer(title, side, coinText(worth.coins()), line.isEmpty() ? "" : line + " coins / h", against).better(better(rate, other))
+				.strip(line.isEmpty() ? against : line + " / h  " + against, "§7" + under);
+	}
+
 	static boolean better(Double rate, Double average) {
 		return rate != null && average != null && rate > average;
 	}
@@ -63,12 +72,10 @@ record SessionSum(List<SessionSummary> sessions, Worth worth, SessionTotals tota
 
 	List<FlowLayout> details(Metrics look, int width, ItemIcons icons, Long usualSpawn) {
 		List<FlowLayout> parts = new ArrayList<>();
-		if (!mined.isEmpty()) parts.add(minedPart(icons, width));
+		if (!mined.isEmpty()) parts.add(minedPart(mined, icons, width));
 		LootSummary loot = loot();
-		if (loot.gems() != null || !loot.items().isEmpty()) {
-			LabelComponent lapis = totals.lapis() == 0 ? null : Parts.lapis(totals.lapis() + " " + CorpseType.LAPIS.label());
-			parts.add(Parts.part(Parts.section("Corpse loot", lapis), new LootSlots(icons, loot).build(width)));
-		}
+		LabelComponent lapis = totals.lapis() == 0 ? null : Parts.lapis(totals.lapis() + " " + CorpseType.LAPIS.label());
+		if (LootSlots.any(loot)) parts.add(LootSlots.part(icons, loot, width, lapis));
 		parts.add(Parts.part(Parts.section(sessions.size() == 1 ? "Session" : "Together"),
 				Parts.value(look, "Avg spawn", spawn(usualSpawn)),
 				Parts.value(look, "Shafts / h", JournalText.shaftRate(totals.shaftsPerHour())),
@@ -83,10 +90,6 @@ record SessionSum(List<SessionSummary> sessions, Worth worth, SessionTotals tota
 		return (JournalText.fasterSpawn(spawn, usual) ? "§a" : "§f") + Format.duration(spawn);
 	}
 
-	FlowLayout minedPart(ItemIcons icons, int width) {
-		return minedPart(mined, icons, width);
-	}
-
 	static FlowLayout minedPart(List<MinedGems> mined, ItemIcons icons, int width) {
 		FlowLayout part = Parts.part(Parts.section("Mined"));
 		for (MinedGems gems : mined) part.child(minedLine(gems, icons, width));
@@ -97,12 +100,12 @@ record SessionSum(List<SessionSummary> sessions, Worth worth, SessionTotals tota
 		FlowLayout line = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(LINE));
 		line.verticalAlignment(VerticalAlignment.CENTER);
 		line.gap(LINE_GAP);
-		String amount = Format.number(Math.round(gems.fine()));
+		String amount = gems.amount(icons);
 		String time = Format.duration(gems.insideMillis());
 		Font font = Minecraft.getInstance().font;
 		int needs = ItemSprite.SIZE + 3 * LINE_GAP + font.width(amount + " Fine " + gems.gem()) + font.width(time);
 		line.child(UIComponents.item(icons.stack(GemYield.fineName(gems.gem()))));
-		line.child(label(gems.colour(icons) + amount + (needs > width ? " " : " Fine ") + gems.gem()));
+		line.child(label(amount + (needs > width ? " " : " Fine ") + gems.gem()));
 		line.child(Parts.space());
 		line.child(label("§7" + time));
 		return line;

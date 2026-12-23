@@ -42,6 +42,14 @@ final class LootSlots {
 		for (ItemCount item : loot.items()) slots.add(slot(item.item(), item.count(), List.of(name(item))));
 	}
 
+	static boolean any(LootSummary loot) {
+		return loot.gems() != null || !loot.items().isEmpty();
+	}
+
+	static FlowLayout part(ItemIcons icons, LootSummary loot, int width, LabelComponent side) {
+		return Parts.part(Parts.section("Corpse loot", side), new LootSlots(icons, loot).build(width));
+	}
+
 	private static Component name(ItemCount item) {
 		return Component.literal(ItemNames.current().styled(item.item(), Format.number(item.count())));
 	}

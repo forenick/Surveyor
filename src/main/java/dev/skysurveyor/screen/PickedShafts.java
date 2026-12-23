@@ -17,7 +17,6 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.Picked;
 import dev.skysurveyor.journal.ShaftLoops;
 import dev.skysurveyor.journal.ShaftLoops.Loop;
-import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.util.Format;
 
@@ -45,15 +44,9 @@ record PickedShafts(SessionSummary session, Picked<Long> picked) {
 
 	Answer answer() {
 		List<JournalEntry> shafts = shafts();
-		Worth worth = worth(false);
-		Double rate = worth.perHour();
-		Double rest = worth(true).perHour();
 		String title = shafts.size() + (shafts.size() == 1 ? " shaft" : " shafts");
 		String when = clock(shafts.getFirst().enteredAt()) + " to " + clock(shafts.getLast().endedAt());
-		String line = rate == null ? "" : SessionSum.rateColour(rate, rest) + Coins.format(rate);
-		String against = rest == null ? "" : "§7the rest " + Coins.format(rest);
-		return new Answer("§e" + title, "§7" + when, coinText(worth.coins()), line.isEmpty() ? "" : line + " coins / h", against)
-				.better(SessionSum.better(rate, rest)).strip(line.isEmpty() ? against : line + " / h  " + against, "§7" + title + ", " + when);
+		return SessionSum.rated("§e" + title, "§7" + when, title + ", " + when, worth(false), "the rest", worth(true).perHour());
 	}
 
 	List<FlowLayout> details(Metrics look, int width, ItemIcons icons) {

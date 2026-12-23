@@ -1,17 +1,22 @@
 package dev.skysurveyor.gametest;
 
+import java.util.List;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.screen.SurveyorScreen;
 
 import static dev.skysurveyor.gametest.ShotKit.biggestSession;
+import static dev.skysurveyor.gametest.ShotKit.button;
 import static dev.skysurveyor.gametest.ShotKit.clickButton;
 import static dev.skysurveyor.gametest.ShotKit.clickLabel;
 import static dev.skysurveyor.gametest.ShotKit.clock;
 import static dev.skysurveyor.gametest.ShotKit.drag;
+import static dev.skysurveyor.gametest.ShotKit.has;
 import static dev.skysurveyor.gametest.ShotKit.hoverLabel;
 import static dev.skysurveyor.gametest.ShotKit.label;
 import static dev.skysurveyor.gametest.ShotKit.nthLabel;
@@ -20,6 +25,7 @@ import static dev.skysurveyor.gametest.ShotKit.rightClick;
 import static dev.skysurveyor.gametest.ShotKit.sessions;
 import static dev.skysurveyor.gametest.ShotKit.setScale;
 import static dev.skysurveyor.gametest.ShotKit.shot;
+import static dev.skysurveyor.gametest.ShotKit.shown;
 
 final class SurveyorShots {
 	private SurveyorShots() {}
@@ -39,6 +45,7 @@ final class SurveyorShots {
 		picking(context, scale, end);
 		layout(context, end);
 		openSession(context, scale, end);
+		newPlayer(context, end);
 		if (scale == 2) {
 			SessionWalk.run(context, end);
 			byDay(context, false);
@@ -129,6 +136,17 @@ final class SurveyorShots {
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(3);
 		shot(context, "ui-sessions-back" + end);
+	}
+
+	private static void newPlayer(ClientGameTestContext context, String end) {
+		List<JournalEntry> before = context.computeOnClient(mc -> Surveyor.JOURNAL.entries());
+		context.runOnClient(mc -> GuideShots.showShafts(List.of()));
+		context.waitTicks(5);
+		shown(context, label("No shafts yet"), "the empty list");
+		if (has(context, button("Layout"))) throw new AssertionError("Layout with nothing to lay out");
+		shot(context, "ui-sessions-empty" + end);
+		context.runOnClient(mc -> GuideShots.showShafts(before));
+		context.waitTicks(5);
 	}
 
 	private static void byDay(ClientGameTestContext context, boolean on) {

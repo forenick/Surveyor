@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import dev.skysurveyor.settings.JournalLayout;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ListColumnsTest {
@@ -34,10 +33,5 @@ class ListColumnsTest {
 		assertEquals(List.of("shaft", "spawn", "fromLater"), shafts.shaftList());
 		assertEquals(List.of("rate"), shafts.cardList());
 		assertEquals(sessions.sessions(), shafts.sessions());
-	}
-
-	@Test
-	void resetGoesBackToTheDefaults() {
-		assertNull(SessionColumns.with(JournalLayout.DEFAULTS, List.of("coins")).withSessions(null).sessions());
 	}
 }

@@ -29,7 +29,6 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.LootSummary;
 import dev.skysurveyor.journal.Picked;
 import dev.skysurveyor.money.CoinBreakdown;
-import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Worth;
@@ -125,15 +124,9 @@ final class SessionPage implements Page, ShaftList.Host {
 	public Answer answer() {
 		if (!picked.isEmpty()) return new PickedShafts(session(), picked).answer();
 		SessionSummary session = session();
-		Double average = sessions.average();
-		Worth worth = worth();
-		Double rate = worth.perHour();
-		String line = rate == null ? "" : SessionSum.rateColour(rate, average) + Coins.format(rate);
-		String against = average == null ? "" : "§7average " + Coins.format(average);
 		String shafts = session.shafts() + (session.shafts() == 1 ? " shaft" : " shafts");
 		String length = Format.duration(session.lengthMillis());
-		return new Answer("§f" + shafts, "§7" + length, coinText(worth.coins()), line.isEmpty() ? "" : line + " coins / h", against)
-				.better(SessionSum.better(rate, average)).strip(line.isEmpty() ? against : line + " / h  " + against, "§7" + length + ", " + shafts);
+		return SessionSum.rated("§f" + shafts, "§7" + length, length + ", " + shafts, worth(), "average", sessions.average());
 	}
 
 	@Override
@@ -188,7 +181,7 @@ final class SessionPage implements Page, ShaftList.Host {
 		FlowLayout out = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		out.gap(8);
 		for (MinedGems gems : MinedGems.of(session().entries())) {
-			String amount = gems.colour(icons) + Format.number(Math.round(gems.fine())) + " Fine " + gems.gem();
+			String amount = gems.amount(icons) + " Fine " + gems.gem();
 			room -= ItemSprite.SIZE + 4 + font.width(amount) + 8;
 			if (room < 0) break;
 			FlowLayout lines = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
@@ -218,9 +211,9 @@ final class SessionPage implements Page, ShaftList.Host {
 		SessionSummary session = session();
 		SessionSum sum = SessionSum.of(List.of(session), worth());
 		List<FlowLayout> parts = new ArrayList<>();
-		if (!sum.mined().isEmpty()) parts.add(sum.minedPart(icons, width));
+		if (!sum.mined().isEmpty()) parts.add(SessionSum.minedPart(sum.mined(), icons, width));
 		LootSummary loot = sum.loot();
-		if (loot.gems() != null || !loot.items().isEmpty()) parts.add(Parts.part(Parts.section("Corpse loot"), new LootSlots(icons, loot).build(width)));
+		if (LootSlots.any(loot)) parts.add(LootSlots.part(icons, loot, width, null));
 		Map<String, CorpseCount> corpses = CorpseCounts.of(session.entries());
 		if (!corpses.isEmpty()) parts.add(CorpseText.part(look, corpses));
 		FlowLayout coins = coinsFrom(look, session, sum.worth());
@@ -313,7 +306,7 @@ final class SessionPage implements Page, ShaftList.Host {
 				ShaftList.leaveOut(shafts);
 				host.rebuild(true);
 			});
-			ScreenParts.tip(money, List.of(in > 0 ? "§7Leaves them out of Coins, Coins / h, Stats, HUD and personal bests" : "§7Back in Coins, Coins / h, Stats, HUD and personal bests"));
+			ScreenParts.tip(money, List.of(in > 0 ? "§7Leaves them out of " + ShaftPanel.MONEY_PLACES : "§7Back in " + ShaftPanel.MONEY_PLACES));
 			buttons.add(money);
 		}
 		buttons.add(Parts.button("Deselect", () -> {

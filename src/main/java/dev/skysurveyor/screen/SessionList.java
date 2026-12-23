@@ -143,7 +143,7 @@ final class SessionList {
 			String date = day(day.getFirst().start());
 			if (byDay()) {
 				List<SessionSummary> counted = counted(day);
-				String name = counted.size() + (counted.size() == 1 ? " session" : " sessions");
+				String name = SessionsPage.count(counted.size());
 				out.add(row(SessionSum.of(counted, money.of(counted)), key, date, true, "§7" + name));
 				if (!openDays.contains(key)) continue;
 			}
@@ -295,7 +295,7 @@ final class SessionList {
 	}
 
 	private String amount(MinedGems gems) {
-		return gems.colour(icons) + Format.number(Math.round(gems.fine())) + (look.wide() ? " " + gems.gem() : "");
+		return gems.amount(icons) + (look.wide() ? " " + gems.gem() : "");
 	}
 
 	private int minedWidth(List<MinedGems> mined) {
@@ -344,8 +344,7 @@ final class SessionList {
 		bar.surface(Surface.flat(HudColor.argb(group.color())));
 		bar.cursorStyle(CursorStyle.HAND);
 		List<Component> tip = new ArrayList<>();
-		int size = group.sessions().size();
-		tip.add(Component.literal("§" + group.color() + (group.name() == null ? size + (size == 1 ? " session" : " sessions") : group.name())));
+		tip.add(Component.literal("§" + group.color() + (group.name() == null ? SessionsPage.count(group.sessions().size()) : group.name())));
 		if (group.note() != null) {
 			for (String line : group.note().split("\n")) ScreenParts.wrap(font, TIP_WIDTH, "§7", line).forEach(l -> tip.add(Component.literal(l)));
 		}

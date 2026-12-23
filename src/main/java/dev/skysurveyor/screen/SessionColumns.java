@@ -22,6 +22,7 @@ final class SessionColumns {
 			new ListTable.Column("powder", "Powder", true, 10, 7), new ListTable.Column(LAPIS, "Lapis", true, 8, 6),
 			new ListTable.Column("mined", "Mined shafts", true, 10, 8), new ListTable.Column("perShaft", "Coins / shaft", true, 11, 5));
 	static final List<String> DEFAULTS = List.of(GEMS, "length", "shafts", "coins", RATE);
+	// the older screen has these two as columns, and takes them from the same saved list
 	private static final List<String> SESSION_IDS = List.of("date", "start");
 
 	private SessionColumns() {

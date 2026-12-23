@@ -20,6 +20,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.journal.Archived;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.Journal;
@@ -38,6 +39,7 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class SessionsPage implements Page {
 	private static final int CHOICE = 19;
+	private static final String EMPTY_SHAFT = "Jade";
 
 	private final PageHost host;
 	private final JournalData data;
@@ -116,19 +118,20 @@ final class SessionsPage implements Page {
 				dates.isEmpty() ? title : title + ", " + dates, average());
 	}
 
-	private static String count(int sessions) {
+	static String count(int sessions) {
 		return sessions + (sessions == 1 ? " session" : " sessions");
 	}
 
 	@Override
 	public void bar(ViewBar bar) {
-		if (host.wide()) bar.left(summary());
+		boolean list = host.wide() && !data.sessions().isEmpty();
+		if (list) bar.left(summary());
 		if (undo != null) {
 			List<Long> ids = undo;
 			bar.right(label("§7Archived " + ids.size() + " "));
 			bar.right(Parts.button("Undo", () -> archive(Surveyor.JOURNAL.archived().without(ids), null)));
 		}
-		if (host.wide()) bar.right(layout.button());
+		if (list) bar.right(layout.button());
 	}
 
 	private UIComponent summary() {
@@ -153,7 +156,7 @@ final class SessionsPage implements Page {
 		byDay = byDaySetting();
 		FlowLayout out = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
 		started(out);
-		out.child(data.sessions().isEmpty() ? empty() : list.build(look, width, average()));
+		out.child(data.sessions().isEmpty() ? empty(width) : list.build(look, width, average()));
 		return out;
 	}
 
@@ -172,10 +175,13 @@ final class SessionsPage implements Page {
 		out.child(line);
 	}
 
-	private UIComponent empty() {
+	private UIComponent empty(int width) {
 		FlowLayout box = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
 		box.alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
 		box.gap(5);
+		UIComponent picture = ShaftPicture.of(EMPTY_SHAFT, Parts.readable(ShaftNames.defaults().minedColor(EMPTY_SHAFT)), width, ShaftPicture.HEIGHT);
+		picture.margins(Insets.bottom(8));
+		box.child(picture);
 		box.child(label("§fNo shafts yet"));
 		box.child(label("§7Each shaft shows up here when you leave it."));
 		if (!Surveyor.JOURNAL.archived().isEmpty()) box.child(Parts.button("Show archived", () -> showArchived(true)));

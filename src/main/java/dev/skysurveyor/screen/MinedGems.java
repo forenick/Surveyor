@@ -8,14 +8,19 @@ import java.util.Map;
 
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.util.Format;
 
 record MinedGems(String gem, double fine, long insideMillis) {
 	// only a display choice: a few gems broken on the way to a corpse aren't a mined shaft
 	private static final double SHOWN_FROM = 10;
 
 	// with every gem drawn as the same item, the colour says which one it is
-	String colour(ItemIcons icons) {
+	private String colour(ItemIcons icons) {
 		return icons.ownLook(GemYield.fineName(gem)) ? "§f" : JournalText.minedColor(gem);
+	}
+
+	String amount(ItemIcons icons) {
+		return colour(icons) + Format.number(Math.round(fine));
 	}
 
 	static List<MinedGems> of(List<JournalEntry> shafts) {
