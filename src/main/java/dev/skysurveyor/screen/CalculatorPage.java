@@ -277,7 +277,7 @@ final class CalculatorPage implements Page {
 	@Override
 	public UIComponent foot(int width, int room) {
 		ShaftModel.Row row = row();
-		return row == null ? null : ShaftPicture.of(row.gem().name(), Parts.lighter(ShaftNames.defaults().minedColor(row.gem().name())), width, room);
+		return row == null ? null : ShaftPicture.of(row.gem().name(), Parts.readable(ShaftNames.defaults().minedColor(row.gem().name())), width, room);
 	}
 
 	@Override

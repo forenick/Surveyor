@@ -165,12 +165,12 @@ final class Parts {
 	// pages use parts of the older screens, which draw their text without the game's shadow
 	static void shadows(ParentUIComponent parent) {
 		for (UIComponent child : parent.children()) {
-			if (child instanceof LabelComponent text) lighter(text.shadow(true));
+			if (child instanceof LabelComponent text) readable(text.shadow(true));
 			else if (child instanceof ParentUIComponent inner) shadows(inner);
 		}
 	}
 
-	static int lighter(char code) {
+	static int readable(char code) {
 		return 0xFF000000 | switch (code) {
 			case '9' -> LAPIS;
 			case '5' -> PURPLE;
@@ -178,7 +178,7 @@ final class Parts {
 		};
 	}
 
-	private static void lighter(LabelComponent label) {
+	private static void readable(LabelComponent label) {
 		String text = label.text().getString();
 		// a text of several parts can have fonts of its own
 		if (!text.contains("§9") && !text.contains("§5") || !label.text().getSiblings().isEmpty()) return;
