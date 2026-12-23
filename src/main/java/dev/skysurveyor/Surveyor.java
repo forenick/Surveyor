@@ -46,6 +46,7 @@ import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.LiveTradeMenu;
 import dev.skysurveyor.portal.LivePortal;
 import dev.skysurveyor.progression.LiveGoalAlert;
+import dev.skysurveyor.progression.LiveHotmPlans;
 import dev.skysurveyor.progression.LiveProgression;
 import dev.skysurveyor.progression.MenuCommands;
 import dev.skysurveyor.progression.Owned;
@@ -54,6 +55,7 @@ import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.ShaftRecorder;
 import dev.skysurveyor.report.LiveGear;
 import dev.skysurveyor.report.LiveReport;
+import dev.skysurveyor.screen.HotmMenuOverlay;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.skills.LiveSkills;
 import dev.skysurveyor.sound.LiveSounds;
@@ -90,6 +92,9 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveProgression PROGRESSION = new LiveProgression(Surveyor::gearPlace, EFFECTS::onSkyblock, RECORDER::onGearSeen);
 	public static final ProgressionRows PROGRESSION_ROWS = new ProgressionRows(task -> Minecraft.getInstance().execute(task), SETTINGS, GUIDE, MONEY,
 			PROGRESSION::gear, PROGRESSION::changes, PROGRESSION::goal, ABILITY::view, EFFECTS::runningWithCakes);
+	public static final LiveHotmPlans HOTM_PLANS = new LiveHotmPlans(task -> Minecraft.getInstance().execute(task), SETTINGS, GUIDE, MONEY, PROGRESSION,
+			ABILITY::view);
+	static final HotmMenuOverlay HOTM_MENU = new HotmMenuOverlay(HOTM_PLANS);
 	public static final MenuCommands MENU_COMMANDS = new MenuCommands(EFFECTS::onSkyblock);
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing, ABILITY::view,
 			ABILITY::widgetMissing, DEPLOYABLES::view, GUIDE, SKILLS, PORTAL::ownLeft, ENTRY_COOLDOWN::left, SHAFT_EVENTS::current,

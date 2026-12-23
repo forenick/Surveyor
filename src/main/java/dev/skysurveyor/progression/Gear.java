@@ -50,9 +50,10 @@ public final class Gear {
 
 	// max 0 = maxed. next = the level the menu offers to buy, without the Blue Cheese omelette's +1, 0 = none
 	public record Perk(long at, int level, int max, boolean enabled, int next) {
-	}
-
-	public record Tree(long shaft, long outside, Map<String, Perk> perks, long top, long bottom) {
+		// the shown level has the +1 of a held drill with a Blue Cheese omelette, the level it offers to buy doesn't
+		public int bought() {
+			return next > 0 ? next - 1 : level;
+		}
 	}
 
 	public record Trees(String shaft, String tunnels, Map<String, Map<String, Perk>> perks) {
@@ -77,7 +78,7 @@ public final class Gear {
 	private final Map<String, Seen> slots = new LinkedHashMap<>();
 	private final Map<String, Map<Integer, Page>> pages = new LinkedHashMap<>();
 	private final Map<String, Perk> perks = new LinkedHashMap<>();
-	private final Map<String, Tree> trees = new LinkedHashMap<>();
+	private final GearTrees trees = new GearTrees();
 	private final Map<String, Pet> activePets = new LinkedHashMap<>();
 	private final Map<String, Mark> marks = new LinkedHashMap<>();
 	private final Map<String, Loadout> loadouts = new LinkedHashMap<>();
@@ -156,58 +157,26 @@ public final class Gear {
 		return was == null || !samePerk(was, p);
 	}
 
-	private static boolean samePerk(Perk a, Perk b) {
+	static boolean samePerk(Perk a, Perk b) {
 		return a.level() == b.level() && a.max() == b.max() && a.enabled() == b.enabled() && a.next() == b.next();
 	}
 
 	public boolean tree(String name, boolean inShaft, Map<String, Perk> shown, boolean top, boolean bottom, long at) {
+		return tree(name, inShaft, shown, Map.of(), null, top, bottom, at);
+	}
+
+	public boolean tree(String name, boolean inShaft, Map<String, Perk> shown, Map<String, Perk> singles, GearTrees.Bar bar, boolean top, boolean bottom,
+			long at) {
 		reads++;
-		Tree was = trees.get(name);
-		Map<String, Perk> all = new LinkedHashMap<>(was == null ? Map.of() : was.perks());
-		boolean moved = was == null;
-		for (Map.Entry<String, Perk> e : shown.entrySet()) {
-			Perk old = all.put(e.getKey(), e.getValue());
-			if (old == null || !samePerk(old, e.getValue())) moved = true;
-		}
-		long shaft = inShaft ? at : was == null ? 0 : was.shaft();
-		long outside = inShaft ? was == null ? 0 : was.outside() : at;
-		long topAt = top ? at : was == null ? 0 : was.top();
-		long bottomAt = bottom ? at : was == null ? 0 : was.bottom();
-		trees.put(name, new Tree(shaft, outside, Collections.unmodifiableMap(all), topAt, bottomAt));
-		return moved;
+		return trees.put(name, inShaft, shown, singles, bar, top, bottom, at);
+	}
+
+	public Map<String, GearTrees.Tree> allTrees() {
+		return trees.all();
 	}
 
 	public Trees trees(long now) {
-		String shaft = null;
-		long best = 0;
-		for (Map.Entry<String, Tree> e : trees.entrySet()) {
-			long t = e.getValue().shaft();
-			if (t > best && fresh(t, now)) {
-				best = t;
-				shaft = e.getKey();
-			}
-		}
-		String tunnels = null;
-		best = 0;
-		for (Map.Entry<String, Tree> e : trees.entrySet()) {
-			long t = e.getValue().outside();
-			if (t > best && fresh(t, now) && !e.getKey().equals(shaft)) {
-				best = t;
-				tunnels = e.getKey();
-			}
-		}
-		if (shaft == null) shaft = tunnels;
-		if (tunnels == null) tunnels = shaft;
-		if (shaft == null) return Trees.NONE;
-		Map<String, Map<String, Perk>> perks = new LinkedHashMap<>();
-		for (String name : new String[] {shaft, tunnels}) {
-			Map<String, Perk> fresh = new LinkedHashMap<>();
-			trees.get(name).perks().forEach((perk, p) -> {
-				if (fresh(p.at(), now)) fresh.put(perk, p);
-			});
-			perks.put(name, Collections.unmodifiableMap(fresh));
-		}
-		return new Trees(shaft, tunnels, Collections.unmodifiableMap(perks));
+		return trees.sides(now);
 	}
 
 	public boolean activePet(String place, String name, int level, long at) {
@@ -342,12 +311,7 @@ public final class Gear {
 
 
 	public long[] hotmEnds(long now) {
-		Tree newest = null;
-		for (Tree t : trees.values()) {
-			if (newest == null || Math.max(t.shaft(), t.outside()) > Math.max(newest.shaft(), newest.outside())) newest = t;
-		}
-		if (newest == null) return new long[] {0, 0};
-		return new long[] {fresh(newest.top(), now) ? newest.top() : 0, fresh(newest.bottom(), now) ? newest.bottom() : 0};
+		return trees.ends(now);
 	}
 
 	public void hotm(int unlocked, int locked, long at) {
@@ -496,7 +460,7 @@ public final class Gear {
 			return out;
 		}
 		if (key.startsWith(GearText.TREES + ".")) {
-			Tree t = trees.get(key.substring(GearText.TREES.length() + 1));
+			GearTrees.Tree t = trees.all().get(key.substring(GearText.TREES.length() + 1));
 			if (t != null) out.addProperty("in_shaft", t.shaft() > 0 && t.shaft() >= t.outside());
 			return out;
 		}
@@ -608,19 +572,7 @@ public final class Gear {
 			}
 			root.add("goal", g);
 		}
-		if (!trees.isEmpty()) {
-			JsonObject t = new JsonObject();
-			trees.forEach((name, tree) -> {
-				JsonObject o = new JsonObject();
-				o.addProperty("shaft", tree.shaft());
-				o.addProperty("outside", tree.outside());
-				o.add("perks", perksJson(tree.perks()));
-				if (tree.top() > 0) o.addProperty("top", tree.top());
-				if (tree.bottom() > 0) o.addProperty("bottom", tree.bottom());
-				t.add(name, o);
-			});
-			root.add("trees", t);
-		}
+		if (!trees.all().isEmpty()) root.add("trees", trees.toJson());
 		if (!loadouts.isEmpty()) {
 			JsonObject l = new JsonObject();
 			loadouts.forEach((name, loadout) -> {
@@ -699,7 +651,7 @@ public final class Gear {
 		o.add("set", set);
 	}
 
-	private static JsonObject perksJson(Map<String, Perk> perks) {
+	static JsonObject perksJson(Map<String, Perk> perks) {
 		JsonObject k = new JsonObject();
 		perks.forEach((name, perk) -> {
 			JsonObject o = new JsonObject();
@@ -713,7 +665,7 @@ public final class Gear {
 		return k;
 	}
 
-	private static Map<String, Perk> perks(JsonObject k) {
+	static Map<String, Perk> perks(JsonObject k) {
 		Map<String, Perk> out = new LinkedHashMap<>();
 		for (Map.Entry<String, JsonElement> e : k.entrySet()) {
 			JsonObject o = e.getValue().getAsJsonObject();
@@ -762,11 +714,7 @@ public final class Gear {
 					o.has("from") ? o.get("from").getAsInt() : Goal.UNKNOWN, goalGems(o));
 		}
 		if (tiers < Upgrades.FORMAT) g.renumber(Upgrades.defaults(), tiers);
-		for (Map.Entry<String, JsonElement> e : obj(root, "trees").entrySet()) {
-			JsonObject o = e.getValue().getAsJsonObject();
-			g.trees.put(e.getKey(), new Tree(o.get("shaft").getAsLong(), o.get("outside").getAsLong(), Collections.unmodifiableMap(perks(obj(o, "perks"))),
-					o.has("top") ? o.get("top").getAsLong() : 0, o.has("bottom") ? o.get("bottom").getAsLong() : 0));
-		}
+		g.trees.read(obj(root, "trees"));
 		for (Map.Entry<String, JsonElement> e : obj(root, "loadouts").entrySet()) {
 			JsonObject o = e.getValue().getAsJsonObject();
 			Map<String, Item> set = new LinkedHashMap<>();
@@ -811,7 +759,7 @@ public final class Gear {
 		return List.copyOf(out);
 	}
 
-	private static JsonObject obj(JsonObject root, String key) {
+	static JsonObject obj(JsonObject root, String key) {
 		return root.has(key) ? root.getAsJsonObject(key) : new JsonObject();
 	}
 

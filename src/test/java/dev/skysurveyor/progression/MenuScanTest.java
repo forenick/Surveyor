@@ -95,7 +95,7 @@ class MenuScanTest {
 			}
 		}
 		assertEquals(List.of("MenuCommands.java"), senders);
-		assertEquals(List.of("ProgressionPanel.java"), openers);
+		assertEquals(List.of("ProgressionMenus.java"), openers);
 	}
 
 	@Test
@@ -156,7 +156,7 @@ class MenuScanTest {
 		return e;
 	}
 
-	private static JsonObject top() {
+	static JsonObject top() {
 		for (JsonObject e : allScreens("Heart of the Mountain", "2026-12-14")) {
 			for (var s : e.getAsJsonArray("slots")) {
 				if (TextPatterns.clean(s.getAsJsonObject().get("name").getAsString()).equals("Scroll Down")) return e;
@@ -554,7 +554,7 @@ class MenuScanTest {
 		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "trees", "loadouts", "loadouts_read", "attributes", "hotm"),
 				List.copyOf(json.keySet()));
 		JsonObject tree = json.getAsJsonObject("trees").getAsJsonObject("crystaline");
-		assertEquals(List.of("shaft", "outside", "perks", "top", "bottom"), List.copyOf(tree.keySet()));
+		assertEquals(List.of("shaft", "outside", "perks", "top", "bottom", "singles", "bar"), List.copyOf(tree.keySet()));
 		assertTrue(json.getAsJsonObject("slots").has("drill.Ender Chest (2/9).DIVAN_DRILL"));
 		Gear back = Gear.fromJson(json.toString());
 		assertEquals(json, back.toJson());

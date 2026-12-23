@@ -23,7 +23,6 @@ class FileSizeTest {
 			"progression/Gear.java", 815,
 			"progression/ProgressionList.java", 1299,
 			"screen/JournalScreen.java", 3086,
-			"screen/ProgressionPanel.java", 1562,
 			"screen/SettingsScreen.java", 1631);
 
 	@Test

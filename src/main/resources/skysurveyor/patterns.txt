@@ -166,6 +166,11 @@ gear.perk_enabled           ^ENABLED$
 gear.perk_disabled          ^DISABLED$
 gear.perk_unlocked          ^UNLOCKED$
 gear.perk_upgrade           ^=====\[ UPGRADE \]=====$
+gear.perk_selected          ^SELECTED$
+gear.perk_cost              ^Cost$
+gear.hotm_powder            ^(?<kind>Token|Mithril|Gemstone|Glacite) (?:of the Mountain|Powder): (?<count>[\d,]+)$
+gear.hotm_reset             ^Reset Heart of the Mountain$
+gear.hotm_refund            ^- (?<count>[\d,]+) (?<kind>Token|Mithril|Gemstone|Glacite) (?:of the Mountain|Powder)$
 gear.hotm_slot              ^Heart of the Mountain Slot$
 gear.hotm_tree              ^Current: (?<tree>.+)$
 gear.loadouts_screen        ^\((?<page>\d+)/(?<of>\d+)\) Loadouts$
