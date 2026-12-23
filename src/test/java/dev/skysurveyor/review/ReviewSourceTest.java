@@ -1,0 +1,122 @@
+package dev.skysurveyor.review;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
+
+import dev.skysurveyor.OldSaves;
+import dev.skysurveyor.journal.Breaks;
+import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.JournalStats;
+import dev.skysurveyor.journal.JournalStats.SessionSummary;
+import dev.skysurveyor.journal.SessionBook;
+import dev.skysurveyor.money.ConsumableUse;
+import dev.skysurveyor.money.Excluded;
+import dev.skysurveyor.money.ItemIds;
+import dev.skysurveyor.money.PriceBook;
+import dev.skysurveyor.money.Sale;
+import dev.skysurveyor.money.Sales;
+import dev.skysurveyor.money.SessionMoney;
+import dev.skysurveyor.money.Spend;
+import dev.skysurveyor.money.Valuation;
+import dev.skysurveyor.money.Worth;
+import dev.skysurveyor.review.ReviewData.Session;
+import dev.skysurveyor.review.SessionReview.NotEnough;
+import dev.skysurveyor.review.SessionReview.Reviewed;
+import dev.skysurveyor.settings.MoneySettings;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ReviewSourceTest {
+	private static final Path NEWEST = OldSaves.ROOT.resolve("0.30.0-alpha.38");
+	private static final Path BEFORE_MINING = OldSaves.ROOT.resolve("0.24.0-alpha.14");
+	private static final PriceBook PRICES = PriceBook.fromJson(
+			JsonParser.parseString(OldSaves.read(Path.of("src/gametest/resources/seed/prices.json"))).getAsJsonObject());
+
+	private static List<SessionSummary> journal(Path dir) {
+		return JournalStats.sessions(OldSaves.journal(dir), OldSaves.mining(dir), OldSaves.breaks(dir), Breaks.BREAK_MILLIS, SessionBook.NONE);
+	}
+
+	private static ReviewSource source(Path dir, Excluded excluded, List<Sale> sales) {
+		Path uses = dir.resolve(ConsumableUse.FILE);
+		return new ReviewSource(PRICES::get, MoneySettings.DEFAULTS.withVanguardSales(true), ItemIds.bundled(Map.of()), excluded,
+				Files.exists(uses) ? OldSaves.lines(uses, ConsumableUse.class, ConsumableUse::complete) : List.of(), sales);
+	}
+
+	private static Worth shown(ReviewSource source, SessionSummary session) {
+		Spend spend = Spend.of(source.uses(), source.settings(), source.today()).withSales(Sales.of(source.sales(), source.settings()));
+		return new SessionMoney(new Valuation(source.today(), source.settings(), source.ids()), source.excluded(), spend).of(session);
+	}
+
+	private static void assertSameMoney(ReviewSource source, SessionSummary session, List<SessionSummary> journal) {
+		Session read = source.data(session, journal).session();
+		Worth worth = shown(source, session);
+		assertEquals(worth.rateCoins() == null ? 0 : worth.rateCoins(), read.made() + read.spent(), 0.01, "coins " + session.id());
+		assertEquals(worth.moneyMillis(), read.seconds() * 1000, 0.01, "time " + session.id());
+	}
+
+	private static Excluded everyThirdShaft(List<SessionSummary> journal) {
+		List<JournalEntry> entries = journal.stream().flatMap(session -> session.entries().stream()).toList();
+		return Excluded.of(Stream.iterate(0, i -> i < entries.size(), i -> i + 3).map(i -> entries.get(i).enteredAt())
+				.collect(Collectors.toSet()));
+	}
+
+	@TestFactory
+	Stream<DynamicTest> sessionsHaveTheCoinsTheJournalShows() {
+		return OldSaves.withFile("journal.jsonl").stream().map(dir -> DynamicTest.dynamicTest(dir.getFileName().toString(), () -> {
+			List<SessionSummary> journal = journal(dir);
+			for (SessionSummary session : journal) {
+				assertSameMoney(source(dir, Excluded.NONE, List.of()), session, List.of());
+				assertSameMoney(source(dir, everyThirdShaft(journal), List.of()), session, List.of());
+			}
+		}));
+	}
+
+	@Test
+	void aVanguardSaleCountsInItsShaft() {
+		SessionSummary session = journal(NEWEST).getFirst();
+		Sale sale = new Sale(session.end(), session.entries().getFirst().enteredAt(), 5_000_000, session.id());
+		assertSameMoney(source(NEWEST, Excluded.NONE, List.of(sale)), session, List.of());
+		assertSameMoney(source(NEWEST, Excluded.of(Set.of(sale.shaft())), List.of(sale)), session, List.of());
+	}
+
+	@TestFactory
+	Stream<DynamicTest> linesAddUp() {
+		return OldSaves.withFile("journal.jsonl").stream().map(dir -> DynamicTest.dynamicTest(dir.getFileName().toString(), () -> {
+			List<SessionSummary> journal = journal(dir);
+			ReviewSource source = source(dir, Excluded.NONE, List.of());
+			int reviews = 0;
+			for (SessionSummary session : journal) {
+				if (!(source.review(session, journal) instanceof Reviewed review)) continue;
+				reviews++;
+				assertEquals(shown(source, session).perHour(), review.perHour(), 0.01, "Coins / h " + session.id());
+				assertEquals(review.difference(), review.lines().values().stream().mapToDouble(Double::doubleValue).sum(), 1, "lines " + session.id());
+			}
+			if (dir.equals(NEWEST)) assertTrue(reviews > 0, "no session with a review to check");
+		}));
+	}
+
+	@Test
+	void noReviewFromBeforeMiningWasMeasured() {
+		List<SessionSummary> journal = journal(BEFORE_MINING);
+		ReviewSource source = source(BEFORE_MINING, Excluded.NONE, List.of());
+		List<SessionSummary> longEnough = journal.stream().filter(session -> session.rateMillis() >= SessionReview.SHORTEST_SECONDS * 1000
+				&& session.shafts() >= SessionReview.FEWEST_SHAFTS).toList();
+		assertFalse(longEnough.isEmpty());
+		for (SessionSummary session : longEnough) {
+			assertEquals(0, assertInstanceOf(NotEnough.class, source.review(session, journal)).mined());
+		}
+	}
+}

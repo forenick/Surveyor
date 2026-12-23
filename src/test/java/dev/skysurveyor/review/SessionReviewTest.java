@@ -1,0 +1,75 @@
+package dev.skysurveyor.review;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+
+import dev.skysurveyor.review.ReviewData.Session;
+import dev.skysurveyor.review.ReviewFixture.Expected;
+import dev.skysurveyor.review.SessionReview.NoPrices;
+import dev.skysurveyor.review.SessionReview.NotEnough;
+import dev.skysurveyor.review.SessionReview.Reviewed;
+import dev.skysurveyor.review.SessionReview.TooShort;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+
+class SessionReviewTest {
+	private static final ReviewFixture FIXTURE = ReviewFixture.read();
+
+	@Test
+	void sameReviewsAsThePrototype() {
+		Map<Long, Reviewed> reviews = new HashMap<>();
+		for (int i = 0; i < FIXTURE.sessions().size(); i++) {
+			if (SessionReview.of(FIXTURE.data(i)) instanceof Reviewed review) reviews.put(FIXTURE.sessions().get(i).id(), review);
+		}
+		assertEquals(FIXTURE.reviews().stream().map(Expected::id).sorted().toList(), reviews.keySet().stream().sorted().toList());
+		for (Expected expected : FIXTURE.reviews()) {
+			Reviewed review = reviews.get(expected.id());
+			assertEquals(expected.usual(), review.usual(), 1, "usual " + expected.id());
+			assertEquals(expected.difference(), review.difference(), 1, "difference " + expected.id());
+			assertEquals(expected.usualSessions(), review.usualSessions());
+			assertEquals(expected.usualSeconds(), review.usualSeconds(), 1e-6);
+			for (Line line : Line.values()) {
+				double was = expected.lines().getOrDefault(line, 0.0);
+				double now = review.lines().getOrDefault(line, 0.0);
+				assertEquals(was, now, 1, line + " " + expected.id());
+			}
+			expected.kinds().forEach((kind, coins) -> assertEquals(coins, review.total(kind), 1, kind + " " + expected.id()));
+		}
+	}
+
+	private static ReviewData reviewed() {
+		long id = FIXTURE.reviews().getLast().id();
+		return FIXTURE.data(FIXTURE.sessions().stream().map(Session::id).toList().indexOf(id));
+	}
+
+	@Test
+	void noReviewOfAShortSession() {
+		ReviewData data = reviewed();
+		Session s = data.session();
+		Session tooShort = new Session(s.id(), SessionReview.SHORTEST_SECONDS - 1, s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), s.shafts());
+		assertInstanceOf(TooShort.class, SessionReview.of(new ReviewData(tooShort, data.before(), data.gemPrices())));
+		Session twoShafts = new Session(s.id(), s.seconds(), s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), s.shafts().subList(0, 2));
+		assertInstanceOf(TooShort.class, SessionReview.of(new ReviewData(twoShafts, data.before(), data.gemPrices())));
+	}
+
+	@Test
+	void saysHowMuchUsualThereIs() {
+		ReviewData data = reviewed();
+		Session last = data.before().reversed().stream().filter(s -> s.state() == data.session().state() && s.seconds() >= Usual.SHORTEST_SECONDS)
+				.findFirst().orElseThrow();
+		NotEnough missing = assertInstanceOf(NotEnough.class, SessionReview.of(new ReviewData(data.session(), List.of(last), data.gemPrices())));
+		assertEquals(new NotEnough(data.session().state(), last.seconds(), last.mined()), missing);
+	}
+
+	@Test
+	void noReviewWithoutEveryGemPrice() {
+		ReviewData data = reviewed();
+		Map<String, Double> prices = new HashMap<>(data.gemPrices());
+		prices.remove("Opal");
+		assertInstanceOf(NoPrices.class, SessionReview.of(new ReviewData(data.session(), data.before(), prices)));
+	}
+}

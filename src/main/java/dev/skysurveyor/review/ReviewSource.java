@@ -1,0 +1,149 @@
+package dev.skysurveyor.review;
+
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import dev.skysurveyor.calc.Fiesta;
+import dev.skysurveyor.calc.GameData;
+import dev.skysurveyor.calc.Learner;
+import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.journal.BreakEntry;
+import dev.skysurveyor.journal.Breaks;
+import dev.skysurveyor.journal.CorpseCounts;
+import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.JournalStats.SessionSummary;
+import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.mining.Efficiency;
+import dev.skysurveyor.mining.MiningStats;
+import dev.skysurveyor.money.ConsumableUse;
+import dev.skysurveyor.money.Excluded;
+import dev.skysurveyor.money.ItemIds;
+import dev.skysurveyor.money.ItemPrice;
+import dev.skysurveyor.money.MiningValue;
+import dev.skysurveyor.money.PriceRules;
+import dev.skysurveyor.money.Sale;
+import dev.skysurveyor.money.Sales;
+import dev.skysurveyor.money.SessionMoney;
+import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.money.Spend;
+import dev.skysurveyor.money.Valuation;
+import dev.skysurveyor.money.Valuer;
+import dev.skysurveyor.money.Worth;
+import dev.skysurveyor.review.ReviewData.Mined;
+import dev.skysurveyor.review.ReviewData.Opened;
+import dev.skysurveyor.review.ReviewData.Session;
+import dev.skysurveyor.review.ReviewData.Shaft;
+import dev.skysurveyor.review.ReviewData.Stay;
+import dev.skysurveyor.settings.MoneySettings;
+import dev.skysurveyor.settings.MoneySettings.OldShafts;
+
+// today = null without any prices yet
+public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, ItemIds ids, Excluded excluded, List<ConsumableUse> uses,
+		List<Sale> sales) {
+	public SessionReview review(SessionSummary session, List<SessionSummary> journal) {
+		return SessionReview.of(data(session, journal));
+	}
+
+	// the session is valued like the player sees it, everything before it at that session's prices,
+	// so a price that moved between two days never looks like luck or play
+	ReviewData data(SessionSummary session, List<SessionSummary> journal) {
+		ShaftValue.Prices known = today == null ? id -> null : today;
+		ShaftValue.Prices then = settings.oldShafts() == OldShafts.THAT_DAY ? ShaftValue.layered(saved(session), known) : known;
+		MoneySettings onePrice = settings.withOldShafts(OldShafts.TODAY);
+		PriceRules rules = new PriceRules(then, onePrice, ids, TextPatterns.defaults());
+		Map<String, Double> gemPrices = new HashMap<>();
+		for (GameData.Gem gem : GameData.defaults().gems()) gemPrices.put(gem.name(), rules.gemPerFine(gem.name()));
+
+		Reader before = new Reader(new Valuation(then, onePrice, ids), then, onePrice, gemPrices);
+		List<Session> earlier = journal.stream().filter(other -> other.start() < session.start())
+				.sorted(Comparator.comparingLong(SessionSummary::start)).map(before::session).toList();
+		return new ReviewData(new Reader(new Valuation(today, settings, ids), today, settings, gemPrices).session(session), earlier, gemPrices);
+	}
+
+	private static Map<String, ItemPrice> saved(SessionSummary session) {
+		Map<String, ItemPrice> saved = new HashMap<>();
+		for (MiningEntry entry : session.mining()) if (entry.prices() != null) saved.putAll(entry.prices());
+		for (JournalEntry entry : session.entries()) if (entry.prices() != null) saved.putAll(entry.prices());
+		return saved;
+	}
+
+	private final class Reader {
+		private final Valuer valuer;
+		private final SessionMoney money;
+		private final Map<String, Double> gemPrices;
+
+		Reader(Valuer valuer, ShaftValue.Prices prices, MoneySettings settings, Map<String, Double> gemPrices) {
+			this.valuer = valuer;
+			this.gemPrices = gemPrices;
+			money = new SessionMoney(valuer, excluded, Spend.of(uses, settings, prices).withSales(Sales.of(sales, settings)));
+		}
+
+		Session session(SessionSummary session) {
+			Worth worth = money.of(session);
+			List<long[]> off = money.off(session);
+			List<Shaft> shafts = money.inMoney(session.entries()).stream().map(entry -> shaft(entry, off)).toList();
+			double seconds = worth.moneyMillis() / 1000.0;
+			double glossy = 0;
+			for (MiningEntry entry : session.mining()) {
+				List<ShaftValue.Line> lines = valuer.lines(entry);
+				if (lines != null) glossy += MiningValue.total(lines.stream().filter(line -> line.part() == Part.GLOSSY).toList());
+			}
+			return new Session(session.id(), seconds, (worth.outside() == null ? 0 : worth.outside()) - glossy, glossy,
+					Math.min(idle(session, off), Session.outside(seconds, shafts)), worth.spent() == null ? 0 : worth.spent(), shafts);
+		}
+
+		private double idle(SessionSummary session, List<long[]> off) {
+			double idle = 0;
+			for (BreakEntry entry : session.breaks()) {
+				if (entry.paused()) continue;
+				long until = Math.min(Math.min(entry.to(), entry.from() + session.breakAfter()), session.end());
+				idle += counted(Math.max(entry.from(), session.start()), until, off);
+			}
+			return idle;
+		}
+
+		private Shaft shaft(JournalEntry entry, List<long[]> off) {
+			ShaftValue value = valuer.value(entry);
+			if (value == null) value = new ShaftValue(List.of(), List.of(), null);
+			double gems = value.total(Part.MINED);
+			double campfires = value.total(Part.CAMPFIRES);
+			List<Opened> opened = value.corpses().stream().map(corpse -> new Opened(corpse.type(), corpse.averageLoot(), corpse.key())).toList();
+			double corpses = value.corpses().stream().mapToDouble(ShaftValue.CorpseValue::net).sum();
+			Double sold = money.sold(entry);
+			double drops = value.net() - gems - campfires - corpses + (sold == null ? 0 : sold);
+
+			double seconds = counted(entry.enteredAt(), entry.endedAt(), off);
+			boolean fullSack = Learner.mined(entry) && entry.sackFull();
+			Mined mined = Learner.mined(entry) && !fullSack ? mined(entry, gems, seconds) : null;
+			Stay stay = fullSack ? Stay.FULL_SACK : mined != null ? Stay.MINED
+					: seconds * 1000 >= Learner.SKIPPED_MILLIS ? Stay.PART : Stay.SKIPPED;
+			GameData.Gem spawnGem = GameData.defaults().gemOfBlock(entry.spawnBlock());
+			return new Shaft(entry.shaftType(), entry.shaftId(), Fiesta.of(entry.fiesta(), entry.flaskMillis(), entry.durationMillis()), stay,
+					mined == null ? seconds : mined.seconds() + mined.setup(), entry.searchMillis() == null ? null : entry.searchMillis() / 1000.0,
+					spawnGem == null ? null : spawnGem.code(), CorpseCounts.of(entry), opened, gems, drops, campfires, mined);
+		}
+
+		// null when its gems have no coins to measure with
+		private Mined mined(JournalEntry entry, double gems, double seconds) {
+			Double perFine = gemPrices.get(GameData.defaults().gem(entry.shaftType()).name());
+			if (perFine == null || perFine <= 0 || gems <= 0) return null;
+			MiningStats mining = entry.mining();
+			double ticks = mining.blockTicks();
+			double boostTicks = mining.boostTicks() == null ? ticks : mining.boostTicks();
+			double boost = Math.min(1, (double) mining.boostMillis() / mining.millis());
+			double efficiency = mining.blocks() / Efficiency.nonstop(mining.millis(), mining.boostMillis(), ticks, boostTicks);
+			double inside = mining.millis() / 1000.0;
+			// at 1 gem per block first, the real number is what makes the coins right
+			Mined mined = new Mined(inside, Math.max(0, seconds - inside), boost, ticks, boostTicks, efficiency,
+					(double) mining.spread() / mining.blocks(), 1, entry.flawedShare());
+			return mined.withGems(gems / perFine / mined.fine());
+		}
+	}
+
+	private static double counted(long from, long to, List<long[]> off) {
+		return Math.max(0, to - from - Breaks.within(off, from, to)) / 1000.0;
+	}
+}

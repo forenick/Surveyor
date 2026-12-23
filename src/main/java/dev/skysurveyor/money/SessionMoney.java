@@ -275,6 +275,12 @@ public final class SessionMoney {
 		}
 	}
 
+	// the time Coins / h leaves out: breaks, pauses and excluded shafts
+	public List<long[]> off(SessionSummary session) {
+		Spans spans = spans(session.entries(), session.breaks(), session.breakAfter(), session.start(), session.end());
+		return spans.withExcluded() == null ? spans.breaks() : spans.withExcluded();
+	}
+
 	private Spans spans(List<JournalEntry> entries, List<BreakEntry> breaks, long breakAfter, long start, long until) {
 		return new Spans(Breaks.spans(breaks, start, until, breakAfter),
 				excluded.isEmpty() ? null : Breaks.spans(withExcluded(entries, breaks), start, until, breakAfter));
