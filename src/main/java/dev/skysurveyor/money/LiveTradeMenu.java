@@ -5,8 +5,6 @@ import java.util.List;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
@@ -22,10 +20,9 @@ public final class LiveTradeMenu {
 	}
 
 	public void onTick(Minecraft client) {
-		if (++ticks % 5 != 0 || !(client.gui.screen() instanceof AbstractContainerScreen<?> shown) || shown instanceof InventoryScreen
-				|| shown instanceof CreativeModeInventoryScreen) {
-			return;
-		}
+		if (++ticks % 5 != 0) return;
+		AbstractContainerScreen<?> shown = GameText.container(client.gui.screen());
+		if (shown == null) return;
 		String title = TextUtil.toLegacy(shown.getTitle());
 		if (!money.readsTradeMenu(title)) return;
 		List<VanguardSales.Item> items = new ArrayList<>();

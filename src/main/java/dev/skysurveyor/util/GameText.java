@@ -5,6 +5,10 @@ import java.util.Comparator;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.component.DataComponents;
@@ -24,6 +28,12 @@ public final class GameText {
 	public static String skyblockId(ItemStack stack) {
 		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
 		return data == null ? null : data.copyTag().getString("id").orElse(null);
+	}
+
+	// the player's own inventory is a container screen too
+	public static AbstractContainerScreen<?> container(Screen screen) {
+		return screen instanceof AbstractContainerScreen<?> shown && !(screen instanceof InventoryScreen)
+				&& !(screen instanceof CreativeModeInventoryScreen) ? shown : null;
 	}
 
 	public static List<String> lore(ItemStack stack) {

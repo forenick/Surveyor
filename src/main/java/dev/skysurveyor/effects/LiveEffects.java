@@ -14,8 +14,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -202,10 +200,8 @@ public final class LiveEffects {
 	}
 
 	private void screen(Minecraft client) {
-		if (!(client.gui.screen() instanceof AbstractContainerScreen<?> shown) || shown instanceof InventoryScreen
-				|| shown instanceof CreativeModeInventoryScreen) {
-			return;
-		}
+		AbstractContainerScreen<?> shown = GameText.container(client.gui.screen());
+		if (shown == null) return;
 		String title = TextUtil.toLegacy(shown.getTitle());
 		if (!text.isScreen(title)) return;
 		List<EffectText.Item> items = new ArrayList<>();

@@ -19,8 +19,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.LerpingBossEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
@@ -473,8 +471,7 @@ public final class ShaftRecorder {
 	}
 
 	private void recordScreen(Screen screen) {
-		AbstractContainerScreen<?> shown = screen instanceof AbstractContainerScreen<?> container && !(screen instanceof InventoryScreen)
-				&& !(screen instanceof CreativeModeInventoryScreen) && settings.get().dev().isRecordScreens() ? container : null;
+		AbstractContainerScreen<?> shown = settings.get().dev().isRecordScreens() ? GameText.container(screen) : null;
 		if (shown != lastScreen) {
 			if (lastScreen != null) write(event("screen_close"));
 			lastScreen = shown;
