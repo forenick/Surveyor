@@ -7,6 +7,7 @@ import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.Size;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
@@ -43,7 +44,7 @@ final class AnswerView {
 		return strip;
 	}
 
-	static void card(FlowLayout card, Page page, PageHost host, Metrics look) {
+	static void card(FlowLayout card, Page page, PageHost host, Metrics look, int height) {
 		Answer answer = page.answer();
 		int width = look.card() - 2 * PAD;
 		card.child(Parts.pair(answer.title(), answer.side()));
@@ -62,6 +63,15 @@ final class AnswerView {
 		}
 		page.details(look, width).forEach(body::child);
 		foot(card, body, page.buttons(), host, width);
+		// the parts have no height before they were laid out once
+		card.inflate(Size.of(look.card(), height));
+		body.inflate(Size.of(width, height));
+		int last = card.children().size() - 1;
+		int buttons = last > 1 ? card.children().get(last).fullSize().height() : 0;
+		UIComponent foot = page.foot(width, height - 2 * PAD - card.children().getFirst().fullSize().height() - body.fullSize().height() - buttons - PAD);
+		if (foot == null) return;
+		foot.margins(Insets.top(PAD));
+		card.child(2, foot);
 	}
 
 	private static void tip(UIComponent part, List<String> lines) {

@@ -51,6 +51,18 @@ final class CalculatorShots {
 		context.waitTicks(20);
 	}
 
+	static void lowWindow(ClientGameTestContext context) {
+		context.getInput().resizeWindow(1920, 840);
+		setScale(context, 2);
+		context.setScreen(SurveyorScreen::new);
+		context.waitTicks(10);
+		clickButton(context, "Calculator");
+		context.waitTicks(20);
+		shot(context, NAME + "840p");
+		context.getInput().resizeWindow(1920, 1080);
+		setScale(context, 2);
+	}
+
 	private static void cells(ClientGameTestContext context, String end, boolean narrow) {
 		clickCell(context, "Opal", 0);
 		shot(context, NAME + "skip" + end);

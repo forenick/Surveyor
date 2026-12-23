@@ -19,6 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
+import dev.skysurveyor.hud.HudColor;
 import dev.skysurveyor.util.Guard;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
@@ -145,6 +146,14 @@ final class Parts {
 			if (child instanceof LabelComponent text) readable(text.shadow(true));
 			else if (child instanceof ParentUIComponent inner) shadows(inner);
 		}
+	}
+
+	static int readable(char code) {
+		return 0xFF000000 | switch (code) {
+			case '9' -> LAPIS;
+			case '5' -> PURPLE;
+			default -> HudColor.argb(String.valueOf(code));
+		};
 	}
 
 	private static void readable(LabelComponent label) {

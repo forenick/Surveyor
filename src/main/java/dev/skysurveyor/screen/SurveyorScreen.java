@@ -181,7 +181,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		if (look.wide()) {
 			Page.Panel panel = panel(page);
 			if (panel != null) AnswerView.panel(answer, panel, this, look.card() - 2 * AnswerView.PAD);
-			else AnswerView.card(answer, page, this, look);
+			else AnswerView.card(answer, page, this, look, height - 2 * look.margin());
 			return;
 		}
 		List<ButtonComponent> buttons = new ArrayList<>(page.stripButtons());

@@ -70,7 +70,10 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 		if (Arrays.stream(SCALES).anyMatch(scale -> scale == 2)) {
 			setScale(context, 2);
-			if (wants("ui")) SurveyorShots.smallWindow(context);
+			if (wants("ui")) {
+				SurveyorShots.smallWindow(context);
+				CalculatorShots.lowWindow(context);
+			}
 			if (wants("journal")) JournalShots.extras(context);
 			if (wants("stats")) StatsShots.extras(context);
 			if (wants("settings")) {

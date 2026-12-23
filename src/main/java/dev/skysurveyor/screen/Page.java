@@ -33,6 +33,11 @@ interface Page {
 	// the parts under the answer. on a narrow screen they're behind Details
 	List<FlowLayout> details(Metrics look, int width);
 
+	// fills the room left over the buttons of a wide screen's answer. null leaves it empty
+	default UIComponent foot(int width, int room) {
+		return null;
+	}
+
 	// behind Details, at most this many next to each other
 	default int detailColumns() {
 		return 3;
