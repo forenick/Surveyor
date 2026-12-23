@@ -1,7 +1,9 @@
 package dev.skysurveyor.effects;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -290,6 +292,94 @@ class EffectTimersTest {
 		timers.onTab(5400, true, true, text.widget(noPotato));
 		assertFalse(timers.tabMissing(), "still fresh");
 		assertEquals(HOUR, timers.left(Consumable.PRISTINE_POTATO));
+	}
+
+	private EffectText.Widget effects(int count, String... lines) {
+		List<String> tab = new ArrayList<>(List.of("§a§lActive Effects: §f(" + count + ")", "§r §dCookie Buff§f: 3d", "§r §cGod Potion§f: 10h"));
+		tab.addAll(List.of(lines));
+		tab.addAll(List.of("§r §dCelestial Mason Jar I§f: 12h", "§r §6Spider Egg Mixin I§f: 38h", "§r               §3§lInfo"));
+		return text.widget(tab);
+	}
+
+	private static final String TAB_FILET = "§r §fFilet O' Fortune I§f: 59m";
+	private static final String TAB_FLASK = "§r §6Fiesta Flask I§f: 59m";
+	private static final String TAB_POTATO = "§r §fChilled Pristine Potato I§f: 59m";
+	private static final String TAB_COLD = "§r §bCold Resistance IV§f: 53m";
+
+	private List<Consumable> used() {
+		return timers.takeUsed().stream().map(EffectTimers.Used::consumable).toList();
+	}
+
+	@Test
+	void theTabCatchesAFlaskTheClickMissed() {
+		timers.onTab(37_000, true, true, effects(37));
+		timers.onHeld(38_000, 3, FILET, 8, () -> FILET_LORE, false);
+		timers.onHeld(41_000, 3, FILET, 7, () -> FILET_LORE, true);
+		timers.onTab(43_495, true, true, effects(38, TAB_FILET));
+		assertEquals(List.of(Consumable.FILET_O_FORTUNE), used(), "not again from the tab");
+		timers.onHeld(46_000, 4, FLASK, 1, () -> FLASK_LORE, false);
+		timers.onHeld(47_500, 5, null, 0, () -> null, false);
+		timers.onFooter(49_000, text.footer(FLASK_FOOTER));
+		timers.onTab(49_494, true, true, effects(39, TAB_FILET, TAB_FLASK));
+		assertEquals(List.of(Consumable.FIESTA_FLASK), used());
+		timers.onTab(52_000, true, true, effects(39, TAB_FILET, TAB_FLASK));
+		timers.onTab(80_000, true, true, effects(39, TAB_FILET, TAB_FLASK));
+		assertEquals(List.of(), used(), "once");
+	}
+
+	@Test
+	void theTabCatchesTwoAtOnceAfterASplash() {
+		timers.onTab(62_495, true, true, effects(35));
+		timers.onHeld(72_998, 3, FILET, 4, () -> FILET_LORE, false);
+		timers.onTab(74_494, true, true, effects(36, TAB_COLD));
+		timers.onHeld(74_494, 3, FILET, 3, () -> FILET_LORE, false);
+		timers.onHeld(75_495, 4, POTATO, 5, () -> POTATO_LORE, false);
+		timers.onHeld(75_998, 4, POTATO, 4, () -> POTATO_LORE, false);
+		timers.onHeld(76_497, 5, null, 0, () -> null, false);
+		timers.onTab(77_496, true, true, effects(38, TAB_COLD, TAB_FILET, TAB_POTATO));
+		assertEquals(Set.of(Consumable.FILET_O_FORTUNE, Consumable.PRISTINE_POTATO), Set.copyOf(used()));
+	}
+
+	@Test
+	void theTabCatchesARenewal() {
+		timers.onTab(0, true, true, effects(38, TAB_POTATO.replace("59m", "43m")));
+		timers.onHeld(1_000, 4, POTATO, 5, () -> POTATO_LORE, false);
+		timers.onTab(3_000, true, true, effects(38, TAB_POTATO));
+		assertEquals(List.of(Consumable.PRISTINE_POTATO), used());
+	}
+
+	@Test
+	void anEffectThatRanAlreadyIsNoUse() {
+		timers.onHeld(0, 4, FLASK, 1, () -> FLASK_LORE, false);
+		timers.onTab(500, true, true, effects(38, TAB_FLASK));
+		assertEquals(List.of(), used(), "login");
+		timers.onNewPlayer();
+		timers.onHeld(5_000, 4, FLASK, 1, () -> FLASK_LORE, false);
+		timers.onTab(5_500, true, true, effects(38));
+		timers.onTab(6_000, true, true, effects(38, TAB_FLASK));
+		assertEquals(List.of(), used(), "the tab still loading after a warp");
+	}
+
+	@Test
+	void theTabAloneIsNoUse() {
+		timers.onTab(0, true, true, effects(37));
+		timers.onTab(1_000, true, true, effects(38, TAB_FLASK));
+		assertEquals(List.of(), used(), "never held");
+		timers.onHeld(2_000, 3, FILET, 8, () -> FILET_LORE, false);
+		timers.onHeld(2_500, 5, null, 0, () -> null, false);
+		timers.onTab(20_000, true, true, effects(39, TAB_FLASK, TAB_FILET));
+		assertEquals(List.of(), used(), "held too long ago");
+		timers.onHeld(21_000, 4, POTATO, 5, () -> POTATO_LORE, false);
+		timers.onTab(22_000, true, true, effects(40, TAB_FLASK, TAB_FILET, TAB_POTATO.replace("59m", "45m")));
+		assertEquals(List.of(), used(), "not a full one");
+	}
+
+	@Test
+	void aSplashFromSomeoneElseIsNoUse() {
+		timers.onTab(0, true, true, effects(37));
+		timers.onHeld(1_000, 2, SPLASH, 1, () -> SPLASH_LORE, false);
+		timers.onTab(2_000, true, true, effects(38, TAB_COLD));
+		assertEquals(List.of(), used());
 	}
 
 	@Test
