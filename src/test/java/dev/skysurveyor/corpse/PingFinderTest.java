@@ -194,4 +194,19 @@ class PingFinderTest {
 		play(finder, shaft, spots);
 		assertTrue(finder.confirmed(shaft()).isEmpty(), "other shaft");
 	}
+
+	@Test
+	void twoCorpsesNeverProveTheEmptySpotBetweenThem() {
+		ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), event -> {
+		});
+		tracker.onWorldChange(0);
+		tracker.onScoreboard(0, List.of("§712/23/26 §8m113BD OPAL_1"));
+		Shaft shaft = tracker.current();
+		CorpseSpots data = CorpseSpots.defaults();
+		List<Spot> spots = data.get("OPAL_1");
+		PingFinder finder = new PingFinder();
+		finder.onPing(shaft, -120, 8, -170.875, 80 / 63f, spots, data.complete("OPAL_1"));
+		finder.onPing(shaft, -120.25, 8, -171.875, 80 / 63f, spots, data.complete("OPAL_1"));
+		assertEquals(List.of(), finder.confirmed(shaft));
+	}
 }
