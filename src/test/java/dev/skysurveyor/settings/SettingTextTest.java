@@ -14,7 +14,7 @@ class SettingTextTest {
 
 	@Test
 	void choicesShowTheirPick() {
-		assertEquals("Insta-sell", value("Sell price"));
+		assertEquals("Insta-sell or NPC", value("Sell price"));
 		assertEquals("Title", value(SettingsList.ENTRY_TITLE));
 		assertEquals("5s", value(SettingsList.COUNTDOWN_ALERT));
 	}
