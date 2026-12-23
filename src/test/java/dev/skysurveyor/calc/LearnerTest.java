@@ -1398,4 +1398,41 @@ class LearnerTest {
 		assertEquals("12:50", NumberId.FREEZE.format(770));
 		assertEquals("1m 44s", NumberId.SPAWN.format(104));
 	}
+
+	private static MiningEntry tunnelLine(JournalEntry before, long coins, int blocks, long minedMillis) {
+		return new MiningEntry(1, before.sessionId(), before.enteredAt() - 5_000, coins == 0 ? Map.of("Hard Stone", 900L) : Map.of(COINS, coins), false, Map.of(),
+				blocks, 0, null, minedMillis, 0L, null);
+	}
+
+	private static YourNumbers spawnsWith(MiningEntry odd, List<JournalEntry> spawns) {
+		List<MiningEntry> mining = new ArrayList<>();
+		for (JournalEntry spawn : spawns.subList(0, 5)) mining.add(tunnelLine(spawn, 800_000, 150, 100_000));
+		mining.add(odd);
+		return input(List.of(session(1_000_000_000L, spawns).mining(mining).build())).outside(e -> (double) e.items().getOrDefault(COINS, 0L)).learn();
+	}
+
+	@Test
+	void aSpawnWithAFullSackTeachesNothing() {
+		List<JournalEntry> spawns = skips(1_000_000_000L, 6, 100_000);
+		YourNumbers numbers = spawnsWith(tunnelLine(spawns.get(5), 0, 150, 100_000), spawns);
+		assertEquals(800_000, numbers.get(NumberId.COINS_PER_SPAWN), 1e-6);
+		assertEquals(5, numbers.num(NumberId.COINS_PER_SPAWN).basis());
+		assertEquals(5, numbers.num(NumberId.SPAWN).basis());
+	}
+
+	@Test
+	void aSpawnAfterASkippedPortalTeachesNothing() {
+		List<JournalEntry> spawns = skips(1_000_000_000L, 6, 100_000);
+		YourNumbers numbers = spawnsWith(tunnelLine(spawns.get(5), 2_400_000, 450, 300_000), spawns);
+		assertEquals(800_000, numbers.get(NumberId.COINS_PER_SPAWN), 1e-6);
+		assertEquals(5, numbers.num(NumberId.SPAWN).basis());
+	}
+
+	@Test
+	void aShaftWithoutACorpseListSaysNothingAboutExtraCorpses() {
+		List<JournalEntry> entries = new ArrayList<>(skips(1_000_000_000L, 40, 100_000));
+		double before = learn(List.of(new SessionSummary(1_000_000_000L, entries)), Map.of()).get(NumberId.EXTRA_CORPSE);
+		entries.add(EntryBuilder.entry().sessionId(1_000_000_000L).enteredAt(1_900_000_000L).durationMillis(3_000).shaftId("JADE_1").build());
+		assertEquals(before, learn(List.of(new SessionSummary(1_000_000_000L, entries)), Map.of()).get(NumberId.EXTRA_CORPSE), 1e-9);
+	}
 }

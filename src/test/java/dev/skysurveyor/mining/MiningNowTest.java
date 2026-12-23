@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MiningNowTest {
 	private static final String GEM = "lime_stained_glass";
 	private boolean mines = true;
-	private final MiningNow now = new MiningNow(() -> mines);
+	private final MiningNow now = new MiningNow(() -> mines, block -> block.contains("stained_glass"));
 
 	private long mine(long at, int blocks, int ticks, int every) {
 		long t = at;
@@ -79,7 +79,7 @@ class MiningNowTest {
 	}
 
 	@Test
-	void theLoopsMainBlockIsTheSpawnBlock() {
+	void theSpawnBlockWaitsForTheShaft() {
 		assertNull(now.spawnBlock());
 		long end = mine(0, 50, 8, 16);
 		now.onBreak(end + 100, "infested_stone", 1, true, 0);
@@ -91,6 +91,17 @@ class MiningNowTest {
 		assertEquals(GEM, now.spawnBlock());
 		now.onEvent(new ShaftLeft(shaft), end + 60_000);
 		assertEquals(GEM, now.spawnBlock(), "still there for the journal entry");
+	}
+
+	@Test
+	void theLastGemBlockIsTheSpawnBlock() {
+		long end = mine(0, 50, 8, 16);
+		now.onBreak(end + 100, "black_stained_glass", 8, true, 0);
+		now.onBreak(end + 200, "infested_stone", 1, true, 0);
+		now.onEvent(new PortalSpawned(true), end + 300);
+		now.onWorldChange();
+		now.onEvent(new ShaftEntered(TestShafts.entered(end + 3_000)), end + 3_000);
+		assertEquals("black_stained_glass", now.spawnBlock());
 	}
 
 	@Test

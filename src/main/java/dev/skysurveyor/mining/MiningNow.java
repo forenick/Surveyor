@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.PortalSpawned;
@@ -26,11 +27,14 @@ public final class MiningNow {
 	private final List<Double> points = new ArrayList<>();
 	private long pointsKey = -1;
 	private long lastPoint = -1;
+	private final Predicate<String> gemBlock;
+	private String lastGem; // the last block decides the odds of the shaft type, not the most mined one
 	private String portalBlock; // taken when the portal spawns, the world change clears the loop
 	private String spawnBlock;
 
-	public MiningNow(BooleanSupplier inMines) {
+	public MiningNow(BooleanSupplier inMines, Predicate<String> gemBlock) {
 		this.inMines = inMines;
+		this.gemBlock = gemBlock;
 	}
 
 	public void onEvent(ShaftEvent event, long now) {
@@ -38,8 +42,7 @@ public final class MiningNow {
 		loop.onEvent(event, now);
 		switch (event) {
 			case PortalSpawned spawned when spawned.foundByYou() -> {
-				MiningStats stats = inShaft ? null : current(now);
-				portalBlock = stats == null ? null : stats.block();
+				portalBlock = inShaft || current(now) == null ? null : lastGem;
 			}
 			case ShaftEntered entered -> {
 				inShaft = true;
@@ -65,6 +68,7 @@ public final class MiningNow {
 	public void onWorldChange() {
 		shaft.onWorldChange();
 		loop.onWorldChange();
+		lastGem = null;
 		loopFrom = -1;
 		inShaft = false;
 		enteredAt = -1;
@@ -77,7 +81,9 @@ public final class MiningNow {
 
 	public void onBreak(long now, String block, int ticks, boolean clean, int spread) {
 		MiningMeter meter = meter(now);
-		if (meter != null) meter.onBreak(now, block, ticks, clean, spread);
+		if (meter == null) return;
+		meter.onBreak(now, block, ticks, clean, spread);
+		if (meter == loop && gemBlock.test(block)) lastGem = block;
 	}
 
 	private MiningMeter meter(long now) {
@@ -91,6 +97,7 @@ public final class MiningNow {
 
 	private void startLoop() {
 		loop.startOver();
+		lastGem = null;
 		loopFrom = -1;
 	}
 

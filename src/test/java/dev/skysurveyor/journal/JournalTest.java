@@ -447,4 +447,32 @@ class JournalTest {
 		tracker.onChat(now, legacy, List.of());
 		return this;
 	}
+
+	@Test
+	void aSearchThatStartsWithHighPityIsNotTimed() {
+		journal.onPity(1_395);
+		at(0).hit(true);
+		at(12_000).chat(WOW);
+		visitShaft(15_000, "JADE_1");
+		assertNull(entries.get(0).searchMillis(), "most of this spawn was mined before the timer ran");
+		journal.onPity(40);
+		at(MINUTE).hit(true);
+		journal.onPity(1_600);
+		at(MINUTE + 30_000).hit(true);
+		at(2 * MINUTE).chat(WOW);
+		visitShaft(2 * MINUTE + 3_000, "JADE_2");
+		assertEquals(MINUTE, entries.get(1).searchMillis());
+	}
+
+	@Test
+	void theFreezeKeepsItsCold() {
+		at(0).hit(true);
+		at(MINUTE).chat(WOW);
+		tracker.onWorldChange(now);
+		tracker.onScoreboard(now + 1_000, List.of("§712/23/26 §8m1A §8JADE_1", "Cold: §b-99❄"));
+		at(12 * MINUTE).chat("§c ☠ §7You froze to death§7.");
+		tracker.onScoreboard(now + 400, List.of("§712/23/26 §8m1A §8JADE_1", "Cold: §b0❄"));
+		tracker.onWorldChange(now + 900);
+		assertEquals(-99, entries.get(0).coldAtExit());
+	}
 }

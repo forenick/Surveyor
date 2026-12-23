@@ -64,6 +64,8 @@ public final class Learner {
 	static final int MIN_SESSION_SPAWNS = 5;
 	static final long SKIPPED_MILLIS = 120_000;
 	static final long MAX_CYCLE_MILLIS = 600_000;
+	// a guess: the mined time and the spawn timer normally differ by a few seconds
+	private static final long TIMER_SLACK_MILLIS = 60_000;
 	private static final Set<Part> OTHER_PARTS = EnumSet.of(Part.OTHER, Part.GLOSSY, Part.SCRAP, Part.FOSSIL);
 
 	private Learner() {
@@ -645,18 +647,38 @@ public final class Learner {
 			List<JournalEntry> shafts = session.entries().stream().sorted(Comparator.comparingLong(JournalEntry::enteredAt)).toList();
 			List<Tunnel> found = new ArrayList<>();
 			Set<JournalEntry> spoiled = Collections.newSetFromMap(new IdentityHashMap<>());
+			Map<JournalEntry, List<MiningEntry>> lines = new IdentityHashMap<>();
 			for (MiningEntry entry : session.mining()) {
 				JournalEntry shaft = shafts.stream().filter(entry::before).findFirst().orElse(null);
 				if (shaft == null) continue;
 				found.add(new Tunnel(entry, shaft, at));
+				lines.computeIfAbsent(shaft, s -> new ArrayList<>()).add(entry);
 				Double value = in.outside().apply(entry);
 				if (value != null && !Valid.atLeastZero(value)) spoiled.add(shaft);
 			}
+			lines.forEach((shaft, mined) -> {
+				if (Valid.timed(shaft) && !wholeSpawn(shaft, mined, in.patterns())) spoiled.add(shaft);
+			});
 			Predicate<JournalEntry> counted = shaft -> Valid.timed(shaft) && in.teaches(shaft) && !spoiled.contains(shaft);
 			shafts.stream().filter(counted).forEach(timed::add);
 			found.stream().filter(t -> counted.test(t.spawn())).forEach(tunnel::add);
 		}
 		return new Spawns(timed, tunnel);
+	}
+
+	private static boolean wholeSpawn(JournalEntry shaft, List<MiningEntry> lines, TextPatterns patterns) {
+		long mined = 0;
+		int blocks = 0;
+		int withoutGems = 0;
+		for (MiningEntry line : lines) {
+			if (line.minedMillis() != null) mined += line.minedMillis();
+			if (line.blocks() == null) continue;
+			blocks += line.blocks();
+			// a full sack sends the gems to the stash without a message, so the time is there and the coins aren't
+			if (GemYield.fineByGem(line.items(), patterns).isEmpty()) withoutGems += line.blocks();
+		}
+		// mined longer than the timer ran: a portal before this one wasn't entered, which only restarts the timer
+		return withoutGems * 2 <= blocks && mined <= shaft.searchMillis() + TIMER_SLACK_MILLIS;
 	}
 
 	private static SpawnCoins spawnCoins(Input in, Predicate<JournalEntry> counts, Function<MiningEntry, Double> outside) {
@@ -795,7 +817,7 @@ public final class Learner {
 			if (value == null) continue;
 			for (ShaftValue.CorpseValue corpse : value.corpses()) {
 				if (!type.test(corpse.type()) || !Valid.atLeastZero(corpse.loot())) continue;
-				sum += corpse.loot();
+				sum += corpse.averageLoot();
 				count++;
 			}
 		}
@@ -879,7 +901,8 @@ public final class Learner {
 		int lapis = 0;
 		int corpses = 0;
 		for (JournalEntry entry : entries) {
-			if (!corpseShaft(entry)) continue;
+			// every shaft has a corpse, none means you left before the tab list showed them
+			if (!corpseShaft(entry) || CorpseCounts.of(entry).isEmpty()) continue;
 			shafts++;
 			if (entry.extraCorpses() > 0) extra++;
 			for (Map.Entry<String, CorpseCount> count : CorpseCounts.of(entry).entrySet()) {

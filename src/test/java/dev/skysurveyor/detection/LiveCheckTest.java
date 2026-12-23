@@ -246,4 +246,15 @@ class LiveCheckTest {
 	private static List<JsonObject> records(String... lines) {
 		return Stream.of(lines).map(line -> JsonParser.parseString(line).getAsJsonObject()).toList();
 	}
+
+	@Test
+	void olderLogsMayHaveTimedALateStart() {
+		String first = LIVE_ENTRY.formatted(10, "JASP_1", 1, 1);
+		String late = LIVE_ENTRY.formatted(20, "ONYX_1", 1_000, 12_000);
+		for (String version : List.of("0.30.0-alpha.175", "0.30.0-beta.5", RecordingReplay.LATE_START_SINCE)) {
+			List<JsonObject> records = records(ENTRY_START.formatted(version), first, late);
+			EntryRow row = RecordingReplay.checkEntries(records, List.of(entry("JASP_1", 1, 1L), entry("ONYX_1", 1_000, null))).get(1);
+			assertEquals(!version.equals(RecordingReplay.LATE_START_SINCE), row.ok(), version);
+		}
+	}
 }

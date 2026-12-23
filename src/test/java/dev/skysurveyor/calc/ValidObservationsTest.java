@@ -216,7 +216,7 @@ class ValidObservationsTest {
 		all.add(EntryBuilder.from(good.getFirst()).enteredAt(6 * 120_000L).build());
 		for (double price : new double[] {Double.NaN, -1}) {
 			Function<JournalEntry, ShaftValue> values = e -> new ShaftValue(List.of(),
-					List.of(new CorpseValue("Lapis", e.enteredAt() > 5 * 120_000L ? price : 150_000 + e.enteredAt(), 0, 0, List.of())), null);
+					List.of(new CorpseValue("Lapis", e.enteredAt() > 5 * 120_000L ? price : 150_000 + e.enteredAt(), 0, 0, List.of(), null)), null);
 			assertSameNumber(NumberId.LAPIS_LOOT, Learner.learn(input(good, List.of(), values, e -> null, null, Map.of()), DATA),
 					Learner.learn(input(all, List.of(), values, e -> null, null, Map.of()), DATA));
 		}

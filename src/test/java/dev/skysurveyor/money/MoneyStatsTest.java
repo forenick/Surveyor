@@ -32,11 +32,11 @@ class MoneyStatsTest {
 		for (int i = 0; i < 5; i++) {
 			JournalEntry entry = entry(0, i * 120_000L);
 			entries.add(entry);
-			values.put(entry, worth(1_000_000, new CorpseValue("Umber", 500_000, -300_000, 0, List.of())));
+			values.put(entry, worth(1_000_000, new CorpseValue("Umber", 500_000, -300_000, 0, List.of(), null)));
 		}
 		JournalEntry rich = entry(10_000_000, 10_000_000);
 		entries.add(rich);
-		values.put(rich, worth(9_000_000, new CorpseValue("Umber", 100_000, -300_000, 1, List.of()), new CorpseValue("Lapis", 50_000, 0, 0, List.of())));
+		values.put(rich, worth(9_000_000, new CorpseValue("Umber", 100_000, -300_000, 1, List.of(), null), new CorpseValue("Lapis", 50_000, 0, 0, List.of(), null)));
 		entries.add(entry(10_000_000, 10_100_000));
 		JournalEntry empty = entry(10_000_000, 10_200_000);
 		entries.add(empty);
