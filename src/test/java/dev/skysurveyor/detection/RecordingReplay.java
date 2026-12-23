@@ -376,7 +376,7 @@ public final class RecordingReplay {
 
 	public static String version(List<JsonObject> records) {
 		return records.stream().filter(record -> type(record).equals("start") && record.has("version")
-				&& !record.get("version").isJsonNull()).map(record -> record.get("version").getAsString()).findFirst().orElse(null);
+				&& !record.get("version").isJsonNull()).map(record -> record.get("version").getAsString().split("\\+")[0]).findFirst().orElse(null);
 	}
 
 	static boolean knows(String version, ShaftEvent event) {

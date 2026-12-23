@@ -124,6 +124,14 @@ class LiveCheckTest {
 	}
 
 	@Test
+	void minecraftVersionIsNoPartOfTheOrder() {
+		String start = "{\"t\":0,\"type\":\"start\",\"live\":true,\"version\":\"0.25.0-alpha.100+26.3\"}";
+		assertEquals("0.25.0-alpha.100", RecordingReplay.version(records(start)));
+		LiveCheck missing = RecordingReplay.liveCheck(records(start, "{\"t\":100,\"type\":\"world_change\"}", RARE_DROP.formatted(500)));
+		assertEquals(0, missing.firstDifference());
+	}
+
+	@Test
 	void versionOrder() {
 		assertTrue(RecordingReplay.compareVersions("0.25.0-alpha.16", "0.25.0-alpha.9") > 0);
 		assertTrue(RecordingReplay.compareVersions("0.25.0", "0.25.0-alpha.16") > 0);
