@@ -790,7 +790,7 @@ public final class MathSheet {
 			} else {
 				lines.add(Sum.of(Part.of("Pace"), "your usual pace, no steps yet", List.of(usualPart(usual)), Part.of(two(pace) + "s a cold"), pace, x -> x[0], fit.prior()));
 			}
-			lines.add(new Say(List.of(Part.of("§7The last " + FreezeClock.WINDOW + " steps count, steps under " + plainNumber(FreezeClock.TOO_FAST)
+			lines.add(new Say(List.of(Part.of("§7The last " + FreezeClock.WINDOW + fit.counted() + " count, steps under " + plainNumber(FreezeClock.TOO_FAST)
 					+ " or over " + plainNumber(FreezeClock.TOO_SLOW) + " times the middle one left out (mob hits, campfires): " + fit.kept() + " of "
 					+ fit.gaps() + " kept."))));
 			ColdStep last = m.steps().isEmpty() ? new ColdStep(0, 0) : m.steps().getLast();
