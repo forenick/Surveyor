@@ -87,12 +87,12 @@ final class EditorMenu {
 	void colors(UIComponent anchor, String current, String boxColor, String valueDefault, boolean shaft, Consumer<String> pick) {
 		open(anchor, m -> {
 			if (boxColor != null) {
-				child(menuEntry((current == null ? "§e" : "§f") + "Box colour §7(" + COLOR_NAMES[HudLayout.colorIndex(boxColor)] + ")",
+				child(menuEntry((current == null ? "§e" : "§f") + "Box colour §7(" + COLOR_NAMES[HudColor.index(boxColor)] + ")",
 						() -> pick.accept(null)));
 			}
 			if (valueDefault != null) {
 				child(menuEntry((valueDefault.equals(current) ? "§e" : "§f") + "Default colour §7("
-						+ COLOR_NAMES[HudLayout.colorIndex(valueDefault)] + ")", () -> pick.accept(valueDefault)));
+						+ COLOR_NAMES[HudColor.index(valueDefault)] + ")", () -> pick.accept(valueDefault)));
 			}
 			if (shaft) {
 				child(menuEntry((HudLayout.SHAFT_COLOR.equals(current) ? "§e" : "§f") + "Shaft colour",

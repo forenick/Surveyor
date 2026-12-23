@@ -82,9 +82,9 @@ final class ValueList {
 		swatches.gap(1);
 		int size = Math.min(MENU_SWATCH, (inner - 15) / 16);
 		for (int i = 0; i < 16; i++) {
-			String code = String.valueOf(HudLayout.COLOR_CODES.charAt(i));
+			String code = String.valueOf(HudColor.CODES.charAt(i));
 			FlowLayout swatch = UIContainers.horizontalFlow(Sizing.fixed(size), Sizing.fixed(size));
-			swatch.surface(Surface.flat(0xFF000000 | HudLayout.COLOR_RGB[i]).and(Surface.outline(0xFF000000)));
+			swatch.surface(Surface.flat(0xFF000000 | HudColor.RGB[i]).and(Surface.outline(0xFF000000)));
 			swatch.cursorStyle(CursorStyle.HAND);
 			screen.tip(swatch, COLOR_NAMES[i] + " (&" + code + ")");
 			swatch.mouseDown().subscribe((click, doubled) -> {

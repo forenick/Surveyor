@@ -61,8 +61,8 @@ import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.EditHudScreen;
+import dev.skysurveyor.hud.HudColor;
 import dev.skysurveyor.hud.HudFormat;
-import dev.skysurveyor.hud.HudLayout;
 import dev.skysurveyor.hud.HudValue;
 import dev.skysurveyor.journal.Archived;
 import dev.skysurveyor.journal.BreakEntry;
@@ -1971,7 +1971,7 @@ public final class JournalScreen extends OwoScreen {
 		bar.positioning(Positioning.absolute(-row.padding().get().left(), 0));
 		// the bar sits in the row's left padding, where owo clips children
 		row.allowOverflow(true);
-		bar.surface(Surface.flat(HudLayout.argb(group.color())));
+		bar.surface(Surface.flat(HudColor.argb(group.color())));
 		bar.cursorStyle(CursorStyle.HAND);
 		List<Component> tip = new ArrayList<>();
 		tip.add(Component.literal("§" + group.color() + (group.name() == null ? (group.sessions().size() == 1 ? "1 session" : group.sessions().size() + " sessions") : group.name())));

@@ -25,8 +25,6 @@ public final class HudLayout {
 	static final int MAX_LINES = 100;
 	static final int MAX_RULES = 100;
 	static final int MAX_TEXT = 1000;
-	public static final String COLOR_CODES = HudColor.CODES;
-	public static final int[] COLOR_RGB = HudColor.RGB;
 
 	enum Visibility {
 		ALWAYS, MINES, IN_SHAFT, OUTSIDE_SHAFT
@@ -403,19 +401,7 @@ public final class HudLayout {
 		return HudDefaults.firstStart();
 	}
 
-	public static Box defaultToast() {
-		return HudDefaults.toast();
-	}
-
 	public static List<Preset> presets() {
 		return HudDefaults.presets();
-	}
-
-	public static int colorIndex(String code) {
-		return HudColor.index(code);
-	}
-
-	public static int argb(String code) {
-		return HudColor.argb(code);
 	}
 }

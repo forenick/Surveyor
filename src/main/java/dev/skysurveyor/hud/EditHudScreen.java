@@ -1024,7 +1024,7 @@ public final class EditHudScreen extends OwoScreen {
 	private Box toastBox() {
 		if (!Surveyor.SETTINGS.get().summary().movableToast()) return null;
 		if (hud.layout().toast != null) return hud.layout().toast;
-		if (defaultToast == null) defaultToast = HudLayout.defaultToast();
+		if (defaultToast == null) defaultToast = HudDefaults.toast();
 		return defaultToast;
 	}
 
@@ -1472,7 +1472,7 @@ public final class EditHudScreen extends OwoScreen {
 		String shown = HudBoxText.titleColor(box, hud.data(), true);
 		ButtonComponent color = colorButton(shown, null, null, shaft,
 				code -> box.titleColor = "e".equals(code) ? null : code);
-		tip(color, "Title colour of this box: " + (shaft ? "the shaft's colour" : COLOR_NAMES[HudLayout.colorIndex(shown)]));
+		tip(color, "Title colour of this box: " + (shaft ? "the shaft's colour" : COLOR_NAMES[HudColor.index(shown)]));
 		row.child(color);
 		boolean bold = box.titleBoldOrDefault();
 		ButtonComponent boldButton = button((bold ? "§e" : "§f") + "§lB", b -> {
@@ -1490,7 +1490,7 @@ public final class EditHudScreen extends OwoScreen {
 		FlowLayout row = row(name);
 		row.margins(Insets.top(1));
 		ButtonComponent color = colorButton(current, null, setColor);
-		tip(color, name + " colour of this box: " + COLOR_NAMES[HudLayout.colorIndex(current)]
+		tip(color, name + " colour of this box: " + COLOR_NAMES[HudColor.index(current)]
 				+ ". Lines with their own colour keep it.");
 		row.child(color);
 		ButtonComponent boldButton = button((bold ? "§e" : "§f") + "§lB", b -> {
@@ -1565,14 +1565,14 @@ public final class EditHudScreen extends OwoScreen {
 				int x = c.x();
 				int y = c.y();
 				graphics.fill(x, y, x + 8, y + 8, 0xFF000000);
-				int left = HudLayout.COLOR_RGB[HudLayout.colorIndex(label != null ? label : value)];
-				int right = HudLayout.COLOR_RGB[HudLayout.colorIndex(value != null ? value : label)];
+				int left = HudColor.RGB[HudColor.index(label != null ? label : value)];
+				int right = HudColor.RGB[HudColor.index(value != null ? value : label)];
 				graphics.fill(x + 1, y + 1, x + 4, y + 7, 0xFF000000 | left);
 				graphics.fill(x + 4, y + 1, x + 7, y + 7, 0xFF000000 | right);
 			});
 			List<String> parts = new ArrayList<>();
-			if (label != null) parts.add("labels " + COLOR_NAMES[HudLayout.colorIndex(label)]);
-			if (value != null) parts.add("values " + COLOR_NAMES[HudLayout.colorIndex(value)]);
+			if (label != null) parts.add("labels " + COLOR_NAMES[HudColor.index(label)]);
+			if (value != null) parts.add("values " + COLOR_NAMES[HudColor.index(value)]);
 			tip(own, "Own colour: " + String.join(", ", parts) + ". The box's colours don't change this line. "
 					+ "Click the line to change it.");
 			row.child(own);
@@ -1895,7 +1895,7 @@ public final class EditHudScreen extends OwoScreen {
 	private ButtonComponent colorButton(String current, String boxColor, String valueDefault, Boolean shaft,
 			Consumer<String> setColor) {
 		String text = current == null ? boxText(boxWord) : "§7▾";
-		int shown = HudLayout.colorIndex(current != null ? current : boxColor);
+		int shown = HudColor.index(current != null ? current : boxColor);
 		Consumer<String> pick = code -> {
 			closeMenu();
 			setColor.accept(code);
@@ -1912,7 +1912,7 @@ public final class EditHudScreen extends OwoScreen {
 			int x = b.getX() + 4;
 			int y = b.getY() + (b.getHeight() - 8) / 2;
 			graphics.fill(x - 1, y - 1, x + 9, y + 9, 0xFF000000);
-			graphics.fill(x, y, x + 8, y + 8, HudLayout.argb(current != null ? current : boxColor));
+			graphics.fill(x, y, x + 8, y + 8, HudColor.argb(current != null ? current : boxColor));
 			graphics.text(font, text, x + 11, y, 0xFFFFFFFF, true);
 		});
 		return button;
@@ -1932,7 +1932,7 @@ public final class EditHudScreen extends OwoScreen {
 	}
 
 	private static String sameAsBoxTip(String boxColor) {
-		return "Colour: same as the box (" + COLOR_NAMES[HudLayout.colorIndex(boxColor)] + ")";
+		return "Colour: same as the box (" + COLOR_NAMES[HudColor.index(boxColor)] + ")";
 	}
 
 	private FlowLayout keyRow(String name, UIComponent child) {

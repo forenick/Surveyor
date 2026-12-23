@@ -20,7 +20,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
-import dev.skysurveyor.hud.HudLayout;
+import dev.skysurveyor.hud.HudColor;
 import dev.skysurveyor.util.TextLimit;
 
 public final class SessionBook {
@@ -172,7 +172,7 @@ public final class SessionBook {
 	static String color(String code) {
 		if (code == null || code.length() != 1) return DEFAULT_COLOR;
 		String lower = code.toLowerCase(Locale.ROOT);
-		return HudLayout.COLOR_CODES.contains(lower) ? lower : DEFAULT_COLOR;
+		return HudColor.CODES.contains(lower) ? lower : DEFAULT_COLOR;
 	}
 
 	private static String clean(String text, int max, boolean lines) {
