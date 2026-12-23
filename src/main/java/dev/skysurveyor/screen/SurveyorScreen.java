@@ -36,6 +36,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	private final Dropdown.Open dropdown = new Dropdown.Open();
 	private final KeptScrolls scrolls = new KeptScrolls();
 	private final SessionsPage sessions = new SessionsPage(this, data);
+	private final StatsPage stats = new StatsPage(this, data, sessions);
 	private NavPage open = NavPage.SESSIONS;
 	private SessionPage opened; // the open session, in place of the list
 	private Metrics look;
@@ -52,6 +53,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	public SurveyorScreen() {
 		super(Component.literal("Surveyor"));
 		pages.put(NavPage.SESSIONS, sessions);
+		pages.put(NavPage.STATS, stats);
 		pages.put(NavPage.CALCULATOR, new CalculatorPage(this));
 	}
 
@@ -78,7 +80,6 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	// pages that aren't built in the new look yet open where they are today
 	private Screen old(NavPage target) {
 		return switch (target) {
-			case STATS -> JournalScreen.on(JournalScreen.Tab.STATS);
 			case EDIT_HUD -> new EditHudScreen(this, Surveyor.HUD);
 			case SETTINGS -> new SettingsScreen(this);
 			default -> JournalScreen.on(JournalScreen.Tab.PROGRESSION);
@@ -262,6 +263,12 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	@Override
 	public void openSession(SessionSummary session) {
 		open(session.id(), null);
+	}
+
+	@Override
+	public void openPickedStats() {
+		stats.showPicked();
+		go(NavPage.STATS);
 	}
 
 	private void open(long session, JournalEntry shaft) {

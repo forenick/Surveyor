@@ -198,6 +198,7 @@ class PackageRulesTest {
 				"screen/ShaftColumns -> Surveyor",
 				"screen/ShaftList -> Surveyor",
 				"screen/ShaftPanel -> Surveyor",
+				"screen/StatsBests -> Surveyor", "screen/StatsPage -> Surveyor", "screen/StatsParts -> Surveyor",
 				"screen/SurveyorScreen -> Surveyor");
 	}
 

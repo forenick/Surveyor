@@ -77,7 +77,7 @@ final class SessionsPage implements Page {
 		return all.stats() == null ? null : data.money(all).perHour();
 	}
 
-	private List<SessionSummary> pickedSessions() {
+	List<SessionSummary> pickedSessions() {
 		return data.sessions().stream().filter(s -> picked.contains(s.id())).toList();
 	}
 
@@ -251,6 +251,9 @@ final class SessionsPage implements Page {
 			showPopup(self[0]);
 		});
 		buttons.add(self[0]);
+		ButtonComponent stats = Parts.button("Stats", host::openPickedStats);
+		ScreenParts.tip(stats, List.of("§7Stats on just these sessions"));
+		buttons.add(stats);
 		buttons.add(Parts.button("Deselect", () -> {
 			picked.clear();
 			host.rebuild(true);

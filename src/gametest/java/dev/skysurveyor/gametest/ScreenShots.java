@@ -58,6 +58,7 @@ public class ScreenShots implements FabricClientGameTest {
 			if (wants("ui")) {
 				SurveyorShots.perScale(context, scale);
 				CalculatorShots.perScale(context, scale);
+				StatsPageShots.perScale(context, scale);
 			}
 			if (wants("journal")) JournalShots.perScale(context, scale);
 			if (wants("card")) CardShots.perScale(context, scale);
@@ -73,6 +74,7 @@ public class ScreenShots implements FabricClientGameTest {
 			if (wants("ui")) {
 				SurveyorShots.smallWindow(context);
 				CalculatorShots.lowWindow(context);
+				StatsPageShots.lowWindow(context);
 			}
 			if (wants("journal")) JournalShots.extras(context);
 			if (wants("stats")) StatsShots.extras(context);
