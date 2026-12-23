@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.InteractionHand;
@@ -41,7 +42,9 @@ public final class LiveLeap {
 
 	private final Supplier<WaypointSettings> settings;
 	private final Consumer<LeapWatch.Leap> log;
+	private final Consumer<Landing> landingLog;
 	private final LeapWatch watch = new LeapWatch();
+	private final LeapDelay delay = new LeapDelay();
 	private final LeapText text = new LeapText(TextPatterns.defaults());
 	private LeapBook book = LeapBook.EMPTY;
 	private String saved;
@@ -60,13 +63,27 @@ public final class LiveLeap {
 	private LocalPlayer landingPlayer;
 	private int landingTick;
 	private LeapPath.Path landingPath;
+	private Aim aim;
+	private Aim flightAim;
+	private int launchTicks;
+	private LeapPath.Point flightRing;
+	private LeapPath.Push flightPush;
+	private boolean steady;
 
-	private record Arc(LeapPath.Start start, LeapPath.Body body, LeapPath.Push push, int tick) {
+	private record Arc(LeapPath.Start start, LeapPath.Launch launch, LeapPath.Body body, LeapPath.Push push, int tick) {
 	}
 
-	public LiveLeap(Supplier<WaypointSettings> settings, Consumer<LeapWatch.Leap> log) {
+	public record Aim(LeapPath.Point touch, int delay) {
+	}
+
+	// where the arc at the click and the first ring in the air touched the floor, and where you did
+	public record Landing(Aim aim, LeapPath.Point ring, Vec3 touched, int delay, boolean keys, boolean steady) {
+	}
+
+	public LiveLeap(Supplier<WaypointSettings> settings, Consumer<LeapWatch.Leap> log, Consumer<Landing> landingLog) {
 		this.settings = settings;
 		this.log = log;
+		this.landingLog = landingLog;
 	}
 
 	public void start(Path folder, Consumer<Runnable> io) {
@@ -110,7 +127,8 @@ public final class LiveLeap {
 		String sword = sword(player.getMainHandItem());
 		if (sword == null) return;
 		watch.onUse(new LeapWatch.Use(sword, player.getYRot(), player.getXRot(), player.onGround(), player.isShiftKeyDown(),
-				System.currentTimeMillis()));
+				System.currentTimeMillis(), player.tickCount));
+		aim = shown == null || !shown.landed() ? null : new Aim(shown.touch(), delay.ticks());
 	}
 
 	public void onMotion(int entity, Vec3 movement) {
@@ -119,8 +137,14 @@ public final class LiveLeap {
 		LeapWatch.Leap leap = watch.onMotion(movement.x, movement.y, movement.z, System.currentTimeMillis());
 		if (leap == null) return;
 		log.accept(leap);
+		launchTicks = player.tickCount - leap.use().tick();
 		if (!leap.clean() || !settings.get().isLeap()) return;
+		flightAim = aim;
 		flying = true;
+		flightRing = null;
+		flightPush = null;
+		steady = true;
+		landingPath = null;
 		flightSword = leap.use().sword();
 		flightTicks = 0;
 	}
@@ -142,6 +166,7 @@ public final class LiveLeap {
 		LeapWatch.Leap leap = watch.confirmed(System.currentTimeMillis());
 		if (leap != null && settings.get().isLeap()) {
 			book = book.learn(leap.use().kind(), leap.sample());
+			delay.add(leap, launchTicks);
 			save();
 		}
 		LocalPlayer player = client.player;
@@ -151,6 +176,10 @@ public final class LiveLeap {
 		}
 		if (!flying) return;
 		flightTicks++;
+		if (flightTicks >= LIFT_OFF_TICKS && player.onGround() && flightRing != null) {
+			boolean keys = flightPush.airX() != 0 || flightPush.airZ() != 0;
+			landingLog.accept(new Landing(flightAim, flightRing, player.position(), launchTicks, keys, steady));
+		}
 		if (flightTicks >= LIFT_OFF_TICKS && player.onGround() || flightTicks > LeapPath.MAX_TICKS || player.isInWater() || player.isInLava()) {
 			flying = false;
 		}
@@ -178,7 +207,7 @@ public final class LiveLeap {
 		float friction = LeapPath.modified(level.getBlockState(player.getBlockPosBelowThatAffectsMyMovement()).getBlock().getFriction(),
 				(float) player.getAttributeValue(Attributes.FRICTION_MODIFIER));
 		LeapPath.Body body = LeapPath.Body.of(player.getGravity(), (float) player.getAttributeValue(Attributes.AIR_DRAG_MODIFIER));
-		LeapPath.Push push = LeapPath.Push.of(player.xxa, player.zza, player.getYRot(), player.isSprinting(), player.getSpeed(), friction);
+		LeapPath.Push push = push(player, friction);
 		LeapPath.World world = world(player, level);
 		int color = OPAQUE | look.leapRgb();
 		if (flying && sword.equals(flightSword)) {
@@ -189,6 +218,11 @@ public final class LiveLeap {
 						friction), body, push, world, LeapPath.MAX_TICKS);
 				landingPlayer = player;
 				landingTick = player.tickCount;
+				if (flightRing == null) {
+					flightRing = landingPath.touch();
+					flightPush = push;
+				}
+				if (push.airX() != flightPush.airX() || push.airZ() != flightPush.airZ()) steady = false;
 			}
 			landing = landingPath;
 			if (landing.landed()) {
@@ -201,10 +235,11 @@ public final class LiveLeap {
 		if (launch == null) return;
 		double[] speed = LeapWatch.velocity(launch, player.getViewYRot(partial));
 		Vec3 at = player.getPosition(partial);
-		Arc key = new Arc(new LeapPath.Start(new LeapPath.Point(at.x, at.y, at.z), speed[0], speed[1], speed[2], player.onGround(), friction), body, push,
-				player.tickCount);
+		Vec3 now = player.getDeltaMovement();
+		Arc key = new Arc(new LeapPath.Start(new LeapPath.Point(at.x, at.y, at.z), now.x, now.y, now.z, player.onGround(), friction),
+				new LeapPath.Launch(delay.ticks(), speed[0], speed[1], speed[2]), body, push, player.tickCount);
 		if (!key.equals(arc)) {
-			arcPath = LeapPath.simulate(key.start(), body, push, world, LeapPath.MAX_TICKS);
+			arcPath = LeapPath.simulate(key.start(), key.launch(), body, push, world, LeapPath.MAX_TICKS);
 			arc = key;
 		}
 		LeapPath.Path path = arcPath;
@@ -225,11 +260,18 @@ public final class LiveLeap {
 		if (path.landed()) Gizmos.circle(vec(path.end()).add(0, RING_ABOVE, 0), RING, GizmoStyle.stroke(color, WIDTH));
 	}
 
+	private static LeapPath.Push push(LocalPlayer player, float friction) {
+		LeapPath.Push push = LeapPath.Push.of(player.xxa, player.zza, player.getYRot(), player.isSprinting(), player.getSpeed(), friction);
+		if (!player.input.keyPresses.jump()) return push;
+		double power = player.getAttributeValue(Attributes.JUMP_STRENGTH) + player.getJumpBoostPower();
+		return push.jumping(LeapPath.Jump.of(power, player.getYRot(), player.isSprinting()));
+	}
+
 	private static LeapPath.World world(LocalPlayer player, Level level) {
 		var size = player.getDimensions(player.getPose());
 		float frictionModifier = (float) player.getAttributeValue(Attributes.FRICTION_MODIFIER);
 		boolean sneaking = player.isShiftKeyDown();
-		double maxDownStep = player.maxUpStep();
+		double maxStep = player.maxUpStep();
 		return new LeapPath.World() {
 			@Override
 			public double[] move(double x, double y, double z, double dx, double dy, double dz) {
@@ -237,7 +279,24 @@ public final class LiveLeap {
 				Vec3 delta = new Vec3(dx, dy, dz);
 				AABB box = size.makeBoundingBox(x, y, z);
 				Vec3 moved = delta.lengthSqr() == 0 ? delta : Entity.collideBoundingBox(player, delta, box, level, List.of());
+				if (dy < 0 && moved.y != dy && (moved.x != dx || moved.z != dz)) moved = stepUp(box, delta, moved);
 				return new double[] {moved.x, moved.y, moved.z};
+			}
+
+			// Entity.collide's climb onto slabs and stairs, which collideBoundingBox leaves out
+			private Vec3 stepUp(AABB box, Vec3 delta, Vec3 moved) {
+				AABB grounded = box.move(0, moved.y, 0);
+				double[] heights = Entity.collectAllColliders(player, level, grounded.expandTowards(delta.x, maxStep, delta.z)).stream()
+						.flatMapToDouble(shape -> shape.getCoords(Direction.Axis.Y).doubleStream())
+						.map(y -> y - grounded.minY)
+						.filter(height -> height >= 0 && height <= maxStep)
+						.sorted()
+						.toArray();
+				for (double height : heights) {
+					Vec3 step = Entity.collideBoundingBox(player, new Vec3(delta.x, height, delta.z), grounded, level, List.of());
+					if (step.horizontalDistanceSqr() > moved.horizontalDistanceSqr()) return step.add(0, moved.y, 0);
+				}
+				return moved;
 			}
 
 			@Override
@@ -280,7 +339,7 @@ public final class LiveLeap {
 			}
 
 			private boolean canFall(AABB box, double dx, double dz) {
-				return level.noCollision(player, new AABB(box.minX + 1.0E-7 + dx, box.minY - maxDownStep - 1.0E-7, box.minZ + 1.0E-7 + dz,
+				return level.noCollision(player, new AABB(box.minX + 1.0E-7 + dx, box.minY - maxStep - 1.0E-7, box.minZ + 1.0E-7 + dz,
 						box.maxX - 1.0E-7 + dx, box.minY, box.maxZ - 1.0E-7 + dz));
 			}
 		};

@@ -112,14 +112,13 @@ final class LeapShots {
 		server.runCommand("item replace entity @a weapon.mainhand with minecraft:golden_sword[minecraft:custom_data={id:\"LEAPING_SWORD\"}]");
 
 		leapStart(context, server, TEST_PITCH);
-		context.getInput().holdKey(options -> options.keyUp);
-		context.waitTicks(3);
-		leap(context, server);
-		context.waitFor(mc -> Surveyor.LEAP.landing() != null, 40);
-		context.waitTicks(2);
-		LeapPath.Point held = landing(context, "forward held");
-		close(held, land(context), "forward held");
-		context.getInput().releaseKey(options -> options.keyUp);
+		walkingLeap(context, server, "walking");
+		for (int row = 1; row <= 3; row++) {
+			server.runCommand("fill -4 200 " + row + " 4 200 3 minecraft:smooth_stone_slab");
+			leapStart(context, server, TEST_PITCH);
+			walkingLeap(context, server, "walking onto a slab at " + row);
+			server.runCommand("fill -4 200 1 4 200 3 minecraft:air");
+		}
 
 		leapStart(context, server, TEST_PITCH);
 		context.getInput().holdKey(options -> options.keyShift);
@@ -204,6 +203,22 @@ final class LeapShots {
 		});
 	}
 
+	private static void walkingLeap(ClientGameTestContext context, TestServerContext server, String what) {
+		context.getInput().holdKey(options -> options.keyUp);
+		context.waitTicks(5);
+		LeapPath.Point aimed = predicted(context, what);
+		leap(context, server);
+		context.waitFor(mc -> Surveyor.LEAP.landing() != null, 40);
+		LeapPath.Point ring = landing(context, what);
+		context.waitFor(mc -> !mc.player.onGround(), 40);
+		context.waitFor(mc -> mc.player.onGround(), 200);
+		context.getInput().releaseKey(options -> options.keyUp);
+		LeapPath.Point stopped = stop(context);
+		context.waitTicks(10);
+		close(ring, stopped, what + ", in the air");
+		close(aimed, stopped, what + ", at the click");
+	}
+
 	private static LeapPath.Point predicted(ClientGameTestContext context, String what) {
 		LeapPath.Path path = context.computeOnClient(mc -> Surveyor.LEAP.shown());
 		if (path == null || !path.landed()) throw new AssertionError("No landing ring, " + what);
@@ -219,13 +234,11 @@ final class LeapShots {
 	private static LeapPath.Point land(ClientGameTestContext context) {
 		context.waitFor(mc -> !mc.player.onGround(), 40);
 		context.waitFor(mc -> mc.player.onGround(), 200);
-		double last = Double.NaN;
-		for (int tick = 0; tick < 100; tick++) {
-			double speed = context.computeOnClient(mc -> mc.player.getDeltaMovement().horizontalDistance());
-			if (speed * speed < 9.0E-6 || Math.abs(speed - last) < 0.005) break;
-			last = speed;
-			context.waitTicks(1);
-		}
+		return stop(context);
+	}
+
+	private static LeapPath.Point stop(ClientGameTestContext context) {
+		context.waitFor(mc -> mc.player.getDeltaMovement().horizontalDistanceSqr() < 9.0E-6, 100);
 		LeapPath.Point at = context.computeOnClient(mc -> new LeapPath.Point(mc.player.getX(), mc.player.getY(), mc.player.getZ()));
 		context.waitTicks(10);
 		return at;

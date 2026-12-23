@@ -55,7 +55,9 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.leap.LeapPath;
 import dev.skysurveyor.leap.LeapWatch;
+import dev.skysurveyor.leap.LiveLeap;
 import dev.skysurveyor.mixin.BossHealthOverlayAccessor;
 import dev.skysurveyor.mixin.PlayerTabOverlayAccessor;
 import dev.skysurveyor.settings.LiveSettings;
@@ -345,7 +347,27 @@ public final class ShaftRecorder {
 		json.addProperty("delay", leap.delay());
 		json.addProperty("clean", leap.clean());
 		json.addProperty("sneak", leap.use().sneaking());
+		json.addProperty("clicks", leap.clicks());
 		write(json);
+	}
+
+	public void onLeapLanding(LiveLeap.Landing landing) {
+		if (writer == null) return;
+		JsonObject json = event("leap_landing");
+		addPosition(json, landing.touched());
+		if (landing.aim() != null) {
+			json.addProperty("aim_off", off(landing.aim().touch(), landing.touched()));
+			json.addProperty("aim_delay_ticks", landing.aim().delay());
+		}
+		json.addProperty("ring_off", off(landing.ring(), landing.touched()));
+		json.addProperty("delay_ticks", landing.delay());
+		json.addProperty("keys", landing.keys());
+		json.addProperty("steady", landing.steady());
+		write(json);
+	}
+
+	private static double off(LeapPath.Point ring, Vec3 touched) {
+		return Math.round(touched.distanceTo(new Vec3(ring.x(), ring.y(), ring.z())) * 100) / 100.0;
 	}
 
 	public void onEntryFailed(long since) {

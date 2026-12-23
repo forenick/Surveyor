@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.171
+- Fixed the leap arc and landing ring being off while you walk, strafe or jump.
+
 ### 0.30.0-alpha.167
 - Fixed typed text getting lost when you close the settings, entry title or portal screen right after.
 - Fixed the HUD layout being replaced when the HUD editor was opened right at startup.

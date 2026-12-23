@@ -9,13 +9,13 @@ public final class LeapWatch {
 	static final double SAME_LOOK = 2;
 	static final double SIDE_SHARE = 0.05;
 
-	public record Use(String sword, double yaw, double pitch, boolean onGround, boolean sneaking, long at) {
+	public record Use(String sword, double yaw, double pitch, boolean onGround, boolean sneaking, long at, int tick) {
 		public String kind() {
 			return LeapBook.kind(sword, sneaking, onGround);
 		}
 	}
 
-	public record Leap(Use use, double vx, double vy, double vz, long delay, double forward, double side, boolean clean) {
+	public record Leap(Use use, double vx, double vy, double vz, long delay, double forward, double side, boolean clean, int clicks) {
 		public LeapBook.Sample sample() {
 			return new LeapBook.Sample(use.pitch(), forward, vy);
 		}
@@ -45,7 +45,7 @@ public final class LeapWatch {
 		double speed = Math.sqrt(vx * vx + vy * vy + vz * vz);
 		boolean clean = oneLook && Math.abs(side) <= speed * SIDE_SHARE && last.pitch() >= -LeapBook.STEEP && last.pitch() <= LeapBook.STEEP
 				&& forward > 0;
-		Leap leap = new Leap(last, vx, vy, vz, now - last.at(), forward, side, clean);
+		Leap leap = new Leap(last, vx, vy, vz, now - last.at(), forward, side, clean, count);
 		open = clean ? leap : null;
 		openUses = count;
 		openAt = now;

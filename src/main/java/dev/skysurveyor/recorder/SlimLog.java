@@ -16,7 +16,7 @@ import dev.skysurveyor.detection.TextPatterns;
 public final class SlimLog {
 	// lines the mod makes itself. a new type that is not in here only reaches the Developer log
 	private static final Set<String> OURS = Set.of("start", "stop", "settings", "patterns", "world_change", "mark", "error", "live", "live_entry",
-			"gear_seen", "enter_click", "entry_failed", "leap");
+			"gear_seen", "enter_click", "entry_failed", "leap", "leap_landing");
 	private static final List<String> NAMES = List.of("chat.", "badge.", "recorder.");
 	private static final Set<String> TOO_LOOSE = Set.of("effect.screen_name", "gear.pet_name", "deployable.stand");
 	private static final int MAX_SEEN = 4_000;
