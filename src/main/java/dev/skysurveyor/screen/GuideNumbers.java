@@ -157,7 +157,7 @@ final class GuideNumbers {
 		boolean picked = Surveyor.SETTINGS.get().calculator().spawnGem() != null;
 		int at = tip.indexOf("");
 		tip.add(at++, gem == null ? "§8No spawn gem mined in this range"
-				: "§7" + id.format(num.value()) + " of your shafts are " + names.colorCode(gem) + names.name(gem));
+				: "§7" + id.format(num.value()) + " of your " + (picked ? names.colorCode(gem) + names.name(gem) + "§7 portals give that gem" : "portals give the gem you mined last"));
 		tip.add(at, picked ? "§eSpawn gem picked by you, pick Tracked to undo" : "§8Click the gem to pick your own");
 		return tip;
 	}

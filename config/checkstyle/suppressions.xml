@@ -6,7 +6,7 @@
 	<!-- Methods from before the limits. The numbers only go down: made one smaller? Lower it here, or remove the line. -->
 	<suppress checks="CyclomaticComplexity" files="calc[\\/]Layouts\.java$" message="Complexity is 26\b"/>
 	<suppress checks="CyclomaticComplexity" files="calc[\\/]Learner\.java$" message="Complexity is 31\b"/>
-	<suppress checks="CyclomaticComplexity" files="calc[\\/]Learner\.java$" message="Complexity is 38\b"/>
+	<suppress checks="CyclomaticComplexity" files="calc[\\/]Learner\.java$" message="Complexity is 37\b"/>
 	<suppress checks="CyclomaticComplexity" files="calc[\\/]MathSheet\.java$" message="Complexity is 35\b"/>
 	<suppress checks="MethodLength" files="calc[\\/]MathSheet\.java$" message="live length is 118 lines\b"/>
 	<suppress checks="MethodLength" files="calc[\\/]MathSheet\.java$" message="yours length is 105 lines\b"/>

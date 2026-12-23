@@ -756,6 +756,22 @@ class LearnerTest {
 	}
 
 	@Test
+	void everyGemYouSpawnOnGetsItsShareOfTheOdds() {
+		List<JournalEntry> skips = skips(1_000_000_000L, 20, 100_000);
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i < skips.size(); i++) {
+			boolean onyx = i % 5 < 2;
+			String type = i < 5 ? onyx ? "ONYX_1" : "PERI_1" : "RUBY_1";
+			entries.add(EntryBuilder.from(skips.get(i)).spawnBlock(onyx ? "black_stained_glass" : "green_stained_glass").shaftId(type).build());
+		}
+		YourNumbers numbers = learn(List.of(new SessionSummary(1_000_000_000L, entries)), Map.of());
+		double other = 0.75 / 16;
+		assertEquals(0.6 * 0.25 + 0.4 * other, ShaftModel.typeChance(numbers, "PERI", DATA), 1e-9);
+		assertEquals(0.4 * 0.25 + 0.6 * other, ShaftModel.typeChance(numbers, "ONYX", DATA), 1e-9);
+		assertEquals(other, ShaftModel.typeChance(numbers, "RUBY", DATA), 1e-9);
+	}
+
+	@Test
 	void spawnGemFromTheSavedSpawnBlock() {
 		long session = 1_000_000_000L;
 		List<JournalEntry> skips = skips(session, 14, 100_000);
@@ -768,9 +784,13 @@ class LearnerTest {
 		YourNumbers numbers = learn(List.of(session(session, entries).mining(mining).build()), Map.of());
 		assertEquals("PERI", numbers.spawnGem());
 		double rule = Learner.spawnRule(DATA);
-		assertEquals((3 + 11 * rule) / 20, numbers.get(NumberId.SPAWN_GEM), 1e-9);
-		assertEquals(3.0 / 9, numbers.num(NumberId.SPAWN_GEM).tracked(), 1e-9);
-		assertEquals(9, numbers.num(NumberId.SPAWN_GEM).basis());
+		double hit = (5 + 8 * rule) / 20;
+		assertEquals(hit, numbers.get(NumberId.SPAWN_GEM), 1e-9, "3 of 9 on Peridot and 2 of 3 on Jade");
+		assertEquals(5.0 / 12, numbers.num(NumberId.SPAWN_GEM).tracked(), 1e-9);
+		assertEquals(12, numbers.num(NumberId.SPAWN_GEM).basis());
+		assertEquals(0.75 * hit + 0.25 * (1 - hit) / 16, ShaftModel.typeChance(numbers, "PERI", DATA), 1e-9);
+		assertEquals(0.25 * hit + 0.75 * (1 - hit) / 16, ShaftModel.typeChance(numbers, "JADE", DATA), 1e-9);
+		assertEquals((1 - hit) / 16, ShaftModel.typeChance(numbers, "RUBY", DATA), 1e-9);
 		List<JournalEntry> few = new ArrayList<>(skips.subList(0, 6));
 		for (int i = 6; i < 14; i++) few.add(entries.get(i));
 		numbers = learn(List.of(session(session, few).mining(mining).build()), Map.of());
@@ -791,7 +811,7 @@ class LearnerTest {
 		assertEquals((3 + 11 * rule) / 20, numbers.get(NumberId.SPAWN_GEM), 1e-9);
 		numbers = input(all).outside(100_000.0).spawnGem("NOPE").learn();
 		assertEquals("PERI", numbers.spawnGem());
-		assertEquals((3 + 11 * rule) / 20, numbers.get(NumberId.SPAWN_GEM), 1e-9);
+		assertEquals(hit, numbers.get(NumberId.SPAWN_GEM), 1e-9);
 	}
 
 	private static Learner.Input picked(List<JournalEntry> entries, Map<String, Double> typed, String gem) {

@@ -661,7 +661,7 @@ public final class MathSheet {
 		if (spawnGem == null) {
 			lines.add(Sum.of(Part.of("Shaft type"), "1 ÷ shaft types", List.of(Part.of("1 ÷ "), game(Format.number(Math.round(types)), "Shaft types",
 					"Wiki, Glacite Mineshafts")), Part.of(pct(type, 2)), type, x -> 1 / x[0], types));
-		} else if (spawnGem.equals(gem.code()) && n.num(NumberId.SPAWN_GEM).source() == Source.START) {
+		} else if (n.spawnShare(gem.code()) == 1 && n.num(NumberId.SPAWN_GEM).source() == Source.START) {
 			double weight = data.value("type_weight");
 			double last = data.value("last_block_weight");
 			lines.add(Sum.of(Part.of("Shaft type"), "your spawn gem, last block rule: (weight + last block) ÷ (types × weight + last block)",
@@ -670,14 +670,13 @@ public final class MathSheet {
 							game(Format.number(Math.round(types)), "Shaft types", "Wiki, Glacite Mineshafts"), Part.of(" × " + plainNumber(weight) + " + "
 									+ plainNumber(last) + ")")),
 					Part.of(pct(type, 2)), type, x -> (x[0] + x[1]) / (x[2] * x[0] + x[1]), weight, last, types));
-		} else if (spawnGem.equals(gem.code())) {
-			lines.add(Sum.of(Part.of("Shaft type"), "your spawn gem", List.of(num(NumberId.SPAWN_GEM, Format.percent(n.get(NumberId.SPAWN_GEM)))),
-					Part.of(pct(type, 2)), type, x -> x[0], n.get(NumberId.SPAWN_GEM)));
 		} else {
-			lines.add(Sum.of(Part.of("Shaft type"), "(100% − spawn gem share) ÷ " + Math.round(types - 1),
-					List.of(Part.of("(100% − "), num(NumberId.SPAWN_GEM, Format.percent(n.get(NumberId.SPAWN_GEM))), Part.of(") ÷ "),
+			double last = n.spawnShare(gem.code());
+			Part own = num(NumberId.SPAWN_GEM, Format.percent(n.get(NumberId.SPAWN_GEM)));
+			lines.add(Sum.of(Part.of("Shaft type"), "portals on this gem × spawn gem + the rest × (100% − spawn gem) ÷ " + Math.round(types - 1),
+					List.of(Part.of(pct(last, 1) + " × "), own, Part.of(" + " + pct(1 - last, 1) + " × (100% − "), own, Part.of(") ÷ "),
 							game(Format.number(Math.round(types - 1)), "Shaft types", Math.round(types) + ", the rest share it. Wiki, Glacite Mineshafts")),
-					Part.of(pct(type, 2)), type, x -> (1 - x[0]) / (x[1] - 1), n.get(NumberId.SPAWN_GEM), types));
+					Part.of(pct(type, 2)), type, x -> x[0] * x[1] + (1 - x[0]) * (1 - x[1]) / (x[2] - 1), last, n.get(NumberId.SPAWN_GEM), types));
 		}
 		boolean multi = c.layouts().size() > 1;
 		if (multi) {
@@ -971,7 +970,7 @@ public final class MathSheet {
 		yourLine(lines, NumberId.FREEZE, "cold pace of the shafts you froze in or left at " + FreezeClock.MIN_EXIT_COLD + " cold or more, " + ColdModel.CAMPFIRE_COLD
 				+ " more cold per full campfire, middle", freezes);
 		yourLine(lines, NumberId.CAMPFIRE, ColdModel.CAMPFIRE_COLD + " more cold at your Freeze after pace", "Freeze after");
-		mixLine(lines, NumberId.SPAWN_GEM, "your spawn gem's share of the shafts its portals gave", range, "the last block rule");
+		mixLine(lines, NumberId.SPAWN_GEM, "portals that gave the gem you mined last", range, "the last block rule");
 		mixLine(lines, NumberId.EXTRA_CORPSE, "shafts with an extra corpse", every, "the starting value");
 		mixLine(lines, NumberId.LAPIS_SHARE, "Lapis ÷ corpses, Vanguard out", every, "the starting value");
 		yourLine(lines, NumberId.EXTRA_ROLL, "corpses with a bonus drop, from " + Learner.MIN_LOOTS, every);

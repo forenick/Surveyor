@@ -256,11 +256,11 @@ public final class Learner {
 			put(tracked, NumberId.FREEZE, new Tracked(ColdModel.secondsUntil(ColdModel.FREEZE_COLD, prior.perCold()), prior.shafts(), "shafts"));
 		}
 		String picked = in.spawnGem() != null && data.gems().stream().anyMatch(g -> g.code().equals(in.spawnGem())) ? in.spawnGem() : null;
-		Portals portals = portals(entries, data);
-		String byPortals = portals.total() >= MIN_SHAFTS ? portals.most(data) : null;
+		Portals portals = Portals.of(entries, data);
+		String byPortals = portals.enough() ? portals.most(data) : null;
 		String guess = byPortals != null ? null : spawnGem(StatsRange.flat(in.sessions(), SessionSummary::mining), in.patterns(), data);
 		String spawnGem = picked != null ? picked : byPortals != null ? byPortals : guess != null ? guess : portals.most(data);
-		int[] own = spawnGem == null ? null : portals.byGem().get(spawnGem);
+		int[] own = portals.own(spawnGem, picked == null);
 		if (own != null) {
 			put(tracked, NumberId.SPAWN_GEM, mixed(NumberId.SPAWN_GEM, (double) own[1] / own[0], own[0], spawnRule(data), "portals", mixes));
 		} else if (guess != null && entries.size() >= MIN_SHAFTS && (picked == null || picked.equals(guess))) {
@@ -291,7 +291,8 @@ public final class Learner {
 		if (otherSpawn != null && out.get(NumberId.SPAWN).source() == Source.TRACKED) {
 			out.put(NumberId.SPAWN, out.get(NumberId.SPAWN).withDetail(new OtherSpawn(middle ? AverageSpawn.AVERAGE : AverageSpawn.MIDDLE, otherSpawn.value())));
 		}
-		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states, flasks)).withSpeed(speed);
+		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states, flasks)).withSpeed(speed)
+				.withSpawnShare(portals.shares(picked));
 		shafts.used().addAll(perState.used());
 		return new Learned(Layouts.learn(numbers, shafts, allTime, in.typed(), data), shafts.used());
 	}
@@ -838,31 +839,6 @@ public final class Learner {
 			}
 		}
 		return loots >= MIN_LOOTS ? new Tracked((double) bonus / loots, loots, "corpses") : null;
-	}
-
-	private record Portals(Map<String, int[]> byGem, int total) {
-		String most(GameData data) {
-			String best = null;
-			for (GameData.Gem gem : data.gems()) {
-				int[] counts = byGem.get(gem.code());
-				if (counts != null && (best == null || counts[0] > byGem.get(best)[0])) best = gem.code();
-			}
-			return best;
-		}
-	}
-
-	private static Portals portals(List<JournalEntry> entries, GameData data) {
-		Map<String, int[]> byGem = new HashMap<>();
-		int total = 0;
-		for (JournalEntry entry : entries) {
-			GameData.Gem gem = data.gemOfBlock(entry.spawnBlock());
-			if (gem == null) continue;
-			total++;
-			int[] counts = byGem.computeIfAbsent(gem.code(), code -> new int[2]);
-			counts[0]++;
-			if (gem.code().equals(entry.shaftType())) counts[1]++;
-		}
-		return new Portals(byGem, total);
 	}
 
 	static String spawnGem(List<MiningEntry> mining, TextPatterns patterns, GameData data) {

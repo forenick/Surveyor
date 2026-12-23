@@ -6,7 +6,12 @@ import java.util.Map;
 
 import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 
-public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed, Num level) {
+public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed, Num level,
+		Map<String, Double> spawnShare) {
+	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed, Num level) {
+		this(numbers, spawnGem, fiesta, layouts, speed, level, Map.of());
+	}
+
 	public enum Source {
 		TRACKED(Mark.TRACKED),
 		SET(Mark.SET),
@@ -198,7 +203,7 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	}
 
 	public YourNumbers withLayouts(Map<String, LayoutNum> value, Num level) {
-		return new YourNumbers(numbers, spawnGem, fiesta, value, speed, level);
+		return new YourNumbers(numbers, spawnGem, fiesta, value, speed, level, spawnShare);
 	}
 
 	public YourNumbers withLayouts(Map<String, LayoutNum> value) {
@@ -206,17 +211,26 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	}
 
 	public YourNumbers withSpeed(Speed value) {
-		return new YourNumbers(numbers, spawnGem, fiesta, layouts, value, level);
+		return new YourNumbers(numbers, spawnGem, fiesta, layouts, value, level, spawnShare);
 	}
 
 	public YourNumbers withNum(NumberId id, Num num) {
 		Map<NumberId, Num> map = new EnumMap<>(numbers);
 		map.put(id, num);
-		return new YourNumbers(map, spawnGem, fiesta, layouts, speed, level);
+		return new YourNumbers(map, spawnGem, fiesta, layouts, speed, level, spawnShare);
 	}
 
 	YourNumbers withSpawnGem(String value) {
-		return new YourNumbers(numbers, value, fiesta, layouts, speed, level);
+		return new YourNumbers(numbers, value, fiesta, layouts, speed, level, spawnShare);
+	}
+
+	// share of your portals per last block, empty = all of them on the spawn gem
+	YourNumbers withSpawnShare(Map<String, Double> value) {
+		return new YourNumbers(numbers, spawnGem, fiesta, layouts, speed, level, Map.copyOf(value));
+	}
+
+	double spawnShare(String gem) {
+		return spawnShare.isEmpty() ? gem.equals(spawnGem) ? 1 : 0 : spawnShare.getOrDefault(gem, 0.0);
 	}
 
 	public Num num(NumberId id) {
