@@ -28,7 +28,7 @@ class LeapPathTest {
 	private static LeapPath.World room(double floor, double ceiling, double wallX) {
 		return new LeapPath.World() {
 			@Override
-			public double[] move(double x, double y, double z, double dx, double dy, double dz) {
+			public double[] move(double x, double y, double z, double dx, double dy, double dz, boolean onGround) {
 				double toY = Math.max(floor, Math.min(ceiling, y + dy));
 				double toX = Math.min(wallX, x + dx);
 				return new double[] {toX == x + dx ? dx : toX - x, toY == y + dy ? dy : toY - y, dz};
@@ -139,7 +139,7 @@ class LeapPathTest {
 	void stopsWhereTheWorldIsNotLoaded() {
 		LeapPath.World edge = new LeapPath.World() {
 			@Override
-			public double[] move(double x, double y, double z, double dx, double dy, double dz) {
+			public double[] move(double x, double y, double z, double dx, double dy, double dz, boolean onGround) {
 				return x > 3 ? null : new double[] {dx, dy, dz};
 			}
 
@@ -157,7 +157,7 @@ class LeapPathTest {
 	void waterEndsThePath() {
 		LeapPath.World pond = new LeapPath.World() {
 			@Override
-			public double[] move(double x, double y, double z, double dx, double dy, double dz) {
+			public double[] move(double x, double y, double z, double dx, double dy, double dz, boolean onGround) {
 				return new double[] {dx, dy, dz};
 			}
 
@@ -287,8 +287,8 @@ class LeapPathTest {
 		LeapPath.World stone = room(0, 100, 100);
 		LeapPath.World ice = new LeapPath.World() {
 			@Override
-			public double[] move(double x, double y, double z, double dx, double dy, double dz) {
-				return stone.move(x, y, z, dx, dy, dz);
+			public double[] move(double x, double y, double z, double dx, double dy, double dz, boolean onGround) {
+				return stone.move(x, y, z, dx, dy, dz, onGround);
 			}
 
 			@Override
@@ -324,10 +324,30 @@ class LeapPathTest {
 	}
 
 	@Test
+	void aLeapFromTheGroundUnderALowCeilingSlidesOn() {
+		LeapPath.World low = new LeapPath.World() {
+			@Override
+			public double[] move(double x, double y, double z, double dx, double dy, double dz, boolean onGround) {
+				if (dy > 0) return onGround ? new double[] {dx, 0, dz} : new double[] {0, dy, 0};
+				return new double[] {dx, Math.max(-y, dy), dz};
+			}
+
+			@Override
+			public boolean fluid(double x, double y, double z) {
+				return false;
+			}
+		};
+		Path path = LeapPath.simulate(from(2, 0.7, 0, true, STONE), VANILLA, Push.NONE, low, LeapPath.MAX_TICKS);
+		assertEquals(2, path.touchIndex());
+		assertEquals(0, path.end().y());
+		assertTrue(path.end().x() > 3);
+	}
+
+	@Test
 	void sneakStopsAtTheEdge() {
 		LeapPath.World ledge = new LeapPath.World() {
 			@Override
-			public double[] move(double x, double y, double z, double dx, double dy, double dz) {
+			public double[] move(double x, double y, double z, double dx, double dy, double dz, boolean onGround) {
 				return new double[] {dx, Math.max(0, y + dy) - y, dz};
 			}
 

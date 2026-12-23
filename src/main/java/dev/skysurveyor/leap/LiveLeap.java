@@ -287,19 +287,23 @@ public final class LiveLeap {
 		double maxStep = player.maxUpStep();
 		return new LeapPath.World() {
 			@Override
-			public double[] move(double x, double y, double z, double dx, double dy, double dz) {
+			public double[] move(double x, double y, double z, double dx, double dy, double dz, boolean onGround) {
 				if (y < level.getMinY() || !level.isLoaded(BlockPos.containing(x, y, z))) return null;
 				Vec3 delta = new Vec3(dx, dy, dz);
 				AABB box = size.makeBoundingBox(x, y, z);
 				Vec3 moved = delta.lengthSqr() == 0 ? delta : Entity.collideBoundingBox(player, delta, box, level, List.of());
-				if (dy < 0 && moved.y != dy && (moved.x != dx || moved.z != dz)) moved = stepUp(box, delta, moved);
+				boolean landed = dy < 0 && moved.y != dy;
+				if ((landed || onGround) && (moved.x != dx || moved.z != dz)) moved = stepUp(box, delta, moved, landed);
 				return new double[] {moved.x, moved.y, moved.z};
 			}
 
 			// Entity.collide's climb onto slabs and stairs, which collideBoundingBox leaves out
-			private Vec3 stepUp(AABB box, Vec3 delta, Vec3 moved) {
-				AABB grounded = box.move(0, moved.y, 0);
-				double[] heights = Entity.collectAllColliders(player, level, grounded.expandTowards(delta.x, maxStep, delta.z)).stream()
+			// from the ground it also cuts a leap short: under a low ceiling you slide on instead of going up
+			private Vec3 stepUp(AABB box, Vec3 delta, Vec3 moved, boolean landed) {
+				double down = landed ? moved.y : 0;
+				AABB grounded = box.move(0, down, 0);
+				AABB reach = grounded.expandTowards(delta.x, maxStep, delta.z).expandTowards(0, landed ? 0 : -1.0E-5F, 0);
+				double[] heights = Entity.collectAllColliders(player, level, reach).stream()
 						.flatMapToDouble(shape -> shape.getCoords(Direction.Axis.Y).doubleStream())
 						.map(y -> y - grounded.minY)
 						.filter(height -> height >= 0 && height <= maxStep)
@@ -307,7 +311,7 @@ public final class LiveLeap {
 						.toArray();
 				for (double height : heights) {
 					Vec3 step = Entity.collideBoundingBox(player, new Vec3(delta.x, height, delta.z), grounded, level, List.of());
-					if (step.horizontalDistanceSqr() > moved.horizontalDistanceSqr()) return step.add(0, moved.y, 0);
+					if (step.horizontalDistanceSqr() > moved.horizontalDistanceSqr()) return step.add(0, down, 0);
 				}
 				return moved;
 			}
