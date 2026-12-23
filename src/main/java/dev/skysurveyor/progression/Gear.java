@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.ToLongFunction;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -178,36 +179,33 @@ public final class Gear {
 	}
 
 	public Trees trees(long now) {
-		String shaft = null;
-		long best = 0;
-		for (Map.Entry<String, Tree> e : trees.entrySet()) {
-			long t = e.getValue().shaft();
-			if (t > best && fresh(t, now)) {
-				best = t;
-				shaft = e.getKey();
-			}
-		}
-		String tunnels = null;
-		best = 0;
-		for (Map.Entry<String, Tree> e : trees.entrySet()) {
-			long t = e.getValue().outside();
-			if (t > best && fresh(t, now) && !e.getKey().equals(shaft)) {
-				best = t;
-				tunnels = e.getKey();
-			}
-		}
+		String shaft = loadoutTree(Owned.Place.SHAFT, now);
+		String tunnels = loadoutTree(Owned.Place.TUNNELS, now);
+		if (shaft == null) shaft = newestTree(Tree::shaft, null, now);
+		if (tunnels == null) tunnels = newestTree(Tree::outside, shaft, now);
 		if (shaft == null) shaft = tunnels;
 		if (tunnels == null) tunnels = shaft;
 		if (shaft == null) return Trees.NONE;
 		Map<String, Map<String, Perk>> perks = new LinkedHashMap<>();
-		for (String name : new String[] {shaft, tunnels}) {
-			Map<String, Perk> fresh = new LinkedHashMap<>();
-			trees.get(name).perks().forEach((perk, p) -> {
-				if (fresh(p.at(), now)) fresh.put(perk, p);
-			});
-			perks.put(name, Collections.unmodifiableMap(fresh));
-		}
+		for (String name : new String[] {shaft, tunnels}) perks.put(name, Collections.unmodifiableMap(fresh(trees.get(name).perks(), now)));
 		return new Trees(shaft, tunnels, Collections.unmodifiableMap(perks));
+	}
+
+	private String loadoutTree(Owned.Place place, long now) {
+		Placed placed = loadoutAt(place.key, now);
+		Loadout l = placed == null ? null : loadout(placed.name(), now);
+		Tree t = l == null ? null : trees.get(l.tree());
+		return t != null && fresh(Math.max(t.shaft(), t.outside()), now) ? l.tree() : null;
+	}
+
+	private String newestTree(ToLongFunction<Tree> opened, String not, long now) {
+		String newest = null;
+		for (Map.Entry<String, Tree> e : trees.entrySet()) {
+			long at = opened.applyAsLong(e.getValue());
+			if (at <= 0 || !fresh(at, now) || e.getKey().equals(not)) continue;
+			if (newest == null || at > opened.applyAsLong(trees.get(newest))) newest = e.getKey();
+		}
+		return newest;
 	}
 
 	public boolean activePet(String place, String name, int level, long at) {
@@ -313,8 +311,7 @@ public final class Gear {
 
 	public boolean whole(String menu, long now) {
 		Map<Integer, Page> all = pages.getOrDefault(menu, Map.of());
-		int of = 0;
-		for (Page p : all.values()) of = Math.max(of, p.of());
+		int of = pageCount(menu);
 		if (of == 0) return false;
 		for (int i = 1; i <= of; i++) {
 			Page p = all.get(i);
@@ -339,7 +336,6 @@ public final class Gear {
 		for (int i = 1; i <= pageCount(menu); i++) at = Math.min(at, all.get(i).at());
 		return at;
 	}
-
 
 	public long[] hotmEnds(long now) {
 		Tree newest = null;
@@ -452,6 +448,10 @@ public final class Gear {
 	}
 
 	public Map<String, Perk> perks(long now) {
+		return fresh(perks, now);
+	}
+
+	private static Map<String, Perk> fresh(Map<String, Perk> perks, long now) {
 		Map<String, Perk> out = new LinkedHashMap<>();
 		perks.forEach((name, p) -> {
 			if (fresh(p.at(), now)) out.put(name, p);
