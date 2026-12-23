@@ -109,6 +109,14 @@ public final class LeapPath {
 		return new double[] {x * cos - z * sin, z * cos + x * sin};
 	}
 
+	// half a step either way: moves smoothly between ticks and is on average where a click counts from
+	public static Point glide(Point old, Point now, double partial, boolean onGround, World world) {
+		double share = partial - 0.5;
+		double up = onGround ? 0 : now.y() - old.y();
+		double[] moved = world.move(now.x(), now.y(), now.z(), (now.x() - old.x()) * share, up * share, (now.z() - old.z()) * share);
+		return moved == null ? now : new Point(now.x() + moved[0], now.y() + moved[1], now.z() + moved[2]);
+	}
+
 	public static Path simulate(Start start, Body body, Push push, World world, int maxTicks) {
 		return simulate(start, new Launch(0, start.vx(), start.vy(), start.vz()), body, push, world, maxTicks);
 	}

@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Screenshot;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.leap.LeapPath;
@@ -214,6 +215,7 @@ final class LeapShots {
 		context.getInput().holdKey(options -> options.keyUp);
 		context.waitTicks(5);
 		LeapPath.Point aimed = predicted(context, what);
+		startsAtThePlayer(context, what);
 		leap(context, server);
 		context.waitFor(mc -> Surveyor.LEAP.landing() != null, 40);
 		LeapPath.Point ring = landing(context, what);
@@ -224,6 +226,16 @@ final class LeapShots {
 		context.waitTicks(10);
 		close(ring, stopped, what + ", in the air");
 		close(aimed, stopped, what + ", at the click");
+	}
+
+	// the last frame can be from the tick before
+	private static void startsAtThePlayer(ClientGameTestContext context, String what) {
+		double off = context.computeOnClient(mc -> {
+			LeapPath.Point at = Surveyor.LEAP.shown().points().getFirst();
+			Vec3 start = new Vec3(at.x(), at.y(), at.z());
+			return Math.min(start.distanceTo(mc.player.position()), start.distanceTo(new Vec3(mc.player.xo, mc.player.yo, mc.player.zo)));
+		});
+		if (off > 1e-9) throw new AssertionError("The arc starts " + off + " blocks off the player, " + what);
 	}
 
 	private static LeapPath.Point predicted(ClientGameTestContext context, String what) {

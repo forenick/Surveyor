@@ -239,23 +239,23 @@ public final class LiveLeap {
 		LeapBook.Launch launch = book.launch(LeapBook.kind(sword, player.isShiftKeyDown(), player.onGround()), player.getViewXRot(partial));
 		if (launch == null) return;
 		double[] speed = LeapWatch.velocity(launch, player.getViewYRot(partial));
-		Vec3 at = player.getPosition(partial);
 		Vec3 now = player.getDeltaMovement();
-		Arc key = new Arc(new LeapPath.Start(new LeapPath.Point(at.x, at.y, at.z), now.x, now.y, now.z, player.onGround(), friction),
+		LeapPath.Point at = new LeapPath.Point(player.getX(), player.getY(), player.getZ());
+		Arc key = new Arc(new LeapPath.Start(at, now.x, now.y, now.z, player.onGround(), friction),
 				new LeapPath.Launch(delay.ticks(), speed[0], speed[1], speed[2]), body, push, player.tickCount);
 		if (!key.equals(arc)) {
 			arcPath = LeapPath.simulate(key.start(), key.launch(), body, push, world, LeapPath.MAX_TICKS);
 			arc = key;
 		}
-		LeapPath.Path path = arcPath;
-		shown = path;
+		shown = arcPath;
+		LeapPath.Path path = drawn(key, new LeapPath.Point(player.xo, player.yo, player.zo), partial, world);
 		if (look.isLeapArc()) {
 			List<LeapPath.Point> points = path.points();
 			double radians = Math.toRadians(player.getYRot());
 			double side = client.options.getCameraType().isFirstPerson() ? HAND_SIDE : 0;
 			Vec3 hand = new Vec3(-Math.cos(radians) * side, 0, -Math.sin(radians) * side);
 			int last = points.size() - 1;
-			Vec3 from = at.add(hand);
+			Vec3 from = player.getPosition(partial).add(hand);
 			for (int i = 1; i <= last; i++) {
 				Vec3 to = vec(points.get(i)).add(hand.scale(1 - (double) i / last));
 				Gizmos.line(from, to, color, WIDTH);
@@ -263,6 +263,14 @@ public final class LiveLeap {
 			}
 		}
 		if (path.landed()) Gizmos.circle(vec(path.end()).add(0, RING_ABOVE, 0), RING, GizmoStyle.stroke(color, WIDTH));
+	}
+
+	private LeapPath.Path drawn(Arc exact, LeapPath.Point old, float partial, LeapPath.World world) {
+		LeapPath.Start start = exact.start();
+		LeapPath.Point at = LeapPath.glide(old, start.at(), partial, start.onGround(), world);
+		if (at.equals(start.at())) return arcPath;
+		return LeapPath.simulate(new LeapPath.Start(at, start.vx(), start.vy(), start.vz(), start.onGround(), start.groundFriction()),
+				exact.launch(), exact.body(), exact.push(), world, LeapPath.MAX_TICKS);
 	}
 
 	private static LeapPath.Push push(LocalPlayer player, float friction) {

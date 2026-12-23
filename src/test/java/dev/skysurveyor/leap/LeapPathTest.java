@@ -310,6 +310,20 @@ class LeapPathTest {
 	}
 
 	@Test
+	void drawnStartGlidesAroundTheRealOne() {
+		LeapPath.World room = room(0, 100, 2.1);
+		Point first = new Point(1, 0, 0);
+		Point second = new Point(1.3, 0, 0);
+		Point third = new Point(1.6, 0, 0);
+		assertEquals(second, LeapPath.glide(first, second, 0.5, true, room));
+		assertEquals(1.15, LeapPath.glide(first, second, 0, true, room).x(), 1e-9);
+		assertEquals(LeapPath.glide(first, second, 1, true, room).x(), LeapPath.glide(second, third, 0, true, room).x(), 1e-9);
+		assertEquals(third, LeapPath.glide(third, third, 0.9, true, room));
+		assertEquals(2.1, LeapPath.glide(third, new Point(2, 0, 0), 1, true, room).x(), 1e-9);
+		assertEquals(0, LeapPath.glide(new Point(1, 1, 0), new Point(1, 0.1, 0), 1, false, room).y(), 1e-9);
+	}
+
+	@Test
 	void sneakStopsAtTheEdge() {
 		LeapPath.World ledge = new LeapPath.World() {
 			@Override
