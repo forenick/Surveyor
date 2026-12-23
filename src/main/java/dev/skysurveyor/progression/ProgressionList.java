@@ -504,6 +504,7 @@ public final class ProgressionList {
 
 	private static List<PlanStep> plan(Input in, List<Eligible> eligible, Buys start, List<Cand> first) {
 		List<Spec> specs = new ArrayList<>();
+		BuyOrder<Spec> order = new BuyOrder<>(raw -> replay(in, raw, start), (raw, steps) -> wasted(in, raw, steps, start));
 		Buys now = start;
 		for (int i = 0; i < PLAN_LOOKS; i++) {
 			Cand best = null;
@@ -521,12 +522,7 @@ public final class ProgressionList {
 			}
 			now = after(in, now, best);
 		}
-		List<PlanStep> out = replay(in, specs, start);
-		for (int i = wasted(in, specs, out, start); i >= 0; i = wasted(in, specs, out, start)) {
-			specs.remove(i);
-			out = replay(in, specs, start);
-		}
-		return List.copyOf(out);
+		return order.rows(specs);
 	}
 
 	// the first buy a later one replaces before it earned its extra cost: Flowstate I then III goes straight to III
