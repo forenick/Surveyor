@@ -191,4 +191,12 @@ class GuideProgressTest {
 			for (String line : text) assertFalse(line.contains("·") || line.contains("—") || plain(line).isBlank(), line);
 		}
 	}
+
+	@Test
+	void shaftsLeftBeforeTheCorpseListDontCount() {
+		List<JournalEntry> entries = skips(12).stream().map(e -> EntryBuilder.from(e).corpses(List.of()).build()).toList();
+		GuideProgress progress = progress(entries, Map.of());
+		assertEquals(0, progress.shafts());
+		assertFalse(progress.shaftsIn());
+	}
 }

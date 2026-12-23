@@ -475,4 +475,20 @@ class JournalTest {
 		tracker.onWorldChange(now + 900);
 		assertEquals(-99, entries.get(0).coldAtExit());
 	}
+
+	@Test
+	void theSearchAfterASkippedPortalIsNotTimed() {
+		at(0).hit(true);
+		at(10_000).chat(WOW);
+		at(20_000).hit(true);
+		at(52_000).hit(true);
+		at(2 * MINUTE).hit(true);
+		at(2 * MINUTE + 5_000).chat(WOW);
+		visitShaft(2 * MINUTE + 8_000, "JADE_1");
+		assertNull(entries.get(0).searchMillis(), "the first search and its gems count for this shaft too");
+		at(4 * MINUTE).hit(true);
+		at(4 * MINUTE + 30_000).chat(WOW);
+		visitShaft(4 * MINUTE + 33_000, "JADE_2");
+		assertEquals(30_000L, entries.get(1).searchMillis());
+	}
 }

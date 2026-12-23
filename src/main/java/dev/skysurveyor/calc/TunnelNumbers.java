@@ -94,15 +94,10 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 		for (SessionSummary session : in.sessions()) {
 			if (session.mining().isEmpty() || session.entries().isEmpty()) continue;
 			List<JournalEntry> shaftsThen = session.entries().stream().sorted(Comparator.comparingLong(JournalEntry::enteredAt)).toList();
+			Set<JournalEntry> gemsMissing = gemsMissing(session.mining(), shaftsThen, in.patterns());
 			for (MiningEntry line : session.mining()) {
 				if (line.blocks() == null) continue;
-				JournalEntry ended = null;
-				for (JournalEntry shaft : shaftsThen) {
-					if (line.before(shaft)) {
-						ended = shaft;
-						break;
-					}
-				}
+				JournalEntry ended = endedBy(line, shaftsThen);
 				if (ended == null || !in.teaches(ended)) continue;
 				spawns.add(ended);
 				if (line.cold() != null && line.blocks() > 0) {
@@ -119,7 +114,7 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 				}
 				// blocks an ability throw breaks aren't seen, and estimated gems are a guess
 				boolean byHand = line.ability() == null || MiningMeter.BOOST.equals(line.ability());
-				if (line.estimated() || !byHand || line.blocks() <= 0) continue;
+				if (line.estimated() || !byHand || line.blocks() <= 0 || gemsMissing.contains(ended)) continue;
 				State state = ended.fiesta() == null ? null : flasks.stateOf(ended);
 				add(all, line, ended, in.patterns());
 				if (state != null) add(byState.get(state), line, ended, in.patterns());
@@ -131,6 +126,23 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 				gemsPerBlock(all, byState, in.state(), bases.isEmpty() ? null : Stats.median(bases), data), enough && minedMillis > 0 ? (double) boostMillis / minedMillis : null,
 				enough ? ability : null, shafts, spawns.size(), (int) Math.min(Integer.MAX_VALUE, tunnelBlocks), Collections.unmodifiableMap(coldRes),
 				Collections.unmodifiableList(mix), 1);
+	}
+
+	private static JournalEntry endedBy(MiningEntry line, List<JournalEntry> shafts) {
+		return shafts.stream().filter(line::before).findFirst().orElse(null);
+	}
+
+	private static Set<JournalEntry> gemsMissing(List<MiningEntry> mining, List<JournalEntry> shafts, TextPatterns patterns) {
+		Map<JournalEntry, List<MiningEntry>> lines = new IdentityHashMap<>();
+		for (MiningEntry line : mining) {
+			JournalEntry ended = endedBy(line, shafts);
+			if (ended != null) lines.computeIfAbsent(ended, shaft -> new ArrayList<>()).add(line);
+		}
+		Set<JournalEntry> out = shaftSet();
+		lines.forEach((shaft, mined) -> {
+			if (Learner.gemsMissing(mined, patterns)) out.add(shaft);
+		});
+		return out;
 	}
 
 	// by identity: a record's hash walks every list in it

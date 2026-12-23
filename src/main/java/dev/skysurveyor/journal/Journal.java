@@ -167,7 +167,8 @@ public final class Journal {
 		} else {
 			searching = true;
 			// pity carries on over a break or a restart, the timer starts at 0
-			lateStart = pity >= LATE_PITY;
+			// after a portal you didn't enter, that search and the wait would count for the next shaft too
+			lateStart = pity >= LATE_PITY || portalFoundAt >= 0;
 			searchMillis = 0;
 			timedSearch = null;
 		}

@@ -668,18 +668,21 @@ public final class Learner {
 	}
 
 	private static boolean wholeSpawn(JournalEntry shaft, List<MiningEntry> lines, TextPatterns patterns) {
-		long mined = 0;
+		long mined = lines.stream().filter(line -> line.minedMillis() != null).mapToLong(MiningEntry::minedMillis).sum();
+		// mined longer than the timer ran: a portal before this one wasn't entered, which only restarts the timer
+		return !gemsMissing(lines, patterns) && mined <= shaft.searchMillis() + TIMER_SLACK_MILLIS;
+	}
+
+	// a full sack sends the gems to the stash without a message, so the blocks are there and the gems aren't
+	static boolean gemsMissing(List<MiningEntry> lines, TextPatterns patterns) {
 		int blocks = 0;
 		int withoutGems = 0;
 		for (MiningEntry line : lines) {
-			if (line.minedMillis() != null) mined += line.minedMillis();
 			if (line.blocks() == null) continue;
 			blocks += line.blocks();
-			// a full sack sends the gems to the stash without a message, so the time is there and the coins aren't
 			if (GemYield.fineByGem(line.items(), patterns).isEmpty()) withoutGems += line.blocks();
 		}
-		// mined longer than the timer ran: a portal before this one wasn't entered, which only restarts the timer
-		return withoutGems * 2 <= blocks && mined <= shaft.searchMillis() + TIMER_SLACK_MILLIS;
+		return withoutGems * 2 > blocks;
 	}
 
 	private static SpawnCoins spawnCoins(Input in, Predicate<JournalEntry> counts, Function<MiningEntry, Double> outside) {
@@ -848,10 +851,12 @@ public final class Learner {
 				.map(e -> data.gemByName(e.getKey())).map(GameData.Gem::code).orElse(null);
 	}
 
-	static boolean corpseShaft(JournalEntry entry) {
+	static boolean showedCorpses(JournalEntry entry) {
 		String type = entry.shaftType();
 		// Vanguard shafts always have 1 corpse, and Littlefoot never had an extra one so far
-		return type != null && !type.equals("FAIR") && !type.equals("LITT");
+		if (type == null || type.equals("FAIR") || type.equals("LITT")) return false;
+		// every shaft has a corpse, none means you left before the tab list showed them
+		return !CorpseCounts.of(entry).isEmpty();
 	}
 
 	static int timedSpawns(Input in) {
@@ -877,8 +882,7 @@ public final class Learner {
 		int lapis = 0;
 		int corpses = 0;
 		for (JournalEntry entry : entries) {
-			// every shaft has a corpse, none means you left before the tab list showed them
-			if (!corpseShaft(entry) || CorpseCounts.of(entry).isEmpty()) continue;
+			if (!showedCorpses(entry)) continue;
 			shafts++;
 			if (entry.extraCorpses() > 0) extra++;
 			for (Map.Entry<String, CorpseCount> count : CorpseCounts.of(entry).entrySet()) {

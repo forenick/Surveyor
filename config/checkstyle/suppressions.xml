@@ -10,7 +10,7 @@
 	<suppress checks="CyclomaticComplexity" files="calc[\\/]MathSheet\.java$" message="Complexity is 35\b"/>
 	<suppress checks="MethodLength" files="calc[\\/]MathSheet\.java$" message="live length is 118 lines\b"/>
 	<suppress checks="MethodLength" files="calc[\\/]MathSheet\.java$" message="yours length is 105 lines\b"/>
-	<suppress checks="CyclomaticComplexity" files="calc[\\/]TunnelNumbers\.java$" message="Complexity is 36\b"/>
+	<suppress checks="CyclomaticComplexity" files="calc[\\/]TunnelNumbers\.java$" message="Complexity is 35\b"/>
 	<suppress checks="CyclomaticComplexity" files="detection[\\/]ChatParser\.java$" message="Complexity is 34\b"/>
 	<suppress checks="CyclomaticComplexity" files="hud[\\/]EditHudScreen\.java$" message="Complexity is 21\b"/>
 	<suppress checks="CyclomaticComplexity" files="hud[\\/]EditHudScreen\.java$" message="Complexity is 24\b"/>
@@ -45,8 +45,8 @@
 	<suppress checks="CyclomaticComplexity" files="progression[\\/]ProgressionList\.java$" message="Complexity is 31\b"/>
 	<suppress checks="CyclomaticComplexity" files="progression[\\/]ProgressionList\.java$" message="Complexity is 38\b"/>
 	<suppress checks="CyclomaticComplexity" files="progression[\\/]SetupCost\.java$" message="Complexity is 23\b"/>
-	<suppress checks="CyclomaticComplexity" files="progression[\\/]StatMap\.java$" message="Complexity is 30\b"/>
-	<suppress checks="MethodLength" files="progression[\\/]StatMap\.java$" message="apply length is 98 lines\b"/>
+	<suppress checks="CyclomaticComplexity" files="progression[\\/]StatMap\.java$" message="Complexity is 28\b"/>
+	<suppress checks="MethodLength" files="progression[\\/]StatMap\.java$" message="apply length is 93 lines\b"/>
 	<suppress checks="CyclomaticComplexity" files="report[\\/]LiveReport\.java$" message="Complexity is 21\b"/>
 	<suppress checks="CyclomaticComplexity" files="report[\\/]ReportText\.java$" message="Complexity is 23\b"/>
 	<suppress checks="CyclomaticComplexity" files="report[\\/]SessionView\.java$" message="Complexity is 26\b"/>

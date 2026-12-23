@@ -49,11 +49,12 @@ public final class StatMap {
 					flawedTunnel, boostTunnel, boostRate, lost, wholeX);
 		}
 
-		Context afterFortune(Map<String, Double> stats, Upgrades.Game game) {
-			if (gpbTunnel == null) return this;
-			double more = gemShare * game.baseDrops() * fortune(split(stats).tunnel(), coldTunnel, this) / 100;
-			return new Context(carry, fiesta, coldShaft, coldTunnel, gpbTunnel + more, gemShare, handShare, speedTunnel, pityBlock, chance, boostLevel,
-					boostGemSpeed, flawedTunnel, boostTunnel, boostRate, lost, wholeX);
+		Context afterGems(YourNumbers before, Map<String, Double> stats, Upgrades.Game game) {
+			Sides s = split(stats);
+			double gems = moreGems(before, s, this, game);
+			Double gpb = gpbTunnel == null ? null : gpbTunnel * byFortune(before, s, this, game);
+			return new Context(carry, fiesta, coldShaft, coldTunnel, gpb, gemShare * gems / (1 + gemShare * (gems - 1)), handShare, speedTunnel, pityBlock,
+					chance, boostLevel, boostGemSpeed, flawedTunnel, boostTunnel, boostRate, lost, wholeX);
 		}
 
 		public Context withTicks(boolean carry, boolean lost, double wholeX) {
@@ -94,14 +95,8 @@ public final class StatMap {
 		double minTicks = data.value("min_ticks");
 
 		double coldShaft = c.coldShaft() == null ? meanCold(n) : c.coldShaft();
-		// read before this upgrade's fortune goes in, the coins per spawn below are measured against the old number
-		double gpbTunnel = c.gpbTunnel() == null ? v.get(NumberId.GEMS_PER_BLOCK) : c.gpbTunnel();
 		v.put(NumberId.GEMS_PER_BLOCK, v.get(NumberId.GEMS_PER_BLOCK) + game.baseDrops() * fortune(s.shaft(), coldShaft, c) / 100);
-		double spawnCoins = v.get(NumberId.COINS_PER_SPAWN) * (1 + c.gemShare() * game.baseDrops() * fortune(s.tunnel(), c.coldTunnel(), c) / 100 / gpbTunnel);
-		double flawedTunnel = c.flawedTunnel() == null ? v.get(NumberId.FLAWED) : c.flawedTunnel();
-		double tiers = GemYield.RECIPE - 1;
-		spawnCoins *= 1 + c.gemShare() * tiers * s.tunnel("pristine") / 100 / (1 + tiers * flawedTunnel);
-		v.put(NumberId.COINS_PER_SPAWN, spawnCoins);
+		v.put(NumberId.COINS_PER_SPAWN, v.get(NumberId.COINS_PER_SPAWN) * (1 + c.gemShare() * (moreGems(n, s, c, game) - 1)));
 		v.put(NumberId.FLAWED, v.get(NumberId.FLAWED) + s.shaft("pristine") / 100);
 		// unconfirmed: 1 Gemstone Spread taken as 1% more blocks
 		v.put(NumberId.SPREAD, v.get(NumberId.SPREAD) + s.shaft("gemstone_spread") / 100);
@@ -186,6 +181,18 @@ public final class StatMap {
 			if (!e.getValue().equals(old.get(e.getKey()))) out = out.withNum(e.getKey(), with(n.num(e.getKey()), e.getValue()));
 		}
 		return out.withLayouts(layouts);
+	}
+
+	private static double byFortune(YourNumbers n, Sides s, Context c, Upgrades.Game game) {
+		double perBlock = c.gpbTunnel() == null ? n.get(NumberId.GEMS_PER_BLOCK) : c.gpbTunnel();
+		return 1 + game.baseDrops() * fortune(s.tunnel(), c.coldTunnel(), c) / 100 / perBlock;
+	}
+
+	// how many times the gems of a spawn, in Rough
+	private static double moreGems(YourNumbers n, Sides s, Context c, Upgrades.Game game) {
+		double flawed = c.flawedTunnel() == null ? n.get(NumberId.FLAWED) : c.flawedTunnel();
+		double tiers = GemYield.RECIPE - 1;
+		return byFortune(n, s, c, game) * (1 + tiers * s.tunnel("pristine") / 100 / (1 + tiers * flawed));
 	}
 
 	private static double fortune(Map<String, Double> side, double cold, Context c) {
