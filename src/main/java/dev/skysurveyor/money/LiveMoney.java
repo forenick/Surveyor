@@ -186,7 +186,7 @@ public final class LiveMoney {
 
 	public void onTradeChat(String legacy, long at) {
 		MoneySettings settings = settings();
-		Sale sale = vanguard.onChat(legacy, at, settings.vanguardSalesOn() ? settings.vanguardMinutesUsed() : 0, item -> {
+		Sale sale = vanguard.onChat(legacy, at, settings.vanguardSalesOn() ? settings.vanguardMinutes() : 0, item -> {
 			PriceRules rules = rules();
 			return rules == null ? null : rules.each(item);
 		});

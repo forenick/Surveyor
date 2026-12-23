@@ -7,6 +7,7 @@ import com.google.gson.annotations.SerializedName;
 
 import dev.skysurveyor.util.Format;
 
+import static dev.skysurveyor.settings.Records.clamp;
 import static dev.skysurveyor.settings.Records.or;
 
 public record PortalSettings(Boolean show, Boolean line, String lineColor, Integer lineWidth, LineStyle lineStyle, Boolean box,
@@ -89,10 +90,6 @@ public record PortalSettings(Boolean show, Boolean line, String lineColor, Integ
 
 	private static String argbOr(String value, String fallback) {
 		return Format.argb(value) == null ? fallback : value.toUpperCase(Locale.ROOT);
-	}
-
-	private static int clamp(Integer value, int fallback, int min, int max) {
-		return value == null ? fallback : Math.clamp(value, min, max);
 	}
 
 	public boolean isShow() {

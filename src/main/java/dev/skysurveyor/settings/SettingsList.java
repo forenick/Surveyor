@@ -197,12 +197,12 @@ public final class SettingsList {
 							new Choice<>("Rare corpse drops in Coins / h", "Skeleton Keys and other rare loot.", List.of(
 									new Option<>(RareDrops.AT_AVG, "At their avg", "Each corpse counts its average rare loot."),
 									new Option<>(RareDrops.AS_DROPPED, "As dropped", "What each corpse really dropped.")),
-									s -> s.money().rareDropsUsed(), (s, v) -> s.withMoney(s.money().withRareDrops(v))),
+									s -> s.money().rareDrops(), (s, v) -> s.withMoney(s.money().withRareDrops(v))),
 							new Toggle("Vanguard sales", "Coins from trades after a Vanguard shaft count.",
 									"Coins from trades after a Vanguard shaft count.",
 									s -> s.money().vanguardSalesOn(), (s, v) -> s.withMoney(s.money().withVanguardSales(v)), null, null,
 									new Number("Within", "How long after you leave the shaft.", "", " min", MoneySettings.MIN_VANGUARD_MINUTES,
-											MoneySettings.MAX_VANGUARD_MINUTES, s -> s.money().vanguardMinutesUsed(),
+											MoneySettings.MAX_VANGUARD_MINUTES, s -> s.money().vanguardMinutes(),
 											(s, v) -> s.withMoney(s.money().withVanguardMinutes((int) Math.round(v))))))),
 					new Section("Old shafts", List.of(
 							new Choice<>("Prices for old shafts",

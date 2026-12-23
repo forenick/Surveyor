@@ -4,6 +4,7 @@ import com.google.gson.annotations.SerializedName;
 
 import dev.skysurveyor.money.ItemRules;
 
+import static dev.skysurveyor.settings.Records.clamp;
 import static dev.skysurveyor.settings.Records.or;
 import static dev.skysurveyor.settings.Records.with;
 import static dev.skysurveyor.settings.Records.within;
@@ -30,7 +31,7 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		if (itemRules != null && itemRules.isEmpty()) itemRules = null;
 		rareDrops = or(rareDrops, RareDrops.AT_AVG);
 		vanguardSales = or(vanguardSales, false);
-		vanguardMinutes = vanguardMinutes == null ? 3 : Math.clamp(vanguardMinutes, MIN_VANGUARD_MINUTES, MAX_VANGUARD_MINUTES);
+		vanguardMinutes = clamp(vanguardMinutes, 3, MIN_VANGUARD_MINUTES, MAX_VANGUARD_MINUTES);
 	}
 
 	public enum SellPrice {
@@ -144,11 +145,11 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 	}
 
 	public OwnMetal campfiresUsed() {
-		return campfires != null ? campfires : ownMetal;
+		return or(campfires, ownMetal);
 	}
 
 	public OwnMetal consumablesUsed() {
-		OwnMetal own = consumables != null ? consumables : ownMetal;
+		OwnMetal own = or(consumables, ownMetal);
 		return own == OwnMetal.DONT_COUNT ? OwnMetal.DONT_COUNT : OwnMetal.INSTA_BUY;
 	}
 
@@ -174,14 +175,6 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 
 	public boolean vanguardSalesOn() {
 		return vanguardSales;
-	}
-
-	public int vanguardMinutesUsed() {
-		return vanguardMinutes;
-	}
-
-	public RareDrops rareDropsUsed() {
-		return rareDrops;
 	}
 
 	public boolean rareAtAvg() {

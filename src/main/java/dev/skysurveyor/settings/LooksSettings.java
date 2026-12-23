@@ -5,6 +5,7 @@ import java.time.Month;
 
 import com.google.gson.annotations.SerializedName;
 
+import static dev.skysurveyor.settings.Records.clamp;
 import static dev.skysurveyor.settings.Records.or;
 import static dev.skysurveyor.settings.Records.with;
 
@@ -19,7 +20,7 @@ public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Bo
 		accent = or(accent, Accent.RED);
 		snow = or(snow, Snow.LIGHT);
 		moves = or(moves, true);
-		opacity = opacity == null ? 85 : Math.clamp(opacity, MIN_OPACITY, MAX_OPACITY);
+		opacity = clamp(opacity, 85, MIN_OPACITY, MAX_OPACITY);
 		hud = or(hud, true);
 		board = or(board, true);
 	}

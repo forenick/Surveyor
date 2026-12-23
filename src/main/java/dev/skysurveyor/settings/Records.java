@@ -14,6 +14,10 @@ final class Records {
 		return value == null ? fallback : value;
 	}
 
+	static int clamp(Integer value, int fallback, int min, int max) {
+		return value == null ? fallback : Math.clamp(value, min, max);
+	}
+
 	static int within(Integer value, int min, int max, int fallback) {
 		return value == null || value < min || value > max ? fallback : value;
 	}
