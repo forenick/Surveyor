@@ -2,6 +2,7 @@ package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
@@ -26,6 +27,7 @@ public final class MenuGuideOverlay {
 	private static final int LINE = 11;
 	private static final int OUTLINE = 0xFFFFFF55;
 	private static final MenuGuide GUIDE = new MenuGuide(TextPatterns.defaults());
+	private static Supplier<Screen> back;
 
 	private MenuGuideOverlay() {
 	}
@@ -36,7 +38,8 @@ public final class MenuGuideOverlay {
 		ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> Guard.run("menu guide", () -> draw(container, graphics)));
 	}
 
-	public static void started(Menu menu) {
+	public static void started(Menu menu, Supplier<Screen> back) {
+		MenuGuideOverlay.back = back;
 		GUIDE.start(menu, System.currentTimeMillis());
 	}
 
@@ -55,7 +58,7 @@ public final class MenuGuideOverlay {
 			}
 		}
 		if (GUIDE.tick(title, names, client.gui.screen() != null, System.currentTimeMillis()) == MenuGuide.Step.BACK) {
-			client.gui.setScreen(JournalScreen.onProgression());
+			client.gui.setScreen(back.get());
 		}
 	}
 

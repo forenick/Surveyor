@@ -1,32 +1,24 @@
 package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
-import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Color;
-import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
-import io.wispforest.owo.ui.util.FocusHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
-import dev.skysurveyor.hud.HudFormat;
-import dev.skysurveyor.hud.HudValue;
 import dev.skysurveyor.progression.Gear;
 import dev.skysurveyor.progression.Goal;
 import dev.skysurveyor.progression.Menu;
@@ -42,7 +34,6 @@ import dev.skysurveyor.progression.ProgressionList.UpgradeRow;
 import dev.skysurveyor.progression.ProgressionList.UseRow;
 import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.progression.SetupCost;
-import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.progression.Valued;
 import dev.skysurveyor.util.Guard;
 
@@ -66,9 +57,8 @@ final class ProgressionSide {
 	private static final int BIG_ICON = 32;
 	private static final int PART_ICON = 8;
 	private static final int GIVES_SHOWN = 5;
-	private static final int SAVED_BOX = 48;
 	static final String WORTH = "setup-worth";
-	private static final Set<String> opened = new HashSet<>();
+	static final String DONT_HAVE = "I don't have this";
 
 	record WorthPick() implements Picked {
 		@Override
@@ -78,78 +68,10 @@ final class ProgressionSide {
 	}
 
 	private final ProgressionPanel tab;
-	private TextBoxComponent levelBox;
-	private String levelFor;
-	private String levelCommitted;
-	boolean refocusLevel;
-	private TextBoxComponent savedBox;
-	private String savedCommitted;
+	final ProgressionBoxes boxes = new ProgressionBoxes();
 
 	ProgressionSide(ProgressionPanel tab) {
 		this.tab = tab;
-	}
-
-	void reset() {
-		levelBox = null;
-		levelFor = null;
-		savedBox = null;
-	}
-
-	boolean typing() {
-		return levelBox != null && levelBox.isFocused() || savedBox != null && savedBox.isFocused();
-	}
-
-	// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
-	void poll() {
-		pollSaved();
-		if (levelBox == null || levelFor == null) return;
-		String text = levelBox.getValue().strip();
-		if (text.equals(levelCommitted)) return;
-		ProgressionList.Result result = Surveyor.PROGRESSION_ROWS.result();
-		Integer tiers = tiers(result, levelFor);
-		Integer level = parseLevel(text, tiers);
-		if (level == null) return;
-		levelCommitted = text;
-		Surveyor.PROGRESSION.mark(levelFor, level - 1);
-	}
-
-	private void pollSaved() {
-		if (savedBox == null) return;
-		String text = savedBox.getValue().strip();
-		if (text.equals(savedCommitted)) return;
-		Double coins = parseCoins(text);
-		if (coins == null) return;
-		savedCommitted = text;
-		Surveyor.PROGRESSION.goalSaved(coins);
-	}
-
-	static Double parseCoins(String text) {
-		if (text.isEmpty()) return 0.0;
-		Double coins = HudFormat.parseThreshold(HudValue.Kind.COINS, text);
-		return coins == null || coins < 0 ? null : coins;
-	}
-
-	static Integer parseLevel(String text, Integer tiers) {
-		if (tiers == null || text.isEmpty()) return null;
-		try {
-			int level = Integer.parseInt(text);
-			return level < 0 || level > tiers ? null : level;
-		} catch (NumberFormatException e) {
-			return null;
-		}
-	}
-
-	private static Integer tiers(ProgressionList.Result result, String id) {
-		Row row = result.row(id);
-		if (row != null) return row.upgrade().tiers().size();
-		Plain plain = result.plain(id);
-		return plain == null ? null : plain.upgrade().tiers().size();
-	}
-
-	void refocus(FocusHandler focus) {
-		if (!refocusLevel || levelBox == null || focus == null) return;
-		refocusLevel = false;
-		focus.focus(levelBox, UIComponent.FocusSource.KEYBOARD_CYCLE);
 	}
 
 	FlowLayout panel(Picked pick, ProgressionList.Result result, List<MenuList.Row> menus, long now, Sizing width, Font font, boolean overlay) {
@@ -200,7 +122,7 @@ final class ProgressionSide {
 		return body;
 	}
 
-	private static boolean canBeGoal(Row row) {
+	static boolean canBeGoal(Row row) {
 		Goal goal = Surveyor.PROGRESSION.goal();
 		boolean isGoal = goal != null && goal.id().equals(row.id());
 		return !row.isBundle() && !isGoal && row.priced() && row.valued().gain() > 0;
@@ -208,15 +130,7 @@ final class ProgressionSide {
 
 	private void typedLevel(FlowLayout buttons, String id, long now) {
 		buttons.child(label("§7Your level"));
-		TextBoxComponent box = UIComponents.textBox(Sizing.fixed(30));
-		box.verticalSizing(Sizing.fixed(16));
-		box.setMaxLength(3);
-		String level = level(id, now);
-		box.text(level);
-		levelBox = box;
-		levelFor = id;
-		levelCommitted = level;
-		buttons.child(box);
+		buttons.child(boxes.level(id, now));
 	}
 
 	private void haveThis(FlowLayout buttons, UpgradeRow up, ProgressionList.Result result, int width) {
@@ -230,18 +144,26 @@ final class ProgressionSide {
 	}
 
 	private static void dontHaveThis(FlowLayout buttons, UpgradeRow up, ProgressionList.Result result, int width, Font font) {
-		String id = up.id();
+		boolean not = markedNot(up.id());
+		if (!not && !canSayNot(up, result)) return;
+		String no = font.width(DONT_HAVE) + BUTTON_PAD > width ? "Don't have it" : DONT_HAVE;
+		buttons.child(half("§" + (not ? "e" : "f") + no, width, "progression not have it", () -> sayNot(up.id(), not)));
+	}
+
+	static boolean markedNot(String id) {
 		Gear gear = Surveyor.PROGRESSION.gear();
 		Gear.Mark mark = gear == null ? null : gear.mark(id);
-		boolean not = mark != null && mark.tier() < 0;
+		return mark != null && mark.tier() < 0;
+	}
+
+	static boolean canSayNot(UpgradeRow up, ProgressionList.Result result) {
 		// a lower tier was seen in a menu, marking the upgrade as not owned would lose that one
-		boolean lower = result.owned().stream().anyMatch(p -> p.id().equals(id));
-		if (!not && !(up instanceof Row row && row.unseen() && !lower)) return;
-		String no = font.width("I don't have this") + BUTTON_PAD > width ? "Don't have it" : "I don't have this";
-		buttons.child(half("§" + (not ? "e" : "f") + no, width, "progression not have it", () -> {
-			if (not) Surveyor.PROGRESSION.unmark(id);
-			else Surveyor.PROGRESSION.mark(id, -1);
-		}));
+		return up instanceof Row row && row.unseen() && result.owned().stream().noneMatch(p -> p.id().equals(up.id()));
+	}
+
+	static void sayNot(String id, boolean undo) {
+		if (undo) Surveyor.PROGRESSION.unmark(id);
+		else Surveyor.PROGRESSION.mark(id, -1);
 	}
 
 	private static FlowLayout rightRow() {
@@ -257,7 +179,7 @@ final class ProgressionSide {
 		return b;
 	}
 
-	private static String about(UpgradeRow up) {
+	static String about(UpgradeRow up) {
 		return (up.name() + " " + up.where()).strip() + ": ";
 	}
 
@@ -286,31 +208,7 @@ final class ProgressionSide {
 		List<String> title = List.of("§fYour setup", ProgressionText.GOLD + ProgressionText.price(worth.coins()));
 		Plain top = result.breakdown().getFirst().items().getFirst().plain();
 		FlowLayout body = panelBody(tab.icon(top.icon(), top.iconName(), BIG_ICON), title, titleWidth, overlay);
-		for (SetupCost.Group g : result.breakdown()) {
-			boolean open = opened.contains(g.name());
-			boolean parts = g.items().size() > 1;
-			String share = worth.coins() > 0 ? " §8" + Math.round(100 * g.coins() / worth.coins()) + "%" : "";
-			String name = parts ? (open ? "▼ " : "▶ ") + g.name() : g.name();
-			FlowLayout row = kv(ScreenParts.clip(font, name, inner - KeptScroll.GUTTER - 70), ProgressionText.GOLD + ProgressionText.price(g.coins()) + share);
-			if (parts) {
-				row.cursorStyle(CursorStyle.POINTER);
-				row.mouseDown().subscribe((event, doubleClick) -> {
-					if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
-					Guard.run("progression worth group", () -> {
-						if (!opened.remove(g.name())) opened.add(g.name());
-						tab.host.rebuild(true);
-					});
-					return true;
-				});
-			}
-			body.child(row);
-			if (!open || !parts) continue;
-			for (SetupCost.Item item : g.items()) {
-				FlowLayout part = kv(ScreenParts.clip(font, "  " + item.plain().name(), inner - KeptScroll.GUTTER - 50), "§8" + ProgressionText.price(item.coins()));
-				body.child(part);
-			}
-		}
-		if (worth.uncounted() > 0) body.child(label("§8" + worth.uncounted() + (worth.uncounted() == 1 ? " item" : " items") + " not counted"));
+		SetupWorth.rows(result, inner - KeptScroll.GUTTER, font, "§8", () -> tab.host.rebuild(true)).forEach(body::child);
 		return frame(body, width, overlay);
 	}
 
@@ -407,11 +305,6 @@ final class ProgressionSide {
 		for (ProgressionList.Change c : changes) body.child(kv(c.name(), "§f" + c.from() + " to " + c.to()));
 	}
 
-	private static String level(String id, long now) {
-		Integer level = Owned.of(Upgrades.current(), Surveyor.PROGRESSION.gear()).level(id, now);
-		return level == null ? "" : Integer.toString(level);
-	}
-
 	private void rowDetails(FlowLayout body, Row row, ProgressionList.Result result, int inner, Font font) {
 		Valued v = row.valued();
 		String price = ProgressionText.priceText(v.price());
@@ -473,14 +366,7 @@ final class ProgressionSide {
 		LabelComponent name = label("§7Saved already");
 		name.horizontalSizing(Sizing.expand());
 		row.child(name);
-		TextBoxComponent box = UIComponents.textBox(Sizing.fixed(SAVED_BOX));
-		box.verticalSizing(Sizing.fixed(16));
-		box.setMaxLength(14);
-		String text = goal.saved() > 0 ? HudFormat.thresholdText(HudValue.Kind.COINS, goal.saved()) : "";
-		box.text(text);
-		savedBox = box;
-		savedCommitted = text;
-		row.child(box);
+		row.child(boxes.saved(goal));
 		body.child(row);
 	}
 
@@ -527,7 +413,7 @@ final class ProgressionSide {
 		return row;
 	}
 
-	private static FlowLayout kv(String key, String value) {
+	static FlowLayout kv(String key, String value) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(6);
 		LabelComponent name = label("§7" + key);

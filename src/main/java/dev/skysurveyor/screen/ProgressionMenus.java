@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Supplier;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -14,6 +15,7 @@ import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.screens.Screen;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.progression.Gear;
@@ -30,13 +32,18 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
 final class ProgressionMenus {
-
+	private final Supplier<Screen> back;
 	private List<MenuList.Row> all;
 	private boolean first;
 	private List<Menu> passedShown = List.of();
 	private List<MenuList.Row> inBar;
 	private boolean brief;
 	private boolean pages;
+
+	// back: the screen that opens again once the menu closes
+	ProgressionMenus(Supplier<Screen> back) {
+		this.back = back;
+	}
 
 	boolean stale() {
 		return first && !passed().equals(passedShown);
@@ -71,8 +78,15 @@ final class ProgressionMenus {
 	}
 
 	ButtonComponent openHotm() {
-		MenuList.Row hotm = all.stream().filter(r -> r.menu() == Menu.HOTM).findFirst().orElseThrow();
-		return menuButton(hotm, "Open", System.currentTimeMillis());
+		return open(all.stream().filter(r -> r.menu() == Menu.HOTM).findFirst().orElseThrow());
+	}
+
+	ButtonComponent open(MenuList.Row row) {
+		return menuButton(row, "Open", System.currentTimeMillis());
+	}
+
+	static boolean unread(MenuList.Row row) {
+		return row.state() != MenuList.State.READ && !MenuGuideOverlay.passed(row.menu());
 	}
 
 	ButtonComponent button(MenuList.Row r, long now) {
@@ -107,14 +121,14 @@ final class ProgressionMenus {
 	}
 
 	// the only button that sends a command, MenuCommands decides when it may
-	private static ButtonComponent menuButton(MenuList.Row r, String text, long now) {
+	private ButtonComponent menuButton(MenuList.Row r, String text, long now) {
 		Menu menu = r.menu();
 		ButtonComponent button = PackButton.clickOnly(text, BUTTON_PAD, b -> Guard.run("menu open", () -> {
-			if (Surveyor.MENU_COMMANDS.open(menu)) MenuGuideOverlay.started(menu);
+			if (Surveyor.MENU_COMMANDS.open(menu)) MenuGuideOverlay.started(menu, back);
 		}));
 		button.active(Surveyor.MENU_COMMANDS.canOpen(menu));
-		boolean nothing = r.state() != MenuList.State.READ && MenuGuideOverlay.passed(menu);
-		if (r.state() != MenuList.State.READ && !nothing) button.renderer(PackButton.ALERT);
+		boolean nothing = r.state() != MenuList.State.READ && !unread(r);
+		if (unread(r)) button.renderer(PackButton.ALERT);
 		tip(button, List.of(nothing ? "§7Nothing to read" : readText(r, now)));
 		return button;
 	}

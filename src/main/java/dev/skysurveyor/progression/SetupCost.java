@@ -1,6 +1,7 @@
 package dev.skysurveyor.progression;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -46,7 +47,8 @@ public final class SetupCost {
 	private static final Map<String, String> KINDS = Map.of("Pet", "Pets", "Pet Item", "Pets", "Attribute", "Attributes", "Consumable", "Consumables",
 			"Accessory", "Accessories", "Equipment", "Equipment", "Deployable", "Deployables");
 
-	public static List<Group> breakdown(List<Plain> owned, Map<String, Double> each, Function<Upgrade, Upgrade> piece) {
+	// everything you own under the item it's on, or under its kind. the item itself comes first
+	public static Map<String, List<Plain>> together(List<Plain> owned, Function<Upgrade, Upgrade> piece) {
 		Map<Upgrade, Plain> mine = new HashMap<>();
 		for (Plain p : owned) mine.put(p.upgrade(), p);
 		Set<Upgrade> parents = new HashSet<>();
@@ -54,10 +56,8 @@ public final class SetupCost {
 			Upgrade on = piece.apply(p.upgrade());
 			if (on != null && mine.containsKey(on)) parents.add(on);
 		}
-		Map<String, List<Item>> groups = new LinkedHashMap<>();
+		Map<String, List<Plain>> out = new LinkedHashMap<>();
 		for (Plain p : owned) {
-			double coins = each.getOrDefault(p.id(), 0.0);
-			if (coins <= 0) continue;
 			Upgrade u = p.upgrade();
 			Upgrade on = piece.apply(u);
 			String name;
@@ -65,14 +65,23 @@ public final class SetupCost {
 			else if (parents.contains(u)) name = p.name();
 			else if (u.group().endsWith("Essence Shop")) name = "Essence perks";
 			else name = KINDS.getOrDefault(u.group(), p.name());
-			groups.computeIfAbsent(name, k -> new ArrayList<>()).add(new Item(p, coins));
+			List<Plain> with = out.computeIfAbsent(name, k -> new ArrayList<>());
+			if (parents.contains(u)) with.addFirst(p);
+			else with.add(p);
 		}
+		return out;
+	}
+
+	public static List<Group> breakdown(List<Plain> owned, Map<String, Double> each, Function<Upgrade, Upgrade> piece) {
 		List<Group> out = new ArrayList<>();
-		groups.forEach((name, items) -> {
-			items.sort(java.util.Comparator.comparingDouble(Item::coins).reversed());
+		together(owned, piece).forEach((name, parts) -> {
+			List<Item> items = new ArrayList<>();
+			for (Plain p : parts) if (each.getOrDefault(p.id(), 0.0) > 0) items.add(new Item(p, each.get(p.id())));
+			if (items.isEmpty()) return;
+			items.sort(Comparator.comparingDouble(Item::coins).reversed());
 			out.add(new Group(name, items.stream().mapToDouble(Item::coins).sum(), List.copyOf(items)));
 		});
-		out.sort(java.util.Comparator.comparingDouble(Group::coins).reversed());
+		out.sort(Comparator.comparingDouble(Group::coins).reversed());
 		return List.copyOf(out);
 	}
 

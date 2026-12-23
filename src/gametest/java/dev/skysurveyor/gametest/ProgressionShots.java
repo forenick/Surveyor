@@ -265,7 +265,7 @@ final class ProgressionShots {
 		drillsBack(context, was);
 	}
 
-	private static Map<String, Gear.Seen> onlyDrill(ClientGameTestContext context, String id, String name) {
+	static Map<String, Gear.Seen> onlyDrill(ClientGameTestContext context, String id, String name) {
 		Map<String, Gear.Seen> was = new HashMap<>();
 		context.runOnClient(mc -> {
 			Gear gear = Surveyor.PROGRESSION.gear();
@@ -283,7 +283,7 @@ final class ProgressionShots {
 		return was;
 	}
 
-	private static void drillsBack(ClientGameTestContext context, Map<String, Gear.Seen> was) {
+	static void drillsBack(ClientGameTestContext context, Map<String, Gear.Seen> was) {
 		context.runOnClient(mc -> {
 			was.forEach((key, seen) -> {
 				if (seen != null) Surveyor.PROGRESSION.gear().slot(key, seen.item(), seen.at());
@@ -355,7 +355,7 @@ final class ProgressionShots {
 			parkCursor(context);
 			context.takeScreenshot("progression-menus-read-scale2");
 		}
-		context.runOnClient(mc -> MenuGuideOverlay.started(Menu.PETS));
+		context.runOnClient(mc -> MenuGuideOverlay.started(Menu.PETS, JournalScreen::onProgression));
 		context.setScreen(() -> fakeMenu("(1/3) Pets"));
 		context.waitTicks(10);
 		context.setScreen(() -> fakeMenu("(2/3) Pets"));
@@ -369,14 +369,14 @@ final class ProgressionShots {
 		if (scale == 2) {
 			parkCursor(context);
 			context.takeScreenshot("progression-menu-back-scale2");
-			context.runOnClient(mc -> MenuGuideOverlay.started(Menu.LEVELS));
+			context.runOnClient(mc -> MenuGuideOverlay.started(Menu.LEVELS, JournalScreen::onProgression));
 			context.setScreen(ProgressionShots::fakeLeveling);
 			context.waitTicks(10);
 			parkCursor(context);
 			context.takeScreenshot("progression-menu-levels-scale2");
 			context.setScreen(() -> null);
 			context.waitTicks(20);
-			context.runOnClient(mc -> MenuGuideOverlay.started(Menu.PETS));
+			context.runOnClient(mc -> MenuGuideOverlay.started(Menu.PETS, JournalScreen::onProgression));
 			context.setScreen(() -> fakeMenu("Pets"));
 			context.waitTicks(10);
 			parkCursor(context);
@@ -412,7 +412,7 @@ final class ProgressionShots {
 				mc.player.getInventory(), Component.literal("SkyBlock Leveling"));
 	}
 
-	private static net.minecraft.client.gui.screens.Screen fakeMenu(String title) {
+	static net.minecraft.client.gui.screens.Screen fakeMenu(String title) {
 		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
 		net.minecraft.world.SimpleContainer box = new net.minecraft.world.SimpleContainer(54);
 		ItemStack pane = new ItemStack(Items.STAINED_GLASS_PANE.black());
@@ -489,7 +489,7 @@ final class ProgressionShots {
 		context.waitTicks(3);
 	}
 
-	private static void zoom(ClientGameTestContext context, int steps) {
+	static void zoom(ClientGameTestContext context, int steps) {
 		for (int i = 0; i < Math.abs(steps); i++) {
 			context.getInput().scroll(Math.signum(steps));
 			context.waitTicks(1);
@@ -497,11 +497,11 @@ final class ProgressionShots {
 		context.waitTicks(2);
 	}
 
-	private static Finder withId(String id) {
+	static Finder withId(String id) {
 		return r -> search(r, c -> id.equals(c.id()));
 	}
 
-	private static UIComponent setupPoint(UIComponent component) {
+	static UIComponent setupPoint(UIComponent component) {
 		UIComponent out = null;
 		String id = component.id();
 		if (id != null && id.startsWith("setup-point-") && !id.equals("setup-point-now")) out = component;

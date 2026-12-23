@@ -19,16 +19,11 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.GuideProgress;
 import dev.skysurveyor.progression.Gear;
 import dev.skysurveyor.progression.Goal;
-import dev.skysurveyor.progression.PowderList.PerkRow;
 import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.ProgressionList.Chip;
 import dev.skysurveyor.progression.ProgressionList.Picked;
 import dev.skysurveyor.progression.ProgressionList.Plain;
-import dev.skysurveyor.progression.ProgressionList.PlanStep;
 import dev.skysurveyor.progression.ProgressionList.Row;
-import dev.skysurveyor.progression.ProgressionList.StatRow;
-import dev.skysurveyor.progression.ProgressionList.UpgradeRow;
-import dev.skysurveyor.progression.ProgressionList.UseRow;
 import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.progression.SetupCost;
@@ -36,7 +31,6 @@ import dev.skysurveyor.util.Guard;
 
 import static dev.skysurveyor.screen.ProgressionCells.BUTTON_GAP;
 import static dev.skysurveyor.screen.ProgressionCells.BUTTON_PAD;
-import static dev.skysurveyor.screen.ProgressionCells.ICON;
 import static dev.skysurveyor.screen.ProgressionCells.PAD;
 import static dev.skysurveyor.screen.ProgressionCells.ROW_PAD;
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
@@ -50,13 +44,6 @@ final class ProgressionPanel {
 	static final String POWDER = "Powder";
 	private static final String RED_MENUS = "§cRed menus §7aren't read yet";
 	private static final int PLAN_BAR = 24;
-	private static final int STRIP = 23;
-	private static final int STRIP_GAP = 7;
-	private static final int BAR_WIDE = 180;
-	private static final int BAR_MIN = 30;
-	private static final int BAR_HEIGHT = 6;
-	private static final int BAR_TRACK = 0x1CFFFFFF;
-	private static final int BAR_FILL = 0xFFFFAA00;
 
 	enum View {
 		UPGRADES("Upgrades"), USES("Consumables"), POWDER(ProgressionPanel.POWDER), HOTM_PLAN("HOTM plan"), NOT_SEEN("Not seen yet"), OWNED("Owned");
@@ -68,7 +55,7 @@ final class ProgressionPanel {
 		}
 	}
 
-	final ProgressionMenus menus = new ProgressionMenus();
+	final ProgressionMenus menus = new ProgressionMenus(JournalScreen::onProgression);
 	private final ProgressionTable table = new ProgressionTable(this);
 	private final ProgressionSide side = new ProgressionSide(this);
 	private final HotmPlanPanel hotm;
@@ -89,21 +76,14 @@ final class ProgressionPanel {
 	}
 
 	boolean stale() {
-		return Surveyor.PROGRESSION_ROWS.version() != shown || !goalKey().equals(goalShown) || menus.stale();
-	}
-
-	private static String goalKey() {
-		Goal goal = Surveyor.PROGRESSION.goal();
-		if (goal == null) return "";
-		Goal.Status status = Surveyor.HUD.goal();
-		return goal + " " + (status == null ? "" : String.join(" ", stripNumbers(status)));
+		return Surveyor.PROGRESSION_ROWS.version() != shown || !GoalStrip.key().equals(goalShown) || menus.stale();
 	}
 
 	boolean enter() {
 		if (view == View.HOTM_PLAN && hotm.enter()) return true;
-		if (!side.typing()) return false;
+		if (!side.boxes.typing()) return false;
 		// take what was typed this tick before the box goes
-		side.poll();
+		side.boxes.poll();
 		host.rebuild(true);
 		return true;
 	}
@@ -123,9 +103,9 @@ final class ProgressionPanel {
 	void build(FlowLayout content, int width) {
 		ProgressionRows rows = Surveyor.PROGRESSION_ROWS;
 		shown = rows.version();
-		goalShown = goalKey();
+		goalShown = GoalStrip.key();
 		menus.reset();
-		side.reset();
+		side.boxes.reset();
 		Font font = Minecraft.getInstance().font;
 		int inner = width - 2 * ScreenParts.PADDING;
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
@@ -169,7 +149,7 @@ final class ProgressionPanel {
 
 	private FlowLayout listAndSide(ProgressionList.Result result, View v, int width, long now, Font font) {
 		Chip on = v == View.UPGRADES ? chip(result) : null;
-		List<Row> main = table.main(result);
+		List<Row> main = table.sorts.main(result);
 		int inner = width - 2 * ScreenParts.PADDING;
 		boolean wide = width >= SIDE_FROM;
 		int sideWidth = wide ? Math.clamp(width * 28L / 100, SIDE_MIN, SIDE_MAX) : Math.min(SIDE_MAX, inner - 30);
@@ -182,7 +162,7 @@ final class ProgressionPanel {
 		Goal goal = Surveyor.PROGRESSION.goal();
 		FlowLayout left = UIContainers.verticalFlow(Sizing.fixed(listWidth), Sizing.fill(100));
 		left.gap(GAP);
-		if (goal != null) left.child(strip(goal, result, listWidth, font));
+		if (goal != null) left.child(GoalStrip.of(goal, result, listWidth, font, this::icon, () -> host.rebuild(true)));
 		List<SetupCost.Point> line = v == View.UPGRADES ? result.line() : List.of();
 		Runnable onYou = result.breakdown().isEmpty() ? null : () -> Guard.run("progression setup worth", () -> {
 			picked = ProgressionSide.WORTH;
@@ -220,7 +200,7 @@ final class ProgressionPanel {
 		return shows(result, view) ? view : View.UPGRADES;
 	}
 
-	private static boolean shows(ProgressionList.Result result, View v) {
+	static boolean shows(ProgressionList.Result result, View v) {
 		return switch (v) {
 			case UPGRADES, HOTM_PLAN -> true;
 			case USES -> !result.uses().isEmpty();
@@ -243,53 +223,10 @@ final class ProgressionPanel {
 
 	private Picked pick(ProgressionList.Result result, View v, Chip on, List<Row> main, boolean side, boolean plan) {
 		if (ProgressionSide.WORTH.equals(picked) && v == View.UPGRADES && !result.breakdown().isEmpty()) return new ProgressionSide.WorthPick();
-		if (picked != null) {
-			if (plan) {
-				Row first = null;
-				for (PlanStep step : result.plan()) {
-					if (!step.row().id().equals(picked)) continue;
-					if (step.row().tier() == pickedTier) return step.row();
-					if (first == null) first = step.row();
-				}
-				if (first != null) return first;
-			}
-			if (v == View.OWNED || v == View.NOT_SEEN) {
-				Plain own = result.plain(picked);
-				if (own != null) return own;
-			}
-			Row row = result.row(picked);
-			if (row != null) return row;
-			Plain plain = result.plain(picked);
-			if (plain != null) return plain;
-			UseRow use = result.use(picked);
-			if (use != null) return use;
-			PerkRow perk = result.perk(picked);
-			if (perk != null) return perk;
-			picked = null;
-		}
-		if (!side) return null;
-		switch (v) {
-			case USES -> {
-				return table.uses(result).getFirst();
-			}
-			case POWDER -> {
-				return table.perkGroups(result).values().iterator().next().getFirst();
-			}
-			case NOT_SEEN -> {
-				return result.notSeen().isEmpty() ? null : ProgressionTable.notSeen(result).getFirst();
-			}
-			case OWNED -> {
-				return result.owned().getFirst();
-			}
-			default -> {
-			}
-		}
-		if (on != null) {
-			List<StatRow> stat = table.stats(main, on);
-			return stat.isEmpty() ? null : stat.getFirst().row();
-		}
-		if (plan) return result.plan().getFirst().row();
-		return main.isEmpty() ? null : main.getFirst();
+		Picked found = picked == null ? null : UpgradePick.find(result, v, plan, picked, pickedTier);
+		if (found != null) return found;
+		picked = null;
+		return side ? UpgradePick.first(result, v, on, main, plan, table.sorts) : null;
 	}
 
 	private FlowLayout planBar(ProgressionList.Result result, View on, int inner, Font font) {
@@ -344,7 +281,7 @@ final class ProgressionPanel {
 		if (p.upgrade().on().typed() != null) {
 			picked = p.id();
 			overlay = true;
-			side.refocusLevel = true;
+			side.boxes.focusLevel();
 			host.rebuild(true);
 			return;
 		}
@@ -359,71 +296,17 @@ final class ProgressionPanel {
 		return line;
 	}
 
-	private FlowLayout strip(Goal goal, ProgressionList.Result result, int width, Font font) {
-		FlowLayout strip = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.fixed(STRIP));
-		strip.surface(PANEL);
-		strip.padding(Insets.horizontal(PAD));
-		strip.gap(STRIP_GAP);
-		strip.verticalAlignment(VerticalAlignment.CENTER);
-		UpgradeRow row = result.row(goal.id());
-		if (row == null) row = result.plain(goal.id());
-		String name = row == null ? goal.id() : row.name();
-		String icon = row == null ? null : row.icon();
-		String iconName = row == null ? name : row.iconName();
-		Goal.Status status = Surveyor.HUD.goal();
-		String[] numbers = status == null ? null : stripNumbers(status);
-		String have = numbers == null ? ProgressionText.NONE : numbers[0];
-		String time = numbers == null ? "" : numbers[1];
-		String word = "§7Goal";
-		String clear = "Clear goal";
-		int kids = time.isEmpty() ? 6 : 7;
-		int fixed = 2 * PAD + font.width(word) + ICON + font.width(have) + font.width(time) + 1 + font.width(clear) + BUTTON_PAD;
-		int room = width - fixed - STRIP_GAP * (kids - 1);
-		int bar = Math.min(BAR_WIDE, room - font.width("§f" + name) - STRIP_GAP);
-		if (bar < BAR_MIN) bar = room - STRIP_GAP - 40 >= BAR_MIN ? BAR_MIN : 0;
-		int nameRoom = room - (bar > 0 ? bar + STRIP_GAP : 0);
-		strip.child(label(word));
-		strip.child(icon(icon, iconName, ICON));
-		strip.child(label(ScreenParts.clip(font, "§f" + name, nameRoom)));
-		if (bar > 0) strip.child(bar(bar, status == null || status.fraction() == null ? 0 : status.fraction()));
-		strip.child(label(have));
-		if (!time.isEmpty()) strip.child(label(time));
-		strip.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-		strip.child(PackButton.sized(clear, BUTTON_PAD, b -> Guard.run("progression clear goal", () -> {
-			Surveyor.PROGRESSION.clearGoal();
-			host.rebuild(true);
-		})));
-		return strip;
-	}
-
-	private static String[] stripNumbers(Goal.Status status) {
-		if (status.price() == null) return new String[] {ProgressionText.NONE, ""};
-		String have = ProgressionText.GOLD + ProgressionText.price(status.have()) + "§7 / " + ProgressionText.price(status.price());
-		Long millis = status.timeLeftMillis();
-		String time = status.reached() ? "§aReached" : millis == null ? "" : "§f" + ProgressionText.hours(millis / 3_600_000.0) + "§7 left";
-		return new String[] {have, time};
-	}
-
-	private static FlowLayout bar(int width, double fill) {
-		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.fixed(BAR_HEIGHT));
-		bar.surface((graphics, c) -> {
-			graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), BAR_TRACK);
-			graphics.fill(c.x(), c.y(), c.x() + (int) Math.round(c.width() * fill), c.y() + c.height(), BAR_FILL);
-		});
-		return bar;
-	}
-
 	UIComponent icon(String id, String name, int size) {
 		return icons.sized(id, name, size);
 	}
 
 	void poll() {
 		if (view == View.HOTM_PLAN) hotm.poll();
-		side.poll();
+		side.boxes.poll();
 	}
 
 	void refocus(FocusHandler focus) {
-		side.refocus(focus);
+		side.boxes.refocus(focus);
 	}
 
 	void menus(PageBar bar) {

@@ -241,7 +241,7 @@ final class CalculatorPage implements Page {
 		out.child(check);
 	}
 
-	private static UIComponent message(String text) {
+	static UIComponent message(String text) {
 		FlowLayout box = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
 		box.alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
 		box.child(label(text));

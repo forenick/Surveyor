@@ -1,13 +1,8 @@
 package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.function.Function;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -24,8 +19,6 @@ import net.minecraft.client.gui.Font;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.progression.ColumnSort;
-import dev.skysurveyor.progression.Menu;
-import dev.skysurveyor.progression.Owned;
 import dev.skysurveyor.progression.PowderList.PerkRow;
 import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.ProgressionList.Chip;
@@ -50,7 +43,6 @@ import static dev.skysurveyor.screen.ProgressionCells.adds;
 import static dev.skysurveyor.screen.ProgressionCells.cell;
 import static dev.skysurveyor.screen.ProgressionCells.costText;
 import static dev.skysurveyor.screen.ProgressionCells.hotm;
-import static dev.skysurveyor.screen.ProgressionCells.payback;
 import static dev.skysurveyor.screen.ProgressionCells.perkAdds;
 import static dev.skysurveyor.screen.ProgressionCells.perkGives;
 import static dev.skysurveyor.screen.ProgressionCells.perkPer;
@@ -60,6 +52,10 @@ import static dev.skysurveyor.screen.ProgressionCells.title;
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
+import static dev.skysurveyor.screen.UpgradeSorts.PERKS;
+import static dev.skysurveyor.screen.UpgradeSorts.STAT;
+import static dev.skysurveyor.screen.UpgradeSorts.UPGRADES;
+import static dev.skysurveyor.screen.UpgradeSorts.USES;
 
 final class ProgressionTable {
 	private static final int ROW = 22;
@@ -78,22 +74,6 @@ final class ProgressionTable {
 	private static final String PLAN = "What to buy";
 	private static final String ALL = "All upgrades";
 	private static final String HOTM = "Heart of the Mountain";
-	private static final String UPGRADES = "upgrades";
-	private static final String STAT = "stat";
-	private static final String USES = "uses";
-	private static final String PERKS = "perks";
-	private static final Map<String, ColumnSort> FIRST_SORTS = Map.of(UPGRADES, new ColumnSort("pays", true), STAT, new ColumnSort("each", true), USES,
-			new ColumnSort("net", false), PERKS, new ColumnSort("per", false));
-	private static final Set<String> LOW_FIRST = Set.of("price", "pays", "each");
-	private static final Map<String, Function<Row, Double>> ROW_VALUES = Map.of("price", r -> r.valued().price(), "adds", r -> r.valued().gain(), "pays",
-			r -> payback(r.valued()));
-	private static final Map<String, Function<StatRow, Double>> STAT_VALUES = Map.of("points", StatRow::points, "each", StatRow::perPoint, "adds",
-			StatRow::gain, "pays", s -> payback(s.row().valued()));
-	private static final Map<String, Function<UseRow, Double>> USE_VALUES = Map.of("price", UseRow::cost, "adds", u -> u.valued().gain(), "net",
-			UseRow::net, "lasts", u -> u.use().minutes());
-	private static final Map<String, Function<PerkRow, Double>> PERK_VALUES = Map.of("price", PerkRow::cost, "adds",
-			p -> p.empty() ? null : p.valued().gain(), "per", p -> p.empty() || p.valued().gain() <= 0 ? null : p.perMillion());
-
 	private record Col(String key, String title, List<String> values, int mock, int width) {
 		Col sized(int w) {
 			return new Col(key, title, values, mock, w);
@@ -102,23 +82,10 @@ final class ProgressionTable {
 
 	private final ProgressionPanel tab;
 	private String goalId;
-	private final Map<String, ColumnSort> sorts = new HashMap<>();
+	final UpgradeSorts sorts = new UpgradeSorts();
 
 	ProgressionTable(ProgressionPanel tab) {
 		this.tab = tab;
-	}
-
-	List<Row> main(ProgressionList.Result result) {
-		return sorted(UPGRADES, result.prices() ? result.list() : result.noPrice(), ROW_VALUES);
-	}
-
-	static List<Plain> notSeen(ProgressionList.Result result) {
-		List<Plain> out = new ArrayList<>(result.notSeen());
-		out.sort(Comparator.comparingInt(p -> {
-			Menu menu = Owned.readFrom(p.upgrade()).menu();
-			return menu == null ? Menu.values().length : menu.ordinal();
-		}));
-		return out;
 	}
 
 	FlowLayout list(ProgressionList.Result result, ProgressionPanel.View v, Chip on, List<Row> main, int width, Picked pick, Font font, String goal, boolean plan) {
@@ -134,14 +101,14 @@ final class ProgressionTable {
 		int index = 0;
 		switch (v) {
 			case USES -> {
-				List<UseRow> uses = uses(result);
+				List<UseRow> uses = sorts.uses(result);
 				List<Col> cols = fit(arrow(useCols(uses), USES), room, font);
 				int nameRoom = nameRoom(cols, room);
 				panel.child(header(cols, nameRoom, "Consumable", USES));
 				for (UseRow u : uses) rows.child(useRow(u, cols, nameRoom, index++, u == pick, font));
 			}
 			case POWDER -> {
-				Map<String, List<PerkRow>> byPowder = perkGroups(result);
+				Map<String, List<PerkRow>> byPowder = sorts.perkGroups(result);
 				List<Col> cols = fit(arrow(perkCols(byPowder.values().stream().flatMap(List::stream).toList()), PERKS), room, font);
 				int nameRoom = nameRoom(cols, room);
 				panel.child(header(cols, nameRoom, "Perk", PERKS));
@@ -156,7 +123,7 @@ final class ProgressionTable {
 			}
 			case NOT_SEEN -> {
 				if (!result.perksSeen()) rows.child(hotmRow(index++, inner, font));
-				for (Plain p : notSeen(result)) {
+				for (Plain p : UpgradeSorts.notSeen(result)) {
 					rows.child(plainRow(p, tab.menus.from(p), index++, p == pick, inner, font));
 				}
 			}
@@ -178,7 +145,7 @@ final class ProgressionTable {
 		if (chips != null) panel.child(chips);
 		int index = 0;
 		if (on != null) {
-			List<StatRow> statRows = stats(main, on);
+			List<StatRow> statRows = sorts.stats(main, on);
 			List<Col> cols = fit(arrow(statCols(on, statRows), STAT), room, font);
 			int nameRoom = nameRoom(cols, room);
 			panel.child(header(cols, nameRoom, "Upgrade", STAT));
@@ -191,8 +158,8 @@ final class ProgressionTable {
 		List<PlanStep> steps = plan ? result.plan() : List.of();
 		if (plan) steps.forEach(step -> shownRows.add(step.row()));
 		else shownRows.addAll(main);
-		List<Row> noPrice = !plan && result.prices() ? sorted(UPGRADES, result.noPrice(), ROW_VALUES) : List.of();
-		List<Row> notWorth = plan ? List.of() : sorted(UPGRADES, result.notWorth(), ROW_VALUES);
+		List<Row> noPrice = !plan && result.prices() ? sorts.rows(result.noPrice()) : List.of();
+		List<Row> notWorth = plan ? List.of() : sorts.rows(result.notWorth());
 		shownRows.addAll(noPrice);
 		shownRows.addAll(notWorth);
 		List<Col> cols = fit(plan ? allCols(shownRows, steps, true) : arrow(allCols(shownRows, steps, false), UPGRADES), room, font);
@@ -331,7 +298,7 @@ final class ProgressionTable {
 			click.mouseDown().subscribe((event, doubleClick) -> {
 				if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 				Guard.run("progression sort", () -> {
-					sorts.put(list, sort(list).click(c.key(), LOW_FIRST.contains(c.key())));
+					sorts.click(list, c.key());
 					tab.host.rebuild(true);
 				});
 				return true;
@@ -341,35 +308,11 @@ final class ProgressionTable {
 		return header;
 	}
 
-	private ColumnSort sort(String list) {
-		return sorts.getOrDefault(list, FIRST_SORTS.get(list));
-	}
-
-	private <T> List<T> sorted(String list, List<T> rows, Map<String, Function<T, Double>> values) {
-		ColumnSort sort = sort(list);
-		return sort.equals(FIRST_SORTS.get(list)) ? rows : sort.sort(rows, values.get(sort.key()));
-	}
-
 	private List<Col> arrow(List<Col> cols, String list) {
-		ColumnSort sort = sort(list);
+		ColumnSort sort = sorts.of(list);
 		List<Col> out = new ArrayList<>();
 		for (Col c : cols) out.add(c.key().equals(sort.key()) ? new Col(c.key(), c.title() + (sort.up() ? UP : DOWN), c.values(), c.mock(), c.width()) : c);
 		return out;
-	}
-
-	List<UseRow> uses(ProgressionList.Result result) {
-		return sorted(USES, result.uses(), USE_VALUES);
-	}
-
-	List<StatRow> stats(List<Row> main, Chip on) {
-		return sorted(STAT, ProgressionList.byStat(main, on), STAT_VALUES);
-	}
-
-	Map<String, List<PerkRow>> perkGroups(ProgressionList.Result result) {
-		Map<String, List<PerkRow>> byPowder = new LinkedHashMap<>();
-		for (PerkRow p : result.perks()) byPowder.computeIfAbsent(p.perk().powder(), k -> new ArrayList<>()).add(p);
-		byPowder.replaceAll((powder, perks) -> sorted(PERKS, perks, PERK_VALUES));
-		return byPowder;
 	}
 
 	// at = its cells in the columns, index = its stripe, which starts over in every section
