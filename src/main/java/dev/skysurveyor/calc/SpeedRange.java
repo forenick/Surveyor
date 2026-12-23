@@ -2,6 +2,8 @@ package dev.skysurveyor.calc;
 
 import java.util.List;
 
+import dev.skysurveyor.util.Stats;
+
 // the mining speeds a tick count allows. high is infinite at the fewest ticks, more speed changes nothing there
 record SpeedRange(double low, double high) {
 	// how far off an exact tick count can be, a guess
@@ -21,6 +23,17 @@ record SpeedRange(double low, double high) {
 		return new SpeedRange(factor / (most + 0.5), fewest <= min ? Double.POSITIVE_INFINITY : factor / (fewest - 0.5));
 	}
 
+	static SpeedRange of(int strength, List<Double> ticks, GameData data) {
+		if (data.fractionalTicks() && ticks.size() > 1) {
+			List<SpeedRange> each = ticks.stream().map(count -> of(strength, count, data)).toList();
+			// one exact count can be off by half a tick, so two shafts have to agree on each end
+			double low = each.stream().mapToDouble(SpeedRange::low).sorted().skip(each.size() - 2).findFirst().orElseThrow();
+			double high = each.stream().mapToDouble(SpeedRange::high).sorted().skip(1).findFirst().orElseThrow();
+			if (low < high) return new SpeedRange(low, high);
+		}
+		return of(strength, Stats.median(ticks), data);
+	}
+
 	static SpeedRange overlap(List<SpeedRange> ranges) {
 		if (ranges.isEmpty()) return null;
 		double low = 0;
@@ -30,11 +43,6 @@ record SpeedRange(double low, double high) {
 			high = Math.min(high, range.high());
 		}
 		return low < high ? new SpeedRange(low, high) : null;
-	}
-
-	SpeedRange within(SpeedRange other) {
-		SpeedRange both = overlap(List.of(this, other));
-		return both == null ? this : both;
 	}
 
 	boolean touches(SpeedRange other) {

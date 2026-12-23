@@ -928,8 +928,7 @@ public final class Learner {
 				own.add(SpeedRange.of(strength, set, data));
 				basis++;
 			} else if (found != null) {
-				SpeedRange measured = SpeedRange.of(strength, medians.get(strength), data);
-				own.add(data.fractionalTicks() ? measured.within(now) : measured);
+				own.add(SpeedRange.of(strength, found, data));
 				basis += found.size();
 			}
 		}
@@ -1001,13 +1000,10 @@ public final class Learner {
 
 		static SpeedRange range(List<TickRead> group, GameData data) {
 			if (group.isEmpty()) return null;
-			// 11 and 10.5 can be the same speed, their median 11 would allow slower ones than 10.5 does
-			SpeedRange shared = data.fractionalTicks() ? SpeedRange.overlap(group.stream().map(TickRead::range).toList()) : null;
-			if (shared != null) return shared;
 			Map<Integer, List<Double>> byStrength = new HashMap<>();
 			for (TickRead read : group) byStrength.computeIfAbsent(read.strength(), s -> new ArrayList<>()).add(read.ticks());
 			List<SpeedRange> ranges = new ArrayList<>();
-			byStrength.forEach((strength, ticks) -> ranges.add(SpeedRange.of(strength, Stats.median(ticks), data)));
+			byStrength.forEach((strength, ticks) -> ranges.add(SpeedRange.of(strength, ticks, data)));
 			double low = ranges.stream().mapToDouble(SpeedRange::low).max().orElseThrow();
 			double high = ranges.stream().mapToDouble(SpeedRange::high).min().orElseThrow();
 			return new SpeedRange(Math.min(low, high), high);

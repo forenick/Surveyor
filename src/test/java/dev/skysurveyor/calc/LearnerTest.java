@@ -1295,6 +1295,32 @@ class LearnerTest {
 	}
 
 	@Test
+	void oneExactShaftAloneDoesNotNarrowTheSpeed() {
+		YourNumbers numbers = fractional(List.of(topaz(0, 10), jasper(1_000_000L), jasper(2_000_000L), jasper(3_000_000L), jasper(4_000_000L),
+				exactJasper(5_000_000L, 10.5)));
+		assertEquals(120_000 / 11.5, numbers.speed().low(), 1e-6);
+		assertEquals(105_000 / 9.5, numbers.speed().high(), 1e-6);
+		assertEquals(10, numbers.get(NumberId.TICKS_3500));
+	}
+
+	@Test
+	void aFasterWholeCountBacksTheExactOne() {
+		YourNumbers numbers = fractional(List.of(topaz(0, 10), jasper(1_000_000L), jasper(2_000_000L), jasper(3_000_000L), exactJasper(4_000_000L, 10.5),
+				jasper(5_000_000L, 10)));
+		assertEquals(120_000 / 10.75, numbers.speed().low(), 1e-6);
+		assertEquals(120_000 / 10.5, numbers.speed().high(), 1e-6);
+	}
+
+	@Test
+	void typedTicksReplaceTheMeasuredOnesInTheSpeed() {
+		List<JournalEntry> entries = List.of(ticksShaft(0, "RUBY_1", "red_stained_glass", 7), jasper(1_000_000L));
+		YourNumbers numbers = input(new SessionSummary(1, entries)).outside(100_000.0).typed(Map.of("ticks_4000", 12.0)).allTime(entries).minedShafts(5)
+				.fractionalTicks().learn();
+		assertEquals(75_000 / 7.5, numbers.speed().low(), 1e-6);
+		assertEquals(120_000 / 11.5, numbers.speed().high(), 1e-6);
+	}
+
+	@Test
 	void countsThatOnlyTouchStillCoverBoth() {
 		YourNumbers numbers = fractional(List.of(jasper(0, 10), jasper(1_000_000L, 11)));
 		assertTrue(numbers.speed().low() < numbers.speed().high());
