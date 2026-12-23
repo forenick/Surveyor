@@ -928,7 +928,7 @@ public final class Learner {
 				own.add(SpeedRange.of(strength, set, data));
 				basis++;
 			} else if (found != null) {
-				own.add(SpeedRange.of(strength, medians.get(strength), data));
+				own.add(SpeedRange.of(strength, found, data));
 				basis += found.size();
 			}
 		}
@@ -1003,7 +1003,7 @@ public final class Learner {
 			Map<Integer, List<Double>> byStrength = new HashMap<>();
 			for (TickRead read : group) byStrength.computeIfAbsent(read.strength(), s -> new ArrayList<>()).add(read.ticks());
 			List<SpeedRange> ranges = new ArrayList<>();
-			byStrength.forEach((strength, ticks) -> ranges.add(SpeedRange.of(strength, Stats.median(ticks), data)));
+			byStrength.forEach((strength, ticks) -> ranges.add(SpeedRange.of(strength, ticks, data)));
 			double low = ranges.stream().mapToDouble(SpeedRange::low).max().orElseThrow();
 			double high = ranges.stream().mapToDouble(SpeedRange::high).min().orElseThrow();
 			return new SpeedRange(Math.min(low, high), high);

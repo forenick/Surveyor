@@ -45,6 +45,25 @@ class LiveSettingsTest {
 	}
 
 	@Test
+	void aChangeBeforeTheFirstReadIsNoCleanRead(@TempDir Path tmp) throws Exception {
+		List<Runnable> queue = new ArrayList<>();
+		LiveSettings live = new LiveSettings();
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\"dev\": {\"keepRecordings\": \"forever\"}}");
+		Files.setLastModifiedTime(file, FileTime.fromMillis(1_000));
+		live.start(tmp, queue::add);
+		live.change(s -> s.withDev(s.dev().withDebugOverlay(true)));
+		live.reloadIfChanged();
+		assertFalse(live.readCleanly(), "7 days in memory, forever in the file");
+
+		queue.forEach(Runnable::run);
+		live.reloadIfChanged();
+		assertTrue(live.readCleanly());
+		assertEquals(DevSettings.KeepRecordings.FOREVER, live.get().dev().keepRecordings());
+		assertTrue(live.get().dev().isDebugOverlay());
+	}
+
+	@Test
 	void reloadBeforeTheSaveKeepsTheChange(@TempDir Path tmp) throws Exception {
 		List<Runnable> queue = new ArrayList<>();
 		LiveSettings live = new LiveSettings();

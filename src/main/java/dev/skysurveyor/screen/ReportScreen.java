@@ -384,7 +384,7 @@ public final class ReportScreen extends OwoScreen {
 		zipRow.verticalAlignment(VerticalAlignment.CENTER);
 		FlowLayout zipText = UIContainers.verticalFlow(narrow() ? Sizing.fill(100) : Sizing.expand(), Sizing.content());
 		boolean written = zip != null && zipVersion == version;
-		zipText.child(line(written ? "§f" + zip.getFileName() : "§7Saving the file..."));
+		zipText.child(line(written ? "§f" + zip.getFileName() : saveFailed ? FAILED : "§7Saving the file..."));
 		if (written) zipText.child(line("§7" + size(zipBytes) + ", in skysurveyor/reports"));
 		zipRow.child(zipText);
 		zipRow.child(PackButton.sized("Open folder", b -> Guard.run("report folder", this::openFolder)));
@@ -553,6 +553,7 @@ public final class ReportScreen extends OwoScreen {
 		saveWhenBuilt = !ready();
 		if (saveWhenBuilt) return;
 		saved = true;
+		copied = false;
 		saveFailed = false;
 		closeArmed = false;
 		fill();

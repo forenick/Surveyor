@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.173
+- Fixed the Calculator's ticks for gems you didn't mine lately when your shafts read both 10.5 and 11.
+- Fixed old game logs getting deleted when you change a setting right at startup.
+- Fixed the game hanging on quit when more than one task is stuck.
+- Fixed a failed report save not showing after Copy text.
+
 ### 0.30.0-alpha.172
 - Calculator and Progression count fractional mining ticks, with a setting to turn it off
 

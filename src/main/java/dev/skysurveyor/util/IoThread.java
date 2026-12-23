@@ -33,7 +33,12 @@ public final class IoThread implements Executor {
 			if (thread.awaitTermination(millis, TimeUnit.MILLISECONDS)) return;
 			List<Runnable> waiting = thread.shutdownNow();
 			thread.awaitTermination(1, TimeUnit.SECONDS);
-			for (Runnable task : waiting) Guard.run("io at quit", task);
+			// not on this thread: it's the game's, and one of these can hang too
+			Thread rest = Threads.daemon("Surveyor IO at quit").newThread(() -> {
+				for (Runnable task : waiting) Guard.run("io at quit", task);
+			});
+			rest.start();
+			rest.join(millis);
 		} catch (InterruptedException e) {
 			thread.shutdownNow();
 			Thread.currentThread().interrupt();

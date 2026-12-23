@@ -169,7 +169,12 @@ public final class StatMap {
 		}
 		if (boostTunnel2 != boostTunnel) spawn *= (boostTunnel * ratio + 1 - boostTunnel) / (boostTunnel2 * ratio + 1 - boostTunnel2);
 		double chance = s.tunnel("shaft_chance");
-		if (chance != 0) spawn *= blocksToPortal(c.chance() + chance / 100, c.pityBlock(), game) / blocksToPortal(c.chance(), c.pityBlock(), game);
+		if (chance != 0) {
+			double blocks = blocksToPortal(c.chance() + chance / 100, c.pityBlock(), game) / blocksToPortal(c.chance(), c.pityBlock(), game);
+			spawn *= blocks;
+			// fewer blocks to the portal also means fewer gems mined on the way
+			v.put(NumberId.COINS_PER_SPAWN, v.get(NumberId.COINS_PER_SPAWN) * blocks);
+		}
 		v.put(NumberId.SPAWN, spawn);
 
 		for (Map.Entry<NumberId, Double> e : v.entrySet()) {
@@ -197,6 +202,8 @@ public final class StatMap {
 		return strength * 30.0 / ticks;
 	}
 
+	// not rounded like the Calculator's ticks: a reading can be 0.25 off, and near a half
+	// the rounding would make 1 Mining Speed worth 4%
 	static double faster(double ticks, int strength, double speed, boolean carry, double floor) {
 		if (speed == 0) return ticks;
 		double raw = strength * 30.0 / (speedOf(strength, ticks) + speed);
