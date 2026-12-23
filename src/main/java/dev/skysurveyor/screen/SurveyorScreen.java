@@ -149,22 +149,8 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fill(100));
 		body.gap(look.gap());
 		if (!folded) body.child(Sidebar.build(font, look, open, this::go, this::fold));
-		FlowLayout middle = UIContainers.verticalFlow(Sizing.fixed(main), Sizing.fill(100));
-		middle.gap(look.gap());
-		int room = height - 2 * look.margin();
 		answer = null;
-		ViewBar bar = new ViewBar(font, this);
-		page.bar(bar);
-		// a page without an answer has its own row on top, the button that unfolds the sidebar goes there
-		boolean inBar = plain && folded && !bar.empty();
-		if (inBar) bar.first(new FoldButton(open.label, this::fold));
-		if (!look.wide() && !page.bare() && (!plain || folded && !inBar)) {
-			answer = AnswerView.stripFrame(look);
-			middle.child(answer);
-			room -= look.strip() + look.gap();
-		}
-		middle.child(page.bare() ? page.list(look, main, room) : content(page, bar, main, room));
-		body.child(middle);
+		body.child(middle(page, main));
 		if (side > 0) {
 			answer = AnswerView.cardFrame(look);
 			body.child(answer);
@@ -177,6 +163,25 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		dropdown.attach(root, width, height);
 		answerChanged = false;
 		fresh = true;
+	}
+
+	private FlowLayout middle(Page page, int width) {
+		FlowLayout middle = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.fill(100));
+		middle.gap(look.gap());
+		boolean plain = page.answer() == null;
+		int room = height - 2 * look.margin();
+		ViewBar bar = new ViewBar(font, this);
+		page.bar(bar);
+		// a page without an answer has its own row on top, the button that unfolds the sidebar goes there
+		boolean inBar = plain && folded && !bar.empty();
+		if (inBar) bar.first(new FoldButton(open.label, this::fold));
+		if (!look.wide() && !page.bare() && (!plain || folded && !inBar)) {
+			answer = AnswerView.stripFrame(look);
+			middle.child(answer);
+			room -= look.strip() + look.gap();
+		}
+		middle.child(page.bare() ? page.list(look, width, room) : content(page, bar, width, room));
+		return middle;
 	}
 
 	private FlowLayout content(Page page, ViewBar bar, int width, int height) {
