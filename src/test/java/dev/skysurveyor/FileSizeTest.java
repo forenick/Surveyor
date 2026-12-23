@@ -21,7 +21,7 @@ class FileSizeTest {
 			"calc/MathSheet.java", 1189,
 			"hud/EditHudScreen.java", 1987,
 			"progression/ProgressionList.java", 1299,
-			"screen/JournalScreen.java", 2991,
+			"screen/JournalScreen.java", 2860,
 			"screen/SettingsScreen.java", 1613);
 
 	@Test

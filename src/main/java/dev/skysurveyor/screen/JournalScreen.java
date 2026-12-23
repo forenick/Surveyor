@@ -52,7 +52,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
-import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.card.ShareCard;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ItemNames;
@@ -62,8 +61,6 @@ import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.HudColor;
-import dev.skysurveyor.hud.HudFormat;
-import dev.skysurveyor.hud.HudValue;
 import dev.skysurveyor.journal.Archived;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.CorpseCounts;
@@ -90,7 +87,6 @@ import dev.skysurveyor.journal.SummaryText;
 import dev.skysurveyor.mining.Efficiency;
 import dev.skysurveyor.mining.EfficiencyStats;
 import dev.skysurveyor.mining.MiningText;
-import dev.skysurveyor.money.ChartTips;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.Excluded;
@@ -110,7 +106,6 @@ import dev.skysurveyor.settings.JournalSettings.ChartType;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.Setting;
 import dev.skysurveyor.settings.SettingsList;
-import dev.skysurveyor.skills.SkillLevels;
 import dev.skysurveyor.skills.XpRoad;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.TextUtil;
@@ -155,7 +150,7 @@ public final class JournalScreen extends OwoScreen implements PageHost {
 	private static final Surface SLOT = Surface.flat(0xFF8B8B8B).and(Surface.outline(0xFF373737));
 	private static final int BAR_GREEN = 0xCC55FF55;
 	private static final int BAR_GOLD = 0xCCFFAA00;
-	private static final int BAR_RED = 0xCCFF5555;
+	private static final int AVERAGE = 0xB0FFFFFF;
 	private static final int ROW_HEIGHT = JournalTable.ROW_HEIGHT;
 	private static final int GAP = 5;
 	private static final int COLUMN_PADDING = 6;
@@ -1532,7 +1527,7 @@ public final class JournalScreen extends OwoScreen implements PageHost {
 		switch (number.id()) {
 			case "length" -> lengthTooltip(row, session.breakMillis(), session.rateMillis());
 			case "rate" -> breakTooltip(row, session.breakMillis());
-			case "eff" -> applyTooltip(row, efficiencyTip("Middle of your mined shafts in this session", card.efficiency()));
+			case "eff" -> ScreenParts.tip(row, StatsText.efficiency("Middle of your mined shafts in this session", card.efficiency()));
 			case "perShaft" -> applyTooltip(row, List.of(Component.literal("§7Coins from shafts only")));
 			case "coinRate" -> {
 				String rare = CoinBreakdown.rare(worth.rare());
@@ -2259,23 +2254,20 @@ public final class JournalScreen extends OwoScreen implements PageHost {
 		totals.child(coinsTotal(money, moneyData, beforeOutside(rangeSessions)));
 		if (money.total() != null) totals.child(perHourRow(moneyData));
 		totals.child(keyValue("Powder", "§b" + Format.number(stats.powder())));
-		miningXpRows(rangeSessions).forEach(totals::child);
-		List<JournalEntry> mined = rangeEntries.stream().filter(Learner::mined).toList();
+		SessionXp xp = SessionXp.of(rangeSessions, Surveyor.SKILLS::session, Surveyor.SKILLS.level());
+		if (xp.any()) miningXpRows(xp).forEach(totals::child);
+		List<JournalEntry> mined = StatsText.mined(rangeEntries);
 		FlowLayout shafts = keyValue("Shafts", "§f" + stats.shafts() + "§7, " + mined.size() + " mined");
-		applyTooltip(shafts, List.of(Component.literal("§fShafts §7" + stats.shafts()),
-				Component.literal("§7Mined: your gem mined " + Efficiency.RECORD_MILLIS / 60_000 + " minutes or more, like the Calculator"),
-				Component.literal("§8Not mined: left soon after entering, metal shafts and shafts from before mining was tracked")));
+		ScreenParts.tip(shafts, StatsText.mined(stats.shafts()));
 		shafts.margins(Insets.top(LINE_GAP));
 		totals.child(shafts);
 		totals.child(keyValue("Sessions", "§f" + stats.sessions()));
 		long breakMillis = rangeSessions.stream().mapToLong(SessionSummary::breakMillis).sum();
 		totals.child(breakTooltip(keyValue("Time shafting", "§f" + Format.duration(stats.timeMillis())), breakMillis));
-		long spawning = rangeEntries.stream().filter(e -> e.searchMillis() != null).mapToLong(JournalEntry::searchMillis).sum();
-		long inMined = mined.stream().mapToLong(JournalEntry::durationMillis).sum();
+		long spawning = StatsText.spawning(rangeEntries);
+		long inMined = StatsText.inside(mined);
 		FlowLayout split = keyValue("", "§8" + Format.duration(spawning) + " spawning, " + Format.duration(inMined) + " in mined shafts");
-		applyTooltip(split, List.of(Component.literal("§fWhere the time went"), Component.literal("§7Spawning §f" + Format.duration(spawning)),
-				Component.literal("§7Inside mined shafts §f" + Format.duration(inMined)),
-				Component.literal("§8The rest: skipped shafts and the way back")));
+		ScreenParts.tip(split, StatsText.time(spawning, inMined));
 		totals.child(split);
 		JournalStats.Campfires campfires = range.campfires();
 		if (campfires.placed() > 0) {
@@ -2286,7 +2278,7 @@ public final class JournalScreen extends OwoScreen implements PageHost {
 		EfficiencyStats.Summary efficiency = EfficiencyStats.of(rangeEntries);
 		if (efficiency.all() != null) totals.child(efficiencyRow(efficiency.all()));
 		FlowLayout corpsesHeading = section("Corpses looted");
-		applyTooltip(corpsesHeading, corpseShareTip(stats));
+		ScreenParts.tip(corpsesHeading, StatsText.corpses(stats));
 		totals.child(corpsesHeading);
 		for (String type : stats.corpsesSeen().keySet()) {
 			totals.child(corpseRow(type, stats.looted().getOrDefault(type, 0), money, stats.drops().get(type)));
@@ -2294,6 +2286,32 @@ public final class JournalScreen extends OwoScreen implements PageHost {
 		if (moneyData.pristine().coins() > 0) totals.child(pristineRow(moneyData.pristine()));
 		pbs.addTo(totals, rangeEntries, rangeSessions);
 
+		FlowLayout odds = column();
+		coinSources(odds, money);
+		int typed = stats.typedShafts();
+		List<String> rightNames = new ArrayList<>();
+		stats.types().keySet().forEach(code -> rightNames.add(shaftNames.name(code)));
+		moneyData.mined().types().keySet().forEach(code -> rightNames.add(shaftNames.name(code)));
+		efficiency.types().forEach(t -> rightNames.add(shaftNames.name(t.type())));
+		List<String> typeShares = stats.types().values().stream()
+				.map(variants -> "§f" + Math.round(100.0 * StatsText.total(variants) / typed) + "%").toList();
+		BarSizes typeSizes = barSizes(rightNames, typeShares, statsRightRoom());
+		typeEfficiency(odds, efficiency, typeSizes.name());
+		typeCoins(odds, moneyData.mined(), typeSizes.name());
+		heading(odds, "Shaft types seen");
+		for (Map.Entry<String, Map<String, Integer>> type : stats.types().entrySet()) {
+			String name = shaftNames.name(type.getKey());
+			int total = StatsText.total(type.getValue());
+			FlowLayout row = barRow("§f" + name, total / (double) typed,
+					"§f" + Math.round(100.0 * total / typed) + "%", 0xFF000000 | shaftNames.rgb(type.getKey()), typeSizes);
+			row.tooltip(texts(StatsText.seen(type.getKey(), type.getValue(), shaftNames)));
+			odds.child(row);
+		}
+		content.child(statsColumns(totals, spawnColumn(range, all), odds));
+	}
+
+	private FlowLayout spawnColumn(JournalData.Stats range, boolean all) {
+		AllTime stats = range.stats();
 		FlowLayout spawn = column();
 		spawn.child(header("Spawn time"));
 		if (all) {
@@ -2314,39 +2332,12 @@ public final class JournalScreen extends OwoScreen implements PageHost {
 		String legend = all ? "all-time avg" : "avg";
 		spawn.child(chartSection("Avg spawn per session", journalSettings().spawnChart(), legend,
 				type -> changeJournal(j -> j.withSpawnChart(type))));
-		spawn.child(spawnChart(stats.oldestFirst(), stats.averageSearchMillis(), legend));
+		spawn.child(barChart(StatsBars.spawn(stats.oldestFirst(), stats.averageSearchMillis(),
+				new StatsBars.Style(journalSettings().spawnChart(), BAR_GREEN, 0xFF55FF55, AVERAGE, legend))));
 		spawn.child(chartSection("Coins / h per session", journalSettings().coinChart(), legend,
 				type -> changeJournal(j -> j.withCoinChart(type))));
-		Double averageRate = moneyData.perHour();
-		spawn.child(coinChart(stats.oldestFirst(), moneyData.sessionWorths(), averageRate, money.total() != null, legend, moneyData.moneyMillis()));
-
-		FlowLayout odds = column();
-		coinSources(odds, money);
-		int typed = stats.typedShafts();
-		List<String> rightNames = new ArrayList<>();
-		stats.types().keySet().forEach(code -> rightNames.add(shaftNames.name(code)));
-		moneyData.mined().types().keySet().forEach(code -> rightNames.add(shaftNames.name(code)));
-		efficiency.types().forEach(t -> rightNames.add(shaftNames.name(t.type())));
-		List<String> typeShares = stats.types().values().stream()
-				.map(variants -> "§f" + Math.round(100.0 * variants.values().stream().mapToInt(Integer::intValue).sum() / typed) + "%").toList();
-		BarSizes typeSizes = barSizes(rightNames, typeShares, statsRightRoom());
-		typeEfficiency(odds, efficiency, typeSizes.name());
-		typeCoins(odds, moneyData.mined(), typeSizes.name());
-		heading(odds, "Shaft types seen");
-		for (Map.Entry<String, Map<String, Integer>> type : stats.types().entrySet()) {
-			String name = shaftNames.name(type.getKey());
-			int total = type.getValue().values().stream().mapToInt(Integer::intValue).sum();
-			FlowLayout row = barRow("§f" + name, total / (double) typed,
-					"§f" + Math.round(100.0 * total / typed) + "%", 0xFF000000 | shaftNames.rgb(type.getKey()), typeSizes);
-			List<Component> tooltip = new ArrayList<>();
-			tooltip.add(Component.literal("§f" + name + " shafts §7" + total));
-			type.getValue().forEach((variant, count) -> {
-				if (!variant.equals(ShaftNames.LITTLEFOOT)) tooltip.add(Component.literal(shaftNames.coloredName(type.getKey(), variant) + " §f" + count));
-			});
-			row.tooltip(tooltip);
-			odds.child(row);
-		}
-		content.child(statsColumns(totals, spawn, odds));
+		spawn.child(barChart(StatsBars.coins(stats.oldestFirst(), data.money(range), new StatsBars.Style(journalSettings().coinChart(), BAR_GOLD, 0xFFFFAA00, AVERAGE, legend))));
+		return spawn;
 	}
 
 	private UIComponent statsColumns(FlowLayout left, FlowLayout middle, FlowLayout right) {
@@ -2405,31 +2396,14 @@ public final class JournalScreen extends OwoScreen implements PageHost {
 		column.child(column.children().isEmpty() ? header(title) : section(title));
 	}
 
-	private static List<Component> corpseShareTip(AllTime stats) {
-		List<Component> tip = new ArrayList<>();
-		tip.add(Component.literal("§fShafts with a corpse"));
-		for (String type : stats.corpsesSeen().keySet()) {
-			int with = stats.shaftsWithCorpse().getOrDefault(type, 0);
-			tip.add(Component.literal(CorpseType.color(type) + type + " §f" + Format.percent(with, stats.shafts()) + " §8" + with + " of "
-					+ stats.shafts() + ", " + String.format(Locale.ROOT, "%.2f", stats.corpsesSeen().get(type) / (double) stats.shafts())
-					+ " a shaft"));
-		}
-		return tip;
-	}
-
 	private FlowLayout efficiencyRow(EfficiencyStats.Group all) {
 		FlowLayout row = keyValue("Efficiency", "§f" + Format.percent(all.median()) + " §8" + all.shafts() + (all.shafts() == 1 ? " shaft" : " shafts"));
-		applyTooltip(row, efficiencyTip("Middle of your mined shafts in this range", null));
+		ScreenParts.tip(row, StatsText.efficiency("Middle of your mined shafts in this range", null));
 		return row;
 	}
 
-	private static List<Component> efficiencyTip(String which, EfficiencyStats.Group shafts) {
-		List<Component> tooltip = new ArrayList<>();
-		tooltip.add(Component.literal("§fEfficiency"));
-		tooltip.add(Component.literal("§7Blocks you broke against nonstop mining"));
-		tooltip.add(Component.literal("§7" + which + (shafts == null ? "" : ", " + shafts.shafts() + (shafts.shafts() == 1 ? " shaft" : " shafts"))));
-		tooltip.add(Component.literal("§8From your first gem block, no Gemstone Spread"));
-		return tooltip;
+	private static List<Component> texts(List<String> lines) {
+		return lines.stream().map(line -> (Component) Component.literal(line)).toList();
 	}
 
 	private void typeEfficiency(FlowLayout column, EfficiencyStats.Summary efficiency, int nameWidth) {
@@ -2442,29 +2416,15 @@ public final class JournalScreen extends OwoScreen implements PageHost {
 			EfficiencyStats.Group all = type.all();
 			FlowLayout row = barRow(name, Math.min(1, all.median()), "§f" + Format.percent(all.median()),
 					0xFF000000 | shaftNames.rgb(type.type()), sizes);
-			List<Component> tooltip = new ArrayList<>();
-			tooltip.add(Component.literal("§f" + name + " §7" + Format.percent(all.median()) + " over " + all.shafts()
-					+ (all.shafts() == 1 ? " shaft" : " shafts")));
-			if (all.ticks() != null) tooltip.add(Component.literal("§7" + MiningText.ticks(all.ticks()) + " ticks a block"));
-			if (type.variants().size() > 1) {
-				type.variants().forEach((variant, group) -> tooltip.add(Component.literal(shaftNames.coloredName(type.type(), variant)
-						+ " §f" + Format.percent(group.median()) + " §8" + group.shafts())));
-			}
-			row.tooltip(tooltip);
+			row.tooltip(texts(StatsText.efficiency(type, shaftNames)));
 			column.child(row);
 		}
 	}
 
 	private FlowLayout perHourRow(JournalData.Money moneyData) {
 		Double perHour = moneyData.perHour();
-		long moneyMillis = moneyData.moneyMillis();
 		FlowLayout row = keyValue("Coins / h", perHour == null ? "§8-" : coinText(perHour));
-		List<Component> tooltip = new ArrayList<>(List.of(Component.literal("§fCoins / h"), Component.literal("§7Coins over " + Format.duration(moneyMillis)
-				+ " shafting"), Component.literal("§8Breaks past their first " + minutes(data.breakAfter()) + " left out")));
-		String rare = CoinBreakdown.rare(moneyData.rare());
-		if (rare != null) tooltip.add(Component.literal(rare));
-		if (!Surveyor.MONEY.excluded().isEmpty()) tooltip.add(Component.literal("§8Excluded shafts and their time left out"));
-		applyTooltip(row, tooltip);
+		ScreenParts.tip(row, StatsText.perHour(moneyData.moneyMillis(), data.breakAfter(), moneyData.rare(), !Surveyor.MONEY.excluded().isEmpty()));
 		return row;
 	}
 
@@ -2511,23 +2471,12 @@ public final class JournalScreen extends OwoScreen implements PageHost {
 
 	private FlowLayout pristineRow(PristineCoins pristine) {
 		FlowLayout row = keyValue("Pristine", "§6" + Coins.format(pristine.coins()));
-		List<Component> tip = new ArrayList<>();
-		tip.add(Component.literal("§fPristine from corpses §6" + Coins.format(pristine.coins())));
-		tip.add(Component.literal("§7From your Glacite Golem, in " + pristine.shafts() + " mined " + (pristine.shafts() == 1 ? "shaft" : "shafts")));
-		boolean first = true;
-		for (Map.Entry<String, PristineCoins.Type> type : pristine.byCoins()) {
-			String each = first ? " §8" + Coins.format(type.getValue().each()) + " a corpse" : "";
-			tip.add(Component.literal(CorpseType.color(type.getKey()) + type.getKey() + " §f" + Coins.format(type.getValue().coins()) + each));
-			first = false;
-		}
-		tip.add(Component.literal("§8Part of Mined gems, not on top"));
-		applyTooltip(row, tip);
+		ScreenParts.tip(row, StatsText.pristine(pristine));
 		return row;
 	}
 
 	private void typeCoins(FlowLayout column, MoneyStats money, int nameWidth) {
-		List<Map.Entry<String, MoneyStats.TypeCoins>> types = money.types().entrySet().stream()
-				.sorted(Comparator.comparingDouble((Map.Entry<String, MoneyStats.TypeCoins> e) -> -e.getValue().each())).toList();
+		List<Map.Entry<String, MoneyStats.TypeCoins>> types = StatsText.bestFirst(money);
 		if (types.isEmpty()) return;
 		heading(column, "Avg coins per mined shaft");
 		double made = types.stream().mapToDouble(e -> Math.max(0, e.getValue().coins())).sum();
@@ -2538,8 +2487,7 @@ public final class JournalScreen extends OwoScreen implements PageHost {
 			Double share = made > 0 ? Math.max(0, type.getValue().coins()) / made : null;
 			FlowLayout row = barRow(name, share == null ? 0 : share, typeCoinsText(type.getValue()),
 					0xFF000000 | shaftNames.rgb(type.getKey()), sizes);
-			column.child(withTips(row, TooltipLines.of(CoinBreakdown.shaftType(name, type.getValue(), share,
-					v -> shaftNames.coloredName(type.getKey(), v)))));
+			column.child(withTips(row, TooltipLines.of(StatsText.typeCoins(type.getKey(), type.getValue(), share, shaftNames))));
 		}
 	}
 
@@ -2715,51 +2663,8 @@ public final class JournalScreen extends OwoScreen implements PageHost {
 		return true;
 	}
 
-	private FlowLayout spawnChart(List<SessionSummary> oldestFirst, Long average, String legend) {
-		List<BarChart.Bar> bars = new ArrayList<>();
-		for (SessionSummary session : oldestFirst) {
-			if (session.averageSearchMillis() == null) continue;
-			bars.add(new BarChart.Bar(session, session.averageSearchMillis() / 1000.0, BAR_GREEN, List.of(
-					Component.literal("§f" + day(session.start()) + " " + clock(session.start())),
-					Component.literal("§7Avg spawn " + spawn(session.averageSearchMillis()) + " §7over " + session.timedSpawns() + " shafts"))));
-		}
-		return barChart(bars, new BarChart.Look(journalSettings().spawnChart(), 0xFF55FF55, ChartAxis.SPAWN_STEPS,
-				seconds -> ChartAxis.seconds(Math.round(seconds)), average == null ? null : average / 1000.0, 0xB0FFFFFF,
-				"§fWhite line§7: " + legend, ChartTips.spawn(oldestFirst), "§8No timed spawns yet"));
-	}
-
-	private FlowLayout coinChart(List<SessionSummary> oldestFirst, List<Worth> worths, Double average, boolean priced, String legend,
-			long totalMillis) {
-		List<BarChart.Bar> bars = new ArrayList<>();
-		List<ChartTips.SessionCoins> sessionCoins = new ArrayList<>();
-		for (int i = 0; i < oldestFirst.size(); i++) {
-			SessionSummary session = oldestFirst.get(i);
-			Worth worth = worths.get(i);
-			Double coins = worth.coins();
-			Double rate = worth.perHour();
-			sessionCoins.add(new ChartTips.SessionCoins(coins, rate, worth.rateCoins()));
-			if (rate == null) continue;
-			List<Component> tip = new ArrayList<>();
-			tip.add(Component.literal("§f" + day(session.start()) + " " + clock(session.start())));
-			tip.add(Component.literal("§7Coins / h " + CoinBreakdown.coins(rate)));
-			tip.add(Component.literal("§7Coins " + coinText(coins) + " §7in " + Format.duration(worth.moneyMillis())));
-			String rare = CoinBreakdown.rare(worth.rare());
-			if (rare != null) tip.add(Component.literal(rare));
-			if (session.breakMillis() > 0) tip.add(Component.literal("§8Breaks left out: " + Format.duration(session.breakMillis())));
-			tip.add(Component.literal("§7Shafts §f" + session.shafts()));
-			bars.add(new BarChart.Bar(session, rate, Math.round(rate) < 0 ? BAR_RED : BAR_GOLD, tip));
-		}
-		String empty = priced ? "§8Needs a session of " + JournalStats.MIN_RATE_MILLIS / 60_000 + "+ minutes" : "§8No prices yet";
-		return barChart(bars, new BarChart.Look(journalSettings().coinChart(), 0xFFFFAA00, ChartAxis.COIN_STEPS, JournalScreen::axisCoins,
-				average, 0xB0FFFFFF, "§fWhite line§7: " + legend, ChartTips.coins(sessionCoins, totalMillis), empty));
-	}
-
-	private static String axisCoins(double coins) {
-		return Coins.whole(coins);
-	}
-
-	private FlowLayout barChart(List<BarChart.Bar> bars, BarChart.Look look) {
-		return BarChart.of(font, bars, look, statsMiddleRoom(), height, this::openSession);
+	private FlowLayout barChart(StatsBars chart) {
+		return BarChart.of(font, chart.bars(), chart.look(), statsMiddleRoom(), BarChart.Size.older(height), this::openSession);
 	}
 
 	private record BarSizes(int name, int value, int room) {
@@ -2866,15 +2771,8 @@ public final class JournalScreen extends OwoScreen implements PageHost {
 		return scroll;
 	}
 
-	static String minutes(long millis) {
-		long seconds = millis / 1000;
-		return seconds % 60 != 0 ? Format.duration(millis) : seconds / 60 + " min";
-	}
-
 	private <T extends UIComponent> T breakTooltip(T component, long breakMillis) {
-		if (breakMillis <= 0) return component;
-		component.tooltip(List.of(Component.literal("§7Breaks left out: §f" + Format.duration(breakMillis)),
-				Component.literal("§8After " + minutes(data.breakAfter()) + " without mining, or while paused, time stops counting per hour")));
+		if (breakMillis > 0) component.tooltip(texts(StatsText.breaks(breakMillis, data.breakAfter())));
 		return component;
 	}
 
@@ -2882,42 +2780,19 @@ public final class JournalScreen extends OwoScreen implements PageHost {
 		if (breakMillis <= 0) return component;
 		component.tooltip(List.of(Component.literal("§7Breaks: §f" + Format.duration(breakMillis)),
 				Component.literal("§7Without breaks: §f" + Format.duration(rateMillis)),
-				Component.literal("§8After " + minutes(data.breakAfter()) + " without mining, or while paused, time stops counting per hour")));
+				Component.literal(StatsText.breakRule(data.breakAfter()))));
 		return component;
 	}
 
-	private static List<FlowLayout> miningXpRows(List<SessionSummary> range) {
-		long xp = 0;
-		long millis = 0;
-		for (SessionSummary session : range) {
-			Long gained = Surveyor.SKILLS.session(session.id());
-			if (gained == null) continue;
-			xp += gained;
-			millis += session.rateMillis();
-		}
-		SkillLevels.Level level = Surveyor.SKILLS.level();
+	private static List<FlowLayout> miningXpRows(SessionXp xp) {
 		List<FlowLayout> rows = new ArrayList<>();
-		if (xp == 0 && level == null) return rows;
-		Double perHour = xp == 0 ? null : JournalStats.perHour(xp, millis);
-		FlowLayout total = keyValue("Mining XP", xp == 0 ? "§8-" : "§3" + shortNumber(xp) + (perHour == null ? "" : " §7" + shortNumber(perHour) + " / h"));
-		List<Component> tip = new ArrayList<>();
-		tip.add(Component.literal("§fMining XP §7" + Format.number(xp)));
-		tip.add(Component.literal("§7From your action bar, only what Surveyor saw"));
-		if (level != null) tip.add(Component.literal("§7Level §f" + level.level() + " §8" + shortNumber(level.done()) + " of " + shortNumber(level.need())));
-		applyTooltip(total, tip);
+		FlowLayout total = keyValue("Mining XP", xp.xp() == 0 ? "§8-" : "§3" + StatsText.brief(xp.xp()) + (xp.perHour() == null ? "" : " §7" + StatsText.brief(xp.perHour()) + " / h"));
+		ScreenParts.tip(total, xp.tip());
 		rows.add(total);
-		for (XpRoad.Step step : XpRoad.of(level, perHour, 2)) {
-			rows.add(keyValue("", "§8Lvl " + step.level() + " in " + shortNumber(step.xp()) + (step.millis() == null ? "" : ", " + hours(step.millis()))));
+		for (XpRoad.Step step : xp.steps()) {
+			rows.add(keyValue("", "§8Lvl " + step.level() + " in " + StatsText.brief(step.xp()) + (step.millis() == null ? "" : ", " + StatsText.hours(step.millis()))));
 		}
 		return rows;
-	}
-
-	private static String shortNumber(double value) {
-		return HudFormat.format(HudValue.Kind.INTEGER, 1, Math.round(value));
-	}
-
-	private static String hours(long millis) {
-		return millis < 3_600_000 ? Format.duration(millis) : Math.round(millis / 3_600_000.0) + "h";
 	}
 
 	private static FlowLayout keyValue(String key, String value) {

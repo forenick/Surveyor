@@ -105,4 +105,44 @@ class ChartAxisTest {
 		assertTrue(half > 0 && half < 6.3e9);
 		assertEquals(6.4e9 - 6.4e9 / 100, ChartAxis.zoomed(6.4e9, 6.395e9, 1), 1);
 	}
+
+	@Test
+	void closeEndsJustOverTheHighestBar() {
+		ChartAxis.Scale scale = ChartAxis.close(102_900_000, 1_800_000, ChartAxis.COIN_STEPS, 4);
+		assertEquals(List.of(0.0, 50_000_000.0, 100_000_000.0), scale.ticks());
+		assertTrue(scale.top() > 102_900_000 && scale.top() < 110_000_000);
+		assertEquals(List.of(0.0, 60.0, 120.0, 180.0), ChartAxis.close(219, 0, ChartAxis.SPAWN_STEPS, 4).ticks());
+	}
+
+	@Test
+	void closeKeepsLossesUnderZero() {
+		ChartAxis.Scale scale = ChartAxis.close(3_200_000, -1_100_000, ChartAxis.COIN_STEPS, 4);
+		assertEquals(List.of(-2_000_000.0, 0.0, 2_000_000.0), scale.ticks());
+		assertTrue(scale.top() > 3_200_000);
+		assertEquals(new ChartAxis.Scale(1, 1, 0), ChartAxis.close(0, 0, ChartAxis.COIN_STEPS, 4));
+		assertEquals(0, ChartAxis.close(-1, -10, ChartAxis.COIN_STEPS, 4).ticks().getLast());
+	}
+
+	@Test
+	void spreadBarsFillTheWidth() {
+		ChartAxis.Bars bars = ChartAxis.spread(550, 23);
+		assertTrue(bars.x(0) >= 0 && bars.x(0) < 10);
+		assertTrue(bars.x(22) + bars.width() <= 550 && bars.x(22) + bars.width() > 540);
+		assertEquals(23, Math.min(23, bars.max()));
+	}
+
+	@Test
+	void fewSpreadBarsStayNarrow() {
+		ChartAxis.Bars one = ChartAxis.spread(550, 1);
+		assertEquals(40, one.width());
+		assertEquals(255, one.x(0));
+	}
+
+	@Test
+	void tooManySpreadBarsLeaveOutTheOldest() {
+		ChartAxis.Bars bars = ChartAxis.spread(200, 500);
+		assertEquals(40, bars.max());
+		assertEquals(3, bars.width());
+		assertTrue(bars.x(39) + bars.width() <= 200);
+	}
 }

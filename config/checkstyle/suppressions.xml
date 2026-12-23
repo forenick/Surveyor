@@ -47,7 +47,6 @@
 	<suppress checks="CyclomaticComplexity" files="report[\\/]LiveReport\.java$" message="Complexity is 21\b"/>
 	<suppress checks="CyclomaticComplexity" files="report[\\/]ReportText\.java$" message="Complexity is 23\b"/>
 	<suppress checks="CyclomaticComplexity" files="report[\\/]SessionView\.java$" message="Complexity is 26\b"/>
-	<suppress checks="MethodLength" files="screen[\\/]BarChart\.java$" message="of length is 106 lines\b"/>
 	<suppress checks="MethodLength" files="screen[\\/]GuideNumbers\.java$" message="rowTip length is 99 lines\b"/>
 	<suppress checks="CyclomaticComplexity" files="screen[\\/]GuidePanel\.java$" message="Complexity is 30\b"/>
 	<suppress checks="MethodLength" files="screen[\\/]GuidePanel\.java$" message="build length is 84 lines\b"/>
@@ -63,7 +62,6 @@
 	<suppress checks="CyclomaticComplexity" files="screen[\\/]JournalScreen\.java$" message="Complexity is 45\b"/>
 	<suppress checks="MethodLength" files="screen[\\/]JournalScreen\.java$" message="buildOverviewTab length is 121 lines\b"/>
 	<suppress checks="MethodLength" files="screen[\\/]JournalScreen\.java$" message="buildSessionTab length is 132 lines\b"/>
-	<suppress checks="MethodLength" files="screen[\\/]JournalScreen\.java$" message="buildStatsTab length is 106 lines\b"/>
 	<suppress checks="MethodLength" files="screen[\\/]JournalScreen\.java$" message="fillDetail length is 97 lines\b"/>
 	<suppress checks="CyclomaticComplexity" files="screen[\\/]ProgressionPanel\.java$" message="Complexity is 24\b"/>
 	<suppress checks="CyclomaticComplexity" files="screen[\\/]SettingsScreen\.java$" message="Complexity is 22\b"/>
