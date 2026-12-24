@@ -23,6 +23,7 @@ import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.progression.Upgrades.Upgrade;
 import dev.skysurveyor.util.Resources;
+import dev.skysurveyor.web.GearStats;
 import dev.skysurveyor.web.WebGear;
 import dev.skysurveyor.web.WebPage;
 import dev.skysurveyor.web.WebSets;
@@ -85,6 +86,7 @@ public final class WebCases {
 				if (tier != gear.tier(u.id())) add(u.id() + " " + tier, top, Map.of(u.id(), tier), Map.of(), Fiesta.State.NONE, Map.of(), Map.of());
 			}
 		}
+		add(GearStats.RELIC_GEMS + " -1", top, Map.of(GearStats.RELIC_GEMS, -1), Map.of(), Fiesta.State.NONE, Map.of(), Map.of());
 		for (Upgrades.Perk perk : upgrades.perks()) add(perk.id(), top, Map.of(), Map.of(perk.id(), perk.max() / 2), Fiesta.State.NONE, Map.of(), Map.of());
 	}
 

@@ -47,6 +47,7 @@ import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.MoneySettings;
+import dev.skysurveyor.web.GearStats;
 import dev.skysurveyor.web.WebCalc;
 import dev.skysurveyor.web.WebGear;
 
@@ -221,7 +222,16 @@ public final class WebSetsTool {
 
 	private WebGear gear() {
 		Upgrades all = Upgrades.defaults();
-		return gear(all, Gear.fromJson(saved.toString()), perks(all, saved.getAsJsonObject("trees")), now);
+		Gear own = Gear.fromJson(saved.toString());
+		WebGear gear = gear(all, own, perks(all, saved.getAsJsonObject("trees")), now);
+		return own.pageSeen(Gear.ACCESSORIES, now).stream().anyMatch(seen -> fullRelic(seen.item())) ? gear.with(GearStats.RELIC_GEMS, 0) : gear;
+	}
+
+	static boolean fullRelic(Gear.Item item) {
+		if (item == null || !item.id().equals("POWER_RELIC") || !item.data().has("gems")) return false;
+		// a gem is saved as {quality: PERFECT} or just PERFECT
+		return item.data().getAsJsonObject("gems").asMap().values().stream()
+				.filter(gem -> "PERFECT".equals((gem.isJsonObject() ? gem.getAsJsonObject().get("quality") : gem).getAsString())).count() == 12;
 	}
 
 	// a player swaps trees between the tunnels and a shaft, so a perk counts when one of them has it

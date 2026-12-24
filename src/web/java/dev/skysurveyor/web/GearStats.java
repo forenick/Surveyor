@@ -11,6 +11,9 @@ import dev.skysurveyor.progression.Valued;
 
 // what picked gear gives, each part by itself: a piece without the gems and reforge its listed stats include
 public final class GearStats {
+	// the nine gems of a Relic of Power that give nothing for mining. not in the upgrade file: released versions would list it
+	public static final String RELIC_GEMS = "relic_other_gems";
+	private static final String RELIC = "POWER_RELIC";
 	private static final String DRILL_REFORGE = "drill_lustrous";
 
 	private GearStats() {
@@ -26,7 +29,9 @@ public final class GearStats {
 	// what these upgrades add where they sit, the perks left out
 	static Map<String, Double> only(Upgrades all, WebGear gear, Iterable<String> ids) {
 		Map<String, Double> sum = new LinkedHashMap<>();
-		for (String id : ids) sum = Valued.merge(sum, of(all, all.get(id), gear));
+		for (String id : ids) {
+			if (!id.equals(RELIC_GEMS)) sum = Valued.merge(sum, of(all, all.get(id), gear));
+		}
 		return sum;
 	}
 
@@ -48,8 +53,14 @@ public final class GearStats {
 			Upgrades.Reforge own = tier < 0 ? null : on.reforges().get(u.tiers().get(tier).is());
 			return own == null ? Map.of() : recombed && own.recomb() != null ? own.recomb() : own.stats();
 		}
-		int rarity = u.on().rarityOn(item, recombed);
+		int rarity = u.on().rarityOn(item, recombed) + (item.equals(RELIC) && allPerfect(all, gear) ? 1 : 0);
 		return tier >= 0 ? u.stats(tier, rarity) : replaced(u, other, rarity);
+	}
+
+	// with all 12 gems Perfect a Relic of Power is a rarity higher, so its gems give more
+	private static boolean allPerfect(Upgrades all, WebGear gear) {
+		return gear.tier(RELIC_GEMS) >= 0 && all.list().stream().filter(u -> u.on().gem() != null && u.on().items().contains(RELIC))
+				.allMatch(u -> gear.tier(u.id()) >= 0 && "PERFECT".equals(u.tiers().get(gear.tier(u.id())).quality()));
 	}
 
 	private static Map<String, Double> replaced(Upgrade u, String name, int rarity) {

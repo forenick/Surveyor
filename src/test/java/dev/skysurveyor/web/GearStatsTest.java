@@ -117,6 +117,18 @@ class GearStatsTest {
 	}
 
 	@Test
+	void aRelicWithAllGemsPerfectIsARarityHigher() {
+		WebGear relic = NOTHING.with("relic_of_power", 3).with("relic_jade", 4).with("relic_amber", 4).with("relic_topaz", 4).with("relic_recomb", 0);
+		WebGear full = relic.with(GearStats.RELIC_GEMS, 0);
+		assertEquals(Map.of("mining_speed", 40.0, "mining_fortune", 20.0, "pristine", 1.0), GearStats.of(ALL, relic));
+		assertEquals(Map.of("mining_speed", 50.0, "mining_fortune", 25.0, "pristine", 1.0), GearStats.of(ALL, full));
+		assertEquals(GearStats.of(ALL, full), GearStats.only(ALL, full, full.tiers().keySet()));
+		assertEquals(40.0, GearStats.of(ALL, full.with("relic_recomb", -1)).get("mining_speed"));
+		assertEquals(40.0, GearStats.of(ALL, full.with("relic_jade", 3)).get("mining_speed"));
+		assertEquals(30.0, GearStats.of(ALL, full.with("relic_of_power", 2)).get("mining_speed"));
+	}
+
+	@Test
 	void whatGoesOnAPieceNeedsThatPiece() {
 		assertEquals(Map.of(), GearStats.of(ALL, NOTHING.with("divan_helmet_jaded", 0).with("scatha_pet_item", 1).with("drill_engine", 4)));
 	}

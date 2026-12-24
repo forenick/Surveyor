@@ -36,7 +36,7 @@ class WebCalcTest {
 		SETS.sets().forEach(set -> gear.put(set.id(), set.gear()));
 		assertEquals(3, gear.size());
 		gear.forEach((name, g) -> {
-			g.tiers().forEach((id, tier) -> assertTrue(tier >= 0 && tier < ALL.get(id).tiers().size(), name + " " + id));
+			g.with(GearStats.RELIC_GEMS, -1).tiers().forEach((id, tier) -> assertTrue(tier >= 0 && tier < ALL.get(id).tiers().size(), name + " " + id));
 			g.other().forEach((id, is) -> assertTrue(ALL.get(id).replaces().stream().anyMatch(r -> r.is().equals(is)), name + " " + id));
 			ALL.perks().forEach(perk -> assertTrue(g.perks().get(perk.id()) <= perk.max(), name + " " + perk.id()));
 			assertEquals(ALL.perks().size(), g.perks().size(), name);
