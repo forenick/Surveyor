@@ -396,6 +396,7 @@ final class StatsPageShots {
 	}
 
 	private static void picked(ClientGameTestContext context, String end) {
+		SurveyorShots.byDay(context, false);
 		clickButton(context, "Sessions");
 		context.waitTicks(3);
 		check(!has(context, button("Picked (3) ▾")) && !has(context, label("3 sessions")), "Sessions were still picked");
