@@ -212,9 +212,10 @@ public final class LiveBadges {
 			BadgeList.Holder holder = known.holder(badges, spot.name());
 			List<Added> added = new ArrayList<>();
 			if (holder != null) added.add(Added.badge(spot, holder));
-			Added plate = names == chat || names == tab || names == members ? plate(pieces, names.find(pieces.texts(), Placement.BEFORE_NAME)) : null;
 			// at the same place the badge goes first, or the plate would end up behind the badge
-			if (plate != null) added.add(spot.lead() ? added.size() : 0, plate);
+			if (names == chat || names == tab || names == members) {
+				added.addAll(spot.lead() ? added.size() : 0, plate(pieces, names.find(pieces.texts(), Placement.BEFORE_NAME)));
+			}
 			return added.isEmpty() ? message : rebuild(pieces, added);
 		}
 		if (names != chat) return message;
@@ -226,14 +227,17 @@ public final class LiveBadges {
 		return found.isEmpty() ? message : rebuild(pieces, found);
 	}
 
-	private Added plate(Pieces pieces, NameFinder.Spot spot) {
+	private List<Added> plate(Pieces pieces, NameFinder.Spot spot) {
 		String text = pieces.texts().get(spot.piece());
 		int start = text.indexOf(spot.name(), spot.at());
-		if (start < 0) return null;
+		if (start < 0) return List.of();
 		// with the codes in front of the name, a bold one is wider
-		String name = spot.carry() + text.substring(spot.at(), start + spot.name().length());
-		Component plate = plates.behind(spot.name(), Component.literal(name).setStyle(pieces.styles().get(spot.piece())));
-		return plate == null ? null : new Added(spot, plate);
+		int end = start + spot.name().length();
+		String name = spot.carry() + text.substring(spot.at(), end);
+		Plates.Around plate = plates.behind(spot.name(), Component.literal(name).setStyle(pieces.styles().get(spot.piece())));
+		if (plate == null) return List.of();
+		NameFinder.Spot behind = new NameFinder.Spot(spot.name(), spot.piece(), end, NameFinder.carry(text.substring(0, end)), false);
+		return List.of(new Added(spot, plate.before()), new Added(behind, plate.after()));
 	}
 
 	private record Added(NameFinder.Spot spot, Component what) {

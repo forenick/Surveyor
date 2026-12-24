@@ -172,10 +172,11 @@ public final class LiveCosmetics {
 		}
 
 		@Override
-		public Component behind(String name, Component drawn) {
+		public Around behind(String name, Component drawn) {
 			boolean own = name.equalsIgnoreCase(Minecraft.getInstance().getUser().getName());
 			Plate plate = shown(own ? self() : badges.known().owner(name, sync.looks().named(name))).plate();
-			return plate == Plate.NONE ? null : PlateText.line(plate, Minecraft.getInstance().font.width(drawn), drawn.getStyle());
+			if (plate == Plate.NONE) return null;
+			return new Around(PlateText.line(plate, Minecraft.getInstance().font.width(drawn), drawn.getStyle()), PlateText.afterLine(plate));
 		}
 	}
 

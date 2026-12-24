@@ -62,29 +62,30 @@ class PlateTextTest {
 		return 0;
 	}
 
-	private static void check(Map<Integer, Integer> advances, String letters, int from, int to) {
+	private static void check(Map<Integer, Integer> advances, String letters, int from, int to, int end) {
 		int x = 0;
 		int next = from;
 		for (int letter : letters.codePoints().toArray()) {
 			int advance = advances.get(letter);
-			if (advance > 0) {
+			boolean picture = letter < 0xE200;
+			if (picture) {
 				assertEquals(next, x);
 				next = x + advance - 1;
 			}
 			x += advance;
 		}
 		assertEquals(to, next);
-		assertEquals(0, x);
+		assertEquals(end, x);
 	}
 
 	@Test
-	void aPlateFitsEveryWidthAndMovesNoLetter() throws IOException {
+	void aPlateFitsEveryWidthAndEndsWhereTheNameStarts() throws IOException {
 		for (Plate plate : Plate.values()) {
 			if (plate == Plate.NONE) continue;
 			Map<Integer, Integer> advances = advances(plate);
 			for (int width = 2; width <= 400; width++) {
-				check(advances, PlateText.tag(width), -5, width + 4);
-				check(advances, PlateText.line(width), -2, width);
+				check(advances, PlateText.tag(width), -5, width + 4, 0);
+				check(advances, PlateText.line(width), 0, width + 5, 3);
 			}
 		}
 	}

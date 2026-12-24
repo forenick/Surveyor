@@ -10,7 +10,7 @@ public interface Plates {
 		}
 
 		@Override
-		public Component behind(String name, Component drawn) {
+		public Around behind(String name, Component drawn) {
 			return null;
 		}
 	};
@@ -18,6 +18,10 @@ public interface Plates {
 	// null while nobody has a plate, else something that isn't equal anymore once a plate changed
 	Object version();
 
-	// what goes right in front of the name, null for a player without a plate
-	Component behind(String name, Component drawn);
+	// what goes right before and after the name
+	record Around(Component before, Component after) {
+	}
+
+	// null for a player without a plate
+	Around behind(String name, Component drawn);
 }

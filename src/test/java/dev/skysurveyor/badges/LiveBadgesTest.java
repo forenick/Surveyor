@@ -58,8 +58,8 @@ class LiveBadgesTest {
 			}
 
 			@Override
-			public Component behind(String name, Component drawn) {
-				return name.equals(plated) ? Component.literal("<" + drawn.getString() + ">") : null;
+			public Around behind(String name, Component drawn) {
+				return name.equals(plated) ? new Around(Component.literal("<" + drawn.getString() + ">"), Component.literal("|")) : null;
 			}
 		};
 	}
@@ -68,18 +68,18 @@ class LiveBadgesTest {
 	void aPlateGoesRightInFrontOfTheNameAtEveryBadgePlace() {
 		for (LiveBadges at : List.of(badges, front, beforeName)) at.plates(platesFor("Prinses"));
 		Component line = prinsesLine("Prinses");
-		assertEquals("[338] α [MVP+] <Prinses>Prinses [ ]: fiesta flask", badges.decorate(line).getString());
-		assertEquals("[ ] [338] α [MVP+] <Prinses>Prinses: fiesta flask", front.decorate(line).getString());
-		assertEquals("[338] α [MVP+] [ ] <Prinses>Prinses: fiesta flask", beforeName.decorate(line).getString());
+		assertEquals("[338] α [MVP+] <Prinses>Prinses| [ ]: fiesta flask", badges.decorate(line).getString());
+		assertEquals("[ ] [338] α [MVP+] <Prinses>Prinses|: fiesta flask", front.decorate(line).getString());
+		assertEquals("[338] α [MVP+] [ ] <Prinses>Prinses|: fiesta flask", beforeName.decorate(line).getString());
 	}
 
 	@Test
 	void aPlateWithoutABadge() {
 		front.plates(platesFor("Someone"));
-		assertEquals("[338] α [MVP+] <Someone>Someone: fiesta flask", front.decorate(prinsesLine("Someone")).getString());
+		assertEquals("[338] α [MVP+] <Someone>Someone|: fiesta flask", front.decorate(prinsesLine("Someone")).getString());
 		Component other = prinsesLine("Nobody");
 		assertSame(other, front.decorate(other));
-		assertEquals("§8[§3266§8] <§8§b§lSomeone>§8§b§lSomeone", front.decorateTab(Component.literal("§8[§3266§8] §b§lSomeone")).getString());
+		assertEquals("§8[§3266§8] <§8§b§lSomeone>§8§b§lSomeone|", front.decorateTab(Component.literal("§8[§3266§8] §b§lSomeone")).getString());
 	}
 
 	@Test
