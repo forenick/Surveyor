@@ -23,7 +23,7 @@ public final class GearStats {
 		return sum;
 	}
 
-	static Map<String, Double> of(Upgrades all, Upgrade u, WebGear gear) {
+	private static Map<String, Double> of(Upgrades all, Upgrade u, WebGear gear) {
 		int tier = gear.tier(u.id());
 		String other = gear.other().get(u.id());
 		if (tier < 0 && other == null || !counts(all, u, gear)) return Map.of();
@@ -41,8 +41,7 @@ public final class GearStats {
 			Upgrades.Reforge own = tier < 0 ? null : on.reforges().get(u.tiers().get(tier).is());
 			return own == null ? Map.of() : recombed && own.recomb() != null ? own.recomb() : own.stats();
 		}
-		Integer base = u.on().rarity().get(item);
-		int rarity = base != null ? base + (recombed ? 1 : 0) : recombed ? 1 : -1;
+		int rarity = u.on().rarityOn(item, recombed);
 		return tier >= 0 ? u.stats(tier, rarity) : replaced(u, other, rarity);
 	}
 

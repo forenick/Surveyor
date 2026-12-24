@@ -82,15 +82,8 @@ public final class WebCalc {
 		Measured m = sets.measured();
 		PerState s = m.states().get(state);
 		StatMap.Context start = upgrades.game().start();
-		return start.withBoost(boostLevel(), start.boostGemSpeed()).withFiesta(FiestaScale.fortune(state, data))
+		return start.withBoost(upgrades.game().boostLevel(measuredStats.getOrDefault("msb_level", 0.0)), start.boostGemSpeed()).withFiesta(FiestaScale.fortune(state, data))
 				.withTunnel(m.coldShaft(), m.coldTunnel(), s.tunnelGemsPerBlock(), 1 - m.boostTunnel(), null, m.boostTunnel(), null).withGemShare(s.gemShare());
-	}
-
-	private int boostLevel() {
-		Upgrades.Game game = upgrades.game();
-		// the starting level counts an omelette, that comes off before the measured gear's own goes on
-		int level = game.start().boostLevel() - game.boostItems() + (int) Math.round(measuredStats.getOrDefault("msb_level", 0.0));
-		return Math.clamp(level, 1, game.boostX().length);
 	}
 
 	private Rules.State rules() {
@@ -104,6 +97,7 @@ public final class WebCalc {
 		for (Map.Entry<NumberId, Double> e : typed.entrySet()) out = out.withNum(e.getKey(), num(e.getValue()));
 		Double efficiency = typed.get(NumberId.EFFICIENCY);
 		if (efficiency == null) return out;
+		// the table goes by each layout's own efficiency, so those move along
 		double times = efficiency / n.get(NumberId.EFFICIENCY);
 		Map<String, LayoutNum> layouts = new LinkedHashMap<>();
 		n.layouts().forEach((id, l) -> layouts.put(id,

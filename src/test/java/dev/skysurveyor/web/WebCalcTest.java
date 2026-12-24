@@ -68,7 +68,7 @@ class WebCalcTest {
 	}
 
 	@Test
-	void betterGearNeverMakesLess() {
+	void maxedMakesMoreThanThe655Setup() {
 		assertTrue(CALC.guide(SETS.gear("maxed"), Fiesta.State.NONE, Map.of(), Map.of()).leaving()
 				> CALC.guide(SETS.gear("655"), Fiesta.State.NONE, Map.of(), Map.of()).leaving());
 	}

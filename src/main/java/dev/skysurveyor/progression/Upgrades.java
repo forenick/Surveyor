@@ -64,6 +64,12 @@ public final class Upgrades {
 
 	public record On(List<String> items, Map<String, Integer> rarity, String level, String value, Gem gem, Pet pet, boolean item, String typed,
 			String path, boolean second, boolean loose, String slot, String main, String without) {
+		// the rarity of the item this sits on. without one in the data: 1 with a Recombobulator, -1 without
+		public int rarityOn(String item, boolean recombed) {
+			Integer base = rarity.get(item);
+			if (base == null) return recombed ? 1 : -1;
+			return recombed ? base + 1 : base;
+		}
 	}
 
 	public record Replace(String name, String is, Map<String, Double> stats, List<Map<String, Double>> byRarity) {
@@ -157,6 +163,11 @@ public final class Upgrades {
 
 		public boolean hasLevel(int level) {
 			return level >= 1 && level <= boostSeconds.length;
+		}
+
+		// the starting level has a Blue Cheese omelette in it, that comes off before the player's own gear counts
+		public int boostLevel(double fromGear) {
+			return Math.clamp(start.boostLevel() - boostItems + (int) Math.round(fromGear), 1, boostX.length);
 		}
 	}
 

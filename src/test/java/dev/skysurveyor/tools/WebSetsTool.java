@@ -196,6 +196,7 @@ public final class WebSetsTool {
 			for (Map.Entry<String, Double> e : out.get(id).entrySet()) sum += e.getValue() * rules.sell(e.getKey());
 			double was = run.numbers().get(id);
 			System.out.printf("%-6s %-16s %12.0f coins, the items make %12.0f (%.2f%%)%n", state, id.key(), was, sum, 100 * sum / was);
+			// a guess: what's too small to list adds up to far less, a coin that isn't an item's to more
 			if (Math.abs(sum - was) > 0.02 * was) throw new IllegalStateException(id.key() + " isn't a sum of its items");
 		}
 		return out;

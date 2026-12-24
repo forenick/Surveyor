@@ -144,7 +144,7 @@ public final class StatMap {
 		}
 		double spawn = v.get(NumberId.SPAWN);
 		double dt = s.tunnel("mining_speed") + s.tunnel("gem_speed");
-		if (dt != 0) spawn *= spawnAt(dt, old, v, c, strongest);
+		if (dt != 0) spawn *= spawnFactor(dt, old, v, c, strongest);
 		if (boostTunnel2 != boostTunnel) spawn *= (boostTunnel * ratio + 1 - boostTunnel) / (boostTunnel2 * ratio + 1 - boostTunnel2);
 		double chance = s.tunnel("shaft_chance");
 		if (chance != 0) {
@@ -169,7 +169,7 @@ public final class StatMap {
 		return false;
 	}
 
-	private static double spawnAt(double moreSpeed, Map<NumberId, Double> old, Map<NumberId, Double> now, Context c, int strongest) {
+	private static double spawnFactor(double moreSpeed, Map<NumberId, Double> old, Map<NumberId, Double> now, Context c, int strongest) {
 		double hand = c.handShare() == null ? 1 - now.get(NumberId.BOOST) : c.handShare();
 		double speed = c.speedTunnel() == null ? speedOf(strongest, old.get(NumberId.TICKS_4000)) : c.speedTunnel();
 		double x = c.carry() ? moreSpeed / speed : c.wholeX();

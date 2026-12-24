@@ -105,7 +105,7 @@ jar {
 [
 	report: ['Report', 'Reads a pasted Surveyor report and works its numbers out again'],
 	progression: ['ProgressionDump', 'Prints the Progression tab of a data folder as text'],
-	webCases: ['WebCases', 'Writes the gear sets and answers the website checks itself against'],
+	webCases: ['WebCases', 'Writes the answers the website checks itself against'],
 	webSets: ['WebSetsTool', 'Works out the website\'s gear sets from a data folder'],
 	replay: ['Replay', 'Prints a recording as a timeline and checks it against what the game saw live'],
 ].each { name, tool ->
