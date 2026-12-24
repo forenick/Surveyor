@@ -56,7 +56,6 @@ final class ChangelogShots {
 			} catch (ReflectiveOperationException e) {
 				throw new IllegalStateException(e);
 			}
-			mc.gui.screen().resize(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
 		});
 		context.waitTicks(5);
 	}

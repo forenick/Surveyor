@@ -8,6 +8,7 @@
 - Stats has pages for Coins, Shafts and Personal bests, also for just the sessions you picked.
 - Point at a personal best to see its session or shaft.
 - Settings has one line per setting, with its controls and preview on the right.
+- Changelog has its own page in the sidebar.
 - Upgrades shows the picked upgrade's gain, price and payback on the right.
 - Owned upgrades are listed per item.
 - HOTM has the planner's chest where `/hotm` opens, with the plan and your saved trees beside it.
