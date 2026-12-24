@@ -6,8 +6,10 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.review.ReviewData.Session;
 import dev.skysurveyor.review.ReviewData.Shaft;
+import dev.skysurveyor.review.ReviewData.Stay;
 import dev.skysurveyor.review.ReviewFixture.Expected;
 import dev.skysurveyor.review.SessionReview.NoPrices;
 import dev.skysurveyor.review.SessionReview.NotEnough;
@@ -44,9 +46,12 @@ class SessionReviewTest {
 		}
 	}
 
-	private static ReviewData reviewed() {
-		long id = FIXTURE.reviews().getLast().id();
+	private static ReviewData data(long id) {
 		return FIXTURE.data(FIXTURE.sessions().stream().map(Session::id).toList().indexOf(id));
+	}
+
+	private static ReviewData reviewed() {
+		return data(FIXTURE.reviews().getLast().id());
 	}
 
 	@Test
@@ -81,12 +86,60 @@ class SessionReviewTest {
 
 	@Test
 	void leavingAShaftNotWorthMiningIsNoEarlyExit() {
-		ReviewData data = FIXTURE.data(FIXTURE.sessions().stream().map(Session::id).toList().indexOf(LEFT_AN_AMBER_EARLY));
+		ReviewData data = data(LEFT_AN_AMBER_EARLY);
 		assertTrue(((Reviewed) SessionReview.of(data)).lines().containsKey(Line.EARLY));
 		Map<String, Double> prices = new HashMap<>(data.gemPrices());
 		prices.put("Amber", 0.0);
 		Reviewed worthless = (Reviewed) SessionReview.of(new ReviewData(data.session(), data.before(), prices));
 		assertEquals(0, worthless.lines().getOrDefault(Line.EARLY, 0.0));
+	}
+
+	private static Session withPet(Session s, double flawedPerCorpse) {
+		List<Shaft> shafts = s.shafts().stream().map(x -> new Shaft(x.type(), x.layout(), x.state(), x.stay(), x.seconds(), x.spawnGem(), x.corpses(),
+				x.opened(), flawedPerCorpse, x.gems(), x.drops(), x.campfires(), x.mined())).toList();
+		return new Session(s.id(), s.seconds(), s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), s.sold(), shafts);
+	}
+
+	private static Shaft notMined(Shaft s, Stay stay) {
+		return new Shaft(s.type(), s.layout(), s.state(), stay, s.seconds(), s.spawnGem(), s.corpses(), s.opened(), s.flawedPerCorpse(), s.gems(),
+				s.drops(), s.campfires(), null);
+	}
+
+	@Test
+	void anotherPetIsNoPlay() {
+		ReviewData data = reviewed();
+		List<Session> golem = data.before().stream().map(s -> withPet(s, 0.01)).toList();
+		Reviewed with = (Reviewed) SessionReview.of(new ReviewData(withPet(data.session(), 0.01), golem, data.gemPrices()));
+		Reviewed without = (Reviewed) SessionReview.of(new ReviewData(withPet(data.session(), 0), golem, data.gemPrices()));
+		assertEquals(0, with.lines().get(Line.PET), 1);
+		assertTrue(without.lines().get(Line.PET) < -1_000_000, "pet " + without.lines().get(Line.PET));
+		assertEquals(with.difference(), without.difference(), 1);
+		assertEquals(without.difference(), without.lines().values().stream().mapToDouble(Double::doubleValue).sum(), 1);
+	}
+
+	@Test
+	void aCloseCallCountsMoreTheFurtherItIsOff() {
+		assertEquals(0, ShaftWalk.counted(4, 100, 0.05), 1e-9);
+		assertEquals(0, ShaftWalk.counted(5, 100, 0.05), 1e-9);
+		assertEquals(0.5, ShaftWalk.counted(7.5, 100, 0.05), 1e-9);
+		assertEquals(1, ShaftWalk.counted(10, 100, 0.05), 1e-9);
+		assertEquals(1, ShaftWalk.counted(50, 100, 0.05), 1e-9);
+	}
+
+	@Test
+	void luckDoesNotDependOnTheChoice() {
+		GameData game = GameData.defaults();
+		for (Expected review : FIXTURE.reviews()) {
+			ReviewData data = data(review.id());
+			Usual usual = new Usual(data.session(), Usual.Pool.of(data.session(), data.before()), data.before(), game);
+			ShaftWalk walk = new ShaftWalk(usual, data.gemPrices(), game);
+			for (Shaft s : data.session().shafts()) {
+				Map<Line, Double> stayed = walk.of(notMined(s, Stay.PART));
+				Map<Line, Double> skipped = walk.of(notMined(s, Stay.SKIPPED));
+				assertEquals(stayed.get(Line.TYPES), skipped.get(Line.TYPES));
+				assertEquals(stayed.get(Line.CORPSES), skipped.get(Line.CORPSES));
+			}
+		}
 	}
 
 	@Test

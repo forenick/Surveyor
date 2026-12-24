@@ -30,7 +30,8 @@ record ReviewFixture(List<Session> sessions, Map<String, Double> gemPrices, List
 			Map.entry("campfire", Line.CAMPFIRES), Map.entry("keys", Line.KEYS), Map.entry("skiptime", Line.SKIP_TIME), Map.entry("early", Line.EARLY),
 			Map.entry("sack", Line.FULL_SACK), Map.entry("breaks", Line.BREAKS), Map.entry("spend", Line.SPENT),
 			Map.entry("spawngem", Line.SPAWN_GEM), Map.entry("spawn", Line.SPAWN_TIME), Map.entry("tunnel", Line.TUNNEL),
-			Map.entry("gpb", Line.GEMS_PER_BLOCK), Map.entry("speed", Line.SPEED), Map.entry("unmeasured", Line.NOT_MEASURED));
+			Map.entry("gpb", Line.GEMS_PER_BLOCK), Map.entry("pet", Line.PET), Map.entry("speed", Line.SPEED),
+			Map.entry("close", Line.CLOSE_CALLS), Map.entry("unmeasured", Line.NOT_MEASURED));
 
 	record Expected(long id, double usual, double difference, Map<Line, Double> lines, Map<Line.Kind, Double> kinds, int usualSessions,
 			double usualSeconds) {

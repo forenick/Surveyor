@@ -163,11 +163,19 @@ class ReviewSourceTest {
 		assertEquals(Set.of(7.0 / GemYield.RECIPE), Set.copyOf(today.data(reviewed, journal).gemPrices().values()));
 	}
 
+	private static List<Double> flawedPerCorpse(List<JournalEntry> entries) {
+		return source(NEWEST, Excluded.NONE, List.of()).data(session(1, entries).build(), List.of()).session().shafts().stream()
+				.map(shaft -> shaft.flawedPerCorpse() * 100).toList();
+	}
+
 	@Test
-	void pristinePerCorpseFollowsThePet() {
-		List<JournalEntry> entries = Stream.of(null, 0.5, 0.0).map(perfection -> EntryBuilder.entry(1, 1).perfection(perfection).build()).toList();
-		List<Shaft> shafts = source(NEWEST, Excluded.NONE, List.of()).data(session(1, entries).build(), List.of()).session().shafts();
-		assertEquals(List.of(0.01, 0.005, 0.0), shafts.stream().map(Shaft::flawedPerCorpse).toList());
+	void anUnknownPetIsTheAverageOfTheMinedShafts() {
+		JournalEntry mined = OldSaves.journal(NEWEST).stream().filter(ReviewSourceTest::measured).findFirst().orElseThrow();
+		JournalEntry unknown = EntryBuilder.from(mined).perfection(null).build();
+		List<JournalEntry> entries = List.of(unknown, EntryBuilder.from(mined).perfection(0.5).build(), EntryBuilder.from(mined).perfection(0.0).build(),
+				EntryBuilder.entry(1, 1).perfection(1.0).build());
+		assertEquals(List.of(0.25, 0.5, 0.0, 1.0), flawedPerCorpse(entries));
+		assertEquals(List.of(1.0), flawedPerCorpse(List.of(unknown)));
 	}
 
 	@Test

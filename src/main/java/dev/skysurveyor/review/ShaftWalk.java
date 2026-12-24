@@ -17,8 +17,8 @@ import dev.skysurveyor.review.ReviewData.Stay;
 
 // walks a shaft's gain from an average shaft to this one, a fact at a time, so the steps add up to the gain
 final class ShaftWalk {
-	private static final List<Line> MINED_STEPS = List.of(Line.TIME, Line.SETUP, Line.BOOST, Line.SPEED, Line.EFFICIENCY, Line.KEYS, Line.PRISTINE,
-			Line.GEMS_PER_BLOCK);
+	private static final List<Line> MINED_STEPS = List.of(Line.TIME, Line.SETUP, Line.BOOST, Line.SPEED, Line.EFFICIENCY, Line.KEYS, Line.PET,
+			Line.PRISTINE, Line.GEMS_PER_BLOCK);
 	// under this share of the usual time inside, a shaft worth mining counts as left early. our pick
 	private static final double EARLY = 0.6;
 
@@ -53,12 +53,16 @@ final class ShaftWalk {
 
 		double expected = expectedHand(shaft.spawnGem());
 		double typed = bestHand(type, usual.averageCorpses(type));
-		double dealt = hand(type, corpses, shaft.stayed());
-		double chosen = mining ? staying(type, corpses).gain() : skipping(corpses);
+		double skip = skipping(corpses);
+		Staying stay = data.gem(type) == null ? new Staying(skip, 0) : staying(type, corpses);
+		double dealt = Math.max(stay.gain(), skip);
+		double chosen = shaft.stayed() ? stay.gain() : skip;
+		double yours = counted(dealt - chosen, stay.coins(), data.start("close_call"));
 		lines.put(Line.SPAWN_GEM, expected);
 		lines.put(Line.TYPES, typed - expected);
 		lines.put(Line.CORPSES, dealt - typed);
-		lines.put(Line.CHOICE, chosen - dealt);
+		lines.put(Line.CHOICE, (chosen - dealt) * yours);
+		lines.put(Line.CLOSE_CALLS, (chosen - dealt) * (1 - yours));
 
 		Corpses usualCorpses = corpses(corpses, mining);
 		double openedAtAverage = 0;
@@ -76,7 +80,7 @@ final class ShaftWalk {
 			lines.put(Line.DROPS, shaft.drops() - shaft.mined().blocks() * usual.dropsPerBlock);
 			lines.put(Line.CAMPFIRES, shaft.campfires() - usual.campfires);
 		} else {
-			lines.put(rest(shaft, mining, chosen > skipping(corpses)), usual.gain(shaft) - chosen - (opened - usualCorpses.coins()));
+			lines.put(rest(shaft, mining, chosen > skip), usual.gain(shaft) - chosen - (opened - usualCorpses.coins()));
 		}
 		return lines;
 	}
@@ -106,14 +110,16 @@ final class ShaftWalk {
 	private double minedGain(Shaft shaft, double usualOpened, Set<Line> changed) {
 		Mined own = shaft.mined();
 		Mined base = usualMined(shaft.type(), usualOpened);
-		double ownFlawed = usual.mined.flawed() + shaft.flawedPerCorpse() * CorpseCounts.looted(shaft.corpses());
-		// a corpse you open adds Pristine, that part is your choice. the rest is the dice
-		double flawed = (changed.contains(Line.KEYS) ? ownFlawed : base.flawed()) + (changed.contains(Line.PRISTINE) ? own.flawed() - ownFlawed : 0);
+		int ownOpened = CorpseCounts.looted(shaft.corpses());
+		// a corpse you open adds Pristine: how many is your choice, how much each adds is your pet, the rest is dice
+		double opened = changed.contains(Line.KEYS) ? ownOpened : usualOpened;
+		double perCorpse = changed.contains(Line.PET) ? shaft.flawedPerCorpse() : usual.flawedPerCorpse;
+		double dice = changed.contains(Line.PRISTINE) ? own.flawed() - usual.mined.flawed() - shaft.flawedPerCorpse() * ownOpened : 0;
 		Mined speed = changed.contains(Line.SPEED) ? own : base;
 		Mined mixed = new Mined((changed.contains(Line.TIME) ? own : base).seconds(), (changed.contains(Line.SETUP) ? own : base).setup(),
 				(changed.contains(Line.BOOST) ? own : base).boost(), speed.ticks(), speed.boostTicks(),
 				(changed.contains(Line.EFFICIENCY) ? own : base).efficiency(), (changed.contains(Line.PRISTINE) ? own : base).spread(),
-				(changed.contains(Line.GEMS_PER_BLOCK) ? own : base).gems(), flawed);
+				(changed.contains(Line.GEMS_PER_BLOCK) ? own : base).gems(), usual.mined.flawed() + perCorpse * opened + dice);
 		return coins(shaft.type(), mixed) - usual.rate * (mixed.seconds() + mixed.setup());
 	}
 
@@ -159,13 +165,10 @@ final class ShaftWalk {
 		return data.gem(type) == null ? skip : Math.max(staying(type, corpses).gain(), skip);
 	}
 
-	// in a close call both are fine, so the hand is worth what the player chose
-	private double hand(String type, Map<String, Double> corpses, boolean stayed) {
-		double skip = skipping(corpses);
-		if (data.gem(type) == null) return skip;
-		Staying stay = staying(type, corpses);
-		boolean close = Math.abs(stay.gain() - skip) < data.start("close_call") * stay.coins();
-		return close ? stayed ? stay.gain() : skip : Math.max(stay.gain(), skip);
+	// how much of a worse choice counts as yours: none inside the band, all from two bands on. it grows in
+	// between, else a tiny change in one shaft moves all its coins from one line to another
+	static double counted(double gap, double coins, double band) {
+		return coins <= 0 ? 1 : Math.clamp((gap / coins - band) / band, 0, 1);
 	}
 
 	private double expectedHand(String spawnGem) {

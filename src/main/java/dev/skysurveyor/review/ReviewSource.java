@@ -4,6 +4,8 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalDouble;
+import java.util.stream.Stream;
 
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.GameData;
@@ -57,10 +59,11 @@ public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, Item
 		Map<String, Double> gemPrices = new HashMap<>();
 		for (GameData.Gem gem : GameData.defaults().gems()) gemPrices.put(gem.name(), rules.gemPerFine(gem.name()));
 
-		Reader before = new Reader(new Valuation(then, onePrice, ids), then, onePrice, gemPrices);
+		Double pet = averagePet(session, journal);
+		Reader before = new Reader(new Valuation(then, onePrice, ids), then, onePrice, gemPrices, pet);
 		List<Session> earlier = journal.stream().filter(other -> other.start() < session.start())
 				.sorted(Comparator.comparingLong(SessionSummary::start)).map(before::session).toList();
-		return new ReviewData(new Reader(new Valuation(today, settings, ids), today, settings, gemPrices).session(session), earlier, gemPrices);
+		return new ReviewData(new Reader(new Valuation(today, settings, ids), today, settings, gemPrices, pet).session(session), earlier, gemPrices);
 	}
 
 	// a shaft only saves prices of what dropped in it, so the rest comes from the shaft nearest in time that has one
@@ -81,6 +84,18 @@ public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, Item
 		return saved;
 	}
 
+	// null = no mined shaft has a known pet
+	private static Double averagePet(SessionSummary session, List<SessionSummary> journal) {
+		OptionalDouble average = Stream.concat(Stream.of(session), journal.stream().filter(other -> other.id() != session.id()))
+				.flatMap(other -> other.entries().stream()).filter(entry -> Learner.mined(entry) && petKnown(entry))
+				.mapToDouble(JournalEntry::perfection).average();
+		return average.isPresent() ? average.getAsDouble() : null;
+	}
+
+	private static boolean petKnown(JournalEntry entry) {
+		return entry.perfection() != null && entry.perfection() >= 0;
+	}
+
 	private static long distance(SessionSummary session, long at) {
 		return at < session.start() ? session.start() - at : at - session.end();
 	}
@@ -98,10 +113,12 @@ public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, Item
 		private final Valuer valuer;
 		private final SessionMoney money;
 		private final Map<String, Double> gemPrices;
+		private final Double pet;
 
-		Reader(Valuer valuer, ShaftValue.Prices prices, MoneySettings settings, Map<String, Double> gemPrices) {
+		Reader(Valuer valuer, ShaftValue.Prices prices, MoneySettings settings, Map<String, Double> gemPrices, Double pet) {
 			this.valuer = valuer;
 			this.gemPrices = gemPrices;
+			this.pet = pet;
 			money = new SessionMoney(valuer, excluded, Spend.of(uses, settings, prices).withSales(Sales.of(sales, settings)));
 		}
 
@@ -150,10 +167,9 @@ public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, Item
 					flawedPerCorpse(entry), gems, drops, campfires, mined);
 		}
 
-		private static double flawedPerCorpse(JournalEntry entry) {
-			// older shafts have none, those count as the full Golem bonus
-			Double perfection = entry.perfection();
-			return GameData.defaults().sharePerCorpse(perfection != null && perfection >= 0 ? perfection : null) / 100;
+		// older shafts don't have their pet saved, those get the player's average
+		private double flawedPerCorpse(JournalEntry entry) {
+			return GameData.defaults().sharePerCorpse(petKnown(entry) ? entry.perfection() : pet) / 100;
 		}
 
 		// null when its gems have no coins to measure with
