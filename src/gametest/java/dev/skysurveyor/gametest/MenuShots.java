@@ -90,8 +90,9 @@ final class MenuShots {
 			plans.show(true);
 			plans.startOver();
 		});
-		UpgradeShots.gear(context, Gear.fromJson(gear));
+		// an open menu would be read into the gear that comes back
 		context.setScreen(() -> null);
+		UpgradeShots.gear(context, Gear.fromJson(gear));
 	}
 
 	private static void hotmMenu(ClientGameTestContext context, int top, String name) {
