@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.186
+- Fixed the shaft line in chat sometimes coming without the corpses and the verdict.
+- Marks in the game log save your FPS.
+
 ### 0.30.0-alpha.183
 - Both Christmas looks redrawn in cleaner pixel art on Surveyor's own dark box.
 - The village under the boxes is gone, and snow falls inside the boxes.
