@@ -168,7 +168,7 @@ final class JournalData {
 		Stats stats = shafts.isEmpty() ? new Stats(range, shafts, outside, null, null, null, null)
 				: new Stats(range, shafts, outside,
 						JournalStats.allTime(shafts, outside, StatsRange.flat(range, SessionSummary::breaks), breakAfter, Surveyor.JOURNAL.sessionBook()),
-						JournalStats.campfires(shafts), JournalStats.recentAverage(sessions, RECENT_SESSIONS), JournalStats.averageSearch(entries));
+						JournalStats.campfires(shafts), JournalStats.recentAverage(notArchived(), RECENT_SESSIONS), allTimeSpawn);
 		statsCache.put(key, stats);
 		return stats;
 	}

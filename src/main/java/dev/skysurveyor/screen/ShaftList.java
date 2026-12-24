@@ -96,8 +96,12 @@ final class ShaftList {
 		return rows.stream().map(Row::shaft).toList();
 	}
 
-	FlowLayout build(SessionSummary session, Metrics look, int width) {
-		this.session = session;
+	void on(SessionSummary now) {
+		if (session == null || now == null || session.id() != now.id()) rows.clear();
+		session = now;
+	}
+
+	FlowLayout build(Metrics look, int width) {
 		this.look = look;
 		SessionMoney money = Surveyor.MONEY.sessionMoney();
 		List<JournalEntry> shafts = session.entries();

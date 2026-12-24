@@ -169,6 +169,13 @@ final class StatsPageShots {
 		context.waitTicks(5);
 		shown(context, label("Edit personal best"), "the builder for the new best");
 		shot(context, "ui-stats-edit-best" + end);
+		if (has(context, label("Shafts / h"))) {
+			click(context, label("Shafts / h"), "another best");
+			context.waitTicks(5);
+			check(context.computeOnClient(mc -> ((TextBoxComponent) first(TextBoxComponent.class).find(root(mc))).getValue()).isEmpty(), "Another best got the name of the first");
+			click(context, label("Long Jade"), "the new best");
+			context.waitTicks(5);
+		}
 		clickButton(context, "Highest");
 		clickButton(context, "Session");
 		context.waitTicks(3);

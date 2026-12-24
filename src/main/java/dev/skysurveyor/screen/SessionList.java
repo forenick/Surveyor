@@ -417,8 +417,7 @@ final class SessionList {
 
 	boolean release(MouseButtonEvent release) {
 		if (!picked.dragging() || release.button() != InputConstants.MOUSE_BUTTON_RIGHT) return false;
-		List<Long> pressed = pickTable.pressedRow();
-		if (picked.up() == Picked.Click.EMPTY) picked.pickAll(pressed, false);
+		if (picked.up() == Picked.Click.EMPTY) picked.pickRow(pickTable.pressed());
 		host.rebuild(true);
 		return true;
 	}

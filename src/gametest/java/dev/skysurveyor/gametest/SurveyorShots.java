@@ -3,31 +3,21 @@ package dev.skysurveyor.gametest;
 import java.util.List;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.wispforest.owo.ui.component.LabelComponent;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.journal.Archived;
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
+import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.screen.SurveyorScreen;
 import dev.skysurveyor.settings.LooksSettings;
 import dev.skysurveyor.settings.LooksSettings.Highlight;
+import dev.skysurveyor.util.Format;
 
-import static dev.skysurveyor.gametest.ShotKit.biggestSession;
-import static dev.skysurveyor.gametest.ShotKit.button;
-import static dev.skysurveyor.gametest.ShotKit.clickButton;
-import static dev.skysurveyor.gametest.ShotKit.clickLabel;
-import static dev.skysurveyor.gametest.ShotKit.clock;
-import static dev.skysurveyor.gametest.ShotKit.drag;
-import static dev.skysurveyor.gametest.ShotKit.has;
-import static dev.skysurveyor.gametest.ShotKit.hoverLabel;
-import static dev.skysurveyor.gametest.ShotKit.label;
-import static dev.skysurveyor.gametest.ShotKit.nthLabel;
-import static dev.skysurveyor.gametest.ShotKit.parkCursor;
-import static dev.skysurveyor.gametest.ShotKit.rightClick;
-import static dev.skysurveyor.gametest.ShotKit.sessions;
-import static dev.skysurveyor.gametest.ShotKit.setScale;
-import static dev.skysurveyor.gametest.ShotKit.shot;
-import static dev.skysurveyor.gametest.ShotKit.shown;
+import static dev.skysurveyor.gametest.ShotKit.*;
 
 final class SurveyorShots {
 	private SurveyorShots() {}
@@ -48,6 +38,8 @@ final class SurveyorShots {
 		picking(context, scale, end);
 		layout(context, end);
 		openSession(context, scale, end);
+		if (scale > 2) keptDetails(context);
+		else archivedInStats(context);
 		newPlayer(context, end);
 		if (scale == 2) {
 			SessionWalk.run(context, end);
@@ -153,6 +145,46 @@ final class SurveyorShots {
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(3);
 		shot(context, "ui-sessions-back" + end);
+	}
+
+	// Details open from the last session take the list's place, so this session's list was never built
+	private static void keptDetails(ClientGameTestContext context) {
+		SessionSummary biggest = biggestSession(context);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withScreen(s.screen().withDetails(true))));
+		clickLabel(context, clock(sessions().get(2).start()));
+		context.waitTicks(5);
+		context.getInput().holdControl();
+		context.getInput().pressKey(InputConstants.KEY_A);
+		context.getInput().releaseControl();
+		context.waitTicks(5);
+		if (!context.computeOnClient(mc -> mc.gui.screen() instanceof SurveyorScreen)) throw new AssertionError("Ctrl+A in Details closed the screen");
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withScreen(s.screen().withDetails(false))));
+		context.setScreen(SurveyorScreen::new);
+		context.waitTicks(5);
+		shown(context, label(clock(biggest.start())), "the list");
+	}
+
+	private static void archivedInStats(ClientGameTestContext context) {
+		StatsRange range = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journal().statsRange());
+		String usual = context.computeOnClient(mc -> {
+			Surveyor.archive(Surveyor.JOURNAL.archived().with(sessions().stream().skip(10).map(SessionSummary::id).toList()));
+			Surveyor.SETTINGS.change(s -> s.withJournal(s.journal().withStatsRange(StatsRange.LAST_5_SESSIONS)));
+			return Format.duration(JournalStats.averageSearch(Surveyor.JOURNAL.entries()));
+		});
+		context.waitTicks(5);
+		clickButton(context, "Layout");
+		click(context, sibling(label("Archived sessions…"), 2), "archived switch");
+		clickButton(context, "Done");
+		clickButton(context, "Stats");
+		context.waitTicks(5);
+		String shown = context.computeOnClient(mc -> ((LabelComponent) sibling(label("All-time average"), 2).find(root(mc))).text().getString());
+		if (!shown.replaceAll("§.", "").equals(usual)) throw new AssertionError("All-time average is " + shown + " with archived sessions shown, was " + usual);
+		context.runOnClient(mc -> {
+			Surveyor.archive(Archived.NONE);
+			Surveyor.SETTINGS.change(s -> s.withJournal(s.journal().withStatsRange(range)));
+		});
+		context.setScreen(SurveyorScreen::new);
+		context.waitTicks(5);
 	}
 
 	private static void newPlayer(ClientGameTestContext context, String end) {

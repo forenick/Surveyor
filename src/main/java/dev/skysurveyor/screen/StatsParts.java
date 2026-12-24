@@ -63,7 +63,7 @@ record StatsParts(Metrics look, JournalData data, JournalData.Stats range, boole
 		Long recent = range.recentSpawn();
 		if (allTime) {
 			value(part, "Average spawn", duration(average));
-			if (recent != null && average != null && data.sessions().size() > JournalData.RECENT_SESSIONS) {
+			if (recent != null && average != null && data.notArchived().size() > JournalData.RECENT_SESSIONS) {
 				value(part, "Last " + JournalData.RECENT_SESSIONS + " sessions", duration(recent) + change(recent, average));
 			}
 		} else {

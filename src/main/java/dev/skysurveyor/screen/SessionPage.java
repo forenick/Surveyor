@@ -173,8 +173,7 @@ final class SessionPage implements Page, ShaftList.Host {
 
 	@Override
 	public UIComponent list(Metrics look, int width, int height) {
-		builtLayout = saved();
-		return list.build(session(), look, width);
+		return list.build(look, width);
 	}
 
 	@Override
@@ -395,5 +394,8 @@ final class SessionPage implements Page, ShaftList.Host {
 	public void beforeBuild() {
 		SessionSummary session = session();
 		picked.retain(session == null ? List.of() : session.entries().stream().map(JournalEntry::enteredAt).toList());
+		// Details can take the list's place, and then list() never runs
+		builtLayout = saved();
+		list.on(session);
 	}
 }

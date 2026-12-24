@@ -85,12 +85,17 @@ final class PbBuilder {
 	}
 
 	void startNew() {
-		draft = new Draft(null, new Def(Stat.SHAFT_COINS.id(), null, null, null));
-		host.rebuild(true);
+		edit(new Draft(null, new Def(Stat.SHAFT_COINS.id(), null, null, null)));
 	}
 
 	void start(Def def) {
-		draft = new Draft(def, def);
+		edit(new Draft(def, def));
+	}
+
+	// the box still holds the last one's name, a rebuild would give it to this one
+	private void edit(Draft next) {
+		nameField = null;
+		draft = next;
 		host.rebuild(true);
 	}
 
