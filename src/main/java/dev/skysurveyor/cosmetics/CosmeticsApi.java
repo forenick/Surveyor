@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.util.function.BooleanSupplier;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -27,16 +28,30 @@ final class CosmeticsApi {
 		}
 	}
 
+	static final class TurnedOff extends IOException {
+		TurnedOff() {
+			super("turned off");
+		}
+	}
+
 	private final Net net;
 	private final Keys keys;
+	private final BooleanSupplier online;
 	private String token;
 
-	CosmeticsApi(Net net, Keys keys) {
+	CosmeticsApi(Net net, Keys keys, BooleanSupplier online) {
 		this.net = net;
 		this.keys = keys;
+		this.online = online;
+	}
+
+	// before every request: the key can take 20 seconds, long enough to switch cosmetics off
+	private void stillOn() throws TurnedOff {
+		if (!online.getAsBoolean()) throw new TurnedOff();
 	}
 
 	LookList looks() throws IOException, InterruptedException {
+		stillOn();
 		String json = new String(net.get(URI.create(SERVER + "looks"), MAX_LIST), StandardCharsets.UTF_8);
 		try {
 			return LookList.parse(json);
@@ -60,24 +75,24 @@ final class CosmeticsApi {
 
 	private void asPlayer(String method, JsonObject body) throws IOException, InterruptedException {
 		boolean fresh = token == null;
-		if (fresh) token = login();
+		if (fresh) login();
 		try {
 			send(method, "me", body, token);
 		} catch (Net.BadStatus e) {
 			if (e.status() != 401) throw e;
 			token = null;
 			if (fresh) throw new NoLogin("token refused");
-			token = login();
+			login();
 			send(method, "me", body, token);
 		}
 	}
 
-	private String login() throws IOException, InterruptedException {
+	void login() throws IOException, InterruptedException {
 		LoginKey key = keys.get();
 		if (key == null) throw new NoLogin("no key for this account");
 		String code = text(send("POST", "login/start", new JsonObject(), null), "code");
 		try {
-			return text(send("POST", "login/finish", key.answer(code), null), "token");
+			token = text(send("POST", "login/finish", key.answer(code), null), "token");
 		} catch (GeneralSecurityException e) {
 			throw new NoLogin("could not sign: " + e.getMessage());
 		} catch (Net.BadStatus e) {
@@ -95,6 +110,7 @@ final class CosmeticsApi {
 	}
 
 	private JsonObject send(String method, String path, JsonObject body, String token) throws IOException, InterruptedException {
+		stillOn();
 		byte[] answer = net.toOwnServer(method, URI.create(SERVER + path), body == null ? null : body.toString(), token, MAX_ANSWER);
 		try {
 			return JsonParser.parseString(new String(answer, StandardCharsets.UTF_8)).getAsJsonObject();

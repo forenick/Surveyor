@@ -1,15 +1,16 @@
 package dev.skysurveyor.settings;
 
+import java.util.UUID;
+
 import dev.skysurveyor.cosmetics.Title;
 
 import static dev.skysurveyor.settings.Records.or;
 import static dev.skysurveyor.settings.Records.with;
 
-// unsent = picked here and not on the server yet, sentAt = when the server last had it from us or we from it
-public record CosmeticSettings(Boolean online, Title title, Boolean unsent, Long sentAt) {
-	public static final CosmeticSettings DEFAULTS = new CosmeticSettings(null, null, null, null);
-	// the server forgets a player after a year without a login, and saving a title is the only login there is
-	private static final long SEND_AGAIN = 90L * 24 * 60 * 60 * 1000;
+// unsent = picked here and not on the server yet. player = whose title it is, two accounts can share this file
+// sentAt = when we last logged in for it, or took it over from the server
+public record CosmeticSettings(Boolean online, Title title, Boolean unsent, UUID player, Long sentAt) {
+	public static final CosmeticSettings DEFAULTS = new CosmeticSettings(null, null, null, null, null);
 
 	public CosmeticSettings {
 		online = or(online, false);
@@ -25,23 +26,24 @@ public record CosmeticSettings(Boolean online, Title title, Boolean unsent, Long
 		return unsent;
 	}
 
-	public boolean needsSaving(long now) {
-		return unsent || title != Title.NONE && sentAt != null && now - sentAt > SEND_AGAIN;
+	public boolean sentWithin(long millis, long now) {
+		return sentAt != null && now - sentAt < millis;
 	}
 
 	public CosmeticSettings withOnline(boolean value) {
 		return with(this, "online", value);
 	}
 
+	// the player is filled in right after, a pick without one is never sent
 	public CosmeticSettings withTitle(Title value) {
-		return value == title ? this : new CosmeticSettings(online, value, true, sentAt);
+		return value == title ? this : new CosmeticSettings(online, value, true, null, sentAt);
 	}
 
-	public CosmeticSettings saved(long now) {
-		return new CosmeticSettings(online, title, false, now);
+	public CosmeticSettings pickedBy(UUID player) {
+		return new CosmeticSettings(online, title, unsent, player, sentAt);
 	}
 
-	public CosmeticSettings fromServer(Title value, long now) {
-		return new CosmeticSettings(online, value, false, now);
+	public CosmeticSettings onServer(Title value, UUID player, long now) {
+		return new CosmeticSettings(online, value, false, player, now);
 	}
 }

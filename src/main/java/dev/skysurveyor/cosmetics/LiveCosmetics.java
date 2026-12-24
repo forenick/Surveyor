@@ -52,10 +52,14 @@ public final class LiveCosmetics {
 			}
 
 			@Override
-			public void change(UnaryOperator<CosmeticSettings> change) {
-				Minecraft.getInstance().execute(() -> Guard.run("cosmetics saved", () -> settings.change(s -> s.withCosmetics(change.apply(s.cosmetics())))));
+			public void change(UnaryOperator<CosmeticSettings> change) throws InterruptedException {
+				try {
+					Minecraft.getInstance().submit(() -> Guard.run("cosmetics saved", () -> settings.change(s -> s.withCosmetics(change.apply(s.cosmetics()))))).get();
+				} catch (ExecutionException e) {
+					throw new IllegalStateException(e);
+				}
 			}
-		}, new CosmeticsApi(net, LiveCosmetics::loginKey), LiveCosmetics::self);
+		}, new CosmeticsApi(net, LiveCosmetics::loginKey, () -> settings.get().cosmetics().isOnline()), LiveCosmetics::self);
 	}
 
 	private static UUID self() {
@@ -63,7 +67,11 @@ public final class LiveCosmetics {
 	}
 
 	public void start() {
-		settings.onChange("cosmetics settings", (before, after) -> sync.onSettings(before.cosmetics(), after.cosmetics(), System.currentTimeMillis()));
+		settings.onChange("cosmetics settings", (before, after) -> {
+			sync.onSettings(before.cosmetics(), after.cosmetics(), System.currentTimeMillis());
+			CosmeticSettings now = after.cosmetics();
+			if (now.isUnsent() && now.player() == null) settings.change(s -> s.withCosmetics(s.cosmetics().pickedBy(self())));
+		});
 	}
 
 	public void onTick() {
@@ -129,6 +137,7 @@ public final class LiveCosmetics {
 			case SAVING -> "§7Saving...";
 			case SAVED -> "§aOthers see it within 10 minutes";
 			case LATER -> "§cServer not reached, trying again soon";
+			case REFUSED -> "§cThe server refused this title";
 			case NO_LOGIN -> "§cMinecraft account login failed";
 			default -> null;
 		};
@@ -162,11 +171,15 @@ public final class LiveCosmetics {
 		int background = ARGB.color(minecraft.gameRenderer.gameRenderState().optionsRenderState.getBackgroundOpacity(0.25f), 0xFF000000);
 		int light = state.isDiscrete ? state.lightCoords : LightCoordsUtil.lightCoordsWithEmission(state.lightCoords, 2);
 		pose.pushPose();
-		pose.translate(state.nameTagAttachment.x, state.nameTagAttachment.y + 0.5 + lines * LINE, state.nameTagAttachment.z);
-		McCompat.rotate(pose, camera.orientation);
-		pose.scale(SCALE, -SCALE, SCALE);
-		collector.submitText(pose, -minecraft.font.width(line) / 2f, state.showExtraEars ? -10 : 0, line.getVisualOrderText(), false, Font.DisplayMode.NORMAL,
-				light, state.isDiscrete ? 0x80FFFFFF : 0xFFFFFFFF, background, 0);
-		pose.popPose();
+		// Guard catches an error in here, and a pose left behind would crash the game after it
+		try {
+			pose.translate(state.nameTagAttachment.x, state.nameTagAttachment.y + 0.5 + lines * LINE, state.nameTagAttachment.z);
+			McCompat.rotate(pose, camera.orientation);
+			pose.scale(SCALE, -SCALE, SCALE);
+			collector.submitText(pose, -minecraft.font.width(line) / 2f, state.showExtraEars ? -10 : 0, line.getVisualOrderText(), false, Font.DisplayMode.NORMAL,
+					light, state.isDiscrete ? 0x80FFFFFF : 0xFFFFFFFF, background, 0);
+		} finally {
+			pose.popPose();
+		}
 	}
 }

@@ -148,6 +148,11 @@
     "folded": false,
     "details": false
   },
+  "cosmetics": {
+    "online": true,
+    "title": "surveyor",
+    "unsent": true
+  },
   "calculator": {
     "typed": {
       "close_call": 0.0,
@@ -165,11 +170,6 @@
   },
   "updates": {
     "notice": "beta"
-  },
-  "cosmetics": {
-    "online": true,
-    "title": "surveyor",
-    "unsent": true
   },
   "titles": {
     "texts": {

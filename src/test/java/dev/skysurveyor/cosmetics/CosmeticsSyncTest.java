@@ -39,6 +39,8 @@ class CosmeticsSyncTest {
 	private boolean hasKey = true;
 	private Runnable duringSave = () -> {
 	};
+	private Runnable duringKey = () -> {
+	};
 	private KeyPair pair;
 	private LocalNet local;
 	private CosmeticsSync sync;
@@ -50,7 +52,10 @@ class CosmeticsSyncTest {
 		pair = keys.generateKeyPair();
 		local = new LocalNet(this::answer);
 		CosmeticsApi api = new CosmeticsApi(local.net,
-				() -> hasKey ? new LoginKey(SELF, pair.getPrivate(), pair.getPublic(), NOW, new byte[]{1, 2}) : null);
+				() -> {
+			duringKey.run();
+			return hasKey ? new LoginKey(SELF, pair.getPrivate(), pair.getPublic(), NOW, new byte[]{1, 2}) : null;
+		}, () -> settings.isOnline());
 		sync = new CosmeticsSync(new CosmeticsSync.Store() {
 			@Override
 			public CosmeticSettings get() {
@@ -90,7 +95,7 @@ class CosmeticsSyncTest {
 	}
 
 	private void pick(Title picked) {
-		set(settings.withTitle(picked), NOW);
+		set(settings.withTitle(picked).pickedBy(SELF), NOW);
 	}
 
 	private void round(long at) throws InterruptedException {
@@ -105,7 +110,7 @@ class CosmeticsSyncTest {
 
 	@Test
 	void offAsksNothing() throws Exception {
-		set(settings.withTitle(Title.SURVEYOR), NOW);
+		pick(Title.SURVEYOR);
 		round(NOW + DAY);
 		sync.delete(NOW + DAY);
 		assertEquals(List.of(), asked);
@@ -166,9 +171,59 @@ class CosmeticsSyncTest {
 		online();
 		pick(Title.NONE);
 		round(NOW + CosmeticsSync.PICKING);
+		set(settings.withOnline(false), NOW);
+		set(settings.withOnline(true), NOW);
 		round(NOW + 5 * 60_000);
-		assertFalse(asked.contains("looks"));
+		assertEquals("looks", asked.getLast());
 		assertEquals(Title.NONE, settings.title());
+	}
+
+	@Test
+	void switchedOffWhileWaitingForTheKeySendsNothing() throws Exception {
+		online();
+		pick(Title.SURVEYOR);
+		duringKey = () -> set(settings.withOnline(false), NOW);
+		round(NOW + CosmeticsSync.PICKING);
+		assertEquals(List.of(), asked);
+		assertTrue(settings.isUnsent());
+	}
+
+	@Test
+	void aPickOfAnotherAccountIsNeverSent() throws Exception {
+		set(settings.withTitle(Title.SURVEYOR).pickedBy(UUID.randomUUID()).withOnline(true), NOW);
+		round(NOW + DAY);
+		assertEquals(List.of("looks"), asked);
+		assertEquals(Title.NONE, settings.title());
+		assertFalse(settings.isUnsent());
+	}
+
+	@Test
+	void theListKeepsComingWhileSavingFails() throws Exception {
+		online();
+		hasKey = false;
+		pick(Title.SURVEYOR);
+		for (long at = NOW + CosmeticsSync.PICKING; at < NOW + 30 * 60_000; at += 60_000) round(at);
+		assertEquals(List.of("looks", "looks"), asked);
+	}
+
+	@Test
+	void aRefusedTitleDoesntHoldUpTheNextPick() throws Exception {
+		online();
+		meStatus = 403;
+		pick(Title.SURVEYOR);
+		duringSave = () -> pick(Title.NONE);
+		round(NOW + CosmeticsSync.PICKING);
+		duringSave = () -> {
+		};
+		assertEquals(CosmeticsSync.State.REFUSED, sync.state());
+		meStatus = 200;
+		round(NOW + CosmeticsSync.PICKING);
+		assertFalse(settings.isUnsent());
+		meStatus = 403;
+		pick(Title.SURVEYOR);
+		round(NOW + CosmeticsSync.PICKING);
+		asked.clear();
+		assertFalse(sync.due(NOW + CosmeticsSync.LIST_EVERY - 1));
 	}
 
 	@Test
@@ -231,14 +286,36 @@ class CosmeticsSyncTest {
 	}
 
 	@Test
-	void aTitleOf90DaysIsSentAgain() throws Exception {
+	void aTitleOf90DaysLogsInAgain() throws Exception {
+		online();
+		set(settings.onServer(Title.SURVEYOR, SELF, NOW), NOW);
+		title = "surveyor";
+		round(NOW + 89 * DAY);
+		assertEquals(List.of("looks"), asked);
+		round(NOW + 91 * DAY);
+		assertEquals(List.of("looks", "looks", "login/start", "login/finish"), asked);
+		round(NOW + 92 * DAY);
+		assertEquals("looks", asked.getLast());
+	}
+
+	@Test
+	void aTitleDeletedElsewhereNeverComesBack() throws Exception {
+		online();
+		set(settings.onServer(Title.SURVEYOR, SELF, NOW), NOW);
+		round(NOW + 91 * DAY);
+		assertEquals(List.of("looks"), asked);
+		assertEquals(Title.NONE, settings.title());
+	}
+
+	@Test
+	void aPickFromBeforeADeleteIsGoneToo() throws Exception {
 		online();
 		pick(Title.SURVEYOR);
+		sync.delete(NOW);
+		asked.clear();
 		round(NOW + CosmeticsSync.PICKING);
-		title = "surveyor";
-		assertFalse(settings.needsSaving(NOW + 90 * DAY));
-		assertTrue(settings.needsSaving(NOW + 91 * DAY));
-		assertFalse(settings.fromServer(Title.NONE, NOW).needsSaving(NOW + 91 * DAY));
+		assertEquals(List.of(), asked);
+		assertEquals(Title.NONE, settings.title());
 	}
 
 	@Test

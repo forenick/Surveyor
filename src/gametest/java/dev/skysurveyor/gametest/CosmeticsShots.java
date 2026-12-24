@@ -32,11 +32,11 @@ import dev.skysurveyor.settings.SettingsList;
 import static dev.skysurveyor.gametest.ShotKit.*;
 
 final class CosmeticsShots {
-	private static final String BADGED = "a50427ae-48e9-4dfa-b44e-f2814d58eda0";
+	private static final UUID BADGED = UUID.fromString("a50427ae-48e9-4dfa-b44e-f2814d58eda0");
 
-	private record Someone(String uuid, String name, double x, double z, boolean sneaks) {
+	private record Someone(UUID uuid, String name, double x, double z, boolean sneaks) {
 		static Someone of(String name, double x, double z, boolean sneaks) {
-			return new Someone(UUID.nameUUIDFromBytes(name.getBytes()).toString(), name, x, z, sneaks);
+			return new Someone(UUID.nameUUIDFromBytes(name.getBytes()), name, x, z, sneaks);
 		}
 	}
 
@@ -60,8 +60,8 @@ final class CosmeticsShots {
 		BlockPos wall = context.computeOnClient(mc -> mc.player.blockPosition().offset(3, 0, 4));
 		List<BlockState> before = new ArrayList<>();
 		context.runOnClient(mc -> {
-			Surveyor.COSMETICS.looks(new LookList(Map.of(UUID.fromString(BADGED), Title.SURVEYOR, UUID.fromString(players.get(1).uuid()), Title.SURVEYOR,
-					UUID.fromString(players.get(3).uuid()), Title.SURVEYOR)));
+			Surveyor.COSMETICS.looks(new LookList(Map.of(BADGED, Title.SURVEYOR, players.get(1).uuid(), Title.SURVEYOR,
+					players.get(3).uuid(), Title.SURVEYOR)));
 			mc.player.setYRot(0);
 			mc.player.setXRot(0);
 			for (BlockPos pos : wall(wall)) {
@@ -72,7 +72,7 @@ final class CosmeticsShots {
 			mvp.setPlayerPrefix(Component.literal("§b[MVP§a+§b] "));
 			mvp.setColor(Optional.of(TeamColor.AQUA));
 			for (Someone p : players) {
-				RemotePlayer fake = new RemotePlayer(mc.level, new GameProfile(UUID.fromString(p.uuid()), p.name()));
+				RemotePlayer fake = new RemotePlayer(mc.level, new GameProfile(p.uuid(), p.name()));
 				fake.setId(900_100 + fakes.size());
 				fake.snapTo(mc.player.getX() + p.x(), mc.player.getY(), mc.player.getZ() + p.z(), 180, 0);
 				fake.setYHeadRot(180);

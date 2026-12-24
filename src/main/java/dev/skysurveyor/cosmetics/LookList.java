@@ -43,7 +43,7 @@ public final class LookList {
 	}
 
 	public Title title(UUID player) {
-		return player == null ? Title.NONE : titles.getOrDefault(player, Title.NONE);
+		return titles.getOrDefault(player, Title.NONE);
 	}
 
 	LookList without(UUID player) {

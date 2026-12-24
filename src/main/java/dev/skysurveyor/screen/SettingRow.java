@@ -35,6 +35,7 @@ final class SettingRow extends PickRow {
 	private final Font font = Minecraft.getInstance().font;
 	private final IconButton reset;
 	private final Switch toggle;
+	private ButtonComponent action;
 	private final UIComponent control;
 	private String shown;
 
@@ -67,6 +68,7 @@ final class SettingRow extends PickRow {
 	private UIComponent button(Action action, SettingsHost host) {
 		ButtonComponent button = Parts.button(action.button(), () -> SettingLinks.run(action, host.screen()));
 		button.margins(Insets.of(0, 0, GAP, pad));
+		this.action = button;
 		return button;
 	}
 
@@ -87,6 +89,7 @@ final class SettingRow extends PickRow {
 			toggle.on(((Toggle) setting).get().test(settings));
 			toggle.active(used);
 		}
+		if (action != null) action.active(used);
 		boolean changed = !setting.isDefault(settings);
 		Integer colour = colour(settings);
 		String value = SettingText.value(setting, settings);
