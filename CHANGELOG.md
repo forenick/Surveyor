@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.191
+- Fixed Progression counting a Relic of Power with all 12 gems Perfect too low (reported by notwil on Discord).
+
 ### 0.30.0-alpha.190
 - Fixed the Setup cost chart showing cheap setups too high.
 - Fixed Recombobulator gains leaving out a Glacial or other reforge.

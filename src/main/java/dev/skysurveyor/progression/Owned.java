@@ -34,19 +34,24 @@ public final class Owned {
 
 	// partly = not every page was read, a better one may be on the rest
 	// top = the highest rung of a pet owned at any level, have can be a lower one worth more. -1 = same as have
-	public record Answer(State state, Have have, boolean recombed, String from, long at, boolean partly, int top) {
+	// otherGems = a gem in a Relic of Power whose nine gems without mining stats are all Perfect
+	public record Answer(State state, Have have, boolean recombed, String from, long at, boolean partly, int top, boolean otherGems) {
 		public static final Answer NOT_SEEN = new Answer(State.NOT_SEEN, Have.NONE, false, null, -1);
 
 		public Answer(State state, Have have, boolean recombed, String from, long at) {
-			this(state, have, recombed, from, at, false, -1);
+			this(state, have, recombed, from, at, false, -1, false);
 		}
 
 		Answer asPartly() {
-			return new Answer(state, have, recombed, from, at, true, top);
+			return new Answer(state, have, recombed, from, at, true, top, otherGems);
 		}
 
 		Answer withTop(int tier) {
-			return new Answer(state, have, recombed, from, at, partly, tier);
+			return new Answer(state, have, recombed, from, at, partly, tier, otherGems);
+		}
+
+		Answer withOtherGems(boolean perfect) {
+			return new Answer(state, have, recombed, from, at, partly, top, perfect);
 		}
 
 		public int highest() {
@@ -414,7 +419,7 @@ public final class Owned {
 				}
 				return has(-1, rarity, true, null, recombed, f);
 			}
-			if (on.gem() != null) return gem(u, f, data, recombed, rarity);
+			if (on.gem() != null) return gem(u, f, data, recombed, rarity).withOtherGems(otherGems(f.item()));
 			throw new IllegalStateException("No rule for " + u.id());
 		}
 
@@ -437,9 +442,8 @@ public final class Owned {
 		private Answer gem(Upgrade u, Found f, JsonObject data, boolean recombed, int rarity) {
 			Upgrades.Gem g = u.on().gem();
 			JsonObject gems = data.has("gems") && data.get("gems").isJsonObject() ? data.getAsJsonObject("gems") : new JsonObject();
-			// two shapes: {quality: PERFECT} or just PERFECT. a universal slot names its gem in <slot>_gem
-			JsonElement in = gems.get(g.slot());
-			String quality = in == null ? null : in.isJsonObject() ? text(in.getAsJsonObject(), "quality") : in.getAsString();
+			// a universal slot names its gem in <slot>_gem
+			String quality = quality(gems, g.slot());
 			String type = gems.has(g.slot() + "_gem") ? gems.get(g.slot() + "_gem").getAsString() : g.gem();
 			boolean unlocked = u.unlock().isEmpty() || quality != null || contains(gems, "unlocked_slots", g.slot());
 			if (quality == null) return has(-1, rarity, unlocked, null, recombed, f);
@@ -455,6 +459,18 @@ public final class Owned {
 				}
 			}
 			return has(-1, rarity, unlocked, null, recombed, f);
+		}
+
+		// two shapes: {quality: PERFECT} or just PERFECT
+		private static String quality(JsonObject gems, String slot) {
+			JsonElement in = gems.get(slot);
+			return in == null ? null : in.isJsonObject() ? text(in.getAsJsonObject(), "quality") : in.getAsString();
+		}
+
+		private static boolean otherGems(Gear.Item item) {
+			if (!item.id().equals(PowerGems.RELIC) || !item.data().has("gems") || !item.data().get("gems").isJsonObject()) return false;
+			JsonObject gems = item.data().getAsJsonObject("gems");
+			return PowerGems.OTHER_SLOTS.stream().allMatch(slot -> PowerGems.PERFECT.equals(quality(gems, slot)));
 		}
 
 		private Answer second(Upgrade u) {

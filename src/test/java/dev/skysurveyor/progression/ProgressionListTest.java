@@ -1,5 +1,6 @@
 package dev.skysurveyor.progression;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -520,9 +521,9 @@ class ProgressionListTest {
 	@Test
 	void aPowerGoalKeepsWhatWasBoughtOnTheWay() {
 		Gear start = bag(power("POWER_ARTIFACT", false, "TOPAZ"));
-		List<String> had = ProgressionList.gemsHad(ALL, Owned.of(ALL, start).all(Owned.Place.SHAFT, NOW), "relic_of_power", 3);
+		List<String> had = PowerGems.had(ALL, Owned.of(ALL, start).all(Owned.Place.SHAFT, NOW), "relic_of_power", 3);
 		assertEquals(List.of("relic_topaz"), had);
-		assertNull(ProgressionList.gemsHad(ALL, Map.of(), "titanium_relic", 3));
+		assertNull(PowerGems.had(ALL, Map.of(), "titanium_relic", 3));
 		Goal goal = new Goal("relic_of_power", 3, NOW, 0, false, 2, had);
 		Gear later = bag(power("POWER_ARTIFACT", false, "TOPAZ", "JADE", "AMBER"));
 		assertEquals(35e6, goalPrice(start, goal), 1e-3);
@@ -560,6 +561,38 @@ class ProgressionListTest {
 			assertEquals(30, total.get("mining_speed"), 1e-9);
 			assertTrue(paid <= (45 + 7 + 33 + 1 + 32 + 3) * 1e5 + 1e-3, "paid " + paid);
 		}
+	}
+
+	private static Gear.Item relic(boolean recombed, String... gems) {
+		List<String> in = new ArrayList<>(List.of("RUBY", "SAPPHIRE", "AMETHYST", "JASPER", "OPAL", "ONYX", "PERIDOT", "CITRINE", "AQUAMARINE"));
+		in.addAll(List.of(gems));
+		return power("POWER_RELIC", recombed, in.toArray(String[]::new));
+	}
+
+	@Test
+	void theLastPerfectGemLiftsTheOthers() {
+		step(Map.of("mining_fortune", 20.0, "mining_speed", 10.0), build(bag(relic(false, "AMBER", "TOPAZ")), MILLION).row("relic_jade"));
+		step(Map.of("mining_fortune", 25.0, "mining_speed", 10.0), build(bag(relic(true, "AMBER", "TOPAZ")), MILLION).row("relic_jade"));
+		step(Map.of("mining_fortune", 5.0, "mining_speed", 10.0, "pristine", 1.0), build(bag(relic(false, "AMBER", "JADE")), MILLION).row("relic_topaz"));
+		step(Map.of("mining_fortune", 15.0), build(bag(relic(false, "TOPAZ")), MILLION).row("relic_jade"));
+		step(Map.of("mining_fortune", 15.0), build(bag(power("POWER_RELIC", false, "AMBER", "TOPAZ")), MILLION).row("relic_jade"));
+	}
+
+	@Test
+	void theOrderToAFullRelicAddsUp() {
+		Map<String, Double> total = new HashMap<>();
+		for (ProgressionList.PlanStep s : build(bag(relic(false)), ProgressionListTest::gemPrice).plan()) s.row().valued().step().forEach((key, x) -> total.merge(key, x, Double::sum));
+		assertEquals(Map.of("mining_fortune", 25.0, "mining_speed", 50.0, "pristine", 1.0), total);
+	}
+
+	@Test
+	void aFullRelicMarkedByHandIsStillFull() {
+		Gear gear = bag(relic(false, "AMBER", "TOPAZ", "JADE"));
+		gear.mark("relic_of_power", 3, NOW + 1);
+		ProgressionList.Input in = with(gear).build();
+		assertEquals(4, PowerGems.have(ALL, in.shaft(), Map.of(), ALL.get("relic_jade")).rarity());
+		assertEquals(3, PowerGems.have(ALL, in.shaft(), Map.of("relic_topaz", Valued.Have.NONE), ALL.get("relic_jade")).rarity());
+		assertEquals(2, PowerGems.have(ALL, in.shaft(), Map.of("relic_of_power", new Valued.Have(2)), ALL.get("relic_jade")).rarity());
 	}
 
 	@Test

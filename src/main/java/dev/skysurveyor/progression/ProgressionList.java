@@ -190,18 +190,18 @@ public final class ProgressionList {
 
 	private record Buys(Valued.Player player, Map<String, Have> bought) {
 		Have shaft(Input in, String id) {
-			Have h = bought.get(id);
-			return h != null ? h : gem(in, in.shaft(), id);
+			return have(in, in.shaft(), id);
 		}
 
 		Have tunnels(Input in, String id) {
-			Have h = bought.get(id);
-			return h != null ? h : gem(in, in.tunnels(), id);
+			return have(in, in.tunnels(), id);
 		}
 
-		private Have gem(Input in, Map<String, Owned.Answer> answers, String id) {
+		private Have have(Input in, Map<String, Owned.Answer> answers, String id) {
 			Upgrade u = in.all().get(id);
-			return u != null && drill(u) ? onDrill(in, answers, u) : inAccessory(in.all(), answers, bought, id);
+			if (PowerGems.is(u)) return PowerGems.have(in.all(), answers, bought, u);
+			Have h = bought.get(id);
+			return h != null ? h : u != null && drill(u) ? onDrill(in, answers, u) : answer(answers, id).have();
 		}
 
 		private Have onDrill(Input in, Map<String, Owned.Answer> answers, Upgrade u) {
@@ -610,7 +610,7 @@ public final class ProgressionList {
 			Upgrade u = p.e().u();
 			for (Upgrade on : onOld(in, u, p.tier(), id -> now.shaft(in, id))) have.put(on.id(), Have.NONE);
 			for (Upgrade on : onOld(in, u, p.tier(), id -> now.tunnels(in, id))) have.put(on.id(), Have.NONE);
-			if (carries(u, p.tier())) have.putAll(gems(in, u, p.tier(), id -> now.shaft(in, id)));
+			if (carries(u, p.tier())) have.putAll(PowerGems.carried(in.all(), u, p.tier(), id -> now.shaft(in, id)));
 			else if (keeps(u, p.have().tier(), p.tier())) have.putAll(moved(in, u, p.tier(), id -> now.shaft(in, id)));
 			else u.tiers().get(p.tier()).comesWith().forEach((id, tier) -> have.put(id, new Have(tier)));
 			have.put(u.id(), new Have(p.tier(), p.have().rarity(), true, null));
@@ -756,7 +756,7 @@ public final class ProgressionList {
 		return List.copyOf(out);
 	}
 
-	private static Owned.Answer answer(Map<String, Owned.Answer> answers, String id) {
+	static Owned.Answer answer(Map<String, Owned.Answer> answers, String id) {
 		Owned.Answer a = answers.get(id);
 		return a == null ? Owned.Answer.NOT_SEEN : a;
 	}
@@ -777,7 +777,7 @@ public final class ProgressionList {
 		return u.on().pet() != null && have.tier() >= 0 && have.stats() != null && u.tiers().get(have.tier()).held() == null;
 	}
 
-	private static Upgrade piece(Upgrades all, Upgrade u) {
+	static Upgrade piece(Upgrades all, Upgrade u) {
 		if (u.on().second() || u.swap()) return null;
 		for (Upgrade w : all.list()) {
 			if (!w.on().item() || !java.util.Objects.equals(w.on().slot(), u.on().slot())) continue;
@@ -804,7 +804,7 @@ public final class ProgressionList {
 		return rarity < 0 ? -1 : rarity + 1;
 	}
 
-	private static int rarity(Upgrade u, Upgrade on, Have piece) {
+	static int rarity(Upgrade u, Upgrade on, Have piece) {
 		if (piece == null || piece.tier() < 0) return -1;
 		for (String item : on.tiers().get(piece.tier()).items()) {
 			Integer rarity = u.on().rarity().get(item);
@@ -836,57 +836,15 @@ public final class ProgressionList {
 		return out;
 	}
 
-	private static boolean carries(Upgrade u, int tier) {
+	static boolean carries(Upgrade u, int tier) {
 		return u.on().item() && "accessory".equals(u.on().slot()) && !u.tiers().get(tier).comesWith().isEmpty();
 	}
 
-	private static Have inAccessory(Upgrades all, Map<String, Owned.Answer> answers, Map<String, Have> bought, String id) {
-		Owned.Answer a = answer(answers, id);
-		Have h = a.have();
-		Upgrade u = all.get(id);
-		if (u == null || u.on().gem() == null || !"accessory".equals(u.on().slot())) return h;
-		Upgrade on = piece(all, u);
-		if (on == null) return h;
-		Owned.Answer said = answer(answers, on.id());
-		Have piece = bought.getOrDefault(on.id(), said.have());
-		int rarity = rarity(u, on, piece);
-		if (rarity < 0) return h;
-		int seen = h.rarity() < 0 ? -1 : h.rarity() - (a.recombed() ? 1 : 0);
-		int tier = h.tier();
-		if ("mark".equals(said.from()) && !"mark".equals(a.from()) && seen < rarity) {
-			tier = Math.max(tier, on.tiers().get(piece.tier()).comesWith().getOrDefault(id, -1));
-		}
-		boolean up = recombed(all, on, other -> bought.getOrDefault(other, answer(answers, other).have()));
-		return new Have(tier, rarity + (up ? 1 : 0), true, h.stats());
-	}
-
-	private static boolean recombed(Upgrades all, Upgrade on, Function<String, Have> mine) {
+	static boolean recombed(Upgrades all, Upgrade on, Function<String, Have> mine) {
 		for (Upgrade u : all.list()) {
 			if (!u.boosts().isEmpty() && piece(all, u) == on) return mine.apply(u.id()).tier() >= 0;
 		}
 		return false;
-	}
-
-	static List<String> gemsHad(Upgrades all, Map<String, Owned.Answer> answers, String id, int tier) {
-		Upgrade u = all.get(id);
-		if (u == null || tier < 0 || tier >= u.tiers().size() || !carries(u, tier)) return null;
-		List<String> out = new ArrayList<>();
-		u.tiers().get(tier).comesWith().forEach((gem, with) -> {
-			if (inAccessory(all, answers, Map.of(), gem).tier() >= with) out.add(gem);
-		});
-		return List.copyOf(out);
-	}
-
-	// forging keeps a recomb, for the crafted steps before the relic that's unconfirmed
-	private static Map<String, Have> gems(Input in, Upgrade u, int tier, Function<String, Have> mine) {
-		Map<String, Have> out = new LinkedHashMap<>();
-		int up = recombed(in.all(), u, mine) ? 1 : 0;
-		u.tiers().get(tier).comesWith().forEach((id, with) -> {
-			Upgrade gem = in.all().get(id);
-			if (gem == null) return;
-			out.put(id, new Have(Math.max(mine.apply(id).tier(), with), rarity(gem, u, new Have(tier)) + up, true, null));
-		});
-		return out;
 	}
 
 	private static Map<String, Double> along(Input in, Map<String, Double> step, Map<String, Have> then, Function<String, Have> mine) {
@@ -961,7 +919,10 @@ public final class ProgressionList {
 	}
 
 	private static Map<String, Double> swapped(Input in, Upgrade u, int tier, Function<String, Have> mine) {
-		Map<String, Double> step = carries(u, tier) ? along(in, Map.of(), gems(in, u, tier, mine), mine) : Valued.step(in.all(), u, tier, mine);
+		Map<String, Double> step;
+		if (carries(u, tier)) step = along(in, Map.of(), PowerGems.carried(in.all(), u, tier, mine), mine);
+		else if (PowerGems.fills(in.all(), in.shaft(), u, tier, mine)) step = along(in, Map.of(), PowerGems.filled(in.all(), u, tier, mine), mine);
+		else step = Valued.step(in.all(), u, tier, mine);
 		if (keeps(u, mine.apply(u.id()).tier(), tier)) step = along(in, step, moved(in, u, tier, mine), mine);
 		for (Upgrade on : onOld(in, u, tier, mine)) step = Valued.merge(step, Valued.step(mine.apply(on.id()).statsOf(on), Map.of()));
 		return step;
