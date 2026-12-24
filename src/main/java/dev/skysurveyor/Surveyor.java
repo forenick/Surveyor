@@ -55,6 +55,7 @@ import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.ShaftRecorder;
 import dev.skysurveyor.report.LiveGear;
 import dev.skysurveyor.report.LiveReport;
+import dev.skysurveyor.review.LiveReviews;
 import dev.skysurveyor.screen.HotmMenuOverlay;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.skills.LiveSkills;
@@ -71,7 +72,8 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveTracker TRACKER = new LiveTracker();
 	public static final LiveSettings SETTINGS = new LiveSettings();
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS, IO);
-	static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, MONEY, SETTINGS);
+	public static final LiveReviews REVIEWS = new LiveReviews(task -> Minecraft.getInstance().execute(task), MONEY, SETTINGS);
+	static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, MONEY, SETTINGS, REVIEWS);
 	public static final JournalRun JOURNAL = LIVE_JOURNAL.run();
 	public static final ShaftRecorder RECORDER = new ShaftRecorder(SETTINGS::get, TRACKER, VERSION);
 	public static final ShaftEventWatch SHAFT_EVENTS = new ShaftEventWatch(TextPatterns.defaults());

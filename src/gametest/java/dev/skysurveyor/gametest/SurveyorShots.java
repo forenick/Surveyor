@@ -41,6 +41,7 @@ final class SurveyorShots {
 		if (scale > 2) keptDetails(context);
 		else archivedInStats(context);
 		newPlayer(context, end);
+		ReviewShots.perScale(context, scale);
 		if (scale == 2) {
 			SessionWalk.run(context, end);
 			byDay(context, false);

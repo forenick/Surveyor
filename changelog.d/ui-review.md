@@ -1,0 +1,1 @@
+- Session review: an open session and the summary in chat show how far your Coins / h is from your usual, and how much of that was luck or your play.

@@ -20,7 +20,7 @@ public final class MiningMeter {
 	static final int MODE_MIN = 10;
 	static final long PAUSE_MILLIS = 5_000;
 	public static final String BOOST = "Mining Speed Boost";
-	static final long TICK_MILLIS = 50;
+	public static final long TICK_MILLIS = 50;
 	private static final int TIME_CAP = 40;
 	static final int MIN_TICKS = 4;
 	// under this many clean breaks the exact time reads worse than the most common count

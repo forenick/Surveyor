@@ -62,7 +62,7 @@ public final class Learner {
 	private static final double OPEN_TICKS = 0.5;
 	private static final int FULL_STATE_SPAWNS = 10;
 	static final int MIN_SESSION_SPAWNS = 5;
-	static final long SKIPPED_MILLIS = 120_000;
+	public static final long SKIPPED_MILLIS = 120_000;
 	static final long MAX_CYCLE_MILLIS = 600_000;
 	// a guess: the mined time and the spawn timer normally differ by a few seconds
 	private static final long TIMER_SLACK_MILLIS = 60_000;

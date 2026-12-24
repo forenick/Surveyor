@@ -26,6 +26,8 @@ import dev.skysurveyor.money.RareDrops;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.money.Worth;
+import dev.skysurveyor.review.ReviewText;
+import dev.skysurveyor.review.SessionReview;
 
 // the journal as an open screen shows it: it stays the same until take(), even while a shaft ends
 final class JournalData {
@@ -149,6 +151,11 @@ final class JournalData {
 
 	List<SessionSummary> notArchived() {
 		return showArchived ? sessions.stream().filter(s -> !archived(s)).toList() : sessions;
+	}
+
+	// null when there is none, or not yet for this rate
+	SessionReview review(SessionSummary session, Double perHour) {
+		return ReviewText.beside(perHour, Surveyor.REVIEWS.of(session, notArchived()));
 	}
 
 	Stats stats(StatsRange range) {

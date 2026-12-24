@@ -545,6 +545,18 @@ class JournalRunTest {
 	}
 
 	@Test
+	void theEndedSessionIsTheOneInTheJournal() {
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+		}, output());
+		feed.all(shaft());
+		long end = LEFT + 5 * 60_000;
+		feed.run().endSession(end);
+		feed.run().onTick(false, false, end + Journal.PAUSE_MILLIS);
+		assertEquals(summaries, feed.run().sessions(), "else the screen works its review out again");
+		assertFalse(summaries.getFirst().breaks().isEmpty());
+	}
+
+	@Test
 	void endSummaryComesAtOnceWithNothingOwed() {
 		Feed feed = new Feed(TextPatterns.defaults(), event -> {
 		}, output());

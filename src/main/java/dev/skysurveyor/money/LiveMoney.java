@@ -28,6 +28,7 @@ import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.review.ReviewSource;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Guard;
@@ -226,6 +227,12 @@ public final class LiveMoney {
 		List<T> all = new ArrayList<>(a);
 		all.addAll(b);
 		return List.copyOf(all);
+	}
+
+	// for a thread of its own, nothing in it changes. valuer() is for the client thread
+	public ReviewSource reviewSource(double yellowUpTo) {
+		PriceBook book = book();
+		return new ReviewSource(book.isEmpty() ? null : book::get, settings(), ids(), excluded, uses.get(), sales.get(), yellowUpTo);
 	}
 
 	public Valuer valuer() {

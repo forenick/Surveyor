@@ -55,7 +55,7 @@ final class LootSlots {
 	}
 
 	FlowLayout build(int width) {
-		int across = Math.max(1, width / SLOT);
+		int across = Math.max(1, (width - KeptScroll.GUTTER - 1) / SLOT);
 		FlowLayout out = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		for (int i = 0; i < slots.size(); i += across) {
 			FlowLayout row = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
