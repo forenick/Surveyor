@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 
 import dev.skysurveyor.calc.GameData;
+import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.review.ReviewData.Mined;
@@ -31,11 +32,13 @@ final class ShaftWalk {
 	private final Usual usual;
 	private final Map<String, Double> gemPrices;
 	private final GameData data;
+	private final double yellowUpTo;
 
-	ShaftWalk(Usual usual, Map<String, Double> gemPrices, GameData data) {
+	ShaftWalk(Usual usual, Map<String, Double> gemPrices, GameData data, double yellowUpTo) {
 		this.usual = usual;
 		this.gemPrices = gemPrices;
 		this.data = data;
+		this.yellowUpTo = yellowUpTo;
 	}
 
 	Map<Line, Double> average(List<Shaft> shafts) {
@@ -57,7 +60,7 @@ final class ShaftWalk {
 		Staying stay = data.gem(type) == null ? new Staying(skip, 0) : staying(type, corpses);
 		double dealt = Math.max(stay.gain(), skip);
 		double chosen = shaft.stayed() ? stay.gain() : skip;
-		double yours = counted(dealt - chosen, stay.coins(), data.start("close_call"));
+		double yours = counted(dealt - chosen, ShaftModel.band(yellowUpTo, stay.coins()));
 		lines.put(Line.SPAWN_GEM, expected);
 		lines.put(Line.TYPES, typed - expected);
 		lines.put(Line.CORPSES, dealt - typed);
@@ -167,8 +170,8 @@ final class ShaftWalk {
 
 	// how much of a worse choice counts as yours: none inside the band, all from two bands on. it grows in
 	// between, else a tiny change in one shaft moves all its coins from one line to another
-	static double counted(double gap, double coins, double band) {
-		return coins <= 0 ? 1 : Math.clamp((gap / coins - band) / band, 0, 1);
+	static double counted(double gap, double band) {
+		return band <= 0 ? 1 : Math.clamp((gap - band) / band, 0, 1);
 	}
 
 	private double expectedHand(String spawnGem) {

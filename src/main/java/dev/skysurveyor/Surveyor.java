@@ -55,6 +55,7 @@ import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.ShaftRecorder;
 import dev.skysurveyor.report.LiveGear;
 import dev.skysurveyor.report.LiveReport;
+import dev.skysurveyor.review.LiveReviews;
 import dev.skysurveyor.screen.HotmMenuOverlay;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.skills.LiveSkills;
@@ -81,6 +82,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveSounds SOUNDS = new LiveSounds(() -> SETTINGS.get().sounds(), LIVE_EVENT_LOG::onSoundBroken);
 	static final AlertTitle ALERT_TITLE = new AlertTitle(() -> SETTINGS.get().titles(), SOUNDS::play);
 	public static final LiveGuide GUIDE = new LiveGuide(task -> Minecraft.getInstance().execute(task), JOURNAL, SETTINGS, MONEY, Surveyor::fiestaState);
+	public static final LiveReviews REVIEWS = new LiveReviews(task -> Minecraft.getInstance().execute(task), MONEY, SETTINGS);
 	public static final LiveAbility ABILITY = new LiveAbility(TRACKER, () -> SETTINGS.get().mining().isReadyAlert(),
 			() -> GUIDE.freezeIn(TRACKER.currentShaft(), System.currentTimeMillis()), () -> SETTINGS.get().mining().isHoldBoostAlert(), ALERT_TITLE,
 			RECORDER::onAbilityWidget, () -> SETTINGS.get().mining().isCountdownAlert(), () -> SETTINGS.get().mining().countdownSeconds());

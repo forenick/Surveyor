@@ -145,6 +145,10 @@ tasks.register('seedGameTestData', Copy) {
 		from('src/test/resources/old-saves/0.26.0-alpha.20') { exclude 'expected-*', 'hud.json', 'journal.jsonl' }
 		from('src/test/resources/old-saves/0.26.0-alpha.25/hud.json')
 		from(seed)
+		from('src/test/resources/old-saves/0.30.0-alpha.38') {
+			include 'journal.jsonl', 'mining.jsonl', 'breaks.jsonl'
+			into 'review'
+		}
 	}
 	into gameTestData
 	dependsOn 'cleanGameTestRun'

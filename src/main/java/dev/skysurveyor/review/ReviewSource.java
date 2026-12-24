@@ -42,11 +42,11 @@ import dev.skysurveyor.review.ReviewData.Stay;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.MoneySettings.OldShafts;
 
-// today = null without any prices yet
+// today = null without any prices yet. yellowUpTo is the Calculator's, a call within it is nobody's mistake
 public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, ItemIds ids, Excluded excluded, List<ConsumableUse> uses,
-		List<Sale> sales) {
+		List<Sale> sales, double yellowUpTo) {
 	public SessionReview review(SessionSummary session, List<SessionSummary> journal) {
-		return SessionReview.of(data(session, journal));
+		return SessionReview.of(data(session, journal), yellowUpTo);
 	}
 
 	// the session is valued like the player sees it, everything before it at the prices of that time,

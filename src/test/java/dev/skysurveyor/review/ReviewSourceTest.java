@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 import dev.skysurveyor.OldSaves;
+import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.Breaks;
@@ -51,6 +52,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ReviewSourceTest {
 	private static final Path NEWEST = OldSaves.ROOT.resolve("0.30.0-alpha.38");
 	private static final Path BEFORE_MINING = OldSaves.ROOT.resolve("0.24.0-alpha.14");
+	private static final double YELLOW_UP_TO = GameData.defaults().start("close_call");
 	private static final PriceBook PRICES = PriceBook.fromJson(
 			JsonParser.parseString(OldSaves.read(Path.of("src/gametest/resources/seed/prices.json"))).getAsJsonObject());
 
@@ -61,7 +63,7 @@ class ReviewSourceTest {
 	private static ReviewSource source(Path dir, Excluded excluded, List<Sale> sales) {
 		Path uses = dir.resolve(ConsumableUse.FILE);
 		return new ReviewSource(PRICES::get, MoneySettings.DEFAULTS.withVanguardSales(true), ItemIds.bundled(Map.of()), excluded,
-				Files.exists(uses) ? OldSaves.lines(uses, ConsumableUse.class, ConsumableUse::complete) : List.of(), sales);
+				Files.exists(uses) ? OldSaves.lines(uses, ConsumableUse.class, ConsumableUse::complete) : List.of(), sales, YELLOW_UP_TO);
 	}
 
 	private static Worth shown(ReviewSource source, SessionSummary session) {
@@ -149,7 +151,7 @@ class ReviewSourceTest {
 		List<SessionSummary> journal = List.of(priced(13 * day, Map.of("FLAWLESS_JASPER_GEM", offer(2), "FLAWLESS_ONYX_GEM", offer(3))), reviewed,
 				priced(9 * day, Map.of("FLAWLESS_JASPER_GEM", offer(4), "FLAWLESS_JADE_GEM", offer(5))), priced(8 * day, Map.of("FLAWLESS_JASPER_GEM", offer(6))));
 		MoneySettings untaxed = MoneySettings.DEFAULTS.withBazaarTax(0);
-		ReviewSource thatDay = new ReviewSource(id -> offer(7), untaxed, ItemIds.bundled(Map.of()), Excluded.NONE, List.of(), List.of());
+		ReviewSource thatDay = new ReviewSource(id -> offer(7), untaxed, ItemIds.bundled(Map.of()), Excluded.NONE, List.of(), List.of(), YELLOW_UP_TO);
 		Map<String, Double> prices = thatDay.data(reviewed, journal).gemPrices();
 		assertEquals(1, prices.get("Jade") * GemYield.RECIPE, 1e-9);
 		assertEquals(4, prices.get("Jasper") * GemYield.RECIPE, 1e-9);
@@ -159,7 +161,7 @@ class ReviewSourceTest {
 		Map<String, Double> nothingSaved = thatDay.data(priced(10 * day, Map.of()), journal).gemPrices();
 		assertEquals(Set.of(7.0 / GemYield.RECIPE), Set.copyOf(nothingSaved.values()));
 		ReviewSource today = new ReviewSource(id -> offer(7), untaxed.withOldShafts(MoneySettings.OldShafts.TODAY), ItemIds.bundled(Map.of()),
-				Excluded.NONE, List.of(), List.of());
+				Excluded.NONE, List.of(), List.of(), YELLOW_UP_TO);
 		assertEquals(Set.of(7.0 / GemYield.RECIPE), Set.copyOf(today.data(reviewed, journal).gemPrices().values()));
 	}
 
@@ -182,7 +184,7 @@ class ReviewSourceTest {
 	void saysWhenThereAreNoPrices() {
 		List<SessionSummary> journal = journal(NEWEST);
 		ReviewSource source = new ReviewSource(null, MoneySettings.DEFAULTS.withOldShafts(MoneySettings.OldShafts.TODAY), ItemIds.bundled(Map.of()),
-				Excluded.NONE, List.of(), List.of());
+				Excluded.NONE, List.of(), List.of(), YELLOW_UP_TO);
 		SessionSummary longest = journal.stream().max(Comparator.comparingLong(SessionSummary::rateMillis)).orElseThrow();
 		assertInstanceOf(NoPrices.class, source.review(longest, journal));
 	}

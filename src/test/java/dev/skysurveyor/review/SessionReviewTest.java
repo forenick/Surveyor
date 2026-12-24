@@ -22,13 +22,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SessionReviewTest {
 	private static final ReviewFixture FIXTURE = ReviewFixture.read();
+	private static final double YELLOW_UP_TO = GameData.defaults().start("close_call");
 	private static final long LEFT_AN_AMBER_EARLY = 1797628899956L;
+
+	private static SessionReview review(ReviewData data) {
+		return SessionReview.of(data, YELLOW_UP_TO);
+	}
 
 	@Test
 	void sameReviewsAsThePrototype() {
 		Map<Long, Reviewed> reviews = new HashMap<>();
 		for (int i = 0; i < FIXTURE.sessions().size(); i++) {
-			if (SessionReview.of(FIXTURE.data(i)) instanceof Reviewed review) reviews.put(FIXTURE.sessions().get(i).id(), review);
+			if (review(FIXTURE.data(i)) instanceof Reviewed review) reviews.put(FIXTURE.sessions().get(i).id(), review);
 		}
 		assertEquals(FIXTURE.reviews().stream().map(Expected::id).sorted().toList(), reviews.keySet().stream().sorted().toList());
 		for (Expected expected : FIXTURE.reviews()) {
@@ -59,9 +64,9 @@ class SessionReviewTest {
 		ReviewData data = reviewed();
 		Session s = data.session();
 		Session tooShort = new Session(s.id(), SessionReview.SHORTEST_SECONDS - 1, s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), 0, s.shafts());
-		assertInstanceOf(TooShort.class, SessionReview.of(new ReviewData(tooShort, data.before(), data.gemPrices())));
+		assertInstanceOf(TooShort.class, review(new ReviewData(tooShort, data.before(), data.gemPrices())));
 		Session twoShafts = new Session(s.id(), s.seconds(), s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), 0, s.shafts().subList(0, 2));
-		assertInstanceOf(TooShort.class, SessionReview.of(new ReviewData(twoShafts, data.before(), data.gemPrices())));
+		assertInstanceOf(TooShort.class, review(new ReviewData(twoShafts, data.before(), data.gemPrices())));
 	}
 
 	@Test
@@ -69,7 +74,7 @@ class SessionReviewTest {
 		ReviewData data = reviewed();
 		Session last = data.before().reversed().stream().filter(s -> s.state() == data.session().state() && s.seconds() >= Usual.SHORTEST_SECONDS)
 				.findFirst().orElseThrow();
-		NotEnough missing = assertInstanceOf(NotEnough.class, SessionReview.of(new ReviewData(data.session(), List.of(last), data.gemPrices())));
+		NotEnough missing = assertInstanceOf(NotEnough.class, review(new ReviewData(data.session(), List.of(last), data.gemPrices())));
 		assertEquals(new NotEnough(data.session().state(), last.seconds(), last.mined()), missing);
 	}
 
@@ -78,8 +83,8 @@ class SessionReviewTest {
 		ReviewData data = reviewed();
 		Session s = data.session();
 		Session slower = new Session(s.id(), s.seconds(), s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), 0, s.shafts().subList(0, 3));
-		Reviewed whole = (Reviewed) SessionReview.of(data);
-		Reviewed fewer = (Reviewed) SessionReview.of(new ReviewData(slower, data.before(), data.gemPrices()));
+		Reviewed whole = (Reviewed) review(data);
+		Reviewed fewer = (Reviewed) review(new ReviewData(slower, data.before(), data.gemPrices()));
 		assertEquals(whole.usual(), fewer.usual(), 0.01);
 		assertEquals(fewer.difference(), fewer.lines().values().stream().mapToDouble(Double::doubleValue).sum(), 1);
 	}
@@ -87,10 +92,10 @@ class SessionReviewTest {
 	@Test
 	void leavingAShaftNotWorthMiningIsNoEarlyExit() {
 		ReviewData data = data(LEFT_AN_AMBER_EARLY);
-		assertTrue(((Reviewed) SessionReview.of(data)).lines().containsKey(Line.EARLY));
+		assertTrue(((Reviewed) review(data)).lines().containsKey(Line.EARLY));
 		Map<String, Double> prices = new HashMap<>(data.gemPrices());
 		prices.put("Amber", 0.0);
-		Reviewed worthless = (Reviewed) SessionReview.of(new ReviewData(data.session(), data.before(), prices));
+		Reviewed worthless = (Reviewed) review(new ReviewData(data.session(), data.before(), prices));
 		assertEquals(0, worthless.lines().getOrDefault(Line.EARLY, 0.0));
 	}
 
@@ -109,8 +114,8 @@ class SessionReviewTest {
 	void anotherPetIsNoPlay() {
 		ReviewData data = reviewed();
 		List<Session> golem = data.before().stream().map(s -> withPet(s, 0.01)).toList();
-		Reviewed with = (Reviewed) SessionReview.of(new ReviewData(withPet(data.session(), 0.01), golem, data.gemPrices()));
-		Reviewed without = (Reviewed) SessionReview.of(new ReviewData(withPet(data.session(), 0), golem, data.gemPrices()));
+		Reviewed with = (Reviewed) review(new ReviewData(withPet(data.session(), 0.01), golem, data.gemPrices()));
+		Reviewed without = (Reviewed) review(new ReviewData(withPet(data.session(), 0), golem, data.gemPrices()));
 		assertEquals(0, with.lines().get(Line.PET), 1);
 		assertTrue(without.lines().get(Line.PET) < -1_000_000, "pet " + without.lines().get(Line.PET));
 		assertEquals(with.difference(), without.difference(), 1);
@@ -119,11 +124,25 @@ class SessionReviewTest {
 
 	@Test
 	void aCloseCallCountsMoreTheFurtherItIsOff() {
-		assertEquals(0, ShaftWalk.counted(4, 100, 0.05), 1e-9);
-		assertEquals(0, ShaftWalk.counted(5, 100, 0.05), 1e-9);
-		assertEquals(0.5, ShaftWalk.counted(7.5, 100, 0.05), 1e-9);
-		assertEquals(1, ShaftWalk.counted(10, 100, 0.05), 1e-9);
-		assertEquals(1, ShaftWalk.counted(50, 100, 0.05), 1e-9);
+		assertEquals(0, ShaftWalk.counted(4, 5), 1e-9);
+		assertEquals(0, ShaftWalk.counted(5, 5), 1e-9);
+		assertEquals(0.5, ShaftWalk.counted(7.5, 5), 1e-9);
+		assertEquals(1, ShaftWalk.counted(10, 5), 1e-9);
+		assertEquals(1, ShaftWalk.counted(50, 5), 1e-9);
+	}
+
+	@Test
+	void aCloseCallIsWithinThePlayersOwnBand() {
+		ReviewData data = data(LEFT_AN_AMBER_EARLY);
+		Map<Line, Double> normal = ((Reviewed) review(data)).lines();
+		Map<Line, Double> noBand = ((Reviewed) SessionReview.of(data, 0)).lines();
+		Map<Line, Double> coins = ((Reviewed) SessionReview.of(data, 1e9)).lines();
+		double both = normal.get(Line.CHOICE) + normal.get(Line.CLOSE_CALLS);
+		assertTrue(normal.get(Line.CHOICE) < -1_000_000);
+		assertEquals(0, noBand.get(Line.CLOSE_CALLS), 1);
+		assertEquals(both, noBand.get(Line.CHOICE), 1);
+		assertEquals(0, coins.get(Line.CHOICE), 1);
+		assertEquals(both, coins.get(Line.CLOSE_CALLS), 1);
 	}
 
 	@Test
@@ -132,7 +151,7 @@ class SessionReviewTest {
 		for (Expected review : FIXTURE.reviews()) {
 			ReviewData data = data(review.id());
 			Usual usual = new Usual(data.session(), Usual.Pool.of(data.session(), data.before()), data.before(), game);
-			ShaftWalk walk = new ShaftWalk(usual, data.gemPrices(), game);
+			ShaftWalk walk = new ShaftWalk(usual, data.gemPrices(), game, YELLOW_UP_TO);
 			for (Shaft s : data.session().shafts()) {
 				Map<Line, Double> stayed = walk.of(notMined(s, Stay.PART));
 				Map<Line, Double> skipped = walk.of(notMined(s, Stay.SKIPPED));
@@ -147,7 +166,7 @@ class SessionReviewTest {
 		ReviewData data = reviewed();
 		List<Session> onlyInside = data.before().stream().map(s -> new Session(s.id(), s.shafts().stream().mapToDouble(Shaft::seconds).sum(),
 				0, 0, 0, s.spent(), 0, s.shafts())).toList();
-		assertInstanceOf(NotEnough.class, SessionReview.of(new ReviewData(data.session(), onlyInside, data.gemPrices())));
+		assertInstanceOf(NotEnough.class, review(new ReviewData(data.session(), onlyInside, data.gemPrices())));
 	}
 
 	@Test
@@ -155,6 +174,6 @@ class SessionReviewTest {
 		ReviewData data = reviewed();
 		Map<String, Double> prices = new HashMap<>(data.gemPrices());
 		prices.remove("Opal");
-		assertInstanceOf(NoPrices.class, SessionReview.of(new ReviewData(data.session(), data.before(), prices)));
+		assertInstanceOf(NoPrices.class, review(new ReviewData(data.session(), data.before(), prices)));
 	}
 }

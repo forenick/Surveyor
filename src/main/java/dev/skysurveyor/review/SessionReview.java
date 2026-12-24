@@ -40,7 +40,7 @@ public sealed interface SessionReview {
 	record NoPrices() implements SessionReview {
 	}
 
-	static SessionReview of(ReviewData input) {
+	static SessionReview of(ReviewData input, double yellowUpTo) {
 		Session session = input.session();
 		if (session.seconds() < SHORTEST_SECONDS || session.shafts().size() < FEWEST_SHAFTS) return new TooShort();
 		GameData data = GameData.defaults();
@@ -48,11 +48,12 @@ public sealed interface SessionReview {
 		if (data.gems().stream().anyMatch(gem -> input.gemPrices().get(gem.name()) == null)) return new NoPrices();
 		Usual.Pool pool = Usual.Pool.of(session, input.before());
 		if (!pool.enough()) return new NotEnough(session.state(), pool.seconds(), pool.mined());
-		return review(session, pool, new Usual(session, pool, input.before(), data), input.gemPrices(), data);
+		return review(session, pool, new Usual(session, pool, input.before(), data), input.gemPrices(), data, yellowUpTo);
 	}
 
-	private static Reviewed review(Session session, Usual.Pool pool, Usual usual, Map<String, Double> gemPrices, GameData data) {
-		ShaftWalk walk = new ShaftWalk(usual, gemPrices, data);
+	private static Reviewed review(Session session, Usual.Pool pool, Usual usual, Map<String, Double> gemPrices, GameData data,
+			double yellowUpTo) {
+		ShaftWalk walk = new ShaftWalk(usual, gemPrices, data, yellowUpTo);
 		double hours = session.seconds() / 3600;
 		int shafts = session.shafts().size();
 		Map<Line, Double> gains = outside(session, usual);

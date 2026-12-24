@@ -32,6 +32,8 @@ import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Worth;
+import dev.skysurveyor.review.SessionReview.NotEnough;
+import dev.skysurveyor.review.SessionReview.Reviewed;
 import dev.skysurveyor.settings.JournalLayout;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Format;
@@ -59,9 +61,11 @@ final class SessionPage implements Page, ShaftList.Host {
 	private final Picked<Long> picked = new Picked<>();
 	private final ShaftList list;
 	private final LayoutCard layout;
+	private final ReviewBlock block;
 	private long id;
 	private Long open; // when the clicked shaft was entered, null = the whole session
 	private JournalLayout builtLayout;
+	private int builtReviews;
 
 	SessionPage(PageHost host, JournalData data, SessionsPage sessions, long id, String back, Runnable close) {
 		this.host = host;
@@ -70,6 +74,7 @@ final class SessionPage implements Page, ShaftList.Host {
 		this.id = id;
 		this.back = back;
 		this.close = close;
+		block = new ReviewBlock(host);
 		list = new ShaftList(host, this, data, icons, picked);
 		layout = new LayoutCard(host, new LayoutCard.Columns(ShaftColumns.SET.ids(), () -> ShaftColumns.shown(saved()), name -> ShaftColumns.SET.of(name).title(),
 				ids -> change(ShaftColumns.with(saved(), ids)), () -> change(saved().withShafts(null).withCard(null))), this::numberRows);
@@ -128,7 +133,9 @@ final class SessionPage implements Page, ShaftList.Host {
 		SessionSummary session = session();
 		String shafts = session.shafts() + (session.shafts() == 1 ? " shaft" : " shafts");
 		String length = Format.duration(session.lengthMillis());
-		return SessionSum.rated("§f" + shafts, "§7" + length, length + ", " + shafts, worth(), "average", sessions.average());
+		Reviewed review = data.review(session) instanceof Reviewed reviewed ? reviewed : null;
+		return SessionSum.rated("§f" + shafts, "§7" + length, length + ", " + shafts, worth(), review == null ? "average" : "usual",
+				review == null ? sessions.average() : Double.valueOf(review.usual()));
 	}
 
 	@Override
@@ -213,6 +220,8 @@ final class SessionPage implements Page, ShaftList.Host {
 		SessionSummary session = session();
 		SessionSum sum = SessionSum.of(List.of(session), worth());
 		List<FlowLayout> parts = new ArrayList<>();
+		FlowLayout review = review(look, session, width);
+		if (review != null) parts.add(review);
 		if (!sum.mined().isEmpty()) parts.add(SessionSum.minedPart(sum.mined(), icons, width));
 		LootSummary loot = sum.loot();
 		if (LootSlots.any(loot)) parts.add(LootSlots.part(icons, loot, width, null));
@@ -222,6 +231,14 @@ final class SessionPage implements Page, ShaftList.Host {
 		if (coins != null) parts.add(coins);
 		parts.add(numbers(look, session, sum));
 		return parts;
+	}
+
+	private FlowLayout review(Metrics look, SessionSummary session, int width) {
+		return switch (data.review(session)) {
+			case Reviewed review -> block.reviewed(look, review, session.entries().stream().noneMatch(Surveyor.MONEY::usesSavedPrices), width);
+			case NotEnough missing -> ReviewBlock.notEnough(missing);
+			case null, default -> null;
+		};
 	}
 
 	private FlowLayout coinsFrom(Metrics look, SessionSummary session, Worth worth) {
@@ -382,7 +399,7 @@ final class SessionPage implements Page, ShaftList.Host {
 
 	@Override
 	public boolean stale() {
-		return !saved().equals(builtLayout);
+		return !saved().equals(builtLayout) || Surveyor.REVIEWS.version() != builtReviews;
 	}
 
 	@Override
@@ -393,6 +410,7 @@ final class SessionPage implements Page, ShaftList.Host {
 	// shafts that are gone since the last look can't stay picked
 	@Override
 	public void beforeBuild() {
+		builtReviews = Surveyor.REVIEWS.version();
 		SessionSummary session = session();
 		picked.retain(session == null ? List.of() : session.entries().stream().map(JournalEntry::enteredAt).toList());
 	}

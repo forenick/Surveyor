@@ -1,0 +1,1 @@
+- Session review: an open session shows how far its Coins / h is from your usual, and how much of that was luck or your play.

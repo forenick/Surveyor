@@ -49,6 +49,7 @@ final class SurveyorShots {
 		layout(context, end);
 		openSession(context, scale, end);
 		newPlayer(context, end);
+		ReviewShots.perScale(context, scale);
 		if (scale == 2) {
 			SessionWalk.run(context, end);
 			byDay(context, false);
