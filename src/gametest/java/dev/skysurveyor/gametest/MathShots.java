@@ -33,6 +33,7 @@ final class MathShots {
 		context.takeScreenshot("math-scale" + scale);
 		clickButton(context, "Done");
 		context.waitTicks(10);
+		if (!has(context, label("Peridot"))) clickButton(context, "Details");
 		clickCell(context, "Peridot", 2);
 		math(context, scale);
 		context.waitTicks(10);
