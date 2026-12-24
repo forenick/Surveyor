@@ -86,6 +86,7 @@ public final class LiveJournal {
 			@Override
 			public void onElsewhere(MiningEntry entry) {
 				savedElsewhere.append(entry);
+				money.refresh();
 			}
 
 			@Override

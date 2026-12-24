@@ -104,7 +104,9 @@ public final class JournalRun {
 		GameData data = GameData.defaults();
 		Predicate<String> gemBlock = block -> data.gemOfBlock(block) != null;
 		outside = new OutsideMining(patterns, inMiningArea, journal::activeSession, this::onMining, gemBlock);
-		elsewhere = new Elsewhere(patterns, elsewherePlace, () -> times.get().sessionGapMillis(), this::onElsewhere, gemBlock);
+		// never both at once: one Sacks message must not be counted in two files
+		elsewhere = new Elsewhere(patterns, () -> inMiningArea.getAsBoolean() ? null : elsewherePlace.get(), () -> times.get().sessionGapMillis(),
+				this::onElsewhere, gemBlock);
 		stash = new Stash(patterns, inMiningArea, journal::activeSession, this::onStash);
 		breaks = new Breaks(inMiningArea, journal::activeSession, this::onBreak, () -> times.get().breakMillis());
 		pauses = new Pauses(inMiningArea, journal::activeSession, this::onBreak, () -> times.get().pauseMillis());

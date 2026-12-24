@@ -81,6 +81,34 @@ class ElsewhereTest {
 	}
 
 	@Test
+	void whatTheCompactorOwesStaysInItsPlace() {
+		place = "Golemforge";
+		elsewhere.onBlockHit(1_000);
+		elsewhere.onEvent(new SacksChanged(30, List.of(item("Iron Ingot", 10), item("Enchanted Iron Ingot", 1)), List.of(item("Iron Ingot", 160)), 0, 0),
+				20_000);
+		elsewhere.onWorldChange(30_000);
+		place = "Deep Caverns";
+		elsewhere.onBlockHit(40_000);
+		sacks(60_000, 30, item("Iron Ingot", 100));
+
+		assertEquals(Map.of("Iron Ingot", 100L), mined.getLast().items());
+	}
+
+	@Test
+	void anAbilityInANewPlaceIsSavedThere() {
+		elsewhere.onEvent(new ZoneChanged("Crystal Hollows", "Jungle"), 0);
+		elsewhere.onBlockHit(1_000);
+		elsewhere.onWorldChange(5_000);
+		place = "Deep Caverns";
+		elsewhere.onEvent(new ZoneChanged("Deep Caverns", "Lapis Quarry"), 6_000);
+		elsewhere.onEvent(new PickaxeAbility("Pickobulus"), 7_000);
+		sacks(10_000, 5, item("Lapis Lazuli", 700));
+
+		assertEquals("Deep Caverns", mined.getLast().area());
+		assertEquals(7_000, mined.getLast().sessionId());
+	}
+
+	@Test
 	void nothingCountsOffTheseIslands() {
 		place = null;
 		elsewhere.onBlockHit(1_000);
