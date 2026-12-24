@@ -12,6 +12,7 @@ import java.util.function.Supplier;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.core.ParentUIComponent;
 import io.wispforest.owo.ui.core.UIComponent;
@@ -26,6 +27,7 @@ import dev.skysurveyor.progression.ProgressionList.Plain;
 import dev.skysurveyor.progression.ProgressionList.Result;
 import dev.skysurveyor.progression.ProgressionList.Row;
 import dev.skysurveyor.progression.ProgressionRows;
+import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.screen.MenuGuideOverlay;
 import dev.skysurveyor.screen.ReportScreen;
 import dev.skysurveyor.screen.SurveyorScreen;
@@ -74,7 +76,9 @@ final class UpgradeShots {
 		if (narrow) clickButton(context, "Details");
 		shot(context, NAME + "details" + end);
 		must(context, label("By setup cost"), "The setup cost chart is gone");
-		must(context, label("With the ones above too"), "No line for the upgrades above it");
+		must(context, label("With the ones above"), "No line for the upgrades above it");
+		String then = row(context, r -> ProgressionText.price(r.plan().get(3).then()));
+		must(context, label(then), "The step doesn't end where the plan says");
 		hover(context, withId("setup-point-now"), "you now");
 		shot(context, NAME + "chart-now" + end);
 		zoom(context, 2);
@@ -286,6 +290,7 @@ final class UpgradeShots {
 		shot(context, NAME + "powder" + end);
 		if (narrow) {
 			clickButton(context, "Details");
+			must(context, r -> search(r, c -> c instanceof LabelComponent l && l.text().getString().matches(".* \\d+ to \\d+")), "No level next to what a perk costs");
 			shot(context, NAME + "perk" + end);
 			clickButton(context, "Details");
 		}

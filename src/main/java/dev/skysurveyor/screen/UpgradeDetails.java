@@ -103,10 +103,15 @@ final class UpgradeDetails {
 		return row.child(box);
 	}
 
+	// a later step of What to buy is worth its gain only after the ones above it
 	private void coins(List<FlowLayout> parts, Row row) {
-		FlowLayout coins = Parts.part(Parts.section("Coins / h"), Parts.value(look, "Now", coins(result.now())), Parts.value(look, "With it", coins(result.now() + row.valued().gain())));
-		for (PlanStep step : result.plan()) {
-			if (step.row() == row && step != result.plan().getFirst()) coins.child(Parts.value(look, "With the ones above too", ProgressionCells.then(step)));
+		FlowLayout coins = Parts.part(Parts.section("Coins / h"), Parts.value(look, "Now", coins(result.now())));
+		int step = result.plan().stream().map(PlanStep::row).toList().indexOf(row);
+		if (step > 0) {
+			coins.child(Parts.value(look, "With the ones above", coins(result.plan().get(step - 1).then())));
+			coins.child(Parts.value(look, "With this too", coins(result.plan().get(step).then())));
+		} else {
+			coins.child(Parts.value(look, "With it", coins(result.now() + row.valued().gain())));
 		}
 		parts.add(coins);
 	}

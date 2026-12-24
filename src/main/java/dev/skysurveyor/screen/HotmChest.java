@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -58,7 +59,7 @@ final class HotmChest extends BaseUIComponent {
 	private String lit;
 	private String next;
 	private String over;
-	private boolean seeThrough;
+	private BooleanSupplier packSeesThrough = () -> false;
 	private ClientTooltipPositioner tipPlace = ScreenParts.FIT;
 
 	HotmChest(String title) {
@@ -88,8 +89,8 @@ final class HotmChest extends BaseUIComponent {
 	}
 
 	// a dark back and a light title, for a pack whose chest lets the world through
-	void seeThrough(boolean on) {
-		seeThrough = on;
+	void seeThrough(BooleanSupplier pack) {
+		packSeesThrough = pack;
 	}
 
 	// what stands right of the chest stays readable
@@ -102,7 +103,7 @@ final class HotmChest extends BaseUIComponent {
 		};
 	}
 
-	// reads the pack's picture, so ask once and not every frame
+	// reads the pack's picture, so never on the render thread
 	static boolean packSeesThrough() {
 		Optional<Resource> chest = Minecraft.getInstance().getResourceManager().getResource(TEXTURE);
 		if (chest.isEmpty()) return false;
@@ -123,6 +124,7 @@ final class HotmChest extends BaseUIComponent {
 	@Override
 	public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
 		Font font = Minecraft.getInstance().font;
+		boolean seeThrough = packSeesThrough.getAsBoolean();
 		if (seeThrough) graphics.fill(x, y, x + width, y + height, BACK);
 		background(graphics);
 		graphics.text(font, title, x + 8, y + TITLE_Y, seeThrough ? LIGHT_TITLE : DARK_TITLE, false);

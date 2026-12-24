@@ -192,6 +192,7 @@ final class UpgradesPage implements Page, UpgradeList.Host {
 			line.margins(Insets.of(3, 3, look.cellPad(), 0));
 			out.child(line);
 		}
+		if (menus.loading()) return out.child(Parts.message("§7Loading your gear"));
 		if (!known) return out.child(menus.firstRead(System.currentTimeMillis(), width, font));
 		if (!ready) {
 			return out.child(Parts.message(switch (Surveyor.PROGRESSION_ROWS.state()) {

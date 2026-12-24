@@ -32,7 +32,8 @@ import static dev.skysurveyor.screen.ScreenParts.tip;
 
 final class ProgressionMenus {
 	private final Supplier<Screen> back;
-	private List<MenuList.Row> all;
+	private List<MenuList.Row> all = List.of();
+	private boolean loading;
 	private boolean first;
 	private List<Menu> passedShown = List.of();
 
@@ -42,11 +43,17 @@ final class ProgressionMenus {
 	}
 
 	boolean stale() {
-		return first && !passed().equals(passedShown);
+		return loading && Surveyor.PROGRESSION.gear() != null || first && !passed().equals(passedShown);
 	}
 
 	void reset() {
 		first = false;
+		loading = false;
+	}
+
+	// the file with your gear is read in the background
+	boolean loading() {
+		return loading;
 	}
 
 	List<MenuList.Row> all() {
@@ -54,11 +61,12 @@ final class ProgressionMenus {
 	}
 
 	boolean read(Gear gear, long now) {
-		all = gear == null ? null : menuRows(gear, now);
-		if (all != null && !gear.synced() && MenuList.synced(all, MenuGuideOverlay::passed)) Surveyor.PROGRESSION.synced();
-		first = all != null && !gear.synced();
+		loading = gear == null;
+		all = loading ? List.of() : menuRows(gear, now);
+		if (!loading && !gear.synced() && MenuList.synced(all, MenuGuideOverlay::passed)) Surveyor.PROGRESSION.synced();
+		first = !loading && !gear.synced();
 		passedShown = passed();
-		return !first && !noMenuRead(all);
+		return !loading && !first && !noMenuRead(all);
 	}
 
 	String hotmName() {
@@ -93,7 +101,7 @@ final class ProgressionMenus {
 	}
 
 	private static boolean noMenuRead(List<MenuList.Row> menus) {
-		return menus != null && !menus.isEmpty() && menus.stream().allMatch(r -> r.state() == MenuList.State.NOT_YET);
+		return !menus.isEmpty() && menus.stream().allMatch(r -> r.state() == MenuList.State.NOT_YET);
 	}
 
 	// the only button that sends a command, MenuCommands decides when it may

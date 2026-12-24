@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -22,6 +23,7 @@ import io.wispforest.owo.ui.util.FocusHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.util.Util;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.progression.HotmPlan;
@@ -58,7 +60,7 @@ final class HotmPage implements Page {
 	private final Map<UIComponent, String> steps = new HashMap<>();
 	private Shown shown = Shown.PLAN;
 	private int version;
-	private Boolean seeThrough;
+	private CompletableFuture<Boolean> seeThrough;
 	private Metrics look;
 	private int inner;
 	private HotmChest chest;
@@ -80,6 +82,7 @@ final class HotmPage implements Page {
 		plans.refresh();
 		version = plans.version();
 		steps.clear();
+		menus.reset();
 		if (plans.plan() == null) shown = Shown.PLAN;
 	}
 
@@ -105,15 +108,14 @@ final class HotmPage implements Page {
 		Frame frame = new Frame();
 		if (plans.plan() == null) {
 			chest = null;
-			menus.reset();
 			menus.read(Surveyor.PROGRESSION.gear(), System.currentTimeMillis());
 			FlowLayout open = open();
 			frame.child(open.positioning(Positioning.absolute((host.screen().width - OPEN) / 2 - left, (height - PackButton.HEIGHT) / 2 - look.pad())));
 			return frame;
 		}
-		if (seeThrough == null) seeThrough = HotmChest.packSeesThrough();
+		if (seeThrough == null) seeThrough = CompletableFuture.supplyAsync(HotmChest::packSeesThrough, Util.ioPool()).exceptionally(e -> false);
 		chest = new HotmChest(HotmBoard.TITLE);
-		chest.seeThrough(seeThrough);
+		chest.seeThrough(() -> seeThrough.getNow(false));
 		chest.tipsLeft();
 		board.on(chest);
 		int high = board.fit(host.screen().height);
@@ -134,7 +136,7 @@ final class HotmPage implements Page {
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		row.child(label("§f" + HotmBoard.TITLE));
 		row.child(Parts.space());
-		return row.child(menus.openHotm());
+		return menus.loading() ? row : row.child(menus.openHotm());
 	}
 
 	// as high as what is in it, the list in the middle scrolls when that is more than the screen
@@ -388,7 +390,7 @@ final class HotmPage implements Page {
 
 	@Override
 	public boolean stale() {
-		return plans.version() != version;
+		return plans.version() != version || menus.stale();
 	}
 
 	@Override

@@ -35,7 +35,8 @@ final class UpgradeAnswer {
 		String big = p.empty() ? "" : ProgressionText.gain(p.valued().gain()) + (p.why() == null ? "" : "?") + AN_HOUR;
 		String cost = ProgressionText.powder(powder, p.cost()) + " " + ProgressionText.powderName(powder);
 		String tree = p.tree() == null ? "" : "§7" + ProgressionText.tree(p.tree());
-		return new Answer("§f" + p.perk().name(), tree, big, cost, "§7" + p.level() + " to " + p.next());
+		String level = p.level() + " to " + p.next();
+		return new Answer("§f" + p.perk().name(), tree, big, cost, "§7" + level).strip(cost, "§7" + p.perk().name() + " " + level);
 	}
 
 	static Answer plain(Plain p, String state) {
