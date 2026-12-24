@@ -151,7 +151,8 @@
   "cosmetics": {
     "online": true,
     "title": "surveyor",
-    "unsent": true
+    "unsent": true,
+    "ownTag": true
   },
   "calculator": {
     "typed": {

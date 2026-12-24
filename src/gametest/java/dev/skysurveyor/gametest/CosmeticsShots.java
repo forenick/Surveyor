@@ -8,6 +8,9 @@ import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -44,6 +47,7 @@ final class CosmeticsShots {
 
 	static void run(ClientGameTestContext context) {
 		world(context);
+		own(context);
 		for (int scale : SCALES) settingsPage(context, scale);
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCosmetics(CosmeticSettings.DEFAULTS)));
 		setScale(context, 2);
@@ -107,6 +111,24 @@ final class CosmeticsShots {
 			List<BlockPos> stones = wall(wall);
 			for (int i = 0; i < stones.size(); i++) mc.level.setBlock(stones.get(i), before.get(i), 3);
 		});
+	}
+
+	private static void own(ClientGameTestContext context) {
+		context.runOnClient(mc -> {
+			Surveyor.SETTINGS.change(s -> s.withCosmetics(s.cosmetics().withOnline(true).onServer(Title.SURVEYOR, mc.player.getUUID(), System.currentTimeMillis())));
+			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			mc.player.setXRot(0);
+		});
+		context.waitTicks(5);
+		context.takeScreenshot("cosmetics-own-off");
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCosmetics(s.cosmetics().withOwnTag(true))));
+		context.waitTicks(5);
+		context.takeScreenshot("cosmetics-own");
+		context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+		context.waitTicks(5);
+		context.takeScreenshot("cosmetics-own-inventory");
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 	}
 
 	private static List<BlockPos> wall(BlockPos from) {

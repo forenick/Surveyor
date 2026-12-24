@@ -389,7 +389,10 @@ public final class SettingsList {
 											new Option<>(Title.SURVEYOR, Title.SURVEYOR.text, "")),
 											s -> s.cosmetics().title(), (s, v) -> s.withCosmetics(s.cosmetics().withTitle(v)), NO_COSMETICS),
 									new Action(DELETE_DATA, DELETE_MY_DATA, "Everything Surveyor's server has about you.",
-											"Everything Surveyor's server has about you.", "Delete", NO_COSMETICS))))),
+											"Everything Surveyor's server has about you.", "Delete", NO_COSMETICS))),
+							new Section("You", List.of(
+									new Toggle("Your nametag in F5", "Your own name, badge and title.", "Your own name, badge and title.",
+											s -> s.cosmetics().isOwnTag(), (s, v) -> s.withCosmetics(s.cosmetics().withOwnTag(v))))))),
 			new Category(LOOKS, "Looks", "painting", "Backgrounds, the highlight colour and the Christmas look.", List.of(
 					new Section("Colours", List.of(
 							new Number("Menu background", "How dark Surveyor's menus are.", "How dark Surveyor's menus are.", "%",

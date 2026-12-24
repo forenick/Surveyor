@@ -205,6 +205,8 @@ Cosmetics / Your title = None
 Cosmetics / Your title = Surveyor
   cosmetics.title: "surveyor"
   cosmetics.unsent: true
+Cosmetics / Your nametag in F5 flipped
+  cosmetics.ownTag: true
 Looks / Menu background highest
   looks.panels: 100
 Looks / Menu background lowest

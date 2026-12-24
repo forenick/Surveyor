@@ -20,8 +20,11 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityAttachment;
 import net.minecraft.world.entity.player.ProfilePublicKey;
 
+import dev.skysurveyor.badges.LiveBadges;
 import dev.skysurveyor.settings.CosmeticSettings;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.util.Guard;
@@ -37,13 +40,15 @@ public final class LiveCosmetics {
 	private static final int KEY_SECONDS = 20;
 
 	private final LiveSettings settings;
+	private final LiveBadges badges;
 	private final Net net;
 	private final CosmeticsSync sync;
 	private final ExecutorService worker = Threads.single("Surveyor cosmetics");
 	private final AtomicBoolean busy = new AtomicBoolean();
 
-	public LiveCosmetics(LiveSettings settings, String version) {
+	public LiveCosmetics(LiveSettings settings, LiveBadges badges, String version) {
 		this.settings = settings;
+		this.badges = badges;
 		net = new Net(version);
 		sync = new CosmeticsSync(new CosmeticsSync.Store() {
 			@Override
@@ -159,6 +164,20 @@ public final class LiveCosmetics {
 	public void mark(AvatarRenderState state, UUID player) {
 		Title title = state.nameTag == null || !settings.get().cosmetics().isOnline() ? Title.NONE : sync.looks().title(player);
 		state.setData(TITLE, title == Title.NONE ? null : title);
+	}
+
+	// the game never shows your own name. another mod that does set one already, and then only the title is added
+	public void ownTag(Entity entity, AvatarRenderState state, float partialTick) {
+		Minecraft minecraft = Minecraft.getInstance();
+		CosmeticSettings now = settings.get().cosmetics();
+		if (!now.isOwnTag() || entity != minecraft.player || entity != minecraft.getCameraEntity() || entity.isInvisible()
+				|| minecraft.gui.hud.isHidden() || minecraft.options.getCameraType().isFirstPerson()) return;
+		if (state.nameTag == null) {
+			state.nameTag = badges.decorateNametag(entity.getDisplayName(), entity.getUUID(), minecraft.player.getGameProfile().name());
+			state.nameTagAttachment = entity.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, entity.getYRot(partialTick));
+		}
+		// from the settings and not the list, so a new pick shows at once
+		state.setData(TITLE, now.isOnline() && now.title() != Title.NONE ? now.title() : null);
 	}
 
 	// vanilla's submitNameTag would also draw it through walls

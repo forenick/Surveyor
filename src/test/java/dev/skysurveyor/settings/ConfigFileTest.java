@@ -402,7 +402,8 @@ class ConfigFileTest {
 				  "cosmetics": {
 				    "online": false,
 				    "title": "none",
-				    "unsent": false
+				    "unsent": false,
+				    "ownTag": false
 				  }
 				}""", Files.readString(tmp.resolve("config.json")));
 	}
@@ -608,7 +609,7 @@ class ConfigFileTest {
 		assertTrue(reloaded.get().cosmetics().isOnline() && reloaded.get().cosmetics().isUnsent());
 		Files.writeString(file, "{\"cosmetics\":{\"online\":true,\"plate\":\"ice\"}}");
 		reloaded.reloadIfChanged();
-		reloaded.save(ConfigSection.COSMETICS, new CosmeticSettings(true, null, null, null, null), CosmeticSettings.DEFAULTS);
+		reloaded.save(ConfigSection.COSMETICS, new CosmeticSettings(true, null, null, null, null, null), CosmeticSettings.DEFAULTS);
 		assertEquals("{\"online\":false,\"plate\":\"ice\"}", JsonParser.parseString(Files.readString(file)).getAsJsonObject().get("cosmetics").toString(), "keys of another version kept");
 	}
 

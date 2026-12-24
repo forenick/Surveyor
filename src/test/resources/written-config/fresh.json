@@ -133,6 +133,7 @@
   "cosmetics": {
     "online": false,
     "title": "none",
-    "unsent": false
+    "unsent": false,
+    "ownTag": false
   }
 }

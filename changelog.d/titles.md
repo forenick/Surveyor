@@ -1,1 +1,2 @@
 - Titles: pick a line above your name that other players with Surveyor see (Settings, Cosmetics). Off by default, and `Delete my data` takes everything off our server.
+- `Your nametag in F5` shows your own name, badge and title (Settings, Cosmetics).

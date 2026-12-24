@@ -221,7 +221,7 @@ Surveyor's developer, contributors and respected miners get a small badge after 
 nametags and menus. Where it goes is in Settings, Badges.
 
 ### Titles
-A line above your name that other players with Surveyor see. Off by default: turn on Show cosmetics in Settings,
+A line above your name that other players with Surveyor see. `Your nametag in F5` shows you your own. Off by default: turn on Show cosmetics in Settings,
 Cosmetics, and pick one. Surveyor's own server then keeps your Minecraft name, UUID and title, and anyone can read
 that list. Your Minecraft account proves it's you, but your password and login never go to our server. None takes
 the title off, and `Delete my data` removes everything. Backups lose it 14 days later. A year without Surveyor
