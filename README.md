@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  Walk into a Glacite Mineshaft and Surveyor tells you if it's worth mining.<br>
+  Go into a Glacite Mineshaft and Surveyor tells you if it's worth mining.<br>
   It keeps a journal of every shaft you enter, and gets its numbers from them.
 </p>
 
