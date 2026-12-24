@@ -16,7 +16,7 @@ import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.progression.Upgrades;
 
-public record WebSets(String built, Measured measured, List<NamedSet> sets, Map<String, Double> prices) {
+public record WebSets(String built, Measured measured, List<NamedSet> sets, Map<String, Double> prices, Map<String, Double> npc, double bazaarTax) {
 	public record NamedSet(String id, String name, WebGear gear) {
 	}
 
@@ -44,7 +44,17 @@ public record WebSets(String built, Measured measured, List<NamedSet> sets, Map<
 			sets.add(new NamedSet(o.get("id").getAsString(), o.get("name").getAsString(), WebGear.read(o)));
 		}
 		return new WebSets(root.get("built").getAsString(), measured(root.getAsJsonObject("measured")), List.copyOf(sets),
-				doubles(root.getAsJsonObject("prices")));
+				doubles(root.getAsJsonObject("prices")), doubles(root.getAsJsonObject("npc")), root.get("bazaar_tax").getAsDouble());
+	}
+
+	// bazaar = the highest buy order, by item. what you get for one is that after tax, or the NPC's price when that's more
+	public Map<String, Double> sold(Map<String, Double> bazaar) {
+		Map<String, Double> sold = new LinkedHashMap<>();
+		for (String id : prices.keySet()) {
+			Double order = bazaar.get(id);
+			if (order != null) sold.put(id, Math.max(order * (1 - bazaarTax / 100), npc.getOrDefault(id, 0.0)));
+		}
+		return sold;
 	}
 
 	public WebGear gear(String id) {

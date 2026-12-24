@@ -57,7 +57,8 @@ public final class WebSetsTool {
 	private static final Set<NumberId> NOT_SAVED = EnumSet.of(NumberId.COINS_PER_SPAWN, NumberId.OTHER, NumberId.LAPIS_LOOT, NumberId.GEMS_PER_BLOCK,
 			NumberId.KEY_LOOT, NumberId.KEY_CLOSE_CALL, NumberId.CAMPFIRE, NumberId.EXTRA_ROLL, NumberId.STEP_CLOSE, NumberId.STEP_MOVES,
 			NumberId.REFINED_MIND, NumberId.GLOSSY_FORTUNE);
-	private static final double NUDGE = 1.01;
+	// small: a number can be the middle of its shafts, and at 1% another shaft became that middle
+	private static final double NUDGE = 1.0001;
 	// an item worth less than this share of its number isn't listed
 	private static final double SMALL = 0.0003;
 
@@ -74,8 +75,10 @@ public final class WebSetsTool {
 		entries = ProgressionDump.lines(dir.resolve("journal.jsonl"), JournalEntry.class);
 		mining = ProgressionDump.lines(dir.resolve("mining.jsonl"), MiningEntry.class);
 		breaks = ProgressionDump.lines(dir.resolve("breaks.jsonl"), BreakEntry.class);
-		book = PriceBook.fromJson(ProgressionDump.json(dir.resolve("prices.json")));
-		ids = ItemIds.bundled(ProgressionDump.map(ProgressionDump.json(dir.resolve("items.json")), "names"));
+		JsonObject items = ProgressionDump.json(dir.resolve("items.json"));
+		// the game saves NPC prices with the item names, not with the Bazaar's
+		book = PriceBook.fromJson(ProgressionDump.json(dir.resolve("prices.json"))).withNpc(PriceBook.parseBins(items.getAsJsonObject("npc")));
+		ids = ItemIds.bundled(ProgressionDump.map(items, "names"));
 		spawnGem = LiveSettings.fromJson(ProgressionDump.json(dir.resolve("config.json"))).calculator().spawnGem();
 		saved = ProgressionDump.json(dir.resolve("progression.json"));
 		now = book.bazaarAt();
@@ -171,12 +174,19 @@ public final class WebSetsTool {
 		out.add("measured", measured);
 		PriceRules rules = rules(book::get);
 		JsonObject prices = new JsonObject();
-		for (String id : priced) prices.addProperty(id, round(rules.sell(id)));
+		JsonObject npc = new JsonObject();
+		for (String id : priced) {
+			prices.addProperty(id, round(rules.sell(id)));
+			Double sells = book.get(id).npcSell();
+			if (sells != null) npc.addProperty(id, sells);
+		}
 		out.add("prices", prices);
+		out.add("npc", npc);
+		out.addProperty("bazaar_tax", settings().bazaarTax());
 		return out;
 	}
 
-	// these numbers are sums of items times prices: 1% on one price shows how many of it are in there
+	// these numbers are sums of items times prices: a bit more on one price shows how many of it are in there
 	private Map<NumberId, Map<String, Double>> items(Fiesta.State state, GuideRun.Result run, Set<String> asked) {
 		Map<NumberId, Map<String, Double>> out = new EnumMap<>(NumberId.class);
 		for (NumberId id : COINS) out.put(id, new TreeMap<>());

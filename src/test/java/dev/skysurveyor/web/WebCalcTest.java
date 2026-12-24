@@ -56,6 +56,11 @@ class WebCalcTest {
 	}
 
 	@Test
+	void anItemSellsAfterTaxOrToTheNpc() {
+		assertEquals(Map.of("COAL", 98.875, "HARD_STONE", 1.0), SETS.sold(Map.of("COAL", 100.0, "HARD_STONE", 0.1, "STICK", 5.0)));
+	}
+
+	@Test
 	void dearerGlossyIsWorthTheSameWithoutFortune() {
 		double glossy = SETS.prices().get("GLOSSY_GEMSTONE");
 		double each = SETS.measured().states().get(Fiesta.State.FLASK).spawnItems().get("GLOSSY_GEMSTONE");

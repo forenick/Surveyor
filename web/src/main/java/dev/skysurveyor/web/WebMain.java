@@ -33,6 +33,11 @@ public final class WebMain {
 		return page.gives(JsonParser.parseString(asked).getAsJsonObject(), List.of(ids)).toString();
 	}
 
+	@JSExport
+	public static String sold(String bazaar) {
+		return page.sold(JsonParser.parseString(bazaar).getAsJsonObject()).toString();
+	}
+
 	// NaN = the mod can't read it either
 	@JSExport
 	public static double read(String number, String text) {

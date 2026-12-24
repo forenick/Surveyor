@@ -21,10 +21,12 @@ public final class WebPage {
 	private static final double SECONDS_IN_HOUR = 3600;
 
 	private final Upgrades upgrades;
+	private final WebSets sets;
 	private final WebCalc calc;
 
 	public WebPage(Upgrades upgrades, WebSets sets) {
 		this.upgrades = upgrades;
+		this.sets = sets;
 		calc = new WebCalc(upgrades, sets);
 	}
 
@@ -52,6 +54,12 @@ public final class WebPage {
 	// what one item gives, with everything on it
 	public JsonObject gives(JsonObject asked, List<String> ids) {
 		return stats(GearStats.only(upgrades, WebGear.read(asked), ids));
+	}
+
+	public JsonObject sold(JsonObject bazaar) {
+		Map<String, Double> orders = new LinkedHashMap<>();
+		bazaar.entrySet().forEach(e -> orders.put(e.getKey(), e.getValue().getAsDouble()));
+		return stats(sets.sold(orders));
 	}
 
 	private static JsonObject stats(Map<String, Double> stats) {
