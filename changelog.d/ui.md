@@ -19,6 +19,7 @@
 - A slider for the size of alerts, the entry title and the shaft toast in Edit HUD.
 - HOTM planner chest without a line through the middle in packs that frame the slots.
 - Session review: an open session and the summary in chat say how far you were from your usual Coins / h, as luck and your play.
+- Fixed too low gains for a gem or reforge you marked as not owned on a recombobulated piece.
 - HOTM planner: plan your Heart of the Mountain, see the powder it still needs and what it adds an hour ([#4](https://github.com/forenick/Surveyor/pull/4), suggested by @NotWilcode).
 - `Best tree` fills in the tree that makes you the most from shafts, for your tokens and powder.
 - The next perk of your plan gets an outline in the Heart of the Mountain menu.

@@ -85,9 +85,10 @@ class GearStatsTest {
 				dir.getFileName() + " without " + u.id(), () -> sameSteps(without(dir, u.id())))));
 	}
 
-	// the mod still counts the gems of a piece you mark as not owned
+	// the mod still counts the gems of a piece you mark as not owned, and the item a marked pet holds
 	private static boolean carriesOthers(Upgrades.Upgrade piece) {
-		return ALL.list().stream().anyMatch(u -> !u.on().item() && !u.on().items().isEmpty() && GearStats.piece(ALL, u) == piece);
+		return ALL.list().stream().anyMatch(u -> piece.on().pet() != null && u.requires().contains(piece.id())
+				|| !u.on().item() && !u.on().items().isEmpty() && GearStats.piece(ALL, u) == piece);
 	}
 
 	private static Gear without(Path dir, String id) {
