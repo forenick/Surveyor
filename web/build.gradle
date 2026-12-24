@@ -1,3 +1,5 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
 import org.teavm.gradle.api.JSModuleType
 import org.teavm.gradle.api.OptimizationLevel
 
@@ -34,10 +36,26 @@ teavm {
 	}
 }
 
+// everyone can read the site's copy, so the notes on where a number comes from stay out
+def siteUpgrades = tasks.register('siteUpgrades') {
+	def from = file('../data/upgrades-3.json'), to = layout.buildDirectory.file('upgrades/upgrades.json')
+	inputs.file(from)
+	outputs.file(to)
+	doLast {
+		def data = new JsonSlurper().parse(from, 'UTF-8')
+		['_readme', 'left_out', 'perks_left_out'].each { data.remove(it) }
+		data.numbers.values().each { it.remove('why') }
+		data.rules.each { it.remove('why') }
+		data.consumables.each { it.remove('sources') }
+		data.upgrades.each { it.remove('note'); it.remove('assumed'); it.tiers.each { t -> t.remove('assumed') } }
+		to.get().asFile.setText(JsonOutput.toJson(data) + '\n', 'UTF-8')
+	}
+}
+
 tasks.register('site', Copy) {
 	description = 'Puts the calculator in the website, -Psite=<its folder>'
 	from(tasks.named('generateJavaScript')) { include '**/model.js' }
-	from('../data/upgrades-3.json') { rename { 'upgrades.json' } }
+	from(siteUpgrades)
 	from('../src/web/resources/skysurveyor/web-sets.json') { rename { 'sets.json' } }
 	from('../build/web/cases.json')
 	into providers.gradleProperty('site').map { "$it/src/calculator" }.orElse(layout.buildDirectory.dir('site').map { it.asFile.path })
