@@ -39,5 +39,5 @@
 	<suppress checks="CyclomaticComplexity" files="report[\\/]LiveReport\.java$" message="Complexity is 21\b"/>
 	<suppress checks="CyclomaticComplexity" files="report[\\/]ReportText\.java$" message="Complexity is 23\b"/>
 	<suppress checks="CyclomaticComplexity" files="report[\\/]SessionView\.java$" message="Complexity is 26\b"/>
-	<suppress checks="MethodLength" files="screen[\\/]GuideNumbers\.java$" message="rowTip length is 99 lines\b"/>
+	<suppress checks="MethodLength" files="screen[\\/]GuideNumbers\.java$" message="rowTip length is 88 lines\b"/>
 </suppressions>

@@ -199,7 +199,7 @@ public final class SettingsList {
 									s -> s.mining().isGoalAlert(), (s, v) -> s.withMining(s.mining().withGoalAlert(v))))),
 					new Section("Corpses", List.of(
 							new Choice<>("Rare corpse drops in Coins / h", "Skeleton Keys and other rare loot.", List.of(
-									new Option<>(RareDrops.AT_AVG, "At their avg", "Each corpse counts its average rare loot."),
+									new Option<>(RareDrops.AT_AVG, "At their avg", "Each corpse counts its average rare loot and RNG meter."),
 									new Option<>(RareDrops.AS_DROPPED, "As dropped", "What each corpse really dropped.")),
 									s -> s.money().rareDrops(), (s, v) -> s.withMoney(s.money().withRareDrops(v))),
 							new Toggle("Vanguard sales", "Coins from trades after a Vanguard shaft count.",

@@ -29,6 +29,8 @@ import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.PriceRules;
+import dev.skysurveyor.money.RngMeter;
+import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.recorder.NameMask;
@@ -131,6 +133,43 @@ class ReportTest {
 			if (shown.view().getAsJsonObject("session").has("coins")) priced++;
 		}
 		assertTrue(priced > 30, "most sessions have coins, " + priced);
+	}
+
+	@Test
+	void againWithAnRngMeter() throws IOException {
+		Settings settings = Settings.DEFAULTS;
+		RngMeter meter = new RngMeter("Shattered Locket", 2_500_000, Map.of("Lapis", 500.0, "Umber", 2_500.0, "Tungsten", 2_500.0), 10);
+		Map<String, ItemPrice> today = new java.util.HashMap<>(TODAY);
+		today.put("SHATTERED_PENDANT", new ItemPrice(null, null, 584_000_000.0));
+		ShaftValue.Prices prices = today::get;
+		List<JournalEntry> entries = read("journal.jsonl", JournalEntry.class);
+		List<SessionSummary> sessions = JournalStats.sessions(entries, List.of(), List.of());
+		SessionSummary session = sessions.stream().filter(s -> s.looted("Lapis") > 0).findFirst().orElseThrow();
+		Valuation live = new Valuation(prices.withMeter(meter), settings.money(), ItemIds.bundled(FETCHED));
+		PriceRules rules = new PriceRules(live.today(), settings.money(), live.ids(), TextPatterns.defaults());
+		SessionView.Shown shown = ReportParts.shown(session, live);
+		assertTrue(shown.view().getAsJsonObject("session").get("rngMeter").getAsDouble() > 0);
+		GuideRun.Setup setup = lastFive(entries.getLast().enteredAt() + 3_600_000);
+		GuideRun.Result result = GuideRun.run(entries, List.of(), List.of(), setup, live::value, live::value, rules);
+
+		java.util.function.BiFunction<Map<String, ItemPrice>, Map<String, String>, Valuation> recording = (p, n) -> {
+			Valuation noted = recording(today, settings, p, n);
+			return new Valuation(noted.today().withMeter(meter), noted.settings(), noted.ids());
+		};
+		Scrub scrub = new Scrub(NameMask.defaults());
+		List<Part> parts = new ArrayList<>();
+		parts.add(new Part("config", ReportParts.GSON.toJson(LiveSettings.toJson(settings))));
+		parts.addAll(ReportParts.session(session, shown, new ReportParts.Prices(recording, 1, 1, false), scrub));
+		parts.add(ReportParts.calc(setup, CalcView.data(result.numbers(), result.guide()), entries, List.of(), List.of(),
+				new ReportParts.CalcSource(recording, (p, n) -> {
+					Valuation noted = recording.apply(p, n);
+					return new PriceRules(noted.today(), settings.money(), noted.ids(), TextPatterns.defaults());
+				}, false), scrub));
+		ReportText.Parsed parsed = ReportText.parse(ReportText.text(new Report("AB12", List.of(), List.of(), parts, List.of())));
+		assertEquals(List.of(), ReportAgain.of(parsed).diff());
+		ReportAgain.Calc again = ReportAgain.calc(parsed, new ReportAgain.Files(Files.readString(SAVES.resolve("journal.jsonl")), null, null));
+		assertEquals(List.of(), again.missing());
+		assertEquals(List.of(), again.diff());
 	}
 
 	@Test

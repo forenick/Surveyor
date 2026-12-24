@@ -106,8 +106,7 @@ final class StatsText {
 	static List<String> perHour(long moneyMillis, long breakAfter, RareDrops drops, boolean excluded) {
 		List<String> tip = new ArrayList<>(List.of("§fCoins / h", "§7Coins over " + Format.duration(moneyMillis) + " shafting",
 				"§8Breaks past their first " + minutes(breakAfter) + " left out"));
-		String rare = CoinBreakdown.rare(drops);
-		if (rare != null) tip.add(rare);
+		tip.addAll(CoinBreakdown.rare(drops));
 		if (excluded) tip.add("§8Excluded shafts and their time left out");
 		return tip;
 	}

@@ -82,6 +82,30 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 		default ItemPrice today(String id) {
 			return get(id);
 		}
+
+		default RngMeter meter() {
+			return RngMeter.NONE;
+		}
+
+		default Prices withMeter(RngMeter meter) {
+			Prices prices = this;
+			return new Prices() {
+				@Override
+				public ItemPrice get(String id) {
+					return prices.get(id);
+				}
+
+				@Override
+				public ItemPrice today(String id) {
+					return prices.today(id);
+				}
+
+				@Override
+				public RngMeter meter() {
+					return meter;
+				}
+			};
+		}
 	}
 
 	public double total(Part part) {
@@ -113,13 +137,19 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 			public ItemPrice today(String id) {
 				return today.today(id);
 			}
+
+			@Override
+			public RngMeter meter() {
+				return today.meter();
+			}
 		};
 	}
 
 	public static ShaftValue of(JournalEntry entry, Prices prices, MoneySettings settings, ItemIds ids, TextPatterns patterns) {
 		PriceRules v = new PriceRules(prices, settings, ids, patterns);
 		// today's prices, because the saved ones only have what this shaft dropped
-		PriceRules today = settings.rareAtAvg() ? new PriceRules(prices::today, settings, ids, patterns) : null;
+		Prices now = prices::today;
+		PriceRules today = settings.rareAtAvg() ? new PriceRules(now.withMeter(prices.meter()), settings, ids, patterns) : null;
 		RareDrops rare = null;
 		List<Line> lines = new ArrayList<>();
 

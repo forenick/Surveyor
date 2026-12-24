@@ -1,0 +1,1 @@
+- The corpse RNG meter counts in Coins / h and in key corpse gains, once you've opened its menu with a drop picked (suggested by .theartofgaming on Discord).

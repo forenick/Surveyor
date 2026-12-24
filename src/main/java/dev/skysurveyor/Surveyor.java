@@ -43,6 +43,7 @@ import dev.skysurveyor.mining.BlockWatch;
 import dev.skysurveyor.mining.LiveEntryCooldown;
 import dev.skysurveyor.mining.LivePityStall;
 import dev.skysurveyor.mining.LiveSwapDrill;
+import dev.skysurveyor.money.LiveMeterMenu;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.LiveTradeMenu;
 import dev.skysurveyor.portal.LivePortal;
@@ -132,6 +133,7 @@ public class Surveyor implements ClientModInitializer {
 			TRACKER::inMiningPlace);
 	static final LiveOwnRank OWN_RANK = new LiveOwnRank(SETTINGS);
 	static final LiveTradeMenu TRADE_MENU = new LiveTradeMenu(MONEY);
+	static final LiveMeterMenu METER_MENU = new LiveMeterMenu(MONEY);
 	static final LivePatterns PATTERNS = new LivePatterns(IO, RECORDER::onPatterns);
 	static final Keys KEYS = new Keys();
 	static final BlockWatch BLOCKS = new BlockWatch(Hooks::blockBroken);

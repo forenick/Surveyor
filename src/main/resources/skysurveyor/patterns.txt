@@ -211,4 +211,12 @@ trade.menu                  ^You {2,}(?<name>[A-Za-z0-9_]{1,16})$
 trade.menu_coins            ^(?<amount>\d[\d,]*(?:\.\d+)?[kKmMbB]?) coins$
 trade.menu_exact            ^\((?<coins>\d[\d,]*)\)$
 
+meter.screen                ^(?:RNG Meter|Frozen Corpses RNG Meter|Frozen Corpse Milestones)$
+meter.item                  ^Frozen Corpses RNG Meter$
+meter.xp                    ^(?<types>[A-Za-z/]+) Corpse: (?<xp>\d[\d,]*) XP$
+meter.picked                ^Selected Drop$
+meter.progress              ^\s*\d[\d,]*/(?<need>\d[\d,]*(?:\.\d+)?[kKmMbB]?)$
+meter.boost                 ^Your RNG Meter fills \+(?<percent>\d+(?:\.\d+)?)% faster\.$
+meter.boost_on              ^Enabled: Yes$
+
 log.keep                    ^ [A-Z][A-Za-z ]+: \p{Co}[\d,.]+$

@@ -92,6 +92,7 @@ final class Hooks {
 		Guard.run("journal tick", () -> LIVE_JOURNAL.tick(atSpawn(client), flaskRunning()));
 		Guard.run("consumables tick", () -> MONEY.tickConsumables(runningSession(System.currentTimeMillis()), c -> EFFECTS.left(c) != null));
 		Guard.run("vanguard trade menu", () -> TRADE_MENU.onTick(client));
+		Guard.run("rng meter menu", () -> METER_MENU.onTick(client));
 		Guard.run("debug overlay tick", () -> DEBUG_OVERLAY.onTick(client));
 		Guard.run("pending chat", () -> PATTERNS.onTick(client));
 		Guard.run("fossil waypoint tick", () -> FOSSIL_WAYPOINT.tick(client));

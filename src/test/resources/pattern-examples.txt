@@ -183,4 +183,11 @@ trade.items_out| - 48x Enchanted Rabbit Hide
 trade.menu|You                  Steve_1
 trade.menu_coins|5M coins
 trade.menu_exact|(5,000,000)
+meter.screen|Frozen Corpses RNG Meter
+meter.item|Frozen Corpses RNG Meter
+meter.xp|Umber/Tungsten Corpse: 2,500 XP
+meter.picked|Selected Drop
+meter.progress|1,282,450/2.5M
+meter.boost|Your RNG Meter fills +10% faster.
+meter.boost_on|Enabled: Yes
 log.keep| Pristine: 2

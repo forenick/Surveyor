@@ -31,6 +31,7 @@ import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.PriceRules;
+import dev.skysurveyor.money.RngMeter;
 import dev.skysurveyor.money.Sale;
 import dev.skysurveyor.money.Sales;
 import dev.skysurveyor.money.ShaftValue;
@@ -151,18 +152,24 @@ public final class ReportAgain {
 		return new Calc(diff, List.of(), shown, again, setup, from, checks);
 	}
 
-	private record Saved(Map<String, ItemPrice> today, ItemIds ids, boolean empty, Settings settings) {
+	private record Saved(ShaftValue.Prices today, ItemIds ids, boolean empty, Settings settings) {
 		Saved(JsonObject part, Settings settings) {
-			this(GSON.fromJson(part.get("prices"), PRICES), ItemIds.bundled(GSON.fromJson(part.get("names"), NAMES)),
+			this(prices(part), ItemIds.bundled(GSON.fromJson(part.get("names"), NAMES)),
 					part.has("empty") && part.get("empty").getAsBoolean(), settings);
 		}
 
+		private static ShaftValue.Prices prices(JsonObject part) {
+			Map<String, ItemPrice> saved = GSON.fromJson(part.get("prices"), PRICES);
+			ShaftValue.Prices prices = saved::get;
+			return part.has(ReportParts.METER) ? prices.withMeter(GSON.fromJson(part.get(ReportParts.METER), RngMeter.class)) : prices;
+		}
+
 		Valuation valuation() {
-			return new Valuation(empty ? null : today::get, settings.money(), ids);
+			return new Valuation(empty ? null : today, settings.money(), ids);
 		}
 
 		PriceRules rules() {
-			return empty ? null : new PriceRules(today::get, settings.money(), ids, TextPatterns.defaults());
+			return empty ? null : new PriceRules(today, settings.money(), ids, TextPatterns.defaults());
 		}
 	}
 

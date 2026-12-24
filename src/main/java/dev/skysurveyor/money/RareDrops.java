@@ -10,13 +10,17 @@ import dev.skysurveyor.money.ShaftValue.Part;
 
 // a rare drop would swing Coins / h, so the rate counts what a corpse gives on average
 // totals keep what really dropped
-public record RareDrops(double dropped, double avg) {
+public record RareDrops(double dropped, double avg, double meter) {
+	public RareDrops(double dropped, double avg) {
+		this(dropped, avg, 0);
+	}
+
 	public double shift() {
-		return avg - dropped;
+		return avg + meter - dropped;
 	}
 
 	public RareDrops plus(RareDrops other) {
-		return other == null ? this : new RareDrops(dropped + other.dropped, avg + other.avg);
+		return other == null ? this : new RareDrops(dropped + other.dropped, avg + other.avg, meter + other.meter);
 	}
 
 	static RareDrops of(CorpseLoot corpse, List<Line> items, PriceRules today, ItemIds ids) {
@@ -29,7 +33,7 @@ public record RareDrops(double dropped, double avg) {
 			String id = ids.id(item.item());
 			if (id != null && line.coins() != null && table.rareDrop(id, item.count())) dropped += line.coins();
 		}
-		return new RareDrops(dropped, avg(table, today, corpse.bonusDrop()));
+		return new RareDrops(dropped, avg(table, today, corpse.bonusDrop()), today.meterInRate(corpse.type()));
 	}
 
 	static double avg(CorpseLootTable.Table table, PriceRules today, boolean bonus) {

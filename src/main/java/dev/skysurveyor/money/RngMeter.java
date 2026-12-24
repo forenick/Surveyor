@@ -1,0 +1,92 @@
+package dev.skysurveyor.money;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+
+import com.google.gson.Gson;
+
+import dev.skysurveyor.data.CorpseLootTable;
+import dev.skysurveyor.data.CorpseType;
+import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.money.ShaftValue.Part;
+
+// every corpse fills the Frozen Corpse RNG meter a bit, so it's worth that share of the picked item
+// item null = nothing picked. boost = the percent the Pity X attribute adds
+public record RngMeter(String item, double need, Map<String, Double> xp, double boost) {
+	public static final String FILE = "rng-meter.json";
+	public static final RngMeter NONE = new RngMeter(null, 0, Map.of(), 0);
+	private static final Gson GSON = new Gson();
+
+	public RngMeter {
+		xp = xp == null ? Map.of() : Map.copyOf(xp);
+	}
+
+	static boolean isMenu(TextPatterns patterns, String title) {
+		String clean = TextPatterns.clean(title);
+		return patterns.matches("meter.screen", clean) || patterns.matches("gear.attributes_screen", clean);
+	}
+
+	RngMeter read(TextPatterns patterns, String name, List<String> lore) {
+		List<String> lines = lore.stream().map(line -> TextPatterns.clean(line).strip()).toList();
+		if (patterns.matches("meter.item", TextPatterns.clean(name))) return readMeter(patterns, lines);
+		for (String line : lines) {
+			Matcher m = patterns.match("meter.boost", line);
+			if (m == null) continue;
+			boolean on = lines.stream().anyMatch(l -> patterns.matches("meter.boost_on", l));
+			return new RngMeter(item, need, xp, on ? Double.parseDouble(m.group("percent")) : 0);
+		}
+		return this;
+	}
+
+	private RngMeter readMeter(TextPatterns patterns, List<String> lines) {
+		Map<String, Double> each = new HashMap<>();
+		String picked = null;
+		double full = 0;
+		for (int i = 0; i < lines.size(); i++) {
+			String line = lines.get(i);
+			Matcher m = patterns.match("meter.xp", line);
+			if (m != null) {
+				for (String type : m.group("types").split("/")) each.put(type, (double) TextPatterns.number(m.group("xp")));
+			} else if (patterns.matches("meter.picked", line) && i + 1 < lines.size()) {
+				picked = lines.get(i + 1).replaceFirst("^\\p{Co}\\s*", "");
+			} else if ((m = patterns.match("meter.progress", line)) != null) {
+				Double amount = VanguardSales.amount(m.group("need"));
+				full = amount == null ? 0 : amount;
+			}
+		}
+		if (each.isEmpty()) return this;
+		return picked == null || full <= 0 ? new RngMeter(null, 0, each, boost) : new RngMeter(picked, full, each, boost);
+	}
+
+	double coins(String corpseType, PriceRules rules) {
+		Double each = xp.get(corpseType);
+		if (item == null || need <= 0 || each == null) return 0;
+		Double price = price(rules);
+		return price == null ? 0 : each * (1 + boost / 100) / need * price;
+	}
+
+	private Double price(PriceRules rules) {
+		Double price = rules.each(Part.CORPSES, item);
+		if (price != null) return price;
+		CorpseLootTable.Row row = CorpseType.ORDER.stream().flatMap(type -> CorpseLootTable.defaults().of(type).rows().stream())
+				.filter(r -> r.name().equals(item)).findFirst().orElse(null);
+		return row == null ? null : rules.sell(Part.CORPSES, row.id());
+	}
+
+	// a common item counts in full when it drops, its share of the meter on top would count it twice
+	boolean rare() {
+		return CorpseType.ORDER.stream().map(CorpseLootTable.defaults()::of)
+				.anyMatch(table -> table.rows().stream().anyMatch(row -> row.name().equals(item) && table.rare(row)));
+	}
+
+	static RngMeter fromJson(String text) {
+		RngMeter read = GSON.fromJson(text, RngMeter.class);
+		return read == null ? NONE : read;
+	}
+
+	String toJson() {
+		return GSON.toJson(this);
+	}
+}
