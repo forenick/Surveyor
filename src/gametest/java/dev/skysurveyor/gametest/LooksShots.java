@@ -69,8 +69,9 @@ final class LooksShots {
 		LiveLooks.today = () -> NOT_DECEMBER;
 	}
 
+	// not SKYBLOCK: the checks in Settings would see SkyBlock from then on
 	private static void sidebar(TestSingleplayerContext world) {
-		world.getServer().runCommand("scoreboard objectives add sv dummy \"SKYBLOCK\"");
+		world.getServer().runCommand("scoreboard objectives add sv dummy \"MINES\"");
 		world.getServer().runCommand("scoreboard objectives setdisplay sidebar sv");
 		String[] lines = { "Glacite_Mineshafts", "Purse:_58,213,004", "Bits:_1,204", "Cold:_-12", "Corpses:_2", "www.hypixel.net" };
 		for (int i = 0; i < lines.length; i++) {

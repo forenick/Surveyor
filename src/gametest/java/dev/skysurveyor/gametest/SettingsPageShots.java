@@ -71,12 +71,12 @@ final class SettingsPageShots {
 		}
 		click(context, r -> findEnding(r, "can't tell yet"), "fine checks");
 		context.waitTicks(3);
-		clickLabel(context, "Corpse list in the tab list");
+		clickLabel(context, "SkyBlock seen");
 		shot(context, NAME + "check" + end);
 		must(context, label("What to do"), "A check doesn't say what to do");
 		click(context, label("Show less"), "show less");
 		context.waitTicks(3);
-		gone(context, label("Corpse list in the tab list"), "Show less kept the checks");
+		gone(context, label("SkyBlock seen"), "Show less kept the checks");
 		clickLabel(context, "Coins");
 		context.waitTicks(3);
 		scrollIn(context, label("Ironman"), -60);
