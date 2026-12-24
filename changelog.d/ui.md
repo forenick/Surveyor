@@ -12,3 +12,4 @@
 - Edit HUD has one panel instead of a toolbar and a panel, with all your boxes in a list. It moves to the other side when the box you picked is under it.
 - Ready-made boxes are under `+ New box` in Edit HUD.
 - A slider for the size of alerts, the entry title and the shaft toast in Edit HUD.
+- HOTM planner chest without a line through the middle in packs that frame the slots.

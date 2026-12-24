@@ -144,9 +144,12 @@ final class HotmChest extends BaseUIComponent {
 
 	private void background(GuiGraphicsExtractor graphics) {
 		int rows = (height - TOP - BOTTOM) / SLOT;
-		int first = Math.min(rows, TEXTURE_ROWS);
+		int last = rows - 1;
+		// a pack can frame the whole grid, so the picture's last row has the bottom edge and only fits at the end
+		int first = Math.min(last, TEXTURE_ROWS - 1);
 		piece(graphics, 0, TOP + first * SLOT, 0);
-		for (int row = first; row < rows; row++) piece(graphics, TOP + row * SLOT, SLOT, TOP + SLOT);
+		for (int row = first; row < last; row++) piece(graphics, TOP + row * SLOT, SLOT, TOP + SLOT);
+		piece(graphics, TOP + last * SLOT, SLOT, TOP + (TEXTURE_ROWS - 1) * SLOT);
 		piece(graphics, TOP + rows * SLOT, BOTTOM, TEXTURE_BOTTOM);
 	}
 
