@@ -74,7 +74,7 @@ class WebCalcTest {
 
 	@Test
 	void spreadCountsFromTheFirstPoint() {
-		WebGear low = SETS.gear("655");
+		WebGear low = new WebGear(Map.of("drill_base", 3), Map.of(), Map.of());
 		assertEquals(0, CALC.numbers(low, Fiesta.State.NONE, Map.of(), Map.of()).get(NumberId.SPREAD), 1e-9);
 		assertTrue(CALC.numbers(low.with("attr_devouring_spread", 9), Fiesta.State.NONE, Map.of(), Map.of()).get(NumberId.SPREAD) > 0.02);
 	}
