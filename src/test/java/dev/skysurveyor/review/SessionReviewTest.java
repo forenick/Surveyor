@@ -7,6 +7,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.review.ReviewData.Session;
+import dev.skysurveyor.review.ReviewData.Shaft;
 import dev.skysurveyor.review.ReviewFixture.Expected;
 import dev.skysurveyor.review.SessionReview.NoPrices;
 import dev.skysurveyor.review.SessionReview.NotEnough;
@@ -50,9 +51,9 @@ class SessionReviewTest {
 	void noReviewOfAShortSession() {
 		ReviewData data = reviewed();
 		Session s = data.session();
-		Session tooShort = new Session(s.id(), SessionReview.SHORTEST_SECONDS - 1, s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), s.shafts());
+		Session tooShort = new Session(s.id(), SessionReview.SHORTEST_SECONDS - 1, s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), 0, s.shafts());
 		assertInstanceOf(TooShort.class, SessionReview.of(new ReviewData(tooShort, data.before(), data.gemPrices())));
-		Session twoShafts = new Session(s.id(), s.seconds(), s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), s.shafts().subList(0, 2));
+		Session twoShafts = new Session(s.id(), s.seconds(), s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), 0, s.shafts().subList(0, 2));
 		assertInstanceOf(TooShort.class, SessionReview.of(new ReviewData(twoShafts, data.before(), data.gemPrices())));
 	}
 
@@ -63,6 +64,14 @@ class SessionReviewTest {
 				.findFirst().orElseThrow();
 		NotEnough missing = assertInstanceOf(NotEnough.class, SessionReview.of(new ReviewData(data.session(), List.of(last), data.gemPrices())));
 		assertEquals(new NotEnough(data.session().state(), last.seconds(), last.mined()), missing);
+	}
+
+	@Test
+	void sessionsWithoutTunnelsAreNoUsual() {
+		ReviewData data = reviewed();
+		List<Session> onlyInside = data.before().stream().map(s -> new Session(s.id(), s.shafts().stream().mapToDouble(Shaft::seconds).sum(),
+				0, 0, 0, s.spent(), 0, s.shafts())).toList();
+		assertInstanceOf(NotEnough.class, SessionReview.of(new ReviewData(data.session(), onlyInside, data.gemPrices())));
 	}
 
 	@Test

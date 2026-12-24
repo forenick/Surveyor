@@ -28,7 +28,7 @@ record ReviewFixture(List<Session> sessions, Map<String, Double> gemPrices, List
 			Map.entry("loot", Line.LOOT), Map.entry("drops", Line.DROPS), Map.entry("pristine", Line.PRISTINE), Map.entry("choice", Line.CHOICE),
 			Map.entry("time", Line.TIME), Map.entry("setup", Line.SETUP), Map.entry("eff", Line.EFFICIENCY), Map.entry("boost", Line.BOOST),
 			Map.entry("campfire", Line.CAMPFIRES), Map.entry("keys", Line.KEYS), Map.entry("skiptime", Line.SKIP_TIME), Map.entry("early", Line.EARLY),
-			Map.entry("sack", Line.FULL_SACK), Map.entry("breaks", Line.BREAKS), Map.entry("search", Line.TO_PORTAL), Map.entry("spend", Line.SPENT),
+			Map.entry("sack", Line.FULL_SACK), Map.entry("breaks", Line.BREAKS), Map.entry("search", Line.SEARCH), Map.entry("spend", Line.SPENT),
 			Map.entry("spawngem", Line.SPAWN_GEM), Map.entry("spawn", Line.SPAWN_TIME), Map.entry("tunnel", Line.TUNNEL),
 			Map.entry("gpb", Line.GEMS_PER_BLOCK), Map.entry("speed", Line.SPEED), Map.entry("unmeasured", Line.NOT_MEASURED));
 
@@ -62,7 +62,7 @@ record ReviewFixture(List<Session> sessions, Map<String, Double> gemPrices, List
 	private static Session session(JsonObject o) {
 		List<Shaft> shafts = new ArrayList<>();
 		for (JsonElement e : o.getAsJsonArray("shafts")) shafts.add(shaft(e.getAsJsonObject()));
-		return new Session(o.get("id").getAsLong(), number(o, "T"), number(o, "Cout"), number(o, "Gout"), number(o, "idle"), number(o, "spent"), shafts);
+		return new Session(o.get("id").getAsLong(), number(o, "T"), number(o, "Cout"), number(o, "Gout"), number(o, "idle"), number(o, "spent"), 0, shafts);
 	}
 
 	private static Shaft shaft(JsonObject o) {
@@ -74,9 +74,9 @@ record ReviewFixture(List<Session> sessions, Map<String, Double> gemPrices, List
 			JsonObject corpse = e.getAsJsonObject();
 			opened.add(new Opened(corpse.get("type").getAsString(), number(corpse, "loot"), number(corpse, "key")));
 		}
-		Double toPortal = o.get("search").isJsonNull() ? null : Double.valueOf(number(o, "search") / 1000);
+		Double search = o.get("search").isJsonNull() ? null : Double.valueOf(number(o, "search") / 1000);
 		return new Shaft(o.get("code").getAsString(), text(o, "layout"), text(o, "state") == null ? null : Fiesta.State.valueOf(text(o, "state")),
-				STAYS.get(o.get("kind").getAsString()), number(o, "t"), toPortal, text(o, "spawn_gem"), corpses, opened, number(o, "mined"),
+				STAYS.get(o.get("kind").getAsString()), number(o, "t"), search, text(o, "spawn_gem"), corpses, opened, number(o, "mined"),
 				number(o, "drops"), number(o, "camp"), o.has("f") ? mined(o.getAsJsonObject("f")) : null);
 	}
 

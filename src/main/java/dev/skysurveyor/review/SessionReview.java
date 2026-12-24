@@ -44,10 +44,11 @@ public sealed interface SessionReview {
 	static SessionReview of(ReviewData input) {
 		Session session = input.session();
 		if (session.seconds() < SHORTEST_SECONDS || session.shafts().size() < FEWEST_SHAFTS) return new TooShort();
+		GameData data = GameData.defaults();
+		// before the usual: without prices no shaft counts as mined, so that would say too few shafts
+		if (data.gems().stream().anyMatch(gem -> input.gemPrices().get(gem.name()) == null)) return new NoPrices();
 		Usual.Pool pool = Usual.Pool.of(session, input.before());
 		if (!pool.enough()) return new NotEnough(session.state(), pool.seconds(), pool.mined());
-		GameData data = GameData.defaults();
-		if (data.gems().stream().anyMatch(gem -> input.gemPrices().get(gem.name()) == null)) return new NoPrices();
 		return review(session, pool, new Usual(session, pool, input.before(), data), input.gemPrices(), data);
 	}
 
@@ -64,23 +65,23 @@ public sealed interface SessionReview {
 			else gains.merge(e.getKey(), -shafts * e.getValue(), Double::sum);
 		}
 		gains.replaceAll((line, coins) -> coins / hours);
-		double perHour = (usual.rate + usual.spent) * 3600 - usualLuck / hours;
+		double perHour = (usual.rate + usual.spent + usual.sold) * 3600 - usualLuck / hours;
 		return new Reviewed(session.perHour(), perHour, gains, session.state(), pool.sessions().size(), pool.seconds());
 	}
 
 	private static Map<Line, Double> outside(Session session, Usual usual) {
 		Map<Line, Double> gains = new EnumMap<>(Line.class);
 		double tunnel = session.tunnelSeconds();
-		List<Double> timed = session.shafts().stream().map(Shaft::toPortal).filter(seconds -> seconds != null).toList();
-		double extraToPortal = timed.stream().mapToDouble(Double::doubleValue).sum() - timed.size() * usual.toPortal;
+		List<Double> timed = session.shafts().stream().map(Shaft::search).filter(seconds -> seconds != null).toList();
+		double extraSearch = timed.stream().mapToDouble(Double::doubleValue).sum() - timed.size() * usual.search;
 		double secondsPerShaft = usual.tunnelSeconds / usual.shafts.size();
 		double shaftGain = usual.shafts.stream().mapToDouble(usual::gain).sum() / usual.shafts.size();
 		gains.put(Line.TUNNEL, session.tunnelCoins() - usual.tunnelCoins * tunnel);
 		gains.put(Line.BREAKS, -usual.rate * (session.idle() - usual.idle * tunnel));
-		// longer to the portal leaves less time to spawn the next shaft
-		gains.put(Line.TO_PORTAL, -shaftGain * extraToPortal / secondsPerShaft);
-		gains.put(Line.SPAWN_TIME, shaftGain * (session.shafts().size() - (tunnel - extraToPortal) / secondsPerShaft));
+		gains.put(Line.SEARCH, -shaftGain * extraSearch / secondsPerShaft);
+		gains.put(Line.SPAWN_TIME, shaftGain * (session.shafts().size() - (tunnel - extraSearch) / secondsPerShaft));
 		gains.put(Line.SPENT, session.spent() - usual.spent * session.seconds());
+		gains.put(Line.SOLD, session.sold() - usual.sold * session.seconds());
 		gains.put(Line.DROPS, session.tunnelGlossy() - usual.glossyLuck * tunnel);
 		return gains;
 	}

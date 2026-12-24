@@ -92,7 +92,8 @@ public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, Item
 				if (lines != null) glossy += MiningValue.total(lines.stream().filter(line -> line.part() == Part.GLOSSY).toList());
 			}
 			return new Session(session.id(), seconds, (worth.outside() == null ? 0 : worth.outside()) - glossy, glossy,
-					Math.min(idle(session, off), Session.outside(seconds, shafts)), worth.spent() == null ? 0 : worth.spent(), shafts);
+					Math.min(idle(session, off), Session.outside(seconds, shafts)), worth.spent() == null ? 0 : worth.spent(),
+					worth.sold() == null ? 0 : worth.sold(), shafts);
 		}
 
 		private double idle(SessionSummary session, List<long[]> off) {
@@ -112,12 +113,11 @@ public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, Item
 			double campfires = value.total(Part.CAMPFIRES);
 			List<Opened> opened = value.corpses().stream().map(corpse -> new Opened(corpse.type(), corpse.averageLoot(), corpse.key())).toList();
 			double corpses = value.corpses().stream().mapToDouble(ShaftValue.CorpseValue::net).sum();
-			Double sold = money.sold(entry);
-			double drops = value.net() - gems - campfires - corpses + (sold == null ? 0 : sold);
+			double drops = value.net() - gems - campfires - corpses;
 
 			double seconds = counted(entry.enteredAt(), entry.endedAt(), off);
 			boolean fullSack = Learner.mined(entry) && entry.sackFull();
-			Mined mined = Learner.mined(entry) && !fullSack ? mined(entry, gems, seconds) : null;
+			Mined mined = Learner.mined(entry) && !fullSack ? mined(entry, gems, seconds, off) : null;
 			Stay stay = fullSack ? Stay.FULL_SACK : mined != null ? Stay.MINED
 					: seconds * 1000 >= Learner.SKIPPED_MILLIS ? Stay.PART : Stay.SKIPPED;
 			GameData.Gem spawnGem = GameData.defaults().gemOfBlock(entry.spawnBlock());
@@ -127,15 +127,18 @@ public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, Item
 		}
 
 		// null when its gems have no coins to measure with
-		private Mined mined(JournalEntry entry, double gems, double seconds) {
+		private Mined mined(JournalEntry entry, double gems, double seconds, List<long[]> off) {
 			Double perFine = gemPrices.get(GameData.defaults().gem(entry.shaftType()).name());
 			if (perFine == null || perFine <= 0 || gems <= 0) return null;
 			MiningStats mining = entry.mining();
 			double ticks = mining.blockTicks();
 			double boostTicks = mining.boostTicks() == null ? ticks : mining.boostTicks();
-			double boost = Math.min(1, (double) mining.boostMillis() / mining.millis());
-			double efficiency = mining.blocks() / Efficiency.nonstop(mining.millis(), mining.boostMillis(), ticks, boostTicks);
-			double inside = mining.millis() / 1000.0;
+			long start = entry.enteredAt() + mining.setupMillis();
+			// the meter runs on in a pause, Coins / h doesn't
+			long millis = mining.millis() - Breaks.within(off, start, start + mining.millis());
+			double boost = Math.min(1, (double) mining.boostMillis() / millis);
+			double efficiency = mining.blocks() / Efficiency.nonstop(millis, mining.boostMillis(), ticks, boostTicks);
+			double inside = millis / 1000.0;
 			// at 1 gem per block first, the real number is what makes the coins right
 			Mined mined = new Mined(inside, Math.max(0, seconds - inside), boost, ticks, boostTicks, efficiency,
 					(double) mining.spread() / mining.blocks(), 1, entry.flawedShare());

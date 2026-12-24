@@ -2,6 +2,7 @@ package dev.skysurveyor.review;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -14,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 import dev.skysurveyor.OldSaves;
+import dev.skysurveyor.calc.Learner;
+import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
@@ -30,6 +33,8 @@ import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.review.ReviewData.Session;
+import dev.skysurveyor.review.ReviewData.Shaft;
+import dev.skysurveyor.review.SessionReview.NoPrices;
 import dev.skysurveyor.review.SessionReview.NotEnough;
 import dev.skysurveyor.review.SessionReview.Reviewed;
 import dev.skysurveyor.settings.MoneySettings;
@@ -63,7 +68,7 @@ class ReviewSourceTest {
 	private static void assertSameMoney(ReviewSource source, SessionSummary session, List<SessionSummary> journal) {
 		Session read = source.data(session, journal).session();
 		Worth worth = shown(source, session);
-		assertEquals(worth.rateCoins() == null ? 0 : worth.rateCoins(), read.made() + read.spent(), 0.01, "coins " + session.id());
+		assertEquals(worth.rateCoins() == null ? 0 : worth.rateCoins(), read.perHour() * read.seconds() / 3600, 0.01, "coins " + session.id());
 		assertEquals(worth.moneyMillis(), read.seconds() * 1000, 0.01, "time " + session.id());
 	}
 
@@ -85,11 +90,53 @@ class ReviewSourceTest {
 	}
 
 	@Test
-	void aVanguardSaleCountsInItsShaft() {
+	void aVanguardSaleHasItsOwnLine() {
 		SessionSummary session = journal(NEWEST).getFirst();
 		Sale sale = new Sale(session.end(), session.entries().getFirst().enteredAt(), 5_000_000, session.id());
 		assertSameMoney(source(NEWEST, Excluded.NONE, List.of(sale)), session, List.of());
 		assertSameMoney(source(NEWEST, Excluded.of(Set.of(sale.shaft())), List.of(sale)), session, List.of());
+		Sale lostShaft = new Sale(session.end(), 1, 5_000_000, session.id());
+		assertSameMoney(source(NEWEST, Excluded.NONE, List.of(lostShaft)), session, List.of());
+
+		List<SessionSummary> journal = journal(NEWEST);
+		SessionSummary reviewed = journal.stream().filter(s -> source(NEWEST, Excluded.NONE, List.of()).review(s, journal) instanceof Reviewed)
+				.findFirst().orElseThrow();
+		Sale sold = new Sale(reviewed.end(), reviewed.entries().getFirst().enteredAt(), 5_000_000, reviewed.id());
+		Reviewed without = (Reviewed) source(NEWEST, Excluded.NONE, List.of()).review(reviewed, journal);
+		Reviewed with = (Reviewed) source(NEWEST, Excluded.NONE, List.of(sold)).review(reviewed, journal);
+		for (Line line : Line.values()) {
+			double more = line == Line.SOLD ? with.perHour() - without.perHour() : 0;
+			assertEquals(without.lines().getOrDefault(line, 0.0) + more, with.lines().getOrDefault(line, 0.0), 0.01, line.name());
+		}
+	}
+
+	@Test
+	void aPauseWhileMiningIsNoTimeInTheShaft() {
+		SessionSummary session = journal(NEWEST).stream().filter(s -> s.breaks().isEmpty() && s.entries().stream().anyMatch(ReviewSourceTest::measured))
+				.findFirst().orElseThrow();
+		int at = session.entries().indexOf(session.entries().stream().filter(ReviewSourceTest::measured).findFirst().orElseThrow());
+		JournalEntry entry = session.entries().get(at);
+		long from = entry.enteredAt() + entry.durationMillis() / 2;
+		SessionSummary paused = session.withBreaks(List.of(new BreakEntry(BreakEntry.VERSION, session.id(), from, from + 120_000, "manual")));
+		ReviewSource source = source(NEWEST, Excluded.NONE, List.of());
+		assertSameMoney(source, paused, List.of());
+		Shaft before = source.data(session, List.of()).session().shafts().get(at);
+		Shaft after = source.data(paused, List.of()).session().shafts().get(at);
+		assertEquals(before.seconds() - 120, after.seconds(), 0.01);
+		assertEquals(before.mined().blocks(), after.mined().blocks(), 0.01);
+	}
+
+	private static boolean measured(JournalEntry entry) {
+		return Learner.mined(entry) && !entry.sackFull();
+	}
+
+	@Test
+	void saysWhenThereAreNoPrices() {
+		List<SessionSummary> journal = journal(NEWEST);
+		ReviewSource source = new ReviewSource(null, MoneySettings.DEFAULTS.withOldShafts(MoneySettings.OldShafts.TODAY), ItemIds.bundled(Map.of()),
+				Excluded.NONE, List.of(), List.of());
+		SessionSummary longest = journal.stream().max(Comparator.comparingLong(SessionSummary::rateMillis)).orElseThrow();
+		assertInstanceOf(NoPrices.class, source.review(longest, journal));
 	}
 
 	@TestFactory

@@ -11,7 +11,8 @@ import dev.skysurveyor.mining.MiningMeter;
 
 // before = every earlier session, oldest first. gemPrices = coins per Fine by gem name
 public record ReviewData(Session session, List<Session> before, Map<String, Double> gemPrices) {
-	public record Session(long id, double seconds, double tunnelCoins, double tunnelGlossy, double idle, double spent, List<Shaft> shafts) {
+	public record Session(long id, double seconds, double tunnelCoins, double tunnelGlossy, double idle, double spent, double sold,
+			List<Shaft> shafts) {
 		double tunnelSeconds() {
 			return outside(seconds, shafts) - idle;
 		}
@@ -25,7 +26,7 @@ public record ReviewData(Session session, List<Session> before, Map<String, Doub
 		}
 
 		double perHour() {
-			return (made() + spent) / seconds * 3600;
+			return (made() + spent + sold) / seconds * 3600;
 		}
 
 		int mined() {
@@ -55,7 +56,8 @@ public record ReviewData(Session session, List<Session> before, Map<String, Doub
 	}
 
 	// drops = everything that isn't a mined gem, a corpse, a key or a campfire. mined = null unless stay is MINED
-	public record Shaft(String type, String layout, Fiesta.State state, Stay stay, double seconds, Double toPortal, String spawnGem,
+	// search = seconds mined until the portal spawned, null when it wasn't timed
+	public record Shaft(String type, String layout, Fiesta.State state, Stay stay, double seconds, Double search, String spawnGem,
 			Map<String, CorpseCount> corpses, List<Opened> opened, double gems, double drops, double campfires, Mined mined) {
 		double net() {
 			return gems + drops + campfires + opened.stream().mapToDouble(Opened::net).sum();

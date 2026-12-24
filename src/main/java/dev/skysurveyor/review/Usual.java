@@ -41,6 +41,8 @@ final class Usual {
 			int mined = 0;
 			for (Session other : before.reversed()) {
 				if (other.state() != session.state() || other.seconds() < SHORTEST_SECONDS || other.shafts().isEmpty()) continue;
+				// only other players' shafts: nothing here says how long a spawn takes
+				if (other.tunnelSeconds() <= 0) continue;
 				picked.add(other);
 				seconds += other.seconds();
 				mined += other.mined();
@@ -60,12 +62,13 @@ final class Usual {
 	private final GameData data;
 	final double tunnelSeconds;
 	final List<Shaft> shafts;
-	// a second, without what was spent
+	// a second, without what was spent and sold
 	final double rate;
 	final double spent;
+	final double sold;
 	final double tunnelCoins;
 	final double idle;
-	final double toPortal;
+	final double search;
 	final Mined mined;
 	private final Map<Integer, Ticks> ticks = new HashMap<>();
 	final double campfires;
@@ -90,9 +93,10 @@ final class Usual {
 		shafts = shafts(sessions);
 		rate = sum(sessions, Session::made) / pool.seconds();
 		spent = sum(sessions, Session::spent) / pool.seconds();
+		sold = sum(sessions, Session::sold) / pool.seconds();
 		tunnelCoins = sum(sessions, Session::tunnelCoins) / tunnelSeconds;
 		idle = sum(sessions, Session::idle) / tunnelSeconds;
-		toPortal = average(shafts.stream().filter(shaft -> shaft.toPortal() != null).toList(), Shaft::toPortal);
+		search = average(shafts.stream().filter(shaft -> shaft.search() != null).toList(), Shaft::search);
 
 		List<Shaft> measured = measured(shafts);
 		mined = averageMined(measured);
