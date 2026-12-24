@@ -777,6 +777,19 @@ class ConfigFileTest {
 	}
 
 	@Test
+	void aLostFileThatCantBeReplacedIsStillLostNextStart(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "\0".repeat(200));
+		Path blocked = Files.createDirectory(tmp.resolve("config.json.tmp"));
+		new ConfigFile(tmp).reloadIfChanged();
+		Files.delete(blocked);
+		ConfigFile again = new ConfigFile(tmp);
+		again.reloadIfChanged();
+		assertEquals(DevSettings.KeepRecordings.FOREVER, again.get().dev().keepRecordings());
+		assertFalse(again.readCleanly());
+	}
+
+	@Test
 	void onlyNewInstallsStartOnInstaSellOrNpc(@TempDir Path tmp) throws Exception {
 		new ConfigFile(tmp).reloadIfChanged();
 		assertEquals("insta_sell_or_npc", money(tmp.resolve("config.json")).get("sellPrice").getAsString());

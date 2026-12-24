@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -102,8 +103,7 @@ final class ConfigFile {
 	private void save(Consumer<JsonObject> edit) {
 		try {
 			// a file with a typo throws here, so a broken hand edit is never written over
-			moveLostAside();
-			JsonObject json = Files.exists(file)
+			JsonObject json = Files.exists(file) && !copyLostAside()
 					? JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject()
 					: json(memory.get());
 			edit.accept(json);
@@ -147,18 +147,19 @@ final class ConfigFile {
 	}
 
 	// a power cut can leave the file empty or full of zeros, and then no save would ever work again
-	private boolean moveLostAside() throws IOException {
+	// a copy: if writing the new file fails too, the next start still has to see that settings were lost
+	private boolean copyLostAside() throws IOException {
 		if (!Files.exists(file) || !Files.readString(file, StandardCharsets.UTF_8).chars().allMatch(c -> c == 0 || Character.isWhitespace(c))) return false;
-		Path aside = file.resolveSibling(file.getFileName() + "." + System.currentTimeMillis() + ".bad");
-		Files.move(file, aside);
-		LOGGER.warn("{} was empty, moved it to {}", file, aside);
+		Path aside = file.resolveSibling(file.getFileName() + "." + Files.getLastModifiedTime(file).toMillis() + ".bad");
+		Files.copy(file, aside, StandardCopyOption.REPLACE_EXISTING);
+		LOGGER.warn("{} was empty, copied it to {}", file, aside);
 		return true;
 	}
 
 	void reloadIfChanged() {
 		try {
-			boolean lost = Files.exists(file) && Files.getLastModifiedTime(file).toMillis() != loadedMtime && moveLostAside();
-			if (!Files.exists(file)) {
+			boolean lost = Files.exists(file) && Files.getLastModifiedTime(file).toMillis() != loadedMtime && copyLostAside();
+			if (lost || !Files.exists(file)) {
 				// the lost file may have said to keep every game log, and the next start would delete them after 7 days
 				memory.set(lost ? Settings.DEFAULTS.withDev(DevSettings.DEFAULTS.withKeepRecordings(DevSettings.KeepRecordings.FOREVER)) : Settings.DEFAULTS);
 				SafeWrite.write(file, GSON.toJson(json(memory.get())));
