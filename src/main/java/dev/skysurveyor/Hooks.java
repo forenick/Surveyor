@@ -85,7 +85,7 @@ final class Hooks {
 		Guard.run("goal alert tick", () -> GOAL_ALERT.onTick(client, PROGRESSION, PROGRESSION_ROWS));
 		Guard.run("auto record", () -> AUTO_RECORD.onTick(client));
 		Guard.run("session log", LIVE_EVENT_LOG::onTick);
-		Guard.run("first run hint", () -> LIVE_JOURNAL.onTick(inMines()));
+		Guard.run("first run hint", () -> LIVE_JOURNAL.onTick(inMines(), TRACKER.inMiningPlace()));
 		Guard.run("journal tick", () -> LIVE_JOURNAL.tick(atSpawn(client), flaskRunning()));
 		Guard.run("consumables tick", () -> MONEY.tickConsumables(runningSession(System.currentTimeMillis()), c -> EFFECTS.left(c) != null));
 		Guard.run("vanguard trade menu", () -> TRADE_MENU.onTick(client));
@@ -287,6 +287,7 @@ final class Hooks {
 			Guard.run("ability hit", ABILITY::onBlockHit);
 			Guard.run("deployables hit", () -> DEPLOYABLES.onBlockHit(BlockWatch.id(level.getBlockState(pos).getBlock())));
 			Guard.run("recorder block hit", () -> RECORDER.onBlockHit(pos));
+			Guard.run("auto record hit", AUTO_RECORD::onBlockHit);
 			Guard.run("block watch hit", () -> BLOCKS.onAttack(level, pos));
 			Guard.run("gear hit", () -> GEAR.onBlockHit(player.getItemInHand(hand)));
 			Guard.run("progression hit", () -> PROGRESSION.onBlockHit(player));

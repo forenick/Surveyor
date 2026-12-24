@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.skysurveyor.data.MiningPlaces;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.util.GameText;
@@ -74,6 +75,14 @@ public final class LiveTracker {
 
 	public boolean inMiningArea() {
 		return tracker.inMiningArea();
+	}
+
+	public String elsewherePlace() {
+		return MiningPlaces.defaults().elsewhere(tracker.area(), tracker.zone());
+	}
+
+	public boolean inMiningPlace() {
+		return MiningPlaces.defaults().place(tracker.area(), tracker.zone()) != null;
 	}
 
 	public Pet pet() {

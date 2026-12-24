@@ -12,6 +12,7 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.ColdChanged;
 import dev.skysurveyor.detection.ShaftEvent.FossilEssence;
 import dev.skysurveyor.detection.ShaftEvent.Pristine;
+import dev.skysurveyor.detection.ShaftEvent.ZoneChanged;
 
 public final class EventLog {
 	public static final int SIZE = 500;
@@ -40,7 +41,7 @@ public final class EventLog {
 	private long startedAt = Long.MIN_VALUE;
 
 	public static boolean keeps(ShaftEvent event) {
-		return !(event instanceof FossilEssence || event instanceof ColdChanged || event instanceof Pristine);
+		return !(event instanceof FossilEssence || event instanceof ColdChanged || event instanceof Pristine || event instanceof ZoneChanged);
 	}
 
 	public void onAdd(Consumer<Line> sink) {

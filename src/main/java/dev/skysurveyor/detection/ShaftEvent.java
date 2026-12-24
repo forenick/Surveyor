@@ -89,4 +89,8 @@ public sealed interface ShaftEvent {
 
 	record PetOut(Pet pet) implements ShaftEvent {
 	}
+
+	// area from the tab list, zone from the scoreboard. zone is null until the scoreboard names one
+	record ZoneChanged(String area, String zone) implements ShaftEvent {
+	}
 }

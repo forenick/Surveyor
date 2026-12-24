@@ -146,6 +146,8 @@ public final class ShaftRecorder {
 		JsonObject event = event("start");
 		event.addProperty("time", LocalDateTime.now().toString());
 		event.addProperty("live", true);
+		// a replay checks ZoneChanged lines only in a log that says it has them
+		event.addProperty("zones", true);
 		if (slim) event.addProperty("slim", true);
 		event.addProperty("version", version);
 		if (session != null) {

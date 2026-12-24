@@ -1421,7 +1421,7 @@ class LearnerTest {
 
 	private static MiningEntry tunnelLine(JournalEntry before, long coins, int blocks, long minedMillis) {
 		return new MiningEntry(1, before.sessionId(), before.enteredAt() - 5_000, coins == 0 ? Map.of("Hard Stone", 900L) : Map.of(COINS, coins), false, Map.of(),
-				blocks, 0, null, minedMillis, 0L, null);
+				blocks, 0, null, minedMillis, 0L, null, null, null);
 	}
 
 	private static YourNumbers spawnsWith(MiningEntry odd, List<JournalEntry> spawns) {

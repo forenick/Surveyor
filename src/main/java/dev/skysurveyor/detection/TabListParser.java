@@ -19,6 +19,14 @@ public final class TabListParser {
 		return lines.stream().anyMatch(line -> patterns.matches("tab.mining_area", TextPatterns.clean(line)));
 	}
 
+	public String area(List<String> lines) {
+		for (String line : lines) {
+			Matcher m = patterns.match("tab.area", TextPatterns.clean(line));
+			if (m != null) return m.group("area");
+		}
+		return null;
+	}
+
 	public static boolean pityMissing(List<String> lines, boolean inMiningArea, Pity pity) {
 		return !lines.isEmpty() && inMiningArea && pity == null;
 	}

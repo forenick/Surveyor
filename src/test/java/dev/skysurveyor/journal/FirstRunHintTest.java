@@ -42,6 +42,17 @@ class FirstRunHintTest {
 	}
 
 	@Test
+	void theLogNoticeComesInAnyMiningPlace() {
+		FirstRunHint hint = new FirstRunHint();
+		assertFalse(hint.checkLog(false, true, 0));
+		assertTrue(hint.checkLog(true, true, 0));
+		assertFalse(hint.checkLog(true, true, 0), "once");
+		assertTrue(hint.check(true, true, 0), "the shaft line still comes in the mines");
+		assertFalse(new FirstRunHint().checkLog(true, true, 3), "not for a player with shafts");
+		assertFalse(new FirstRunHint().checkLog(true, false, 0), "not before the journal loaded");
+	}
+
+	@Test
 	void notWhenLoadingFailed() {
 		FirstRunHint hint = new FirstRunHint();
 		for (int i = 0; i < 5; i++) assertFalse(hint.check(true, false, 0));

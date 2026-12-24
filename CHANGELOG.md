@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.188
+- Auto-log also runs in the Crystal Hollows, Deep Caverns and Golemforge.
+- Game logs also hold the zone you're in.
+
 ### 0.30.0-alpha.187
 - Mine or skip shows after 5 spawns in total, Fiesta and normal ones together.
 
