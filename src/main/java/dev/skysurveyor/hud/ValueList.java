@@ -21,21 +21,22 @@ import net.minecraft.resources.Identifier;
 
 import dev.skysurveyor.hud.EditorParts.Chip;
 import dev.skysurveyor.hud.EditorParts.HoverRow;
+import dev.skysurveyor.screen.Metrics;
+import dev.skysurveyor.screen.Parts;
 
 import static dev.skysurveyor.hud.EditorParts.CHOICE;
 import static dev.skysurveyor.hud.EditorParts.COLOR_NAMES;
 import static dev.skysurveyor.hud.EditorParts.MENU_SWATCH;
-import static dev.skysurveyor.hud.EditorParts.PANEL;
 import static dev.skysurveyor.hud.EditorParts.RANGE_TEXT;
-import static dev.skysurveyor.hud.EditorParts.section;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class ValueList {
-	private static final int FORMAT_TEXT = 0x6A6A6A;
+	private static final int FORMAT_TEXT = 0x808080;
 	private static final Identifier SEARCH_ICON = EditorParts.icon("search_icon");
 	private static final int FORMAT_OFF = 0x333333;
+	private static final int GAP = 3;
 
-	private final EditHudScreen screen;
+	private final EditorPanel host;
 	private final AdvancedPage page;
 	private FlowLayout panel;
 	private FlowLayout content;
@@ -44,8 +45,8 @@ final class ValueList {
 	private final List<Chip> formatChips = new ArrayList<>();
 	private boolean formatsOff;
 
-	ValueList(EditHudScreen screen, AdvancedPage page) {
-		this.screen = screen;
+	ValueList(EditorPanel host, AdvancedPage page) {
+		this.host = host;
 		this.page = page;
 	}
 
@@ -58,10 +59,11 @@ final class ValueList {
 	}
 
 	void build() {
-		int w = screen.listWidth();
+		int w = host.listWidth();
 		int inner = w - 8;
-		panel = UIContainers.verticalFlow(Sizing.fixed(w), Sizing.fixed(screen.panelHeight()));
-		panel.surface(PANEL);
+		panel = UIContainers.verticalFlow(Sizing.fixed(w),
+				Sizing.fixed(host.screen().height - 2 * Metrics.of(host.screen().width, host.screen().height).margin()));
+		panel.surface(Parts.PANEL_ON_HUD);
 		panel.padding(Insets.of(4));
 		panel.gap(2);
 		// or a click on a heading or a gap goes to the box under the panel
@@ -86,7 +88,7 @@ final class ValueList {
 			FlowLayout swatch = UIContainers.horizontalFlow(Sizing.fixed(size), Sizing.fixed(size));
 			swatch.surface(Surface.flat(0xFF000000 | HudColor.RGB[i]).and(Surface.outline(0xFF000000)));
 			swatch.cursorStyle(CursorStyle.HAND);
-			screen.tip(swatch, COLOR_NAMES[i] + " (&" + code + ")");
+			host.tip(swatch, COLOR_NAMES[i] + " (&" + code + ")");
 			swatch.mouseDown().subscribe((click, doubled) -> {
 				page.typeRaw("&" + code);
 				return true;
@@ -102,13 +104,13 @@ final class ValueList {
 		for (String[] code : codes) styles.child(key(code[0], code[0], code[1] + ", until the next colour"));
 		panel.child(styles);
 
-		TextBoxComponent search = screen.textField(screen.listSearch(), 32, typed -> {
-			screen.listSearch(typed);
+		TextBoxComponent search = host.textField(host.listSearch(), 32, typed -> {
+			host.listSearch(typed);
 			fill();
 		});
 		search.verticalSizing(Sizing.fixed(CHOICE));
 		search.setHint(Component.literal("Search"));
-		screen.tip(search, "Search values by name");
+		host.tip(search, "Search values by name");
 		FlowLayout searchRow = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		searchRow.gap(3);
 		searchRow.verticalAlignment(VerticalAlignment.CENTER);
@@ -123,23 +125,23 @@ final class ValueList {
 		scroll.scrollbarThiccness(2);
 		panel.child(scroll);
 		fill();
-		screen.root().child(panel);
+		host.screen().root().child(panel);
 	}
 
 	private Chip key(String text, String typed, String tooltip) {
 		Chip key = new Chip(text, 0xFFFFFF, () -> page.typeRaw(typed));
 		key.surface(Surface.flat(0xFF3A3A3A).and(Surface.outline(0xFF000000)));
 		key.padding(Insets.of(1, 1, 3, 3));
-		screen.tip(key, tooltip);
+		host.tip(key, tooltip);
 		return key;
 	}
 
 	private int inner() {
-		return screen.listWidth() - 8 - 3;
+		return host.listWidth() - 8 - 3;
 	}
 
 	private String now(HudValue value, HudValue.Range range, String target) {
-		return QuickValues.now(value, range, target, screen.data(), true);
+		return QuickValues.now(value, range, target, host.data(), true);
 	}
 
 	private void fill() {
@@ -151,13 +153,13 @@ final class ValueList {
 		content.child(mineGroup);
 		int inner = inner();
 		for (HudValue.Group group : HudValue.Group.values()) {
-			List<HudValue> shown = ValueListing.tags(group, screen.listSearch());
+			List<HudValue> shown = ValueListing.tags(group, host.listSearch());
 			if (shown.isEmpty()) continue;
-			content.child(section(group.displayName()));
+			content.child(Parts.section(group.displayName()));
 			for (HudValue value : shown) {
 				HoverRow row = new HoverRow();
-				QuickValues.row(row, screen.getFont(), "§f{" + value.tag() + "}", "§8" + now(value, value.defaultRange(), null), inner);
-				screen.tip(row, QuickValues.tip(value, "{" + value.tag() + "}", false));
+				QuickValues.row(row, host.font(), "§f{" + value.tag() + "}", "§7" + now(value, value.defaultRange(), null), inner);
+				host.tip(row, QuickValues.tip(value, "{" + value.tag() + "}", false));
 				row.mouseDown().subscribe((click, doubled) -> {
 					page.typeValue(value.tag());
 					return true;
@@ -167,7 +169,7 @@ final class ValueList {
 					FlowLayout options = optionRow();
 					for (String target : value.targets()) {
 						Chip chip = new Chip(":" + target, RANGE_TEXT, () -> page.typeOption(value, target));
-						screen.tip(chip, "{" + value.tag() + ":" + target + "}: " + value.targetName(target) + ". Now "
+						host.tip(chip, "{" + value.tag() + ":" + target + "}: " + value.targetName(target) + ". Now "
 								+ now(value, value.defaultRange(), target));
 						options.child(chip);
 					}
@@ -177,7 +179,7 @@ final class ValueList {
 					FlowLayout options = optionRow();
 					for (HudValue.Range range : value.ranges()) {
 						Chip chip = new Chip(":" + range.tagName(), RANGE_TEXT, () -> page.typeOption(value, range.tagName()));
-						screen.tip(chip, "{" + value.tag() + ":" + range.tagName() + "}: " + range.description()
+						host.tip(chip, "{" + value.tag() + ":" + range.tagName() + "}: " + range.description()
 								+ ". Now " + now(value, range, null));
 						options.child(chip);
 					}
@@ -189,9 +191,9 @@ final class ValueList {
 					for (int i = 0; i < formats.size(); i++) {
 						String format = formats.get(i);
 						Chip chip = new Chip(":" + format, FORMAT_TEXT, () -> {
-							if (!screen.typingRules()) page.typeOption(value, format);
+							if (!host.typingRules()) page.typeOption(value, format);
 						});
-						screen.tip(chip, "{" + value.tag() + ":" + format + "} shows as "
+						host.tip(chip, "{" + value.tag() + ":" + format + "} shows as "
 								+ HudFormat.example(value.kind(), i, HudBoxText.suffix(value, value.defaultRange()))
 								+ ". Formats don't matter in rules.");
 						formatChips.add(chip);
@@ -202,6 +204,7 @@ final class ValueList {
 			}
 		}
 		formatsOff = false;
+		Parts.shadows(content);
 	}
 
 	private static FlowLayout optionRow() {
@@ -224,33 +227,29 @@ final class ValueList {
 		mineGroup.clearChildren();
 		List<String> tags = HudBoxText.numberTags(text);
 		if (tags.isEmpty()) return;
-		mineGroup.child(section("In this line"));
+		mineGroup.child(Parts.section("In this line"));
 		int inner = inner();
 		for (String tag : tags) {
 			HoverRow row = new HoverRow();
-			row.child(label(screen.clip("§f{" + tag + "}", inner)));
-			screen.tip(row, "Click to type it, for example to start a rule for it");
+			row.child(label(host.clip("§f{" + tag + "}", inner)));
+			host.tip(row, "Click to type it, for example to start a rule for it");
 			row.mouseDown().subscribe((click, doubled) -> {
 				page.typeValue(tag);
 				return true;
 			});
 			mineGroup.child(row);
 		}
+		Parts.shadows(mineGroup);
 	}
 
-	void fit(UIComponent beside) {
-		int width = screen.width;
-		boolean panelRight = beside.x() > width / 2;
-		int x = panelRight ? beside.x() - 2 - panel.width() : beside.x() + beside.width() + 2;
-		int y = beside.y();
-		FlowLayout root = screen.root();
-		int pad = EditHudScreen.PADDING;
-		if (x != panel.x() || y != panel.y()) panel.positioning(Positioning.absolute(x - root.x() - pad, y - root.y() - pad));
-		if (panel.height() != beside.height()) panel.verticalSizing(Sizing.fixed(beside.height()));
+	void fit(UIComponent beside, int margin) {
+		int right = beside.x() + beside.width() + GAP;
+		int x = right + panel.width() <= host.screen().width ? right : Math.max(0, beside.x() - GAP - panel.width());
+		if (x != panel.x() || margin != panel.y()) panel.positioning(Positioning.absolute(x, margin));
 	}
 
 	void remove() {
-		screen.dropFocusIn(panel);
-		screen.root().removeChild(panel);
+		host.screen().dropFocusIn(panel);
+		host.screen().root().removeChild(panel);
 	}
 }

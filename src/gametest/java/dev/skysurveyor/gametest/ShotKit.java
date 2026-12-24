@@ -446,9 +446,12 @@ final class ShotKit {
 	static double[] boxCenter(ClientGameTestContext context, String id) {
 		return context.computeOnClient(mc -> {
 			try {
-				Field field = EditHudScreen.class.getDeclaredField("drawn");
+				Field canvas = EditHudScreen.class.getDeclaredField("canvas");
+				canvas.setAccessible(true);
+				Object boxes = canvas.get(mc.gui.screen());
+				Field field = boxes.getClass().getDeclaredField("drawn");
 				field.setAccessible(true);
-				Map<HudLayout.Box, HudRenderer.Bounds> drawn = (Map<HudLayout.Box, HudRenderer.Bounds>) field.get(mc.gui.screen());
+				Map<HudLayout.Box, HudRenderer.Bounds> drawn = (Map<HudLayout.Box, HudRenderer.Bounds>) field.get(boxes);
 				String wanted = id != null ? id : Surveyor.HUD.layout().boxes.getFirst().id;
 				for (Map.Entry<HudLayout.Box, HudRenderer.Bounds> box : drawn.entrySet()) {
 					if (!wanted.equals(box.getKey().id)) continue;

@@ -142,12 +142,15 @@ class PackageRulesTest {
 		onlyTheseBreak(from("hud").and(to("screen")),
 				"hud/AddLinePage -> screen",
 				"hud/AdvancedPage -> screen",
+				"hud/BoxListPage -> screen", "hud/BoxPage -> screen", "hud/ColoursPage -> screen", "hud/LinePage -> screen",
 				"hud/EditHudScreen -> screen",
-				"hud/EditorGuide -> screen",
+				"hud/EditorCanvas -> screen", "hud/EditorHelpPage -> screen", "hud/EditorMenu -> screen", "hud/EditorPanel -> screen",
 				"hud/EditorParts -> screen",
 				"hud/EntryTitleOverlay -> screen",
 				"hud/LiveHud -> screen",
+				"hud/NewBoxPage -> screen",
 				"hud/QuickValues -> screen",
+				"hud/SpotPage -> screen",
 				"hud/ValueList -> screen");
 	}
 

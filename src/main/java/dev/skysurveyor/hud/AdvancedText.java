@@ -6,7 +6,7 @@ import java.util.List;
 final class AdvancedText {
 	static final int TEXT_LIMIT = 256;
 	static final int RULES_LIMIT = 512;
-	static final String TEXT_HINT = "§8&e colours, {values}, maths like {coins / shafts}. Click the list to type them.";
+	static final String TEXT_HINT = "§7&e colours, {values}, maths like {coins / shafts}";
 	static final String RULES_HELP = "One rule a line: a {value}, a compare, a number or {value}, a colour. For example "
 			+ "{cold} <= -80 &c. A rule colours that value in the text, the first match wins. Maths works on both sides: "
 			+ "{coins / shafts} >= 2M &a. Numbers: 1:30, 90s, 2m next to a time, 2.5M, 1,5M, 150k.";

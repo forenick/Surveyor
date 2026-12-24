@@ -2,9 +2,9 @@ package dev.skysurveyor.hud;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.function.ToIntFunction;
 
 import dev.skysurveyor.hud.HudLayout.Box;
+import dev.skysurveyor.hud.HudLayout.Line;
 
 final class ValueListing {
 	private ValueListing() {
@@ -27,25 +27,13 @@ final class ValueListing {
 				|| value.displayName().toLowerCase(Locale.ROOT).contains(query);
 	}
 
-	static boolean has(Box box, HudValue value) {
-		return box.lines.stream().anyMatch(line -> line.hudValue() == value);
-	}
-
 	static boolean has(Box box, HudValue.Period period) {
 		return box.lines.stream().anyMatch(line -> period.shows(line.hudValue(), line.range()));
 	}
 
-	static boolean periodsFit(Box box, int room, int gap, int tick, ToIntFunction<String> width) {
-		for (HudValue value : HudValue.listed()) {
-			List<HudValue.Period> periods = value.periods();
-			if (!value.inAddLine() || periods.isEmpty()) continue;
-			int total = (periods.size() - 1) * gap;
-			for (HudValue.Period period : periods) {
-				total += width.applyAsInt(period.name().toLowerCase(Locale.ROOT));
-				if (has(box, period)) total += tick;
-			}
-			if (total > room) return false;
-		}
-		return true;
+	// a value over a period can be a value of its own, like shafts per hour
+	static List<Line> lines(Box box, HudValue value) {
+		return box.lines.stream().filter(line -> line.hudValue() == value
+				|| value.periods().stream().anyMatch(period -> period.shows(line.hudValue(), line.range()))).toList();
 	}
 }

@@ -17,7 +17,7 @@ public class PackButton extends ButtonComponent {
 	static final WidgetSprites SPRITES = new WidgetSprites(Identifier.withDefaultNamespace("widget/button"),
 			Identifier.withDefaultNamespace("widget/button_disabled"), Identifier.withDefaultNamespace("widget/button_highlighted"));
 
-	static final int HEIGHT = 16;
+	public static final int HEIGHT = 16;
 	private static final int PAD = 20;
 
 	public static final ButtonComponent.Renderer RENDERER = tinted(-1);

@@ -1,4 +1,4 @@
-- New look to try with `/sv new`: pages in a sidebar, one list, and what it comes down to on the right. only Edit HUD still opens the old screen.
+- New look to try with `/sv new`: pages in a sidebar, one list, and what it comes down to on the right.
 - Point at a session to see what you mined, its corpse loot and its numbers.
 - The Calculator shows a picture of the shaft you picked.
 - Looks settings for how dark the menus and HUD boxes are, and the highlight colour.
@@ -9,3 +9,6 @@
 - Owned upgrades are listed per item.
 - HOTM has the planner's chest where `/hotm` opens, with the plan and your saved trees beside it.
 - HOTM planner title readable in packs with a see-through chest.
+- Edit HUD has one panel instead of a toolbar and a panel, with all your boxes in a list. It moves to the other side when the box you picked is under it.
+- Ready-made boxes are under `+ New box` in Edit HUD.
+- A slider for the size of alerts, the entry title and the shaft toast in Edit HUD.
