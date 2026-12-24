@@ -209,10 +209,10 @@ final class SettingsPreviews {
 		boolean on = looks.look() != LooksSettings.Look.OFF && looks.isHud();
 		int[][] rects = new int[2][];
 		int[][] rooms = new int[2][];
-		int y = on ? 26 : 4;
+		int y = on ? 20 : 4;
 		int widest = 0;
 		for (int i = 0; i < 2; i++) {
-			int[] room = on ? XmasPaint.room(looks.style(), i == 1) : new int[4];
+			int[] room = on ? XmasPaint.room(looks.style()) : new int[4];
 			int tw = 0;
 			for (String row : LOOK_ROWS[i]) tw = Math.max(tw, font.width(row));
 			int w = tw + 6 + room[0] + room[2];

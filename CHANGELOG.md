@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.183
+- Both Christmas looks redrawn in cleaner pixel art on Surveyor's own dark box.
+- The village under the boxes is gone, and snow falls inside the boxes.
+
 ### 0.30.0-alpha.180
 - New installs start on Insta-sell or NPC as Sell price. Yours stays what it is.
 

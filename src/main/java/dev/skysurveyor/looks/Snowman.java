@@ -160,9 +160,9 @@ public final class Snowman {
 	}
 
 	static int[] spot(El e, Style style) {
-		int lo = e.aboveScreen != null ? e.aboveScreen.x1() + 6 : 7;
+		int lo = e.aboveScreen != null ? e.aboveScreen.x1() + 6 : style == Style.GARLAND ? 11 : 7;
 		int hi = e.w - 9;
-		if (e.hero && e.kind == El.Kind.HUD) hi = e.w - (style == Style.GARLAND ? 20 : 15);
+		if (e.hero && e.kind == El.Kind.HUD && style == Style.SNOWFALL) hi = e.w - 17;
 		return hi - lo >= 6 ? new int[] { lo, hi } : null;
 	}
 

@@ -20,7 +20,6 @@ import net.minecraft.util.Util;
 import dev.skysurveyor.hud.HudLayout;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLook;
-import dev.skysurveyor.hud.HudPlace;
 import dev.skysurveyor.settings.LooksSettings;
 
 public final class LiveLooks implements HudLook {
@@ -29,7 +28,6 @@ public final class LiveLooks implements HudLook {
 	private static final long KEEP = 5000;
 
 	private final Supplier<LooksSettings> settings;
-	private final Supplier<List<Box>> boxes;
 	private final Map<String, Tex> textures = new HashMap<>();
 	private final Snowman hudSnowman = new Snowman();
 	private final Snowman previewSnowman = new Snowman();
@@ -56,9 +54,8 @@ public final class LiveLooks implements HudLook {
 		}
 	}
 
-	public LiveLooks(Supplier<LooksSettings> settings, Supplier<List<Box>> boxes) {
+	public LiveLooks(Supplier<LooksSettings> settings) {
 		this.settings = settings;
-		this.boxes = boxes;
 	}
 
 	private boolean on(LooksSettings s) {
@@ -87,15 +84,7 @@ public final class LiveLooks implements HudLook {
 	public int[] room(Box box) {
 		LooksSettings s = settings.get();
 		if (!hudOn(s) || box.background == HudLayout.Background.NONE) return null;
-		return XmasPaint.room(s.style(), ground(box));
-	}
-
-	// goes by stickTo, not by where the boxes are: the room it adds moves them
-	private boolean ground(Box box) {
-		for (Box other : boxes.get()) {
-			if (other != box && other.stickSide == HudPlace.Side.BELOW && box.id != null && box.id.equals(other.stickTo)) return false;
-		}
-		return true;
+		return XmasPaint.room(s.style());
 	}
 
 	public void paint(GuiGraphicsExtractor graphics, List<Drawn> drawn, Drawn only, boolean moving) {
@@ -105,7 +94,7 @@ public final class LiveLooks implements HudLook {
 		for (int i = 0; i < drawn.size(); i++) {
 			Drawn d = drawn.get(i);
 			els.add(new El("hud:" + d.box().id, El.Kind.HUD, d.bounds().x(), d.bounds().y(), d.bounds().width(), d.bounds().height(), d.width(),
-					d.height(), ground(d.box()), 0));
+					d.height(), 0));
 			scales[i] = d.box().scale;
 			if (d == only) onlyAt = i;
 		}
@@ -117,7 +106,7 @@ public final class LiveLooks implements HudLook {
 		List<El> els = new ArrayList<>();
 		for (int i = 0; i < rects.length; i++) {
 			int[] r = rects[i];
-			els.add(new El("preview:" + i, El.Kind.HUD, r[0], r[1], r[2], r[3], r[2], r[3], i == rects.length - 1, 0));
+			els.add(new El("preview:" + i, El.Kind.HUD, r[0], r[1], r[2], r[3], r[2], r[3], 0));
 		}
 		previewFrame.paint(graphics, s, els, null, -1, previewSnowman);
 	}
@@ -133,7 +122,7 @@ public final class LiveLooks implements HudLook {
 			StringBuilder k = new StringBuilder().append(opts);
 			for (El e : fresh) {
 				k.append('|').append(e.id).append(e.x).append(',').append(e.y).append(',').append(e.w).append(',').append(e.h).append(',')
-						.append(e.bw).append(',').append(e.bh).append(e.ground);
+						.append(e.bw).append(',').append(e.bh);
 			}
 			if (!k.toString().equals(key)) {
 				key = k.toString();
@@ -174,12 +163,12 @@ public final class LiveLooks implements HudLook {
 		int[] head = header;
 		if (head == null) return false;
 		LooksSettings s = settings.get();
-		int[] room = XmasPaint.room(s.style(), true);
+		int[] room = XmasPaint.room(s.style());
 		int bx = head[0] - room[0] - 1;
 		int by = head[1] - room[1] - 1;
 		int bw = Math.max(1, x1 - bx);
 		int bh = Math.max(1, y1 - by + room[3] + 1);
-		El e = new El("board", El.Kind.BOARD, bx, by, bw, bh, bw, bh, true, y0 - by);
+		El e = new El("board", El.Kind.BOARD, bx, by, bw, bh, bw, bh, y0 - by);
 		XmasPaint.plan(List.of(e));
 		Buf b = XmasPaint.paint(e, opts(s, Util.getMillis() / FRAME * FRAME));
 		upload(e.id, b);
