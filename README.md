@@ -229,7 +229,7 @@ it off in Settings, Bug reports.
 |---|---|
 | game messages Surveyor reads (drops, Sacks, shaft and corpse lines, pet swaps) | player chat |
 | messages with a mining word it doesn't know yet | every other message |
-| the scoreboard and tab list lines it reads (cold, server, pet, effects, corpses, stats) | your purse and bank, other players in the tab list |
+| the scoreboard and tab list lines it reads (cold, server, zone, pet, effects, corpses, stats) | your purse and bank, other players in the tab list |
 | the action bar while it shows Mining XP | |
 | blocks you mined, your mining gear | your position, menus you open |
 | what Surveyor detected, your Surveyor settings | |
