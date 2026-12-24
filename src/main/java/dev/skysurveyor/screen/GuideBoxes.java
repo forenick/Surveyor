@@ -115,14 +115,6 @@ final class GuideBoxes {
 		return font().width(text) + 2 * PAD + 2;
 	}
 
-	static int slot() {
-		return usual() + GAP + ICON;
-	}
-
-	FlowLayout boxed(Spot spot, String text, Num num, int column, List<String> tip) {
-		return slot(spot, text, num, column, Math.max(usual(), width(text)), undoes(spot, num), tip);
-	}
-
 	// the box takes the whole column. without its mark a right-click still undoes it
 	FlowLayout filled(Spot spot, String text, Num num, int column, boolean mark, List<String> tip) {
 		boolean undo = mark && undoes(spot, num) && (!open(spot) || unread(spot));

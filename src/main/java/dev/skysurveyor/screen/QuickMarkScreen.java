@@ -41,7 +41,7 @@ public final class QuickMarkScreen extends OwoScreen {
 		root.horizontalAlignment(HorizontalAlignment.CENTER);
 		root.verticalAlignment(VerticalAlignment.CENTER);
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(Math.min(WIDTH, width - 16)), Sizing.content());
-		panel.surface(ScreenParts.PANEL);
+		panel.surface(Parts.PANEL_ON_HUD);
 		panel.padding(Insets.of(7));
 		panel.gap(5);
 		panel.child(label("§fMark this moment"));

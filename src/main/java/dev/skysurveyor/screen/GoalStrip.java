@@ -18,7 +18,6 @@ import dev.skysurveyor.util.Guard;
 import static dev.skysurveyor.screen.ProgressionCells.BUTTON_PAD;
 import static dev.skysurveyor.screen.ProgressionCells.ICON;
 import static dev.skysurveyor.screen.ProgressionCells.PAD;
-import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 // the goal over the upgrade list: its bar, coins and time left
@@ -48,7 +47,7 @@ final class GoalStrip {
 
 	static FlowLayout of(Goal goal, ProgressionList.Result result, int width, Font font, Icons icons, Runnable cleared) {
 		FlowLayout strip = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.fixed(STRIP));
-		strip.surface(PANEL);
+		strip.surface(Parts.ROW);
 		strip.padding(Insets.horizontal(PAD));
 		strip.gap(STRIP_GAP);
 		strip.verticalAlignment(VerticalAlignment.CENTER);

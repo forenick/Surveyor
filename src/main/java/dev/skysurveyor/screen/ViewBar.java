@@ -19,6 +19,7 @@ import dev.skysurveyor.journal.StatsRange;
 
 // the one row above a list. a page's views fold into a list when there's no room for their buttons
 final class ViewBar {
+	private static final int BUTTON_PAD = 12;
 	private final Font font;
 	private final PageHost host;
 	private final List<UIComponent> first = new ArrayList<>();
@@ -108,7 +109,7 @@ final class ViewBar {
 			});
 		});
 		self[0].litWhile(() -> host.dropdown().isOpen(key));
-		self[0].horizontalSizing(Sizing.fixed(Dropdown.buttonWidth(font, labels, PageBar.BUTTON_PAD)));
+		self[0].horizontalSizing(Sizing.fixed(Dropdown.buttonWidth(font, labels, BUTTON_PAD)));
 		return self[0];
 	}
 

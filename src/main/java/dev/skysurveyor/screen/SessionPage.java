@@ -71,7 +71,7 @@ final class SessionPage implements Page, ShaftList.Host {
 		this.back = back;
 		this.close = close;
 		list = new ShaftList(host, this, data, icons, picked);
-		layout = new LayoutCard(host, new LayoutCard.Columns(ShaftColumns.ids(), () -> ShaftColumns.shown(saved()), name -> ShaftColumns.of(name).title(),
+		layout = new LayoutCard(host, new LayoutCard.Columns(ShaftColumns.SET.ids(), () -> ShaftColumns.shown(saved()), name -> ShaftColumns.SET.of(name).title(),
 				ids -> change(ShaftColumns.with(saved(), ids)), () -> change(saved().withShafts(null).withCard(null))), this::numberRows);
 	}
 

@@ -140,10 +140,10 @@ public final class Checks {
 
 	private static Check calculator(Input in) {
 		String help = "The Calculator tracks your own numbers as you mine. Until it has enough, it uses starting values, shown with their own "
-				+ "mark on the Calculator tab.";
+				+ "mark in the Calculator.";
 		Of c = new Of("calculator", "Calculator", help);
 		if (!in.calculatorBuilt()) return c.is(Status.WAIT, "Not worked out yet", null);
-		if (in.calculatorLeftOut() != null) return c.is(Status.WARN, in.calculatorLeftOut(), "Type your own on the Calculator tab.");
+		if (in.calculatorLeftOut() != null) return c.is(Status.WARN, in.calculatorLeftOut(), "Type your own in the Calculator.");
 		if (in.calculatorMissing() != null) {
 			return c.is(Status.WARN, in.calculatorMissing(), "The list is a rough guess until those are yours.");
 		}

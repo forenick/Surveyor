@@ -8,8 +8,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.progression.Gear;
-import dev.skysurveyor.screen.JournalScreen;
-import dev.skysurveyor.screen.SettingsScreen;
+import dev.skysurveyor.screen.SurveyorScreen;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
 
@@ -18,43 +17,21 @@ final class FreshShots {
 		for (int scale : SCALES) {
 			setScale(context, scale);
 			Surveyor.MONEY.refresh();
-			context.setScreen(JournalScreen::new);
+			context.setScreen(SurveyorScreen::new);
 			context.waitTicks(20);
 			context.takeScreenshot("journal-scale" + scale);
 			clickButton(context, "Stats");
 			context.waitTicks(10);
 			context.takeScreenshot("stats-scale" + scale);
-			clickCalculator(context);
+			clickButton(context, "Calculator");
 			context.waitTicks(20);
 			context.takeScreenshot("guide-fresh-scale" + scale);
-			hoverLabel(context, STARTING);
-			context.waitTicks(5);
-			context.takeScreenshot("guide-fresh-tip-scale" + scale);
-			parkCursor(context);
-			if (scale == 2) {
-				clickButton(context, "Your numbers");
-				context.waitTicks(5);
-				clickButton(context, "Tracked ▾");
-				context.waitTicks(5);
-				context.takeScreenshot("guide-gem-list-scale" + scale);
-				click(context, inList("Peridot"), "Peridot");
-				context.waitTicks(20);
-				hoverLabel(context, "Shafts of your spawn gem");
-				context.waitTicks(5);
-				context.takeScreenshot("guide-fresh-gem-scale" + scale);
-				clickButton(context, "Peridot ▾");
-				context.waitTicks(5);
-				click(context, inList("Tracked"), "Tracked");
-				context.waitTicks(20);
-				clickButton(context, "Shafts");
-				parkCursor(context);
-			}
-			clickButton(context, "Progression");
-			ProgressionShots.rowsBuilt(context);
-			parkCursor(context);
+			clickButton(context, "Upgrades");
+			UpgradeShots.rowsBuilt(context);
 			context.takeScreenshot("progression-fresh-scale" + scale);
-			clickButton(context, "Overview");
+			clickButton(context, "HOTM");
 			context.waitTicks(10);
+			context.takeScreenshot("hotm-fresh-scale" + scale);
 		}
 		firstTimeShots(context);
 		for (int scale : SCALES) {
@@ -101,11 +78,9 @@ final class FreshShots {
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(10);
 		place(context, null, null);
-		context.setScreen(() -> new SettingsScreen(null));
-		context.waitTicks(10);
+		openSettings(context, "Coins");
 		context.takeScreenshot("settings-scale2");
-		clickLabel(context, "In a shaft");
-		context.waitTicks(10);
+		openSettings(context, "In a shaft");
 		context.takeScreenshot("settings-shaft-scale2");
 		openHudEditor(context);
 		clickButton(context, "+ Preset");
@@ -127,11 +102,11 @@ final class FreshShots {
 			gear.loadoutsRead(now);
 			gear.page(Gear.PETS, 1, 3, List.of(), now);
 		});
-		context.setScreen(JournalScreen::onProgression);
-		ProgressionShots.rowsBuilt(context);
+		openUpgrades(context);
+		UpgradeShots.rowsBuilt(context);
 		parkCursor(context);
 		context.takeScreenshot("progression-fresh-some-scale2");
-		if (has(context, ProgressionShots.menuBar())) throw new AssertionError("the list shows w/ menus left to read");
+		if (has(context, label("Pays back"))) throw new AssertionError("the list shows w/ menus left to read");
 		context.runOnClient(mc -> {
 			Gear gear = Surveyor.PROGRESSION.gear();
 			long now = System.currentTimeMillis();
@@ -142,13 +117,18 @@ final class FreshShots {
 			gear.page(Gear.LEVELS, Gear.LEVELS_CONSUMED, 2, List.of(), now);
 			gear.tree("test", true, Map.of(), true, true, now);
 		});
-		context.setScreen(JournalScreen::onProgression);
-		ProgressionShots.rowsBuilt(context);
+		openUpgrades(context);
+		UpgradeShots.rowsBuilt(context);
 		parkCursor(context);
 		context.takeScreenshot("progression-fresh-done-scale2");
-		if (!has(context, ProgressionShots.menuBar())) throw new AssertionError("every menu read and still no list");
+		if (!has(context, label("Pays back"))) throw new AssertionError("every menu read and still no list");
 		if (!context.computeOnClient(mc -> Surveyor.PROGRESSION.gear().synced())) throw new AssertionError("not saved as synced");
-		clickButton(context, "Overview");
-		context.waitTicks(10);
+		context.setScreen(() -> null);
+	}
+
+	private static void openUpgrades(ClientGameTestContext context) {
+		context.setScreen(SurveyorScreen::new);
+		context.waitTicks(5);
+		clickButton(context, "Upgrades");
 	}
 }

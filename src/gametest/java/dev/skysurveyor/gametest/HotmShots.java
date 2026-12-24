@@ -24,14 +24,13 @@ import dev.skysurveyor.progression.Gear;
 import dev.skysurveyor.progression.HotmTree;
 import dev.skysurveyor.progression.LiveHotmPlans;
 import dev.skysurveyor.progression.Menu;
-import dev.skysurveyor.screen.HotmPlanShots;
 import dev.skysurveyor.screen.MenuGuideOverlay;
 import dev.skysurveyor.screen.SurveyorScreen;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
+import static dev.skysurveyor.gametest.TestMenus.AT;
 import static dev.skysurveyor.gametest.UpgradeShots.escape;
 import static dev.skysurveyor.gametest.UpgradeShots.must;
-import static dev.skysurveyor.screen.HotmPlanShots.AT;
 
 final class HotmShots {
 	private static final String NAME = "ui-hotm-";
@@ -99,7 +98,7 @@ final class HotmShots {
 		check(!context.computeOnClient(mc -> find(root(mc), "Open").active()), "The menu can be opened without SkyBlock");
 		shot(context, NAME + "open" + end);
 		context.runOnClient(mc -> MenuGuideOverlay.started(Menu.HOTM, UpgradeShots.back(mc.gui.screen(), "HotmPage")));
-		context.setScreen(() -> ProgressionShots.fakeMenu("Heart of the Mountain"));
+		context.setScreen(() -> TestMenus.pages("Heart of the Mountain"));
 		context.waitTicks(10);
 		context.setScreen(() -> null);
 		context.waitTicks(20);
@@ -110,8 +109,8 @@ final class HotmShots {
 	private static void feed(ClientGameTestContext context) {
 		context.runOnClient(mc -> {
 			Surveyor.PROGRESSION.gear().hotm(10, 0, AT);
-			HotmPlanShots.feed("HOTM 1", true, HotmPlanShots.SHAFT, List.of("Keep It Cool"), AT);
-			HotmPlanShots.feed("crystaline", false, HotmPlanShots.TUNNEL, List.of(), AT + 1);
+			TestMenus.feed("HOTM 1", true, TestMenus.SHAFT, List.of("Keep It Cool"), AT);
+			TestMenus.feed("crystaline", false, TestMenus.TUNNEL, List.of(), AT + 1);
 			Surveyor.PROGRESSION.upgradesChanged();
 		});
 		context.waitTicks(20);
@@ -143,7 +142,7 @@ final class HotmShots {
 	}
 
 	private static void planned(ClientGameTestContext context, String end) {
-		context.runOnClient(mc -> HotmPlanShots.MAXED.forEach(HotmShots::max));
+		context.runOnClient(mc -> TestMenus.MAXED.forEach(HotmShots::max));
 		context.waitTicks(20);
 		parkCursor(context);
 		shot(context, "ui-hotm" + end);
@@ -172,7 +171,7 @@ final class HotmShots {
 	}
 
 	private static boolean outlined(ClientGameTestContext context) {
-		context.setScreen(() -> HotmPlanShots.fakeMenu(5));
+		context.setScreen(() -> TestMenus.hotm(5));
 		context.waitTicks(10);
 		return context.computeOnClient(mc -> plans().menu((ContainerScreen) mc.gui.screen()) != null);
 	}
@@ -276,7 +275,7 @@ final class HotmShots {
 	private static void best(ClientGameTestContext context, String end) {
 		context.runOnClient(mc -> {
 			Surveyor.PROGRESSION.gear().hotm(10, 0, AT + 2);
-			HotmPlanShots.feed("crystaline", false, "Core of the Mountain=10", List.of(), AT + 2);
+			TestMenus.feed("crystaline", false, "Core of the Mountain=10", List.of(), AT + 2);
 			Surveyor.PROGRESSION.upgradesChanged();
 		});
 		context.waitTicks(20);

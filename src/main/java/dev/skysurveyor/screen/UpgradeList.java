@@ -151,7 +151,7 @@ final class UpgradeList {
 		if (!result.perksSeen()) from.add("§7" + menus.hotmName());
 		ListTable table = plainTable("Read from", from);
 		if (!result.perksSeen()) {
-			into.child(plain(table, null, ProgressionCells.PERK_ICON, "§fHeart of the Mountain §7" + ProgressionPanel.POWDER, menus.hotmName()));
+			into.child(plain(table, null, ProgressionCells.PERK_ICON, "§fHeart of the Mountain §7Powder", menus.hotmName()));
 		}
 		for (Plain p : all) into.child(plain(table, p, menus.from(p)));
 		return table.titles();

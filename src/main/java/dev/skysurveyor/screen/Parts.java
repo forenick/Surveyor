@@ -27,6 +27,7 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 
 // the pieces every page of SurveyorScreen and Edit HUD is made of
 public final class Parts {
+	static final Surface DIM = Surface.flat(0x84101010);
 	public static final int BUTTON_GAP = 3;
 	static final int LAPIS = 0x7777FF; // the game's own blue and purple are hard to read on a dark panel
 	private static final int PURPLE = 0xD25AD2;
@@ -176,14 +177,6 @@ public final class Parts {
 		return row;
 	}
 
-	// pages use parts of the older screens, which draw their text without the game's shadow
-	public static void shadows(ParentUIComponent parent) {
-		for (UIComponent child : parent.children()) {
-			if (child instanceof LabelComponent text) readable(text.shadow(true));
-			else if (child instanceof ParentUIComponent inner) shadows(inner);
-		}
-	}
-
 	static int readable(char code) {
 		return 0xFF000000 | switch (code) {
 			case '9' -> LAPIS;
@@ -192,15 +185,15 @@ public final class Parts {
 		};
 	}
 
-	private static void readable(LabelComponent label) {
-		String text = label.text().getString();
+	static Component readable(Component text) {
+		String plain = text.getString();
 		// a text of several parts can have fonts of its own
-		if (!text.contains("§9") && !text.contains("§5") || !label.text().getSiblings().isEmpty()) return;
-		MutableComponent out = Component.empty().withStyle(label.text().getStyle());
-		for (String part : text.split("(?=§[95])")) {
+		if (!plain.contains("§9") && !plain.contains("§5") || !text.getSiblings().isEmpty()) return text;
+		MutableComponent out = Component.empty().withStyle(text.getStyle());
+		for (String part : plain.split("(?=§[95])")) {
 			boolean blue = part.startsWith("§9");
 			out.append(blue || part.startsWith("§5") ? Component.literal(part.substring(2)).withColor(blue ? LAPIS : PURPLE) : Component.literal(part));
 		}
-		label.text(out);
+		return out;
 	}
 }

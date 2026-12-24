@@ -9,9 +9,7 @@
 	],
 	"entrypoints": {
 		"fabric-client-gametest": [
-			"dev.skysurveyor.gametest.ScreenShots",
-			"dev.skysurveyor.gametest.ExcludedShots",
-			"dev.skysurveyor.screen.HotmPlanShots"
+			"dev.skysurveyor.gametest.ScreenShots"
 		]
 	},
 	"depends": {

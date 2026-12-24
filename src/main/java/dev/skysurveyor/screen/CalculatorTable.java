@@ -115,15 +115,15 @@ final class CalculatorTable {
 	private List<Col> columns() {
 		List<Col> out = new ArrayList<>();
 		out.add(new Col(Kind.NAME, 0, new ListTable.Column("name", "Shaft", false, 15, 0), List.of()));
-		out.add(new Col(Kind.FROM, 0, new ListTable.Column("from", brief ? "From" : "Mine from", false, 10, 0), GuideTable.FROM_TIP));
-		if (GuideTable.sameCampfire(worth) == null) {
-			out.add(new Col(Kind.CAMPFIRE, 0, new ListTable.Column("campfire", "Campfire", false, 10, 0), GuideTable.CAMPFIRE_TIP));
+		out.add(new Col(Kind.FROM, 0, new ListTable.Column("from", brief ? "From" : "Mine from", false, 10, 0), CalculatorTips.FROM_TIP));
+		if (CalculatorTips.sameCampfire(worth) == null) {
+			out.add(new Col(Kind.CAMPFIRE, 0, new ListTable.Column("campfire", "Campfire", false, 10, 0), CalculatorTips.CAMPFIRE_TIP));
 		}
 		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
-			out.add(new Col(Kind.LAPIS, k, new ListTable.Column(String.valueOf(k), GuideText.lapis(k), true, 10, 0), GuideTable.lapisTip(worth, k, legacy ? "§cred" : "§fgrey")));
+			out.add(new Col(Kind.LAPIS, k, new ListTable.Column(String.valueOf(k), GuideText.lapis(k), true, 10, 0), CalculatorTips.lapisTip(worth, k, legacy ? "§cred" : "§fgrey")));
 		}
 		for (CorpseType key : CorpseType.KEY_LOOT) {
-			out.add(new Col(Kind.KEY, 0, new ListTable.Column(key.label(), key.label(), true, 10, 0), GuideTable.keyColumnTip(worth, key.label())));
+			out.add(new Col(Kind.KEY, 0, new ListTable.Column(key.label(), key.label(), true, 10, 0), CalculatorTips.keyColumnTip(worth, key.label())));
 		}
 		return out;
 	}
@@ -149,15 +149,15 @@ final class CalculatorTable {
 			String next = r + 1 < worth.rows().size() ? worth.rows().get(r + 1).gem().code() : null;
 			String code = row.gem().code();
 			boolean lit = code.equals(litCode);
-			GuideTable.Row line = new GuideTable.Row(look.row(), !preview, false);
+			CalculatorTips.Row line = new CalculatorTips.Row(look.row(), !preview, false);
 			line.surface(lit ? Parts.ROW.and(Surface.flat(LIT)) : Parts.ROW);
 			for (Col col : cols) {
 				boolean picked = lit && col.kind() == Kind.LAPIS && col.lapis() == pickedLapis;
 				boolean outlined = col.kind() == Kind.LAPIS && checks.outlined(code, col.lapis());
 				FlowLayout box = box(row, col);
-				if (picked) line.edges.add(new GuideTable.Row.Edge(box, true, true));
+				if (picked) line.edges.add(new CalculatorTips.Row.Edge(box, true, true));
 				if (outlined) {
-					line.edges.add(new GuideTable.Row.Edge(box, col.lapis() == ShaftModel.MAX_LAPIS || !checks.outlined(code, col.lapis() + 1),
+					line.edges.add(new CalculatorTips.Row.Edge(box, col.lapis() == ShaftModel.MAX_LAPIS || !checks.outlined(code, col.lapis() + 1),
 							next == null || !checks.outlined(next, col.lapis())));
 				}
 				if (!preview) clickable(box, "calculator pick", () -> pick.accept(code, col.kind() == Kind.LAPIS ? col.lapis() : pickedLapis));
@@ -172,7 +172,7 @@ final class CalculatorTable {
 		UIComponent text = label(cell.text());
 		FlowLayout box = col.kind() == Kind.NAME ? table.cell(col.column(), UIComponents.item(icons.stack(GemYield.fineName(row.gem().name()))), text) : table.cell(col.column(), text);
 		if (cell.state() != null) {
-			if (legacy) box.surface(GuideTable.tile(cell.state(), false));
+			if (legacy) box.surface(CalculatorTips.tile(cell.state(), false));
 			else if (col.kind() == Kind.LAPIS && cell.state() != Verdict.State.SKIP) box.surface(fill(cell.state() == Verdict.State.MINE ? MINE : CALL));
 		}
 		if (!cell.tip().isEmpty()) tip(box, cell.tip());
@@ -186,10 +186,10 @@ final class CalculatorTable {
 	private Cell cell(ShaftModel.Row row, Col col) {
 		boolean priced = row.perFine() != null;
 		return switch (col.kind()) {
-			case NAME -> new Cell(ShaftNames.defaults().colorCode(row.gem().code()) + row.gem().name(), null, GuideTable.gemTip(row));
-			case FROM -> new Cell(!priced ? "§8no price" : grey ? GuidePanel.DASH : from(row), null, List.of());
+			case NAME -> new Cell(ShaftNames.defaults().colorCode(row.gem().code()) + row.gem().name(), null, CalculatorTips.gemTip(row));
+			case FROM -> new Cell(!priced ? "§8no price" : grey ? CalculatorParts.DASH : from(row), null, List.of());
 			case CAMPFIRE -> campfire(row, priced);
-			case LAPIS -> priced ? lapis(row, col.lapis()) : new Cell(GuidePanel.DASH, null, List.of());
+			case LAPIS -> priced ? lapis(row, col.lapis()) : new Cell(CalculatorParts.DASH, null, List.of());
 			case KEY -> key(row, col.key());
 		};
 	}
@@ -200,24 +200,24 @@ final class CalculatorTable {
 	}
 
 	private Cell campfire(ShaftModel.Row row, boolean priced) {
-		if (worth.campfireCost() == null) return new Cell(priced ? "§8no price" : GuidePanel.DASH, null, List.of());
-		if (!priced) return new Cell(GuidePanel.DASH, null, List.of());
-		return new Cell(grey ? GuidePanel.DASH : GuideText.campfire(row, worth::band), null, GuideTable.campfireTip(worth, row, grey));
+		if (worth.campfireCost() == null) return new Cell(priced ? "§8no price" : CalculatorParts.DASH, null, List.of());
+		if (!priced) return new Cell(CalculatorParts.DASH, null, List.of());
+		return new Cell(grey ? CalculatorParts.DASH : GuideText.campfire(row, worth::band), null, CalculatorTips.campfireTip(worth, row, grey));
 	}
 
 	private Cell lapis(ShaftModel.Row row, int lapis) {
 		ShaftModel.Shaft shaft = row.lapis().get(lapis);
 		Verdict.State state = Verdict.State.of(shaft.gain(), worth.band(shaft));
 		Unsure.Why why = unsure.of(row.gem().code(), lapis);
-		return new Cell(coins(shaft.gain(), state) + (why == null ? "" : "?"), grey ? null : state, why == null ? List.of() : GuideTable.unsureTip(row, lapis, why));
+		return new Cell(coins(shaft.gain(), state) + (why == null ? "" : "?"), grey ? null : state, why == null ? List.of() : CalculatorTips.unsureTip(row, lapis, why));
 	}
 
 	private Cell key(ShaftModel.Row row, String type) {
-		Double gain = GuideTable.keyGain(worth, row, type);
-		if (gain == null) return new Cell(GuidePanel.DASH, null, List.of());
-		List<String> tip = GuideTable.keyTip(worth, row, type, grey);
+		Double gain = CalculatorTips.keyGain(worth, row, type);
+		if (gain == null) return new Cell(CalculatorParts.DASH, null, List.of());
+		List<String> tip = CalculatorTips.keyTip(worth, row, type, grey);
 		Verdict.State state = Verdict.State.of(gain, worth.keyBand());
-		return grey ? new Cell(GuidePanel.DASH, null, tip) : new Cell(coins(gain, state), state, tip);
+		return grey ? new Cell(CalculatorParts.DASH, null, tip) : new Cell(coins(gain, state), state, tip);
 	}
 
 	// a loss is grey, so the green and yellow ones stand out
@@ -231,9 +231,9 @@ final class CalculatorTable {
 		legend.margins(Insets.top(4));
 		UIComponent about = label("§7Gain over leaving");
 		about.margins(Insets.of(0, 0, look.cellPad(), 6));
-		tip(about, GuideTable.GAIN_TIP);
+		tip(about, CalculatorTips.GAIN_TIP);
 		legend.child(about);
-		legend.child(GuidePanel.cellsButton(host));
+		legend.child(CalculatorParts.cellsButton(host));
 		legend.child(Parts.space());
 		if (grey) return legend;
 		for (Verdict.State state : Verdict.State.values()) {
@@ -241,8 +241,8 @@ final class CalculatorTable {
 			swatch.surface(Surface.flat(swatch(state)).and(Surface.outline(SWATCH_EDGE)));
 			swatch.margins(Insets.of(0, 0, 12, 4));
 			UIComponent name = label("§7" + state.label());
-			tip(swatch, GuideTable.stateTip(worth, state));
-			tip(name, GuideTable.stateTip(worth, state));
+			tip(swatch, CalculatorTips.stateTip(worth, state));
+			tip(name, CalculatorTips.stateTip(worth, state));
 			legend.child(swatch);
 			legend.child(name);
 		}
@@ -250,7 +250,7 @@ final class CalculatorTable {
 	}
 
 	private int swatch(Verdict.State state) {
-		if (legacy) return GuideTable.legacyColour(state);
+		if (legacy) return CalculatorTips.legacyColour(state);
 		return switch (state) {
 			case MINE -> MINE;
 			case CLOSE -> CALL;

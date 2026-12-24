@@ -294,7 +294,6 @@ final class SettingControls {
 		}
 		fillPreview();
 		if (!texts.isEmpty()) fillReset();
-		Parts.shadows(box);
 	}
 
 	private void sync(double value) {

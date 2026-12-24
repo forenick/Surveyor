@@ -39,6 +39,7 @@ import static dev.skysurveyor.screen.ScreenParts.wrapped;
 
 // the picked setting's controls are the answer. a narrow screen unfolds them under its line instead
 final class SettingsPage implements Page, SettingsHost {
+	private static final int BUTTON_PAD = 12;
 	private static final int WIDE_SEARCH = 160;
 	private static final int SEARCH = 130;
 	private static final int FIRST = 4;
@@ -187,7 +188,7 @@ final class SettingsPage implements Page, SettingsHost {
 		resetAll.active(any);
 		String text = resetArmed ? "Really reset all?" : "Reset all";
 		resetAll.setMessage(Component.literal(text));
-		resetAll.horizontalSizing(Sizing.fixed(font.width(text) + PageBar.BUTTON_PAD));
+		resetAll.horizontalSizing(Sizing.fixed(font.width(text) + BUTTON_PAD));
 		ScreenParts.tip(resetAll, resetArmed ? List.of("§fEvery setting back to its default", "§7Journal, HUD, personal bests", "§7and game logs stay.",
 				"§cThis can't be undone.") : List.of());
 	}
@@ -245,7 +246,6 @@ final class SettingsPage implements Page, SettingsHost {
 		if (parts.isEmpty()) parts.add(wrapped("§7No settings match \"" + view.query().strip() + "\"").margins(Insets.top(FIRST)));
 		if (!view.searching() && view.category().id().equals(SettingsList.MONEY)) prices(parts);
 		list.children(parts);
-		Parts.shadows(list);
 		fillSide();
 	}
 
@@ -323,7 +323,6 @@ final class SettingsPage implements Page, SettingsHost {
 			if (c.apart() && !view.searching() && worst != null) row.child(SettingChecks.dot(worst));
 			side.child(row);
 		}
-		Parts.shadows(side);
 	}
 
 	private void open(Category c) {

@@ -9,7 +9,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
-import dev.skysurveyor.screen.JournalScreen;
+import dev.skysurveyor.screen.SurveyorScreen;
 import dev.skysurveyor.util.Guard;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
@@ -38,8 +38,6 @@ final class ReportShots {
 		for (int scale : SCALES) {
 			setScale(context, scale);
 			openSettings(context, "Bug reports");
-			if (scale == 2) checkShots(context);
-			reveal(context, button("Make a report"), "Make a report");
 			clickButton(context, "Make a report");
 			context.waitTicks(40);
 			parkCursor(context);
@@ -84,7 +82,7 @@ final class ReportShots {
 		context.getInput().resizeWindow(Integer.parseInt(size[0]), Integer.parseInt(size[1]));
 		setScale(context, Integer.getInteger("skysurveyor.report.scale", 2));
 		Surveyor.MONEY.refresh();
-		context.setScreen(JournalScreen::new);
+		context.setScreen(SurveyorScreen::new);
 		context.waitTicks(20);
 		context.takeScreenshot("their-journal");
 		Long id = Long.getLong("skysurveyor.report.session");
@@ -100,7 +98,7 @@ final class ReportShots {
 		clickButton(context, "Stats");
 		context.waitTicks(10);
 		context.takeScreenshot("their-stats");
-		clickCalculator(context);
+		clickButton(context, "Calculator");
 		context.waitTicks(40);
 		context.takeScreenshot("their-guide");
 		clickButton(context, "Your numbers");
@@ -113,26 +111,5 @@ final class ReportShots {
 		openHudEditor(context);
 		context.takeScreenshot("their-hud-editor");
 		context.setScreen(() -> null);
-	}
-
-	private static void checkShots(ClientGameTestContext context) {
-		if (context.computeOnClient(mc -> findLabel(root(mc), "Prices") != null)) {
-			hoverLabel(context, "Prices");
-			shot(context, "settings-checks-help-scale2");
-		} else {
-			skip("settings-checks-help (Prices is fine)");
-		}
-		for (int n = 1; n <= 12; n++) {
-			String fine = n + " fine…";
-			if (context.computeOnClient(mc -> findLabel(root(mc), fine) != null)) {
-				clickLabel(context, fine);
-				context.waitTicks(10);
-				shot(context, "settings-checks-open-scale2");
-				clickLabel(context, "Show less");
-				context.waitTicks(10);
-				return;
-			}
-		}
-		skip("checks: no fine row");
 	}
 }

@@ -9,7 +9,6 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import io.wispforest.owo.ui.util.FocusHandler;
@@ -33,7 +32,7 @@ import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.progression.SetupCost;
 import dev.skysurveyor.progression.Upgrades;
-import dev.skysurveyor.screen.ProgressionPanel.View;
+import dev.skysurveyor.screen.UpgradePick.View;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
@@ -90,11 +89,11 @@ final class UpgradesPage implements Page, UpgradeList.Host {
 		shown = rows.version();
 		goalShown = GoalStrip.key();
 		menus.reset();
-		known = menus.read(Surveyor.PROGRESSION.gear(), System.currentTimeMillis(), Integer.MAX_VALUE, font);
+		known = menus.read(Surveyor.PROGRESSION.gear(), System.currentTimeMillis());
 		ready = known && rows.state() == ProgressionRows.State.READY;
 		if (!known) menusOpen = false;
 		result = ready ? rows.result() : ProgressionList.Result.EMPTY;
-		on = ProgressionPanel.shows(result, view) ? view : View.UPGRADES;
+		on = UpgradePick.shows(result, view) ? view : View.UPGRADES;
 		chip = result.chips().stream().filter(c -> on == View.UPGRADES && c.key().equals(filter.chip())).findFirst().orElse(null);
 		plan = on == View.UPGRADES && chip == null && !filter.all() && !result.plan().isEmpty();
 		main = sorts.main(result);
@@ -140,7 +139,7 @@ final class UpgradesPage implements Page, UpgradeList.Host {
 	public void bar(ViewBar bar) {
 		if (!known) return;
 		List<View> views = new ArrayList<>(List.of(View.values()));
-		views.removeIf(v -> v == View.HOTM_PLAN || !ready && v != View.UPGRADES || !ProgressionPanel.shows(result, v));
+		views.removeIf(v -> !ready && v != View.UPGRADES || !UpgradePick.shows(result, v));
 		bar.views(views.stream().map(v -> v.label).toList(), views.indexOf(on), at -> show(views.get(at)));
 		if (ready && on == View.UPGRADES) bar.right(filters());
 		List<MenuList.Row> all = menus.all();
@@ -189,11 +188,11 @@ final class UpgradesPage implements Page, UpgradeList.Host {
 		FlowLayout out = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
 		GuideProgress progress = Surveyor.GUIDE.cachedProgress();
 		if (progress.shows()) {
-			UIComponent line = GuidePanel.progressLine(progress, width - 2 * look.cellPad());
+			UIComponent line = CalculatorParts.progressLine(progress, width - 2 * look.cellPad());
 			line.margins(Insets.of(3, 3, look.cellPad(), 0));
 			out.child(line);
 		}
-		if (!known) return out.child(menus.firstRead(System.currentTimeMillis(), width, font).surface(Surface.BLANK));
+		if (!known) return out.child(menus.firstRead(System.currentTimeMillis(), width, font));
 		if (!ready) {
 			return out.child(Parts.message(switch (Surveyor.PROGRESSION_ROWS.state()) {
 				case NO_PRICES -> "§7Waiting for Bazaar prices";
@@ -204,7 +203,6 @@ final class UpgradesPage implements Page, UpgradeList.Host {
 		Goal goal = Surveyor.PROGRESSION.goal();
 		if (goal != null) {
 			FlowLayout strip = GoalStrip.of(goal, result, width, font, icons::sized, () -> host.rebuild(true));
-			strip.surface(Parts.ROW);
 			strip.margins(Insets.top(look.pad() / 2));
 			ScreenParts.clickable(strip, "upgrades goal", () -> pick(goal.id(), goal.tier()));
 			out.child(strip);
@@ -238,7 +236,7 @@ final class UpgradesPage implements Page, UpgradeList.Host {
 			host.rebuild(true);
 		};
 		// the bar of a long answer takes its room from the right
-		FlowLayout chart = SetupChart.plain(font, result.line(), result.worth(), width - KeptScroll.GUTTER - 1, CHART, onYou);
+		FlowLayout chart = SetupChart.of(font, result.line(), result.worth(), width - KeptScroll.GUTTER - 1, CHART, onYou);
 		parts.add(Parts.part(Parts.section("By setup cost"), chart));
 		return parts;
 	}
@@ -254,12 +252,12 @@ final class UpgradesPage implements Page, UpgradeList.Host {
 		if (on == View.OWNED && pick == null && ready) {
 			Plain first = owned.get(item).getFirst();
 			boolean marked = OwnedNames.isItem(item, owned.get(item)) && first.marked() && first.upgrade().on().typed() == null;
-			if (marked) buttons.add(Parts.button(ProgressionSide.DONT_HAVE, () -> have(first)));
+			if (marked) buttons.add(Parts.button(UpgradeMarks.DONT_HAVE, () -> have(first)));
 			return buttons;
 		}
 		if (on == View.OWNED && pick != null) buttons.add(Parts.button("Back", this::back));
 		if (!(pick instanceof UpgradeRow up) || up instanceof Row bundle && bundle.isBundle()) return buttons;
-		if (up instanceof Row row && ProgressionSide.canBeGoal(row)) {
+		if (up instanceof Row row && UpgradeMarks.canBeGoal(row)) {
 			buttons.add(Parts.button("Set as goal", () -> {
 				Surveyor.PROGRESSION.setGoal(row.id(), row.tier());
 				host.rebuild(true);
@@ -271,15 +269,15 @@ final class UpgradesPage implements Page, UpgradeList.Host {
 
 	private void haveButtons(List<ButtonComponent> buttons, UpgradeRow up) {
 		if (up instanceof Plain plain && plain.marked()) {
-			buttons.add(Parts.button(ProgressionSide.DONT_HAVE, () -> have(plain)));
+			buttons.add(Parts.button(UpgradeMarks.DONT_HAVE, () -> have(plain)));
 			return;
 		}
 		if (up instanceof Row row) buttons.add(Parts.button("I have this", () -> have(row)));
 		// no mark next to an item the list doesn't know, it would be valued from the wrong step
 		else if (up instanceof Plain plain && plain.tier() < 0 && result.blocked(plain.id()) == null) buttons.add(Parts.button("I have this", () -> have(plain)));
-		boolean not = ProgressionSide.markedNot(up.id());
-		if (not || ProgressionSide.canSayNot(up, result)) {
-			buttons.add(Parts.button(ProgressionSide.DONT_HAVE, not, () -> ProgressionSide.sayNot(up.id(), not)));
+		boolean not = UpgradeMarks.markedNot(up.id());
+		if (not || UpgradeMarks.canSayNot(up, result)) {
+			buttons.add(Parts.button(UpgradeMarks.DONT_HAVE, not, () -> UpgradeMarks.sayNot(up.id(), not)));
 		}
 	}
 
@@ -333,7 +331,7 @@ final class UpgradesPage implements Page, UpgradeList.Host {
 
 	@Override
 	public List<ButtonComponent> helpButtons() {
-		String about = pick instanceof UpgradeRow up ? ProgressionSide.about(up) : null;
+		String about = pick instanceof UpgradeRow up ? UpgradeMarks.about(up) : null;
 		return List.of(Parts.button("Report a wrong one", () -> Minecraft.getInstance().gui.setScreen(new ReportScreen(host.screen(), about))));
 	}
 

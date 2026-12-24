@@ -137,5 +137,4 @@ public final class FreezeClock {
 	private static int level(ColdStep step) {
 		return Math.abs(step.cold());
 	}
-
 }

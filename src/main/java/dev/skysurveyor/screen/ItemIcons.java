@@ -35,7 +35,7 @@ final class ItemIcons {
 	private final SkyblockItems items = SkyblockItems.defaults();
 
 	ItemStack stack(String name) {
-		return cache.computeIfAbsent(name, this::create);
+		return bound() ? cache.computeIfAbsent(name, this::create) : ItemStack.EMPTY;
 	}
 
 	UIComponent sized(String id, String name, int size) {
@@ -43,7 +43,16 @@ final class ItemIcons {
 	}
 
 	ItemStack byId(String id, String name) {
-		return cache.computeIfAbsent("#" + id, key -> createById(id, name));
+		return bound() ? cache.computeIfAbsent("#" + id, key -> createById(id, name)) : ItemStack.EMPTY;
+	}
+
+	static ItemStack of(Item item) {
+		return bound() ? new ItemStack(item) : ItemStack.EMPTY;
+	}
+
+	// Mod Menu opens the screen before any world was, and an item made then throws
+	private static boolean bound() {
+		return Items.PAPER.builtInRegistryHolder().areComponentsBound();
 	}
 
 	// SkyBlock's own look comes with Hypixel's server pack, without it every gem is the same item

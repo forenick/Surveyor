@@ -134,7 +134,7 @@ final class HotmChest extends BaseUIComponent {
 			boolean light = s == hovered || lit != null && lit.equals(s.name());
 			if (s.tint() != 0) graphics.fill(left, top, left + 16, top + 16, s.tint());
 			if (light) graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HIGHLIGHT_BACK, left - 4, top - 4, 24, 24);
-			ItemStack stack = stacks.computeIfAbsent(s.item(), ItemStack::new);
+			ItemStack stack = stacks.computeIfAbsent(s.item(), ItemIcons::of);
 			graphics.fakeItem(stack, left, top);
 			if (s.count() != null) graphics.itemDecorations(font, stack, left, top, s.count());
 			if (light) graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HIGHLIGHT_FRONT, left - 4, top - 4, 24, 24);

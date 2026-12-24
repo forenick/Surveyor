@@ -272,7 +272,6 @@ final class EditorPanel {
 		now.page.build();
 		now.frame.child(now.head).child(now.scroll);
 		if (!now.feet.children().isEmpty()) now.frame.child(now.feet);
-		Parts.shadows(now.frame);
 		now.scroll.offset(scrolls.getOrDefault(now.key, 0.0));
 		screen.root().child(now.frame);
 		if (page == Page.ADD_LINE && addLine.search() != null) screen.focus(addLine.search());

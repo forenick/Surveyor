@@ -560,6 +560,26 @@ class ConfigFileTest {
 	}
 
 	@Test
+	void theFoldedSidebarComesBackAndAnUntouchedOneIsntWritten(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.copy(Path.of("src/test/resources/old-saves/0.30.0-alpha.181/config.json"), file);
+		JsonObject before = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		assertEquals(ScreenSettings.DEFAULTS, config.get().screen());
+		config.save(ConfigSection.SCREEN, config.get().screen(), config.get().screen().withFolded(true).withDetails(true));
+		JsonObject after = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+		assertEquals("screen", List.copyOf(after.keySet()).getLast(), "new section last");
+		after.remove("screen");
+		assertEquals(before, after, "nothing else changed");
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertTrue(reloaded.get().screen().folded() && reloaded.get().screen().details());
+		reloaded.save(ConfigSection.SCREEN, reloaded.get().screen(), ScreenSettings.DEFAULTS);
+		assertEquals(before, JsonParser.parseString(Files.readString(file)).getAsJsonObject(), "back to the defaults = the file as it was");
+	}
+
+	@Test
 	void miningXpFromBeta2(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
 		Files.writeString(file, "{\n  \"skills\": {\n    \"miningXp\": 511049001\n  }\n}");

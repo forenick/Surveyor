@@ -21,7 +21,7 @@ class SettingTextTest {
 
 	@Test
 	void numbersShowTheirUnit() {
-		assertEquals("30 s", value(SettingsList.COOLDOWN_ALERT));
+		assertEquals("30s", value(SettingsList.COOLDOWN_ALERT));
 		assertEquals("50 Cold", value(SettingsList.SWAP_DRILL));
 		assertEquals("80%", value("Menu background"));
 		assertEquals("3 min", value("Vanguard sales"));

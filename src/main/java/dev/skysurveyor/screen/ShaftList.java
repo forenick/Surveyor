@@ -127,13 +127,13 @@ final class ShaftList {
 
 	private int[] order(List<JournalEntry> shafts) {
 		String by = sort != null && columns.stream().anyMatch(c -> c.key().equals(sort)) ? sort : null;
-		return TableColumns.shaftOrder(shafts, coins, by, flipped, Surveyor.MONEY.settings().metalTierUsed().tier());
+		return ShaftCells.shaftOrder(shafts, coins, by, flipped, Surveyor.MONEY.settings().metalTierUsed().tier());
 	}
 
 	private ListTable measure(NotMined.Sums sums, int room) {
 		columns = new ArrayList<>(List.of(ShaftColumns.SHAFT));
 		for (String id : ShaftColumns.shown(Surveyor.SETTINGS.get().journalLayout())) {
-			ListTable.Column column = ShaftColumns.of(id);
+			ListTable.Column column = ShaftColumns.SET.of(id);
 			if (id.equals(ShaftColumns.MINED) && !look.wide()) column = new ListTable.Column(id, "Fine", true, column.weight(), 0);
 			boolean empty = ShaftColumns.leavesWhenEmpty(id) && IntStream.range(0, session.shafts()).allMatch(i -> ScreenParts.strip(text(id, i)).equals("-"));
 			if (!empty) columns.add(column);
@@ -174,7 +174,7 @@ final class ShaftList {
 	private FlowLayout titles(int gutter) {
 		FlowLayout titles = table.titles(column -> {
 			if (!column.key().equals(sort)) return "§7" + column.title();
-			String arrow = TableColumns.ascending(column.key(), flipped) ? "▲" : "▼";
+			String arrow = ShaftCells.ascending(column.key(), flipped) ? "▲" : "▼";
 			return column.right() ? "§f" + arrow + " " + column.title() : "§f" + column.title() + " " + arrow;
 		}, (column, cell) -> {
 			ScreenParts.tip(cell, ShaftColumns.tips(column.key()).stream().map(line -> "§7" + line).toList());

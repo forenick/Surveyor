@@ -8,7 +8,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -36,12 +35,11 @@ import dev.skysurveyor.hud.HudLayout;
 import dev.skysurveyor.hud.HudRenderer;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
-import dev.skysurveyor.screen.JournalScreen;
-import dev.skysurveyor.screen.SettingsScreen;
+import dev.skysurveyor.screen.SurveyorScreen;
 
 final class ShotKit {
-	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls",
-			"looks", "portal", "progression", "cooldown", "xp", "gemprice", "leap", "card", "guard", "ui");
+	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "progression", "hotm", "settings", "hud", "overlays", "badges", "report", "controls",
+			"looks", "portal", "cooldown", "xp", "gemprice", "leap", "card", "guard");
 	// without this a run at scale 3 or 4 passes and shoots nothing
 	private static final Set<String> SCALE_2_ONLY = Set.of("cooldown", "xp", "gemprice", "overlays", "badges");
 	private static final Set<String> SHOTS = groups();
@@ -50,7 +48,6 @@ final class ShotKit {
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT);
 	static final LocalDate NOT_DECEMBER = LocalDate.of(2026, 11, 20);
 	private static final List<String> SKIPPED = new ArrayList<>();
-	private static final Map<Integer, List<Integer>> BARS = new HashMap<>();
 
 	@FunctionalInterface
 	interface Finder {
@@ -90,15 +87,12 @@ final class ShotKit {
 	}
 
 	static void openJournal(ClientGameTestContext context) {
-		if (context.computeOnClient(mc -> mc.gui.screen() instanceof JournalScreen)) return;
-		context.setScreen(JournalScreen::new);
+		context.setScreen(SurveyorScreen::new);
 		context.waitTicks(20);
 	}
 
-	static void openSettings(ClientGameTestContext context, String tab) {
-		context.setScreen(() -> new SettingsScreen(null));
-		context.waitTicks(10);
-		clickLabel(context, tab);
+	static void openSettings(ClientGameTestContext context, String at) {
+		context.setScreen(() -> SurveyorScreen.settings(null, at));
 		context.waitTicks(10);
 	}
 
@@ -117,20 +111,6 @@ final class ShotKit {
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 		if (context.computeOnClient(mc -> ((ParentUIComponent) root(mc)).children().size()) != parts) throw new AssertionError("Esc kept the help card of " + name);
-	}
-
-	static void pageBar(ClientGameTestContext context, String tab, int scale) {
-		List<Integer> at = context.computeOnClient(mc -> {
-			UIComponent row = need(mc, button("?"), "? button").parent().parent();
-			UIComponent bar = row.parent();
-			UIComponent first = firstOf(bar, ButtonComponent.class);
-			return List.of(bar.x(), bar.y(), bar.width(), bar.height(), first.x(), first.height());
-		});
-		System.out.println("[shots] page bar " + tab + " scale " + scale + ": x, y, width, height, first button x and height " + at);
-		List<Integer> other = BARS.putIfAbsent(scale, at);
-		if (other == null) return;
-		int same = scale == 2 ? at.size() : 4;
-		if (!other.subList(0, same).equals(at.subList(0, same))) throw new AssertionError("The page bar moved on " + tab + " at scale " + scale + ": " + at + ", was " + other);
 	}
 
 	static void drag(ClientGameTestContext context, Finder from, Finder to) {
@@ -200,10 +180,6 @@ final class ShotKit {
 
 	static void backspace(ClientGameTestContext context, int times) {
 		for (int i = 0; i < times; i++) context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
-	}
-
-	static void clickCalculator(ClientGameTestContext context) {
-		clickButton(context, has(context, button("Calculator (WIP)")) ? "Calculator (WIP)" : "Calculator");
 	}
 
 	static void clickButton(ClientGameTestContext context, String text) {

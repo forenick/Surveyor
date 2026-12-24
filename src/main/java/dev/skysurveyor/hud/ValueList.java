@@ -204,7 +204,6 @@ final class ValueList {
 			}
 		}
 		formatsOff = false;
-		Parts.shadows(content);
 	}
 
 	private static FlowLayout optionRow() {
@@ -239,7 +238,6 @@ final class ValueList {
 			});
 			mineGroup.child(row);
 		}
-		Parts.shadows(mineGroup);
 	}
 
 	void fit(UIComponent beside, int margin) {

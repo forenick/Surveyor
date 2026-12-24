@@ -83,7 +83,7 @@ public enum HudValue {
 		SPAWN("Spawn"),
 		SESSION("Shafts and loot"),
 		SHAFT("Current shaft"),
-		GUIDE("Calculator (WIP)"),
+		GUIDE("Calculator"),
 		MONEY("Coins"),
 		CONSUMABLES("Consumables"),
 		SKILLS("Skills"),
@@ -529,7 +529,7 @@ public enum HudValue {
 			case EFFICIENCY -> "Blocks you broke against the blocks nonstop mining at your speed would break. In a shaft from "
 					+ "your first gem block, in the tunnels since you left the last shaft. Starts over after 2 min without mining. "
 					+ "Gemstone Spread doesn't count.";
-			case PERSONAL_BEST -> "One of your personal bests from the Stats tab, over all your shafts.";
+			case PERSONAL_BEST -> "One of your personal bests from Stats, over all your shafts.";
 			case SHAFT_TYPE -> "The type of the shaft you're in, or the last one, like Jade, in its own colour.";
 			case SHAFT_NAME -> "The shaft you're in, or the last one, with its layout, like Jade 1, in its own colour.";
 			case SHAFT_TIME -> "How long you've been in this shaft, or how long you were in the last one.";
@@ -541,7 +541,7 @@ public enum HudValue {
 					+ "the later you loot it.";
 			case CAMPFIRE_GAIN -> "What one more campfire makes over leaving: its extra minutes of mining, minus its cost. A 2nd "
 					+ "adds less.";
-			case SHAFT_GAIN -> "What mining this shaft makes over leaving, by its gem and Lapis corpses, like the Calculator tab. "
+			case SHAFT_GAIN -> "What mining this shaft makes over leaving, by its gem and Lapis corpses, like the Calculator. "
 					+ "- outside a gem shaft and until your mining is tracked.";
 			case FREEZE_IN -> "Time until you freeze in this shaft, from how fast your Cold builds here. Starts from your earlier "
 					+ "shafts and moves when a campfire warms you. - outside a shaft.";
@@ -577,11 +577,11 @@ public enum HudValue {
 			case FIESTA -> "Fiesta or Fiesta + flask while Mining Fiesta is on. Empty when it's off.";
 			case FOSSIL -> "Fossil when this shaft's layout has a fossil. Empty when it doesn't.";
 			case GEM_PRICE -> "Price of one gem of this shaft at your Gem tier.";
-			case VERDICT -> "Mine, Skip or Your call with the gain over leaving, like the Calculator tab. Empty outside a gem shaft "
+			case VERDICT -> "Mine, Skip or Your call with the gain over leaving, like the Calculator. Empty outside a gem shaft "
 					+ "and until the corpses show.";
-			case GOAL -> "Coins made for your Progression goal, against its price.";
-			case GOAL_LEFT -> "Coins left for your Progression goal.";
-			case GOAL_TIME -> "Shafting time left for your Progression goal, at your Coins / h.";
+			case GOAL -> "Coins made for your Upgrades goal, against its price.";
+			case GOAL_LEFT -> "Coins left for your Upgrades goal.";
+			case GOAL_TIME -> "Shafting time left for your Upgrades goal, at your Coins / h.";
 		};
 	}
 

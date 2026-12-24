@@ -11,7 +11,6 @@ import java.util.function.BiFunction;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-
 public final class DebugInfo {
 	private DebugInfo() {
 	}

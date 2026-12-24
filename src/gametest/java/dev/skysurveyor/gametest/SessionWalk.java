@@ -6,6 +6,7 @@ import java.util.Map;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.LabelComponent;
+import io.wispforest.owo.ui.core.ParentUIComponent;
 import io.wispforest.owo.ui.core.UIComponent;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
@@ -26,16 +27,16 @@ final class SessionWalk {
 
 	static void run(ClientGameTestContext context, String end) {
 		List<JournalEntry> before = context.computeOnClient(mc -> Surveyor.JOURNAL.entries());
-		List<MiningEntry> mining = context.computeOnClient(mc -> List.copyOf(GuideShots.<MiningEntry>journalList("shownMining")));
+		List<MiningEntry> mining = context.computeOnClient(mc -> List.copyOf(TestJournal.<MiningEntry>journalList("shownMining")));
 		context.setScreen(SurveyorScreen::new);
 		context.waitTicks(10);
 		clickLabel(context, "19:03");
 		click(context, r -> findEnding(r, " not mined"), "not mined fold");
 		context.waitTicks(3);
-		int lines = context.computeOnClient(mc -> SessionShots.flaskLines(root(mc)).size());
+		int lines = context.computeOnClient(mc -> flaskLines(root(mc)).size());
 		if (lines != 4) throw new AssertionError("Flask line pieces: " + lines);
 		shot(context, "ui-walk-flask" + end);
-		click(context, r -> SessionShots.flaskLines(r).getLast(), "last flask line");
+		click(context, r -> flaskLines(r).getLast(), "last flask line");
 		context.waitTicks(3);
 		shown(context, label("4 shafts"), "picked shafts after a flask line click");
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
@@ -46,10 +47,10 @@ final class SessionWalk {
 		columnDrag(context, end);
 		noShafts(context, end);
 		context.runOnClient(mc -> {
-			List<MiningEntry> shown = GuideShots.journalList("shownMining");
+			List<MiningEntry> shown = TestJournal.journalList("shownMining");
 			shown.clear();
 			shown.addAll(mining);
-			GuideShots.showShafts(before);
+			TestJournal.showShafts(before);
 		});
 		context.setScreen(() -> null);
 	}
@@ -59,10 +60,10 @@ final class SessionWalk {
 		int at = before.indexOf(before.stream().filter(e -> e.sessionId() == FLASK_SESSION).toList().getLast());
 		JournalEntry last = before.get(at);
 		List<JournalEntry> more = new ArrayList<>(before);
-		more.add(at + 1, GuideShots.moved(last, FLASK_SESSION, last.enteredAt() + last.durationMillis() + 60_000));
+		more.add(at + 1, TestJournal.moved(last, FLASK_SESSION, last.enteredAt() + last.durationMillis() + 60_000));
 		context.runOnClient(mc -> {
-			GuideShots.<MiningEntry>journalList("shownMining").add(new MiningEntry(1, FLASK_SESSION, last.enteredAt() - 1_000, GEMS, false, Map.of()));
-			GuideShots.showShafts(more);
+			TestJournal.<MiningEntry>journalList("shownMining").add(new MiningEntry(1, FLASK_SESSION, last.enteredAt() - 1_000, GEMS, false, Map.of()));
+			TestJournal.showShafts(more);
 		});
 		context.waitTicks(5);
 		shown(context, label("6 shafts"), "a shaft that came in while the session was open");
@@ -117,7 +118,7 @@ final class SessionWalk {
 		context.runOnClient(mc -> {
 			long now = System.currentTimeMillis();
 			Surveyor.JOURNAL.newSession(now);
-			GuideShots.<MiningEntry>journalList("shownMining").add(new MiningEntry(1, Surveyor.JOURNAL.activeSession(now).id(), now, GEMS, false, Map.of()));
+			TestJournal.<MiningEntry>journalList("shownMining").add(new MiningEntry(1, Surveyor.JOURNAL.activeSession(now).id(), now, GEMS, false, Map.of()));
 		});
 		context.waitTicks(5);
 		shown(context, SessionWalk::findStarting, "the line of a session without a shaft");
@@ -129,5 +130,12 @@ final class SessionWalk {
 
 	private static UIComponent findStarting(UIComponent root) {
 		return search(root, c -> c instanceof LabelComponent label && label.text().getString().contains("Session started."));
+	}
+
+	private static List<UIComponent> flaskLines(UIComponent component) {
+		List<UIComponent> out = new ArrayList<>();
+		if ("flask-line".equals(component.id())) out.add(component);
+		if (component instanceof ParentUIComponent parent) parent.children().forEach(c -> out.addAll(flaskLines(c)));
+		return out;
 	}
 }

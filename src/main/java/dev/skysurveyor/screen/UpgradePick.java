@@ -10,11 +10,31 @@ import dev.skysurveyor.progression.ProgressionList.PlanStep;
 import dev.skysurveyor.progression.ProgressionList.Row;
 import dev.skysurveyor.progression.ProgressionList.StatRow;
 import dev.skysurveyor.progression.ProgressionList.UseRow;
-import dev.skysurveyor.screen.ProgressionPanel.View;
+import dev.skysurveyor.screen.UpgradePick.View;
 
 // which row of the upgrade lists the details are about
 final class UpgradePick {
+	enum View {
+		UPGRADES("Upgrades"), USES("Consumables"), POWDER("Powder"), NOT_SEEN("Not seen yet"), OWNED("Owned");
+
+		final String label;
+
+		View(String label) {
+			this.label = label;
+		}
+	}
+
 	private UpgradePick() {
+	}
+
+	static boolean shows(ProgressionList.Result result, View v) {
+		return switch (v) {
+			case UPGRADES -> true;
+			case USES -> !result.uses().isEmpty();
+			case POWDER -> !result.perks().isEmpty();
+			case NOT_SEEN -> !result.notSeen().isEmpty() || !result.perksSeen();
+			case OWNED -> !result.owned().isEmpty();
+		};
 	}
 
 	// an upgrade can be in What to buy at two tiers, -1 = any

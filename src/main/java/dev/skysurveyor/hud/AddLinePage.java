@@ -78,7 +78,6 @@ final class AddLinePage extends EditorPage {
 			}
 		}
 		if (results.children().isEmpty()) results.child(label("§7Nothing matches.").margins(Insets.top(6)));
-		Parts.shadows(results);
 	}
 
 	private FlowLayout row(HudValue value) {

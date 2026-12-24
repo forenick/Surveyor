@@ -105,7 +105,7 @@ final class HotmPage implements Page {
 		if (plans.plan() == null) {
 			chest = null;
 			menus.reset();
-			menus.read(Surveyor.PROGRESSION.gear(), System.currentTimeMillis(), Integer.MAX_VALUE, font);
+			menus.read(Surveyor.PROGRESSION.gear(), System.currentTimeMillis());
 			FlowLayout open = open();
 			frame.child(open.positioning(Positioning.absolute((host.screen().width - OPEN) / 2 - left, (height - PackButton.HEIGHT) / 2 - look.pad())));
 			return frame;

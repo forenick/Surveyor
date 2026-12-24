@@ -38,7 +38,6 @@ import dev.skysurveyor.util.Guard;
 import static dev.skysurveyor.screen.JournalText.clock;
 import static dev.skysurveyor.screen.JournalText.day;
 import static dev.skysurveyor.screen.ScreenParts.PADDING;
-import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 public final class ReportScreen extends OwoScreen {
@@ -122,7 +121,7 @@ public final class ReportScreen extends OwoScreen {
 	@Override
 	protected void build(FlowLayout root) {
 		this.root = root;
-		root.surface(Surface.VANILLA_TRANSLUCENT);
+		root.surface(Parts.DIM);
 		root.padding(Insets.of(PADDING));
 		root.gap(4);
 		fill();
@@ -187,12 +186,12 @@ public final class ReportScreen extends OwoScreen {
 		left.gap(2);
 		fillLeft();
 		KeptScroll leftScroll = new KeptScroll(Sizing.fixed(leftWidth()), Sizing.fill(100), left);
-		leftScroll.surface(PANEL);
+		leftScroll.surface(Parts.PANEL);
 		leftScroll.paddedWithBar(6);
 		body.child(leftScroll);
 
 		FlowLayout right = UIContainers.verticalFlow(Sizing.expand(), Sizing.fill(100));
-		right.surface(PANEL);
+		right.surface(Parts.PANEL);
 		jumps = UIContainers.ltrTextFlow(Sizing.fill(100), Sizing.content());
 		jumps.padding(Insets.of(5, 4, 7, 7));
 		jumps.gap(6);
@@ -213,7 +212,7 @@ public final class ReportScreen extends OwoScreen {
 	}
 
 	private boolean fromSettings() {
-		return parent instanceof SettingsScreen || parent instanceof SurveyorScreen screen && screen.on(NavPage.SETTINGS);
+		return parent instanceof SurveyorScreen screen && screen.on(NavPage.SETTINGS);
 	}
 
 	private int leftWidth() {
@@ -222,11 +221,11 @@ public final class ReportScreen extends OwoScreen {
 
 	private FlowLayout bar() {
 		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		bar.surface(PANEL);
+		bar.surface(Parts.PANEL);
 		bar.padding(Insets.of(4));
 		bar.gap(4);
 		bar.verticalAlignment(VerticalAlignment.CENTER);
-		if (parent != null) bar.child(PackButton.sized(narrow() ? "◀" : fromSettings() ? "◀ Bug reports" : "◀ Progression", b -> onClose()));
+		if (parent != null) bar.child(PackButton.sized(narrow() ? "◀" : fromSettings() ? "◀ Bug reports" : "◀ Upgrades", b -> onClose()));
 		FlowLayout title = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		title.gap(3);
 		title.verticalAlignment(VerticalAlignment.CENTER);
@@ -429,7 +428,7 @@ public final class ReportScreen extends OwoScreen {
 
 	private FlowLayout bottom() {
 		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		bar.surface(PANEL);
+		bar.surface(Parts.PANEL);
 		bar.padding(Insets.of(4, 4, 6, 4));
 		bar.gap(6);
 		bar.verticalAlignment(VerticalAlignment.CENTER);

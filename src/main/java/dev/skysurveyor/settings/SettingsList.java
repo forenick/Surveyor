@@ -189,7 +189,7 @@ public final class SettingsList {
 									new Option<>(OwnMetal.DONT_COUNT, "Don't count", "They cost nothing.")),
 									s -> s.money().consumablesUsed(), (s, v) -> s.withMoney(s.money().withConsumables(v)), IRONMAN))),
 					new Section("Upgrades", List.of(
-							new Choice<>("Upgrade prices", "What the Progression tab pays for an upgrade.", List.of(
+							new Choice<>("Upgrade prices", "What an upgrade costs in Upgrades.", List.of(
 									new Option<>(UpgradePrice.INSTA_BUY, "Insta-buy", "The lowest sell offer."),
 									new Option<>(UpgradePrice.BUY_ORDER, "Buy order", "The highest buy order.")),
 									s -> s.money().upgradePrices(), (s, v) -> s.withMoney(s.money().withUpgradePrices(v))),
@@ -313,8 +313,8 @@ public final class SettingsList {
 							new Toggle(DEPLOYABLE_ALERT, "A title when your Will-o'-wisp or lantern runs out or isn't placed.",
 									"A title when your Will-o'-wisp or lantern runs out or isn't placed.",
 									s -> s.mining().isDeployableAlert(), (s, v) -> s.withMining(s.mining().withDeployableAlert(v))))))),
-			new Category(JOURNAL, "Journal", "writable_book", "The journal screen and the Calculator tab.", List.of(
-					new Section("Overview", List.of(
+			new Category(JOURNAL, "Journal", "writable_book", "Sessions and the Calculator.", List.of(
+					new Section("Sessions", List.of(
 							new Toggle("Group by day", "Sessions under a row per day with its totals.",
 									"Sessions under a row per day with its totals.",
 									s -> s.journal().byDay(), (s, v) -> s.withJournal(s.journal().withByDay(v))))),
@@ -335,7 +335,7 @@ public final class SettingsList {
 							new Number("New session after", "A new session starts after this long without mining or shafts.", "A new session starts after this long without mining or shafts.", " min",
 									JournalSettings.MIN_SESSION, JournalSettings.MAX_SESSION, s -> s.journal().sessionMinutes(),
 									(s, v) -> s.withJournal(s.journal().withSessionMinutes((int) Math.round(v)))))),
-					new Section("Calculator (WIP)", List.of(
+					new Section("Calculator", List.of(
 							new Choice<>("Key corpse loot", "What a key corpse's loot is worth.", List.of(
 									new Option<>(KeyLoot.WIKI, "Wiki table", "The wiki's average at your prices."),
 									new Option<>(KeyLoot.COMMON, "Common drops only", "The wiki's table without the rare drops."),
@@ -345,7 +345,7 @@ public final class SettingsList {
 							new Choice<>("Mining numbers from", "Which mined shafts your mining numbers come from.", List.of(
 									new Option<>(MinedShafts.NEWEST_5, "Newest 5", "New gear shows after about 3."),
 									new Option<>(MinedShafts.NEWEST_10, "Newest 10", "Steadier, new gear shows after about 6."),
-									new Option<>(MinedShafts.RANGE, "The range", "The range on the Calculator tab.")),
+									new Option<>(MinedShafts.RANGE, "The range", "The range in the Calculator.")),
 									s -> s.calculator().minedShafts(), (s, v) -> s.withCalculator(s.calculator().withMinedShafts(v))),
 							new Toggle("Fractional ticks", "Counts 10.5 ticks as 10.5, not 11. Not confirmed by Hypixel yet.",
 									"Counts 10.5 ticks as 10.5, not 11. Not confirmed by Hypixel yet.",
@@ -482,7 +482,7 @@ public final class SettingsList {
 					+ "and Glowstone at its price then, plus Enchanted Gunpowder for a splash one.";
 			case ENTRY_TITLE -> "Edit picks a preset or writes your own lines with HUD values. A line whose values are all empty "
 					+ "doesn't show. The chat line is only on your screen.";
-			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator tab. Shows once your mining is tracked.";
+			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator. Shows once your mining is tracked.";
 			case "Fossil waypoints" -> "Only in shafts whose fossil Surveyor knows. Gone once you mined most of it.";
 			case LEAP_LANDING -> "Shows after your first leap with each sword and learns from every leap. Hidden behind blocks.";
 			case "Toast time" -> "Minecraft's Notification Time setting stretches it.";
@@ -506,10 +506,10 @@ public final class SettingsList {
 			case "Pause at Base Camp spawn" -> "/sv session pause pauses anywhere.";
 			case "Break after" -> "Counts for sessions from this version on.";
 			case "New session after" -> "Sessions you already have stay as they are.";
-			case "Mining numbers from" -> "Efficiency, ticks, Gems per block and the rest. Spawn numbers follow the range on the "
-					+ "Calculator tab.";
-			case "Fractional ticks" -> "For the Calculator and Progression. Efficiency in the journal always counts whole ticks.";
-			case "Yellow up to" -> "On the Calculator tab, the entry title and the HUD. Takes coins too, like 500k.";
+			case "Mining numbers from" -> "Efficiency, ticks, Gems per block and the rest. Spawn numbers follow the range in the "
+					+ "Calculator.";
+			case "Fractional ticks" -> "For the Calculator and Upgrades. Efficiency in the journal always counts whole ticks.";
+			case "Yellow up to" -> "In the Calculator, the entry title and the HUD. Takes coins too, like 500k.";
 			case "Badge place" -> "Only players with Surveyor see badges.";
 			case "Make a report" -> "Your settings, the calculator, the HUD, errors and mods, plus a session if you pick one. Save it "
 					+ "and send the file to @forenick in a Discord DM or a GitHub issue.";

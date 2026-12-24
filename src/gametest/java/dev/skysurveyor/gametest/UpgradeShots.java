@@ -3,14 +3,17 @@ package dev.skysurveyor.gametest;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
+import io.wispforest.owo.ui.core.ParentUIComponent;
 import io.wispforest.owo.ui.core.UIComponent;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.Screen;
@@ -22,13 +25,11 @@ import dev.skysurveyor.progression.Menu;
 import dev.skysurveyor.progression.ProgressionList.Plain;
 import dev.skysurveyor.progression.ProgressionList.Result;
 import dev.skysurveyor.progression.ProgressionList.Row;
+import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.screen.MenuGuideOverlay;
 import dev.skysurveyor.screen.ReportScreen;
 import dev.skysurveyor.screen.SurveyorScreen;
 
-import static dev.skysurveyor.gametest.ProgressionShots.rowsBuilt;
-import static dev.skysurveyor.gametest.ProgressionShots.withId;
-import static dev.skysurveyor.gametest.ProgressionShots.zoom;
 import static dev.skysurveyor.gametest.ShotKit.*;
 
 final class UpgradeShots {
@@ -77,7 +78,7 @@ final class UpgradeShots {
 		hover(context, withId("setup-point-now"), "you now");
 		shot(context, NAME + "chart-now" + end);
 		zoom(context, 2);
-		hover(context, ProgressionShots::setupPoint, "a point near you");
+		hover(context, UpgradeShots::setupPoint, "a point near you");
 		shot(context, NAME + "chart-zoom" + end);
 		zoom(context, -4);
 		click(context, withId("setup-point-now"), "you now");
@@ -330,7 +331,7 @@ final class UpgradeShots {
 		if (has(context, label("Your menus"))) throw new AssertionError("Done kept the menus open");
 		view(context, "Powder");
 		context.runOnClient(mc -> MenuGuideOverlay.started(Menu.PETS, back(mc.gui.screen(), "UpgradesPage")));
-		context.setScreen(() -> ProgressionShots.fakeMenu("(1/3) Pets"));
+		context.setScreen(() -> TestMenus.pages("(1/3) Pets"));
 		context.waitTicks(10);
 		context.setScreen(() -> null);
 		context.waitTicks(20);
@@ -394,7 +395,7 @@ final class UpgradeShots {
 		} else {
 			skip(NAME + "unseen" + end);
 		}
-		Map<String, Gear.Seen> was = ProgressionShots.onlyDrill(context, "SOME_OTHER_DRILL", "Jasper Drill X");
+		Map<String, Gear.Seen> was = onlyDrill(context, "SOME_OTHER_DRILL", "Jasper Drill X");
 		rowsBuilt(context);
 		Finder heading = label("Can't be valued");
 		reveal(context, heading, "can't be valued");
@@ -405,7 +406,7 @@ final class UpgradeShots {
 		shot(context, NAME + "blocked" + end);
 		if (has(context, button("I have this"))) throw new AssertionError("An item the list doesn't know can be marked");
 		if (narrow) clickButton(context, "Details");
-		ProgressionShots.drillsBack(context, was);
+		drillsBack(context, was);
 		filter(context, ALL, BUY_ORDER);
 	}
 
@@ -462,5 +463,66 @@ final class UpgradeShots {
 
 	static void must(ClientGameTestContext context, Finder finder, String wrong) {
 		if (!has(context, finder)) throw new AssertionError(wrong);
+	}
+
+	static Map<String, Gear.Seen> onlyDrill(ClientGameTestContext context, String id, String name) {
+		Map<String, Gear.Seen> was = new HashMap<>();
+		context.runOnClient(mc -> {
+			Gear gear = Surveyor.PROGRESSION.gear();
+			long now = System.currentTimeMillis();
+			JsonObject data = new JsonObject();
+			data.addProperty("id", id);
+			for (String key : List.copyOf(gear.toJson().getAsJsonObject("slots").keySet())) {
+				boolean held = key.endsWith(".drill");
+				if (!held && !key.startsWith(Gear.DRILL + ".")) continue;
+				was.put(key, gear.slot(key, now));
+				gear.slot(key, held ? new Gear.Item(name, data) : null, now);
+			}
+			Surveyor.PROGRESSION.upgradesChanged();
+		});
+		return was;
+	}
+
+	static void drillsBack(ClientGameTestContext context, Map<String, Gear.Seen> was) {
+		context.runOnClient(mc -> {
+			was.forEach((key, seen) -> {
+				if (seen != null) Surveyor.PROGRESSION.gear().slot(key, seen.item(), seen.at());
+			});
+			Surveyor.PROGRESSION.upgradesChanged();
+		});
+		rowsBuilt(context);
+	}
+
+	static void rowsBuilt(ClientGameTestContext context) {
+		context.waitTicks(20);
+		for (int i = 0; i < 60 && !context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.state() == ProgressionRows.State.READY); i++) {
+			context.waitTicks(5);
+		}
+		context.waitTicks(20);
+	}
+
+	static void zoom(ClientGameTestContext context, int steps) {
+		for (int i = 0; i < Math.abs(steps); i++) {
+			context.getInput().scroll(Math.signum(steps));
+			context.waitTicks(1);
+		}
+		context.waitTicks(2);
+	}
+
+	static Finder withId(String id) {
+		return r -> search(r, c -> id.equals(c.id()));
+	}
+
+	static UIComponent setupPoint(UIComponent component) {
+		UIComponent out = null;
+		String id = component.id();
+		if (id != null && id.startsWith("setup-point-") && !id.equals("setup-point-now")) out = component;
+		if (component instanceof ParentUIComponent parent) {
+			for (UIComponent child : parent.children()) {
+				UIComponent found = setupPoint(child);
+				if (found != null) out = found;
+			}
+		}
+		return out;
 	}
 }
