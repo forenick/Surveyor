@@ -28,7 +28,7 @@ import dev.skysurveyor.journal.StatsRange;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
-// the picked cell is its answer, on the other views what the green ones make
+// the picked cell is its answer, without one what the green ones make
 final class CalculatorPage implements Page {
 	private static final int NOTICE_GAP = 3;
 	private static final int CHECKS_TOP = 6;
@@ -88,11 +88,7 @@ final class CalculatorPage implements Page {
 	private ShaftModel.Row row() {
 		if (view != View.SHAFTS || worth == null || checks.previewing()) return null;
 		for (ShaftModel.Row row : worth.rows()) if (row.gem().code().equals(picked)) return row;
-		ShaftModel.Row usual = CalculatorParts.usual(worth);
-		if (usual == null) return null;
-		picked = usual.gem().code();
-		pickedLapis = CalculatorParts.usualLapis(usual);
-		return usual;
+		return null;
 	}
 
 	private GuideSide side(Metrics look) {
@@ -140,7 +136,7 @@ final class CalculatorPage implements Page {
 	}
 
 	private void pick(String code, int lapis) {
-		picked = code;
+		picked = code.equals(picked) && lapis == pickedLapis ? null : code;
 		pickedLapis = lapis;
 		boxes.leave();
 		host.rebuild(true);
@@ -234,9 +230,10 @@ final class CalculatorPage implements Page {
 		List<FlowLayout> parts = new ArrayList<>();
 		if (row == null) {
 			FlowLayout now = Parts.part(Parts.section("Now"));
-			side.now(view == View.NUMBERS && look.wide() ? () -> show(View.PAST) : null).forEach(now::child);
+			side.now(view != View.PAST && look.wide() ? () -> show(View.PAST) : null).forEach(now::child);
 			parts.add(now);
-			if (worth != null) parts.add(side.mineFrom());
+			// the table on Shafts has it as a column
+			if (worth != null && view != View.SHAFTS) parts.add(side.mineFrom());
 			return parts;
 		}
 		FlowLayout gain = Parts.part(Parts.section("Gain"));

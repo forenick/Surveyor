@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.196
+- The Calculator opens with your expected coins / h, no shaft picked. Click a picked cell again to go back to it.
+
 ### 0.30.0-alpha.192
 - New look for the whole mod: pages in a sidebar, one list, and what it comes down to on the right.
 - Overview is now called Sessions, Progression is Upgrades, and HOTM has its own page.

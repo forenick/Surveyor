@@ -160,7 +160,8 @@ final class CalculatorTable {
 					line.edges.add(new CalculatorTips.Row.Edge(box, col.lapis() == ShaftModel.MAX_LAPIS || !checks.outlined(code, col.lapis() + 1),
 							next == null || !checks.outlined(next, col.lapis())));
 				}
-				if (!preview) clickable(box, "calculator pick", () -> pick.accept(code, col.kind() == Kind.LAPIS ? col.lapis() : pickedLapis));
+				int lapis = col.kind() == Kind.LAPIS ? col.lapis() : litCode == null ? CalculatorParts.usualLapis(row) : pickedLapis;
+				if (!preview) clickable(box, "calculator pick", () -> pick.accept(code, lapis));
 				line.child(box);
 			}
 			into.child(line);
