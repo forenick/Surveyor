@@ -371,14 +371,14 @@ public final class SettingsList {
 											new Option<>(Look.OFF, "Off", "Your own backgrounds.")),
 									s -> s.looks().look(), (s, v) -> s.withLooks(s.looks().withLook(v))),
 							new Choice<>("Style", "Which decorations.", List.of(
-											new Option<>(LooksSettings.Style.SNOWFALL, "Snowfall", "Deep snow, icicles and a little tree."),
-											new Option<>(LooksSettings.Style.GARLAND, "Garland", "Pine garland, a bow and presents.")),
+											new Option<>(LooksSettings.Style.SNOWFALL, "Snowfall", "Snow on top, icicles and a little tree."),
+											new Option<>(LooksSettings.Style.GARLAND, "Garland", "Pine garland with lights, berries and a bow.")),
 									s -> s.looks().style(), (s, v) -> s.withLooks(s.looks().withStyle(v)), NO_LOOK),
-							new Choice<>("Colour", "Colour of the scarf, bow and ties.", List.of(
+							new Choice<>("Colour", "Colour of the scarf, bow and berries.", List.of(
 											accent(Accent.RED, "Red"), accent(Accent.GOLD, "Gold"), accent(Accent.AQUA, "Aqua"),
 											accent(Accent.GREEN, "Green"), accent(Accent.PINK, "Pink"), accent(Accent.WHITE, "White")),
 									s -> s.looks().accent(), (s, v) -> s.withLooks(s.looks().withAccent(v)), NO_LOOK),
-							new Choice<>("Falling snow", "Snow falling onto the boxes.", List.of(
+							new Choice<>("Falling snow", "Snow falling inside the boxes.", List.of(
 											new Option<>(Snow.LIGHT, "Light", "A few flakes."),
 											new Option<>(Snow.HEAVY, "Heavy", "About twice as many."),
 											new Option<>(Snow.OFF, "Off", "No falling snow.")),
@@ -429,7 +429,7 @@ public final class SettingsList {
 	}
 
 	private static Option<Accent> accent(Accent accent, String name) {
-		return new Option<>(accent, name, name + " scarf, bow and ties.", accent.rgb);
+		return new Option<>(accent, name, name + " scarf, bow and berries.", accent.rgb);
 	}
 
 	public enum Preview {

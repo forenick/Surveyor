@@ -95,7 +95,7 @@ public class Surveyor implements ClientModInitializer {
 			ABILITY::widgetMissing, DEPLOYABLES::view, GUIDE, SKILLS, PORTAL::ownLeft, ENTRY_COOLDOWN::left, SHAFT_EVENTS::current,
 			Surveyor::fiestaState, PROGRESSION, PROGRESSION_ROWS, VERSION);
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
-	public static final LiveLooks LOOKS = new LiveLooks(() -> SETTINGS.get().looks(), () -> HUD.layout().boxes);
+	public static final LiveLooks LOOKS = new LiveLooks(() -> SETTINGS.get().looks());
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);
 	public static final LiveRanOut RAN_OUT = new LiveRanOut(EFFECTS, Surveyor::inMines, () -> SETTINGS.get().mining().isEffectAlert(),
 			ALERT_TITLE);

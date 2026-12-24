@@ -257,6 +257,7 @@ public final class ShaftRecorder {
 		if (writer == null) return;
 		JsonObject event = event("mark");
 		event.addProperty("note", note);
+		event.addProperty("fps", Minecraft.getInstance().getFps());
 		write(event);
 		markListener.accept(System.currentTimeMillis(), note);
 	}
