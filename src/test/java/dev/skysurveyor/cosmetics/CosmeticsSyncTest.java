@@ -144,6 +144,17 @@ class CosmeticsSyncTest {
 	}
 
 	@Test
+	void aPlateGoesWithTheTitle() throws Exception {
+		title = "surveyor";
+		online();
+		set(settings.withPlate(Plate.GLACITE).pickedBy(SELF), NOW);
+		round(NOW + CosmeticsSync.PICKING);
+		assertEquals("PUT Bearer t2 {\"look\":{\"title\":\"surveyor\",\"plate\":\"glacite\"}}", local.sent.getLast());
+		assertEquals(new Look(Title.SURVEYOR, Plate.GLACITE), settings.look());
+		assertFalse(settings.isUnsent());
+	}
+
+	@Test
 	void signsTheCodeOfTheServer() throws Exception {
 		online();
 		pick(Title.SURVEYOR);
@@ -288,7 +299,7 @@ class CosmeticsSyncTest {
 	@Test
 	void aTitleOf90DaysLogsInAgain() throws Exception {
 		online();
-		set(settings.onServer(Title.SURVEYOR, SELF, NOW), NOW);
+		set(settings.onServer(new Look(Title.SURVEYOR, Plate.NONE), SELF, NOW), NOW);
 		title = "surveyor";
 		round(NOW + 89 * DAY);
 		assertEquals(List.of("looks"), asked);
@@ -301,7 +312,7 @@ class CosmeticsSyncTest {
 	@Test
 	void aTitleDeletedElsewhereNeverComesBack() throws Exception {
 		online();
-		set(settings.onServer(Title.SURVEYOR, SELF, NOW), NOW);
+		set(settings.onServer(new Look(Title.SURVEYOR, Plate.NONE), SELF, NOW), NOW);
 		round(NOW + 91 * DAY);
 		assertEquals(List.of("looks"), asked);
 		assertEquals(Title.NONE, settings.title());
@@ -325,7 +336,7 @@ class CosmeticsSyncTest {
 		sync.delete(NOW);
 		assertEquals("DELETE Bearer t2 ", local.sent.getLast());
 		assertEquals(Title.NONE, settings.title());
-		assertEquals(Title.NONE, sync.looks().title(SELF));
+		assertEquals(Title.NONE, sync.looks().look(SELF).title());
 		assertFalse(settings.isUnsent());
 		assertEquals(CosmeticsSync.State.DELETED, sync.state());
 	}
@@ -335,7 +346,7 @@ class CosmeticsSyncTest {
 		title = "surveyor";
 		online();
 		set(settings.withOnline(false), NOW);
-		assertEquals(Title.NONE, sync.looks().title(SELF));
+		assertEquals(Title.NONE, sync.looks().look(SELF).title());
 		assertFalse(sync.due(NOW + DAY));
 	}
 }

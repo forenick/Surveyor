@@ -18,6 +18,9 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.ability.BoostHold;
 import dev.skysurveyor.ability.LiveAbility;
 import dev.skysurveyor.cosmetics.LiveCosmetics;
+import dev.skysurveyor.cosmetics.Look;
+import dev.skysurveyor.cosmetics.Plate;
+import dev.skysurveyor.cosmetics.PlateText;
 import dev.skysurveyor.cosmetics.Title;
 import dev.skysurveyor.deployable.DeployableAlert;
 import dev.skysurveyor.effects.Consumable;
@@ -98,8 +101,8 @@ final class SettingsPreviews {
 			case READY -> alert(out, settings.mining().isReadyAlert(),
 					LiveAbility.readyText("Mining Speed Boost", settings.titles()), font, width);
 			case NAMETAG -> {
-				if (settings.cosmetics().title() != Title.NONE) nametag(out, settings.cosmetics().title(), font, width);
-				status(out, Surveyor.COSMETICS::titleStatus, font, width);
+				if (!settings.cosmetics().look().equals(Look.NONE)) nametag(out, settings.cosmetics().look(), font, width);
+				status(out, Surveyor.COSMETICS::lookStatus, font, width);
 			}
 			case SERVER -> status(out, Surveyor.COSMETICS::deleteStatus, font, width);
 			case PORTAL -> {
@@ -128,13 +131,19 @@ final class SettingsPreviews {
 		}));
 	}
 
-	private static void nametag(List<UIComponent> out, Title title, Font font, int width) {
+	private static void nametag(List<UIComponent> out, Look look, Font font, int width) {
 		space(out);
 		User user = Minecraft.getInstance().getUser();
 		Component name = CardScreen.nameTag(user.getName(), Surveyor.ownRank(user.getProfileId()), Surveyor.BADGES.list().byUuid(user.getProfileId()), null);
 		out.add(new Drawn(width, 2 * TAG_LINE + 2, (graphics, x, y) -> {
-			tagLine(graphics, font, LiveCosmetics.line(title), x + width / 2, y + 1);
-			tagLine(graphics, font, name, x + width / 2, y + 1 + TAG_LINE);
+			int middle = x + width / 2;
+			if (look.title() != Title.NONE) tagLine(graphics, font, LiveCosmetics.line(look.title()), middle, y + 1);
+			if (look.plate() == Plate.NONE) tagLine(graphics, font, name, middle, y + 1 + TAG_LINE);
+			else {
+				int left = middle - font.width(name) / 2;
+				graphics.text(font, PlateText.tag(look.plate(), font.width(name)), left, y + 1 + TAG_LINE, 0xFFFFFFFF, false);
+				graphics.text(font, name, left, y + 1 + TAG_LINE, 0xFFFFFFFF, false);
+			}
 		}));
 	}
 

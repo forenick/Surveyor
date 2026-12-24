@@ -134,6 +134,7 @@
     "online": false,
     "title": "none",
     "unsent": false,
-    "ownTag": false
+    "ownTag": false,
+    "plate": "none"
   }
 }

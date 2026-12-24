@@ -2,7 +2,6 @@ package dev.skysurveyor.gametest;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,7 +26,9 @@ import net.minecraft.world.scores.TeamColor;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.cosmetics.Look;
 import dev.skysurveyor.cosmetics.LookList;
+import dev.skysurveyor.cosmetics.Plate;
 import dev.skysurveyor.cosmetics.Title;
 import dev.skysurveyor.settings.CosmeticSettings;
 import dev.skysurveyor.settings.SettingsList;
@@ -64,8 +65,10 @@ final class CosmeticsShots {
 		BlockPos wall = context.computeOnClient(mc -> mc.player.blockPosition().offset(3, 0, 4));
 		List<BlockState> before = new ArrayList<>();
 		context.runOnClient(mc -> {
-			Surveyor.COSMETICS.looks(new LookList(Map.of(BADGED, Title.SURVEYOR, players.get(1).uuid(), Title.SURVEYOR,
-					players.get(3).uuid(), Title.SURVEYOR)));
+			Look both = new Look(Title.SURVEYOR, Plate.GLACITE);
+			Surveyor.COSMETICS.looks(new LookList(List.of(new LookList.Player(BADGED, "Prinses", both), new LookList.Player(players.get(1).uuid(), "TunnelRat42", both),
+					new LookList.Player(players.get(2).uuid(), "NoTitle", new Look(Title.NONE, Plate.GLACITE)),
+					new LookList.Player(players.get(3).uuid(), "BehindStone", both))));
 			mc.player.setYRot(0);
 			mc.player.setXRot(0);
 			for (BlockPos pos : wall(wall)) {
@@ -100,6 +103,9 @@ final class CosmeticsShots {
 		});
 		context.waitTicks(3);
 		context.takeScreenshot("cosmetics-nametags-health");
+		BadgeShots.chatShots(context, "-plates", SCALES);
+		BadgeShots.tabShots(context, "-plates", SCALES);
+		setScale(context, 2);
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCosmetics(s.cosmetics().withOnline(false))));
 		context.waitTicks(3);
 		context.takeScreenshot("cosmetics-nametags-off");
@@ -115,7 +121,7 @@ final class CosmeticsShots {
 
 	private static void own(ClientGameTestContext context) {
 		context.runOnClient(mc -> {
-			Surveyor.SETTINGS.change(s -> s.withCosmetics(s.cosmetics().withOnline(true).onServer(Title.SURVEYOR, mc.player.getUUID(), System.currentTimeMillis())));
+			Surveyor.SETTINGS.change(s -> s.withCosmetics(s.cosmetics().withOnline(true).onServer(new Look(Title.SURVEYOR, Plate.GLACITE), mc.player.getUUID(), System.currentTimeMillis())));
 			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 			mc.player.setXRot(0);
 		});
@@ -144,10 +150,10 @@ final class CosmeticsShots {
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCosmetics(CosmeticSettings.DEFAULTS)));
 		openSettings(context, "Cosmetics");
 		context.takeScreenshot("cosmetics-settings-off-scale" + scale);
-		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCosmetics(s.cosmetics().withOnline(true).withTitle(Title.SURVEYOR))));
-		openSettings(context, SettingsList.YOUR_TITLE);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCosmetics(s.cosmetics().withOnline(true).withTitle(Title.SURVEYOR).withPlate(Plate.GLACITE))));
+		openSettings(context, SettingsList.YOUR_PLATE);
 		context.waitTicks(80);
-		context.takeScreenshot("cosmetics-settings-title-scale" + scale);
+		context.takeScreenshot("cosmetics-settings-plate-scale" + scale);
 		openSettings(context, SettingsList.DELETE_MY_DATA);
 		context.takeScreenshot("cosmetics-settings-delete-scale" + scale);
 		context.setScreen(() -> null);

@@ -40,10 +40,10 @@ class UnusedSettingsTest {
 
 	@Test
 	void defaultsUseEverythingElse() {
-		assertEquals(List.of("Leap arc", "Your title", "Delete my data", "Log screens"), unused(Settings.DEFAULTS));
-		assertEquals(List.of("Leap arc", "Your title", "Delete my data", "Log screens"), unused(show(Show.BOTH)));
-		assertEquals(List.of("Leap arc", "Your title", "Delete my data"), unused(Settings.DEFAULTS.withDev(DevSettings.DEFAULTS.withFullLog(true))));
-		assertEquals(List.of("Your title", "Delete my data", "Log screens"), unused(Settings.DEFAULTS.withWaypoints(WaypointSettings.DEFAULTS.withLeap(true))));
+		assertEquals(List.of("Leap arc", "Your title", "Your nameplate", "Delete my data", "Log screens"), unused(Settings.DEFAULTS));
+		assertEquals(List.of("Leap arc", "Your title", "Your nameplate", "Delete my data", "Log screens"), unused(show(Show.BOTH)));
+		assertEquals(List.of("Leap arc", "Your title", "Your nameplate", "Delete my data"), unused(Settings.DEFAULTS.withDev(DevSettings.DEFAULTS.withFullLog(true))));
+		assertEquals(List.of("Your title", "Your nameplate", "Delete my data", "Log screens"), unused(Settings.DEFAULTS.withWaypoints(WaypointSettings.DEFAULTS.withLeap(true))));
 		assertEquals("Not used while Leap landing is off", SettingsListTest.named("Leap arc").unused(Settings.DEFAULTS));
 	}
 
@@ -59,7 +59,7 @@ class UnusedSettingsTest {
 	@Test
 	void ironmanDimsSellingGemsAndMetal() {
 		assertEquals(List.of("Sell price", "Bazaar tax", "Gem tier", "Gemstone Crystals", "Metal tier", "Keys", "Campfires", "Consumables",
-				"Leap arc", "Your title", "Delete my data", "Log screens"), unused(IRONMAN));
+				"Leap arc", "Your title", "Your nameplate", "Delete my data", "Log screens"), unused(IRONMAN));
 		assertEquals("Not used while Ironman is on", SettingsListTest.named("Gem tier").unused(IRONMAN));
 		assertNull(SettingsListTest.named("Prices for old shafts").unused(IRONMAN), "ironman still picks saved or todays npc prices");
 		assertNull(SettingsListTest.named("Ironman").unused(IRONMAN));
@@ -68,7 +68,7 @@ class UnusedSettingsTest {
 	@Test
 	void noToastDimsToastSettings() {
 		for (Show show : List.of(Show.CHAT, Show.OFF)) {
-			assertEquals(List.of("Leap arc", "Toast style", "Toast position", "Toast time", "Your title", "Delete my data", "Log screens"), unused(show(show)), show.name());
+			assertEquals(List.of("Leap arc", "Toast style", "Toast position", "Toast time", "Your title", "Your nameplate", "Delete my data", "Log screens"), unused(show(show)), show.name());
 		}
 		assertEquals("Not used while the toast is off", SettingsListTest.named("Toast time").unused(show(Show.OFF)));
 	}

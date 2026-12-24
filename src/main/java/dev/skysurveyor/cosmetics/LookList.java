@@ -1,6 +1,9 @@
 package dev.skysurveyor.cosmetics;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -9,28 +12,36 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 public final class LookList {
-	public static final LookList EMPTY = new LookList(Map.of());
+	public static final LookList EMPTY = new LookList(List.of());
 
-	private final Map<UUID, Title> titles;
+	// the name is the one from their last login
+	public record Player(UUID uuid, String name, Look look) {
+	}
 
-	public LookList(Map<UUID, Title> titles) {
-		this.titles = Map.copyOf(titles);
+	private final Map<UUID, Player> players = new HashMap<>();
+	private final Map<String, UUID> names = new HashMap<>();
+
+	public LookList(List<Player> list) {
+		for (Player player : list) {
+			players.put(player.uuid(), player);
+			if (player.name() != null) names.put(player.name().toLowerCase(Locale.ROOT), player.uuid());
+		}
 	}
 
 	static LookList parse(String json) {
 		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-		Map<UUID, Title> titles = new HashMap<>();
+		List<Player> players = new ArrayList<>();
 		for (JsonElement element : root.getAsJsonArray("looks")) {
 			try {
 				JsonObject player = element.getAsJsonObject();
-				JsonElement id = player.getAsJsonObject("look").get("title");
-				Title title = id == null ? Title.NONE : Title.of(id.getAsString());
-				if (title != Title.NONE) titles.put(uuid(player.get("uuid").getAsString()), title);
+				Look look = Look.parse(player.getAsJsonObject("look"));
+				JsonElement name = player.get("name");
+				if (!look.equals(Look.NONE)) players.add(new Player(uuid(player.get("uuid").getAsString()), name == null ? null : name.getAsString(), look));
 			} catch (RuntimeException e) {
 				// one broken player doesn't take the others along
 			}
 		}
-		return new LookList(titles);
+		return new LookList(players);
 	}
 
 	static UUID uuid(String hex) {
@@ -42,13 +53,16 @@ public final class LookList {
 		return uuid.toString().replace("-", "");
 	}
 
-	public Title title(UUID player) {
-		return titles.getOrDefault(player, Title.NONE);
+	public Look look(UUID player) {
+		Player known = player == null ? null : players.get(player);
+		return known == null ? Look.NONE : known.look();
+	}
+
+	UUID named(String name) {
+		return names.get(name.toLowerCase(Locale.ROOT));
 	}
 
 	LookList without(UUID player) {
-		Map<UUID, Title> rest = new HashMap<>(titles);
-		rest.remove(player);
-		return new LookList(rest);
+		return new LookList(players.values().stream().filter(p -> !p.uuid().equals(player)).toList());
 	}
 }

@@ -152,7 +152,8 @@
     "online": true,
     "title": "surveyor",
     "unsent": true,
-    "ownTag": true
+    "ownTag": true,
+    "plate": "glacite"
   },
   "calculator": {
     "typed": {

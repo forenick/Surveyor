@@ -60,11 +60,9 @@ final class CosmeticsApi {
 		}
 	}
 
-	void save(Title title) throws IOException, InterruptedException {
-		JsonObject look = new JsonObject();
-		if (title.id != null) look.addProperty("title", title.id);
+	void save(Look look) throws IOException, InterruptedException {
 		JsonObject body = new JsonObject();
-		body.add("look", look);
+		body.add("look", look.json());
 		asPlayer("PUT", body);
 	}
 

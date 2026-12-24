@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
@@ -37,5 +38,17 @@ class KnownNamesTest {
 		assertNull(known.holder(list, null));
 		assertNull(known.holder(list, "TunnelRat42"));
 		assertNull(known.holder(BadgeList.EMPTY, "Prinses"));
+	}
+
+	@Test
+	void aNameBelongsToWhoHasItNow() {
+		KnownNames known = new KnownNames();
+		UUID listed = UUID.randomUUID();
+		UUID other = UUID.randomUUID();
+		assertEquals(listed, known.owner("Miner", listed));
+		known.learn(listed, "Renamed");
+		assertNull(known.owner("Miner", listed));
+		known.learn(other, "Miner");
+		assertEquals(other, known.owner("miner", listed));
 	}
 }

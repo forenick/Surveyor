@@ -205,6 +205,9 @@ Cosmetics / Your title = None
 Cosmetics / Your title = Surveyor
   cosmetics.title: "surveyor"
   cosmetics.unsent: true
+Cosmetics / Your nameplate = None
+Cosmetics / Your nameplate = Glacite
+  cosmetics.plate: "glacite"
 Cosmetics / Your nametag in F5 flipped
   cosmetics.ownTag: true
 Looks / Menu background highest

@@ -197,7 +197,7 @@ Everything else it draws in the world is hidden behind blocks. Badges are added 
 can change the scoreboard's background, but Surveyor never hides or changes the game's text. The code behind each
 of these is in [ARCHITECTURE.md](ARCHITECTURE.md#safety).
 
-It downloads public lists, and sends nothing about you unless you pick a title. No API key, no other hosts:
+It downloads public lists, and sends nothing about you unless you pick a cosmetic. No API key, no other hosts:
 
 | From | What | How often |
 |---|---|---|
@@ -208,7 +208,7 @@ It downloads public lists, and sends nothing about you unless you pick a title. 
 | raw.githubusercontent.com | badge list | once per start |
 | | upgrade data | once a day |
 | | changelog | once per start, and when you open it |
-| api.surveyormod.com | titles of other players, only with Show cosmetics on | every 10 min |
+| api.surveyormod.com | titles and nameplates of other players, only with Show cosmetics on | every 10 min |
 
 Prices only update while you mine or open a Surveyor screen. Every download goes through one file,
 [Net.java](src/main/java/dev/skysurveyor/util/Net.java).
@@ -220,15 +220,16 @@ Release jars are built by GitHub from this source, and each release lists the ja
 Surveyor's developer, contributors and respected miners get a small badge after their name in chat, the tab list,
 nametags and menus. Where it goes is in Settings, Badges.
 
-### Titles
-A line above your name that other players with Surveyor see. `Your nametag in F5` shows you your own. Off by default: turn on Show cosmetics in Settings,
-Cosmetics, and pick one. Surveyor's own server then keeps your Minecraft name, UUID and title, and anyone can read
-that list. Your Minecraft account proves it's you, but your password and login never go to our server. None takes
-the title off, and `Delete my data` removes everything. Backups lose it 14 days later. A year without Surveyor
-removes it too.
+### Cosmetics
+A title above your name and a nameplate behind it, that other players with Surveyor see. Off by default: turn on
+Show cosmetics in Settings, Cosmetics, and pick one. `Your nametag in F5` shows you your own.
+
+Surveyor's own server then keeps your Minecraft name, UUID and what you picked, and anyone can read that list. Your
+Minecraft account proves it's you, but your password and login never go to our server. None takes it off, and
+`Delete my data` removes everything. Backups lose it 14 days later. A year without Surveyor removes it too.
 
 ### Your data
-Saved in `.minecraft/skysurveyor/`. Nothing leaves your PC unless you send it or pick a title. Updates keep your old data. BUT, it
+Saved in `.minecraft/skysurveyor/`. Nothing leaves your PC unless you send it or pick a cosmetic. Updates keep your old data. BUT, it
 is never a bad idea to keep a local backup.
 
 Surveyor keeps a week of game logs of your mining (50 MB at most) for bug reports. Names are masked. You can turn
