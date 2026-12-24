@@ -29,6 +29,9 @@ public final class JournalRun {
 
 		void onMining(MiningEntry entry);
 
+		default void onElsewhere(MiningEntry entry) {
+		}
+
 		void onStash(StashEntry entry);
 
 		void onBreak(BreakEntry entry);
@@ -61,6 +64,7 @@ public final class JournalRun {
 	private final Journal journal;
 	private final TabListParser tabList;
 	private final OutsideMining outside;
+	private final Elsewhere elsewhere;
 	private final Stash stash;
 	private final Breaks breaks;
 	private final Pauses pauses;
@@ -93,13 +97,16 @@ public final class JournalRun {
 	private final List<BreakEntry> shownBreaks = new ArrayList<>();
 	private int views; // goes up when the archive changes, only then can a count go down
 
-	public JournalRun(TextPatterns patterns, BooleanSupplier inMiningArea, BooleanSupplier inShaft, Pricer pricer, Output output,
-			Supplier<TrackingTimes> times) {
+	public JournalRun(TextPatterns patterns, BooleanSupplier inMiningArea, BooleanSupplier inShaft, Supplier<String> elsewherePlace, Pricer pricer,
+			Output output, Supplier<TrackingTimes> times) {
 		journal = new Journal(patterns, inMiningArea, this::onEntry, () -> times.get().sessionGapMillis());
 		tabList = new TabListParser(patterns);
 		GameData data = GameData.defaults();
 		Predicate<String> gemBlock = block -> data.gemOfBlock(block) != null;
 		outside = new OutsideMining(patterns, inMiningArea, journal::activeSession, this::onMining, gemBlock);
+		// never both at once: one Sacks message must not be counted in two files
+		elsewhere = new Elsewhere(patterns, () -> inMiningArea.getAsBoolean() ? null : elsewherePlace.get(), () -> times.get().sessionGapMillis(),
+				this::onElsewhere, gemBlock);
 		stash = new Stash(patterns, inMiningArea, journal::activeSession, this::onStash);
 		breaks = new Breaks(inMiningArea, journal::activeSession, this::onBreak, () -> times.get().breakMillis());
 		pauses = new Pauses(inMiningArea, journal::activeSession, this::onBreak, () -> times.get().pauseMillis());
@@ -119,6 +126,7 @@ public final class JournalRun {
 		Guard.run("mining meter", () -> meter.onEvent(event, now));
 		Guard.run("journal", () -> journal.onEvent(event, now));
 		Guard.run("outside mining", () -> outside.onEvent(event, now));
+		Guard.run("mining elsewhere", () -> elsewhere.onEvent(event, now));
 		Guard.run("stash", () -> stash.onEvent(event, now));
 		Guard.run("breaks", () -> breaks.onEvent(event, now));
 		Guard.run("pause", () -> pauseEnded(pauses.onEvent(event, now), event instanceof ShaftEvent.ShaftEntered));
@@ -181,6 +189,7 @@ public final class JournalRun {
 	public void onBlockHit(long now) {
 		Guard.run("journal block hit", () -> journal.onBlockHit(now));
 		Guard.run("outside mining block hit", () -> outside.onBlockHit(now));
+		Guard.run("mining elsewhere block hit", () -> elsewhere.onBlockHit(now));
 		hitsKnown = true;
 		Guard.run("fiesta block hit", () -> dropClock.onBlockHit(now));
 		Guard.run("stash block hit", () -> stash.onBlockHit(now));
@@ -192,6 +201,7 @@ public final class JournalRun {
 	public void onBlockBreak(String block, int ticks, boolean clean, List<String> gone, long now) {
 		int spread = MiningMeter.spread(block, gone);
 		Guard.run("outside mining block break", () -> outside.onBlockBreak(block, spread));
+		Guard.run("mining elsewhere block break", () -> elsewhere.onBlockBreak(block, spread));
 		meter.onBreak(now, block, ticks, clean, spread);
 	}
 
@@ -202,6 +212,7 @@ public final class JournalRun {
 	public void onWorldChange(long now) {
 		journal.onWorldChange(now);
 		outside.onWorldChange(now);
+		Guard.run("mining elsewhere world change", () -> elsewhere.onWorldChange(now));
 		meter.onWorldChange();
 		endingCheck(now);
 	}
@@ -224,10 +235,12 @@ public final class JournalRun {
 
 	public void newSession(long now) {
 		endAfterShaft = false;
+		Guard.run("mining elsewhere new session", () -> elsewhere.end(now));
 		journal.newSession(now);
 	}
 
 	public End endSession(long now) {
+		Guard.run("mining elsewhere end", () -> elsewhere.end(now));
 		if (journal.inShaft()) {
 			endAfterShaft = true;
 			return End.AFTER_SHAFT;
@@ -365,6 +378,10 @@ public final class JournalRun {
 			ending = new SessionSummary(ending.id(), ending.entries(), List.copyOf(all), ending.breaks(), ending.breakAfter(), ending.endedAt());
 			sayEnding();
 		}
+	}
+
+	private void onElsewhere(MiningEntry found) {
+		output.onElsewhere(Guard.get("mining elsewhere prices", () -> pricer.withPrices(found), () -> found.withPrices(Map.of())));
 	}
 
 	private void onStash(StashEntry entry) {

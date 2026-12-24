@@ -80,10 +80,11 @@ class SlimReplayTest {
 		EffectText effects = new EffectText(patterns);
 		if (type.equals("scoreboard")) {
 			ScoreboardParser board = new ScoreboardParser(patterns);
-			return Arrays.asList(board.shaftId(lines), board.server(lines), board.cold(lines), !lines.isEmpty() && effects.skyblock(lines.getFirst()));
+			return Arrays.asList(board.shaftId(lines), board.server(lines), board.cold(lines), board.zone(lines),
+					!lines.isEmpty() && effects.skyblock(lines.getFirst()));
 		}
 		TabListParser tab = new TabListParser(patterns);
-		return Arrays.asList(tab.inMineshaft(lines), tab.inMiningArea(lines), tab.corpses(lines), tab.pity(lines), effects.hasWidgets(lines),
+		return Arrays.asList(tab.inMineshaft(lines), tab.inMiningArea(lines), tab.area(lines), tab.corpses(lines), tab.pity(lines), effects.hasWidgets(lines),
 				effects.widget(lines), new AbilityText(patterns).widget(lines), pet(new PetParser(patterns), lines));
 	}
 

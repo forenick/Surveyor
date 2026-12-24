@@ -7,6 +7,9 @@ import java.util.function.Function;
 
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.calc.GameData;
+import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.effects.CakeTimers;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.progression.ProgressionList.Result;
@@ -134,6 +137,23 @@ class ConsumableRowsTest {
 		UseRow cold = build(p, BOOK::get, Set.of("cold_resistance")).use("buff_cold_potion");
 		assertEquals(106523.25055518746, cold.valued().gain(), 0.5);
 		assertEquals(running.net(), running.valued().gain() - running.cost(), 1e-6);
+	}
+
+	@Test
+	void takingABuffOffAndBackOnGivesTheSameSpawnCoins() {
+		StatMap.Context fiesta = ProgressionTest.r19Context().withFiesta(1.3).withGemShare(0.6);
+		Valued.Player p = new Valued.Player(ProgressionTest.r19(), fiesta, ProgressionTest.R19_PRICES, ALL.game(), GameData.defaults(), Rules.State.NONE);
+		Map<String, Double> stats = Map.of("mining_fortune", 60.0, "pristine", 2.0);
+		YourNumbers back = p.off(stats, 1).with(stats);
+		assertEquals(p.numbers().get(NumberId.COINS_PER_SPAWN), back.get(NumberId.COINS_PER_SPAWN), 1e-6);
+	}
+
+	@Test
+	void fortuneInTwoStepsIsWorthTheSameWithoutTunnelNumbers() {
+		StatMap.Context untracked = ProgressionTest.r19Context().withTunnel(41.2, 4.7, null, null, null, null, null);
+		Valued.Player p = new Valued.Player(ProgressionTest.r19(), untracked, ProgressionTest.R19_PRICES, ALL.game(), GameData.defaults(), Rules.State.NONE);
+		double steps = p.after(Map.of("tunnel:mining_fortune", 125.0)).with(Map.of("tunnel:mining_fortune", 50.0)).get(NumberId.COINS_PER_SPAWN);
+		assertEquals(p.with(Map.of("tunnel:mining_fortune", 175.0)).get(NumberId.COINS_PER_SPAWN), steps, 1e-6);
 	}
 
 	@Test

@@ -166,6 +166,8 @@ class PackageRulesTest {
 				"screen/CalculatorPage -> Surveyor",
 				"screen/CalculatorTable -> Surveyor",
 				"screen/CardScreen -> Surveyor",
+				"screen/ChangelogPage -> Surveyor",
+				"screen/ChangelogRows -> Surveyor",
 				"screen/EntryTitleScreen -> Surveyor",
 				"screen/GoalStrip -> Surveyor",
 				"screen/GroupPopup -> Surveyor",

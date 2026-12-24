@@ -615,6 +615,32 @@ class JournalRunTest {
 		assertTrue(feed.breaks().getFirst().paused());
 	}
 
+	@Test
+	void oneSacksMessageIsNeverCountedInBothFiles() {
+		line(0, "world_change");
+		line(500, "tablist").add("lines", array("§b§lArea: §7Crystal Hollows", MINES));
+		mine(1_000, ONYX);
+		sacks(20_000);
+		Feed feed = new Feed(TextPatterns.defaults()).all(lines);
+
+		assertEquals(1, feed.mining().size());
+		assertEquals(List.of(), feed.elsewhere());
+	}
+
+	@Test
+	void miningOnAnIslandWithoutShaftsStartsNoShaftSession() {
+		line(0, "world_change");
+		tab(500, "§b§lArea: §7Crystal Hollows");
+		mine(1_000, ONYX);
+		sacks(20_000);
+		Feed feed = new Feed(TextPatterns.defaults()).all(lines);
+
+		assertEquals(List.of(), feed.mining());
+		assertEquals(List.of(1_000L), feed.elsewhere().stream().map(MiningEntry::sessionId).toList());
+		assertNull(feed.run().session());
+		assertEquals(JournalRun.End.NONE, feed.run().endSession(25_000));
+	}
+
 	private JournalRun.Pricer pricer(Consumer<Object> before) {
 		return new JournalRun.Pricer() {
 			@Override

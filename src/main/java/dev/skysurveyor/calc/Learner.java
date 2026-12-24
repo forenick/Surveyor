@@ -418,7 +418,8 @@ public final class Learner {
 		for (State state : State.values()) {
 			Tracked few = own.get(state);
 			Tracked mine = few != null && few.covered() >= min ? few : null;
-			Donor donor = mine != null && mine.covered() >= full(id) ? null : donor(id, state, mine != null ? 1 : min, own, typed, scale);
+			int missing = Math.max(1, min - (few == null ? 0 : few.covered()));
+			Donor donor = mine != null && mine.covered() >= full(id) ? null : donor(id, state, missing, own, typed, scale);
 			Double set = typed(typed, id, state);
 			if (set != null) {
 				Num num = num(set, Source.SET, mine);
@@ -869,11 +870,8 @@ public final class Learner {
 
 	static int coinSpawns(Input in, PerState fiesta) {
 		if (fiesta.now() == null) return spawnCoins(in, entry -> true, in.outside()).covered();
-		int most = spawnCoins(in, entry -> entry.fiesta() == null, in.outside()).covered();
-		for (State state : State.values()) {
-			most = Math.max(most, spawnCoins(in, entry -> entry.fiesta() != null && fiesta.flasks().stateOf(entry) == state, in.outside()).covered());
-		}
-		return most;
+		return Math.max(spawnCoins(in, entry -> entry.fiesta() == null, in.outside()).covered(),
+				spawnCoins(in, entry -> entry.fiesta() != null && fiesta.flasks().stateOf(entry) != null, in.outside()).covered());
 	}
 
 	private static void corpseRules(List<JournalEntry> entries, Map<NumberId, Tracked> tracked, GameData data, Map<NumberId, Mixed> mixes) {

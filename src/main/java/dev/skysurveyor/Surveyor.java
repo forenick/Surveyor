@@ -13,6 +13,7 @@ import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.card.CardClipboard;
 import dev.skysurveyor.card.LiveOwnRank;
+import dev.skysurveyor.changelog.ChangelogFeed;
 import dev.skysurveyor.corpse.LiveCorpses;
 import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.debug.DebugOverlay;
@@ -73,7 +74,8 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveSettings SETTINGS = new LiveSettings();
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS, IO);
 	public static final LiveReviews REVIEWS = new LiveReviews(task -> Minecraft.getInstance().execute(task), MONEY, SETTINGS);
-	static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, MONEY, SETTINGS, REVIEWS);
+	static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, TRACKER::elsewherePlace, MONEY,
+			SETTINGS, REVIEWS);
 	public static final JournalRun JOURNAL = LIVE_JOURNAL.run();
 	public static final ShaftRecorder RECORDER = new ShaftRecorder(SETTINGS::get, TRACKER, VERSION);
 	public static final ShaftEventWatch SHAFT_EVENTS = new ShaftEventWatch(TextPatterns.defaults());
@@ -101,6 +103,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing, ABILITY::view,
 			ABILITY::widgetMissing, DEPLOYABLES::view, GUIDE, SKILLS, PORTAL::ownLeft, ENTRY_COOLDOWN::left, SHAFT_EVENTS::current,
 			Surveyor::fiestaState, PROGRESSION, PROGRESSION_ROWS, VERSION);
+	public static final ChangelogFeed CHANGELOG = new ChangelogFeed(VERSION);
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
 	public static final LiveLooks LOOKS = new LiveLooks(() -> SETTINGS.get().looks());
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);
@@ -125,7 +128,8 @@ public class Surveyor implements ClientModInitializer {
 			ALERT_TITLE);
 	public static final ErrorNotice ERROR_NOTICE = new ErrorNotice();
 	static final DebugOverlay DEBUG_OVERLAY = new DebugOverlay(EVENT_LOG, SETTINGS, TRACKER, JOURNAL, MONEY, HUD, RECORDER, VERSION);
-	static final AutoRecorder AUTO_RECORD = new AutoRecorder(RECORDER, SETTINGS, JOURNAL::activeSession, Surveyor::inMines);
+	static final AutoRecorder AUTO_RECORD = new AutoRecorder(RECORDER, SETTINGS, JOURNAL::activeSession, Surveyor::inMines,
+			TRACKER::inMiningPlace);
 	static final LiveOwnRank OWN_RANK = new LiveOwnRank(SETTINGS);
 	static final LiveTradeMenu TRADE_MENU = new LiveTradeMenu(MONEY);
 	static final LivePatterns PATTERNS = new LivePatterns(IO, RECORDER::onPatterns);

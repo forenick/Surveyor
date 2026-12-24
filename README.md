@@ -207,6 +207,7 @@ It downloads public lists and sends nothing about you. No API key, no account, n
 | api.eliteskyblock.com | lowest BINs (hysky.de when it's down) | every 30 min at most |
 | raw.githubusercontent.com | badge list | once per start |
 | | upgrade data | once a day |
+| | changelog | once per start, and when you open it |
 
 Prices only update while you mine or open a Surveyor screen. Every download goes through one file,
 [Net.java](src/main/java/dev/skysurveyor/util/Net.java).
@@ -229,7 +230,7 @@ it off in Settings, Bug reports.
 |---|---|
 | game messages Surveyor reads (drops, Sacks, shaft and corpse lines, pet swaps) | player chat |
 | messages with a mining word it doesn't know yet | every other message |
-| the scoreboard and tab list lines it reads (cold, server, pet, effects, corpses, stats) | your purse and bank, other players in the tab list |
+| the scoreboard and tab list lines it reads (cold, server, zone, pet, effects, corpses, stats) | your purse and bank, other players in the tab list |
 | the action bar while it shows Mining XP | |
 | blocks you mined, your mining gear | your position, menus you open |
 | what Surveyor detected, your Surveyor settings | |

@@ -63,6 +63,7 @@ processResources {
 	}
 	// mod fetches this file from main
 	from('badges.json') { into 'skysurveyor' }
+	from('CHANGELOG.md') { into 'skysurveyor'; rename { 'changelog.md' } }
 	// older jars still fetch -1 and -2
 	from('data/upgrades-3.json') { into 'skysurveyor'; rename { 'upgrades.json' } }
 }

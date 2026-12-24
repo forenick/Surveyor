@@ -57,6 +57,8 @@ loot.powder            ^Glacite Powder$
 loot.book              ^Enchanted Book \((?<enchant>.+) (?<level>[IVX]+)\)$
 
 scoreboard.cold        ^Cold: (?<cold>-?\d+)❄$
+# a guest island shows its owner here after two spaces or a symbol, None while the island loads
+scoreboard.zone        ^ \p{Co} (?<zone>(?!None$)\p{L}.*)$
 campfire.placed        ^You placed a Portable Campfire!$
 campfire.used          ^You've warmed your feet by your campfire\. Your ❄ Cold was reduced by (?<amount>\d+)!$
 

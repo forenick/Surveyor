@@ -69,6 +69,7 @@ public class ScreenShots implements FabricClientGameTest {
 				CoinRuleShots.perScale(context, scale);
 			}
 			if (wants("card")) CardShots.perScale(context, scale);
+			if (wants("changelog")) ChangelogShots.perScale(context, scale);
 			if (wants("hud")) HudShots.perScale(context, scale);
 			if (wants("looks")) LooksShots.perScale(context, world, scale);
 		}

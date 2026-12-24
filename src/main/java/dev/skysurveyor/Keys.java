@@ -44,7 +44,7 @@ final class Keys {
 	void onTick(Minecraft client) {
 		while (journal.consumeClick()) openNext = SurveyorScreen::new;
 		if (pressed(calc) && client.gui.screen() == null) client.gui.setScreen(new QuickCalcScreen());
-		if (mark != null && pressed(mark) && client.gui.screen() == null) client.gui.setScreen(new QuickMarkScreen(System.currentTimeMillis()));
+		if (mark != null && pressed(mark) && client.gui.screen() == null) client.gui.setScreen(new QuickMarkScreen(System.currentTimeMillis(), client.getFps()));
 		if (openNext == null) return;
 		Supplier<Screen> next = openNext;
 		openNext = null;

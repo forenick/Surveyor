@@ -189,6 +189,11 @@ Journal / Glossy Fortune highest
   calculator.typed: {"close_call":0.0,"key_close_call":0.0,"glossy_fortune":10.0}
 Journal / Glossy Fortune lowest
   calculator.typed: {"close_call":0.0,"key_close_call":0.0}
+Journal / New versions = Like yours
+Journal / New versions = Full versions
+  updates.notice: "full"
+Journal / New versions = Betas too
+  updates.notice: "beta"
 Badges / Badge place = At the front
 Badges / Badge place = Before the name
   badges.placement: "before_name"

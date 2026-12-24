@@ -48,6 +48,7 @@ loot.key_saved|LUCKY! Your Resourceful perk saved your key from being consumed!
 loot.powder|Glacite Powder
 loot.book|Enchanted Book (Smite VI)
 scoreboard.cold|Cold: 0❄
+scoreboard.zone|  Copper Mine
 campfire.placed|You placed a Portable Campfire!
 campfire.used|You've warmed your feet by your campfire. Your ❄ Cold was reduced by 50!
 pristine|PRISTINE! You found  Flawed Jade Gemstone x30!

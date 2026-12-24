@@ -22,6 +22,7 @@ public class PackButton extends ButtonComponent {
 
 	public static final ButtonComponent.Renderer RENDERER = tinted(-1);
 	public static final ButtonComponent.Renderer ALERT = tinted(0xFFFF7A6E);
+	static final ButtonComponent.Renderer NEWS = tinted(0xFF7AE07A);
 
 	// a clicked button keeps focus, so focus only lights it up for keyboard players
 	private static ButtonComponent.Renderer tinted(int colour) {

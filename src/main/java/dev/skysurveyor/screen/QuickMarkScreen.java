@@ -26,13 +26,15 @@ public final class QuickMarkScreen extends OwoScreen {
 	private static final int BUTTON = 16;
 
 	private final long pressedAt;
+	private final int fps;
 	private FlowLayout root;
 	private TextBoxComponent note;
 	private boolean focusNote = true;
 
-	public QuickMarkScreen(long pressedAt) {
+	public QuickMarkScreen(long pressedAt, int fps) {
 		super(Component.literal("Mark"));
 		this.pressedAt = pressedAt;
+		this.fps = fps;
 	}
 
 	@Override
@@ -90,7 +92,7 @@ public final class QuickMarkScreen extends OwoScreen {
 	// Caxton cancels onValueChange, so owo's onChanged never fires: read the text here
 	private void mark(String category) {
 		String text = note == null ? "" : note.getValue().strip();
-		boolean written = Surveyor.RECORDER.quickMark(category, text, pressedAt);
+		boolean written = Surveyor.RECORDER.quickMark(category, text, pressedAt, fps);
 		onClose();
 		if (written && minecraft != null) {
 			minecraft.gui.hud.getChat().addClientSystemMessage(Component.literal("§7[Surveyor] Marked: " + category));

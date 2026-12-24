@@ -51,7 +51,7 @@ public record GuideProgress(int spawns, boolean spawnsIn, int mined, boolean min
 				"§7Spawn numbers: " + state(spawnsIn, spawns >= Learner.MIN_SPAWNS, spawnCount()),
 				"§7Mining numbers: " + state(minedIn, mined > 0, minedCount()),
 				"§7Corpse odds: " + state(shaftsIn, shafts >= Learner.MIN_SHAFTS, shaftCount()),
-				"§8Spawns count per Fiesta state, in the range at the top",
+				"§8Spawns count from the range at the top",
 				"§8A mined shaft is " + minutes + " minutes on its own gem",
 				"§8No colours or verdicts until spawns and mining are in",
 				"§8Typing your own number counts too");

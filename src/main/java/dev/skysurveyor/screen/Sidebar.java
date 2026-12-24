@@ -51,7 +51,9 @@ final class Sidebar {
 	}
 
 	private static ButtonComponent button(NavPage page, boolean open, Metrics look, Consumer<NavPage> go) {
-		ButtonComponent button = Parts.button(page.label, open, () -> go.accept(page));
+		boolean news = page == NavPage.CHANGELOG && ChangelogRows.isBehind();
+		ButtonComponent button = Parts.button(news ? "Update" : page.label, open, () -> go.accept(page));
+		if (news && !open) button.renderer(PackButton.NEWS);
 		button.sizing(Sizing.fill(100), Sizing.fixed(look.button()));
 		boolean last = NavPage.GROUPS.getLast().pages().getLast() == page;
 		button.margins(Insets.bottom(last ? 0 : 2));

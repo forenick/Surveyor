@@ -23,6 +23,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.changelog.Changelog;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
@@ -50,6 +51,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	private boolean answerChanged;
 	private boolean fresh;
 	private int moneyChanges = Surveyor.MONEY.changes();
+	private Changelog changelog;
 
 	public SurveyorScreen() {
 		this(null);
@@ -64,6 +66,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		pages.put(NavPage.CALCULATOR, new CalculatorPage(this));
 		pages.put(NavPage.UPGRADES, new UpgradesPage(this));
 		pages.put(NavPage.HOTM, new HotmPage(this));
+		pages.put(NavPage.CHANGELOG, new ChangelogPage(this));
 		pages.put(NavPage.SETTINGS, settings);
 	}
 
@@ -129,6 +132,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	}
 
 	private void buildScreen() {
+		changelog = Surveyor.CHANGELOG.current();
 		look = Metrics.of(width, height);
 		if (opened != null && opened.session() == null) opened = null;
 		page().beforeBuild();
@@ -360,7 +364,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		int changes = Surveyor.MONEY.changes();
 		boolean journal = data.changed();
 		if (journal) data.take();
-		if (!journal && changes == moneyChanges && !page().stale()) return;
+		if (!journal && changes == moneyChanges && changelog == Surveyor.CHANGELOG.current() && !page().stale()) return;
 		moneyChanges = changes;
 		rebuild(true);
 	}

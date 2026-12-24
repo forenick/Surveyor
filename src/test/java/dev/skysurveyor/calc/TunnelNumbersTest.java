@@ -48,7 +48,7 @@ class TunnelNumbersTest {
 
 	private static MiningEntry line(long session, long at, double cold, long rough, boolean estimated, String ability) {
 		return new MiningEntry(MiningEntry.VERSION, session, at, Map.of("Rough Jade Gemstone", rough), estimated, null, 100, 10, cold, 60_000L, 15_000L,
-				ability);
+				ability, null, null);
 	}
 
 	private static JournalEntry mined(long session, long at, int blocks, Double cold) {
@@ -109,7 +109,8 @@ class TunnelNumbersTest {
 	void coldIsPerBlockNotPerLine() {
 		long s = 1_000_000_000L;
 		List<MiningEntry> mining = new ArrayList<>(lines(s, 5, 4.0, 11_000));
-		mining.add(new MiningEntry(1, s, s + 50_000, Map.of("Rough Jade Gemstone", 33_000L), false, null, 300, 30, 8.0, 60_000L, 45_000L, MiningMeter.BOOST));
+		mining.add(new MiningEntry(1, s, s + 50_000, Map.of("Rough Jade Gemstone", 33_000L), false, null, 300, 30, 8.0, 60_000L, 45_000L, MiningMeter.BOOST,
+				null, null));
 		TunnelNumbers t = of(List.of(session(s, skips(s, 5, false)).mining(mining).build()), State.NONE);
 		assertEquals((500 * 4.0 + 300 * 8.0) / 800, t.coldTunnel(), 1e-12);
 		assertEquals((5 * 15_000 + 45_000) / (6 * 60_000.0), t.boost(), 1e-12);
@@ -158,7 +159,7 @@ class TunnelNumbersTest {
 		List<MiningEntry> mining = new ArrayList<>();
 		for (int i = 1; i <= 5; i++) {
 			mining.add(new MiningEntry(MiningEntry.VERSION, s, s + i * 100_000L - 5_000, Map.of("Flawed Jade Gemstone", 20L, "Fine Jade Gemstone", 16L), false,
-					null, 100, 10, 5.0, 60_000L, 15_000L, MiningMeter.BOOST));
+					null, 100, 10, 5.0, 60_000L, 15_000L, MiningMeter.BOOST, null, null));
 		}
 		List<JournalEntry> entries = new ArrayList<>(skips(s, 5, false));
 		assertNull(of(List.of(session(s, entries).mining(mining).build()), State.NONE).gemsPerBlock());
@@ -184,7 +185,7 @@ class TunnelNumbersTest {
 		List<MiningEntry> mining = new ArrayList<>(lines(s, 5, 5.0, 11_000));
 		for (int i = 6; i <= 10; i++) {
 			mining.add(new MiningEntry(MiningEntry.VERSION, s, s + i * 100_000L - 5_000, Map.of("Hard Stone", 500L), false, null, 100, 10, 5.0, 60_000L,
-					15_000L, MiningMeter.BOOST));
+					15_000L, MiningMeter.BOOST, null, null));
 		}
 		TunnelNumbers t = of(List.of(session(s, skips(s, 10, false)).mining(mining).build()), State.NONE);
 		assertEquals(100.0, t.gemsPerBlock(), 1e-9);

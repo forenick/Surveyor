@@ -52,7 +52,7 @@ public final class StatMap {
 		Context afterGems(YourNumbers before, Map<String, Double> stats, Upgrades.Game game) {
 			Sides s = split(stats);
 			double gems = moreGems(before, s, this, game);
-			Double gpb = gpbTunnel == null ? null : gpbTunnel * byFortune(before, s, this, game);
+			double gpb = perBlock(before, this) * byFortune(before, s, this, game);
 			return new Context(carry, fiesta, coldShaft, coldTunnel, gpb, gemShare * gems / (1 + gemShare * (gems - 1)), handShare, speedTunnel, pityBlock,
 					chance, boostLevel, boostGemSpeed, flawedTunnel, boostTunnel, boostRate, lost, wholeX);
 		}
@@ -184,8 +184,11 @@ public final class StatMap {
 	}
 
 	private static double byFortune(YourNumbers n, Sides s, Context c, Upgrades.Game game) {
-		double perBlock = c.gpbTunnel() == null ? n.get(NumberId.GEMS_PER_BLOCK) : c.gpbTunnel();
-		return 1 + game.baseDrops() * fortune(s.tunnel(), c.coldTunnel(), c) / 100 / perBlock;
+		return 1 + game.baseDrops() * fortune(s.tunnel(), c.coldTunnel(), c) / 100 / perBlock(n, c);
+	}
+
+	private static double perBlock(YourNumbers n, Context c) {
+		return c.gpbTunnel() == null ? n.get(NumberId.GEMS_PER_BLOCK) : c.gpbTunnel();
 	}
 
 	// how many times the gems of a spawn, in Rough

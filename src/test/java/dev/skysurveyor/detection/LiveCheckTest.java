@@ -124,6 +124,17 @@ class LiveCheckTest {
 	}
 
 	@Test
+	void zonesAreCheckedInLogsThatHaveThem() {
+		String world = "{\"t\":100,\"type\":\"world_change\"}";
+		String tab = "{\"t\":600,\"type\":\"tablist\",\"lines\":[\"§b§lArea: §7Golemforge\"]}";
+		String live = "{\"t\":600,\"type\":\"live\",\"event\":\"ZoneChanged[area=Golemforge, zone=null]\"}";
+		String with = "{\"t\":0,\"type\":\"start\",\"live\":true,\"zones\":true}";
+		assertEquals(-1, RecordingReplay.liveCheck(records("{\"t\":0,\"type\":\"start\",\"live\":true}", world, tab)).firstDifference());
+		assertEquals(0, RecordingReplay.liveCheck(records(with, world, tab)).firstDifference(), "the log says it has them and has none");
+		assertEquals(-1, RecordingReplay.liveCheck(records(with, world, tab, live)).firstDifference());
+	}
+
+	@Test
 	void minecraftVersionIsNoPartOfTheOrder() {
 		String start = "{\"t\":0,\"type\":\"start\",\"live\":true,\"version\":\"0.25.0-alpha.100+26.3\"}";
 		assertEquals("0.25.0-alpha.100", RecordingReplay.version(records(start)));

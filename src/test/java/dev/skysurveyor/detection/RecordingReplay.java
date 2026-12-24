@@ -16,6 +16,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import dev.skysurveyor.data.MiningPlaces;
 import dev.skysurveyor.detection.ShaftEvent.AbilityExpired;
 import dev.skysurveyor.detection.ShaftEvent.FossilEssence;
 import dev.skysurveyor.detection.ShaftEvent.PetOut;
@@ -23,6 +24,7 @@ import dev.skysurveyor.detection.ShaftEvent.RareDrop;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.detection.ShaftEvent.StashTransfer;
 import dev.skysurveyor.detection.ShaftEvent.WarpFailed;
+import dev.skysurveyor.detection.ShaftEvent.ZoneChanged;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalRun;
@@ -89,6 +91,7 @@ public final class RecordingReplay {
 		private final JournalRun run;
 		private final List<JournalEntry> entries = new ArrayList<>();
 		private final List<MiningEntry> mining = new ArrayList<>();
+		private final List<MiningEntry> elsewhere = new ArrayList<>();
 		private final List<StashEntry> stashed = new ArrayList<>();
 		private final List<BreakEntry> breaks = new ArrayList<>();
 		private long now;
@@ -110,7 +113,9 @@ public final class RecordingReplay {
 				run().onEvent(event, now);
 			});
 			JournalRun.Output then = output != null ? output : NO_OUTPUT;
-			run = new JournalRun(patterns, tracker::inMiningArea, () -> tracker.current() != null, pricer, new JournalRun.Output() {
+			MiningPlaces places = MiningPlaces.defaults();
+			run = new JournalRun(patterns, tracker::inMiningArea, () -> tracker.current() != null, () -> places.elsewhere(tracker.area(), tracker.zone()),
+					pricer, new JournalRun.Output() {
 				@Override
 				public void onShaft(JournalEntry entry) {
 					entries.add(entry);
@@ -121,6 +126,12 @@ public final class RecordingReplay {
 				public void onMining(MiningEntry entry) {
 					mining.add(entry);
 					then.onMining(entry);
+				}
+
+				@Override
+				public void onElsewhere(MiningEntry entry) {
+					elsewhere.add(entry);
+					then.onElsewhere(entry);
 				}
 
 				@Override
@@ -217,6 +228,10 @@ public final class RecordingReplay {
 			return mining;
 		}
 
+		public List<MiningEntry> elsewhere() {
+			return elsewhere;
+		}
+
 		public List<StashEntry> stashed() {
 			return stashed;
 		}
@@ -311,13 +326,15 @@ public final class RecordingReplay {
 	public static LiveCheck liveCheck(List<JsonObject> records) {
 		boolean hasLive = records.stream().anyMatch(record -> type(record).equals("start") && record.has("live"));
 		String version = version(records);
+		boolean zones = records.stream().anyMatch(record -> type(record).equals("start") && record.has("zones"));
 		List<Timed> live = new ArrayList<>();
 		List<Timed> replayed = new ArrayList<>();
 		long[] now = {0};
 		boolean[] synced = {false};
 		TextPatterns patterns = patterns(records);
 		ShaftTracker tracker = new ShaftTracker(patterns, event -> {
-			if (synced[0] && knows(version, event)) replayed.add(new Timed(now[0], EventText.of(event)));
+			boolean known = event instanceof ZoneChanged ? zones : knows(version, event);
+			if (synced[0] && known) replayed.add(new Timed(now[0], EventText.of(event)));
 		});
 		long syncedAt = -1;
 		for (JsonObject record : records) {

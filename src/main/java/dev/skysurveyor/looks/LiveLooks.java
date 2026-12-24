@@ -36,7 +36,7 @@ public final class LiveLooks implements HudLook {
 	private int next;
 	// the header's fill waits here until the lines fill, the look paints both as one box
 	private int[] header;
-	private long dayCheckedAt = Long.MIN_VALUE;
+	private long dayCheckedAt;
 	private LocalDate day = LocalDate.now();
 
 	private static final class Tex {

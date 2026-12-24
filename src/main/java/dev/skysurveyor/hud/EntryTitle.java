@@ -15,6 +15,8 @@ public final class EntryTitle {
 	static final long FADE_IN_MILLIS = 250;
 	static final long FADE_OUT_MILLIS = 500;
 	static final long CHAT_SETTLE_MILLIS = 1_000;
+	// the tab list shows the corpses about 2 seconds after the shaft id, 5 is a guess for slow servers
+	static final long CHAT_CORPSES_MILLIS = 5_000;
 	public static final String CHAT_PREFIX = "§b[Surveyor] ";
 
 	public record Text(String title, List<String> lines, float alpha) {
@@ -29,6 +31,7 @@ public final class EntryTitle {
 	private long changedAt;
 	private List<String> lastKey;
 	private Shaft chatShaft;
+	private long chatSince;
 	private long chatChangedAt;
 	private List<String> chatKey;
 
@@ -96,12 +99,14 @@ public final class EntryTitle {
 	public String chat(long now) {
 		if (chatShaft == null || chatShaft.id() == null) return null;
 		Look shown = look.apply(chatShaft);
+		if (chatKey == null) chatSince = now;
 		if (!shown.key().equals(chatKey)) {
 			chatKey = shown.key();
 			chatChangedAt = now;
 			return null;
 		}
 		if (now - chatChangedAt < CHAT_SETTLE_MILLIS) return null;
+		if (chatShaft.corpses().isEmpty() && now - chatSince < CHAT_CORPSES_MILLIS) return null;
 		chatShaft = null;
 		return chatLine(shown.text());
 	}
