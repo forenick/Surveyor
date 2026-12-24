@@ -80,6 +80,7 @@ class TunnelSavedTest {
 	void oldLinesHaveNoTunnelNumbers() throws Exception {
 		int lines = 0;
 		for (Path dir : OldSaves.withFile("mining.jsonl")) {
+			if (dir.endsWith("0.30.0-alpha.175")) continue;
 			for (MiningEntry entry : OldSaves.mining(dir)) {
 				lines++;
 				assertNull(entry.blocks());
@@ -92,8 +93,8 @@ class TunnelSavedTest {
 		}
 		int shafts = 0;
 		for (Path dir : OldSaves.withFile("journal.jsonl")) {
-			// this one has cold saved
-			if (dir.endsWith("0.30.0-alpha.167")) continue;
+			// these have cold saved
+			if (dir.endsWith("0.30.0-alpha.167") || dir.endsWith("0.30.0-alpha.175")) continue;
 			for (JournalEntry entry : OldSaves.lines(dir.resolve("journal.jsonl"), JournalEntry.class, e -> e.shaftId() != null)) {
 				if (entry.mining() == null) continue;
 				shafts++;
