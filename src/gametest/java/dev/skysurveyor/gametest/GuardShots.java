@@ -63,6 +63,8 @@ final class GuardShots {
 		typeAndClose(context, first(TextBoxComponent.class), "late label");
 		if (!Surveyor.SETTINGS.get().portal().labelText().equals("late label")) throw new AssertionError("The portal label lost its last edit");
 		openSettings(context, "Coins");
+		clickLabel(context, "Bazaar tax");
+		context.waitTicks(3);
 		String tax = String.valueOf(before.money().bazaarTax());
 		typeAndClose(context, r -> boxWith(r, tax), "3");
 		if (Surveyor.SETTINGS.get().money().bazaarTax() != 3) throw new AssertionError("The Bazaar tax lost its last edit");
