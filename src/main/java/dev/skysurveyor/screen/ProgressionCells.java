@@ -3,9 +3,6 @@ package dev.skysurveyor.screen;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.wispforest.owo.ui.component.LabelComponent;
-import io.wispforest.owo.ui.core.HorizontalAlignment;
-import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.gui.Font;
 
 import dev.skysurveyor.Surveyor;
@@ -17,7 +14,6 @@ import dev.skysurveyor.progression.ProgressionList.UseRow;
 import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.progression.Valued;
 
-import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class ProgressionCells {
 	static final int PAD = 6;
@@ -55,13 +51,6 @@ final class ProgressionCells {
 
 	static Double payback(Valued v) {
 		return v.payback() == null || v.payback() == 0 ? null : v.payback();
-	}
-
-	static LabelComponent cell(String text, int width) {
-		LabelComponent l = label(text);
-		l.horizontalSizing(Sizing.fixed(width));
-		l.horizontalTextAlignment(HorizontalAlignment.RIGHT);
-		return l;
 	}
 
 	static Boolean hotm(Row r) {

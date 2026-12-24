@@ -22,7 +22,6 @@ import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.CoinBreakdown.Source;
 import dev.skysurveyor.money.Coins;
-import dev.skysurveyor.settings.JournalSettings.ChartType;
 import dev.skysurveyor.util.Format;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
@@ -51,11 +50,11 @@ record StatsLists(PageHost host, Metrics look, JournalData.Stats range, JournalD
 	}
 
 	private FlowLayout chart(StatsBars chart, int plot) {
-		return BarChart.of(font(), chart.bars(), chart.look(), room, new BarChart.Size(plot, true), host::openSession);
+		return BarChart.of(font(), chart.bars(), chart.look(), room, plot, host::openSession);
 	}
 
 	private StatsBars.Style style(int colour) {
-		return new StatsBars.Style(ChartType.BARS, colour, 0, AVERAGE, allTime ? "all-time avg" : "avg");
+		return new StatsBars.Style(colour, AVERAGE, allTime ? "all-time avg" : "avg");
 	}
 
 	private static FlowLayout title(String text, String average, StatsBars chart) {

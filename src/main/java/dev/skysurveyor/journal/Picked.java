@@ -100,11 +100,6 @@ public final class Picked<K> {
 		return Click.CLEARED;
 	}
 
-	public void pickOne(K key) {
-		keys = new LinkedHashSet<>(List.of(key));
-		anchor = key;
-	}
-
 	public void pickAll(Collection<K> all, boolean ctrl) {
 		keys = ctrl ? with(keys, all) : new LinkedHashSet<>(all);
 		anchor = null;

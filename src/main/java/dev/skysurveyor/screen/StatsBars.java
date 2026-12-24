@@ -11,7 +11,6 @@ import dev.skysurveyor.money.ChartTips;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.Worth;
-import dev.skysurveyor.settings.JournalSettings.ChartType;
 import dev.skysurveyor.util.Format;
 
 import static dev.skysurveyor.screen.JournalText.clock;
@@ -23,7 +22,7 @@ record StatsBars(List<BarChart.Bar> bars, BarChart.Look look) {
 	private static final int LOSS = 0xCCFF5555;
 
 	// the average's line and what it's called
-	record Style(ChartType type, int bar, int line, int average, String legend) {
+	record Style(int bar, int average, String legend) {
 	}
 
 	static StatsBars spawn(List<SessionSummary> oldestFirst, Long average, Style style) {
@@ -33,7 +32,7 @@ record StatsBars(List<BarChart.Bar> bars, BarChart.Look look) {
 			bars.add(new BarChart.Bar(session, session.averageSearchMillis() / 1000.0, style.bar(), List.of(when(session),
 					Component.literal("§7Avg spawn " + JournalText.spawn(session.averageSearchMillis()) + " §7over " + session.timedSpawns() + " shafts"))));
 		}
-		return new StatsBars(bars, new BarChart.Look(style.type(), style.line(), ChartAxis.SPAWN_STEPS, seconds -> ChartAxis.seconds(Math.round(seconds)),
+		return new StatsBars(bars, new BarChart.Look(ChartAxis.SPAWN_STEPS, seconds -> ChartAxis.seconds(Math.round(seconds)),
 				average == null ? null : average / 1000.0, style.average(), "§fWhite line§7: " + style.legend(), ChartTips.spawn(oldestFirst), "§8No timed spawns yet"));
 	}
 
@@ -48,7 +47,7 @@ record StatsBars(List<BarChart.Bar> bars, BarChart.Look look) {
 			if (rate != null) bars.add(new BarChart.Bar(session, rate, Math.round(rate) < 0 ? LOSS : style.bar(), coinTip(session, worth)));
 		}
 		String empty = money.money().total() == null ? "§8No prices yet" : "§8Needs a session of " + JournalStats.MIN_RATE_MILLIS / 60_000 + "+ minutes";
-		return new StatsBars(bars, new BarChart.Look(style.type(), style.line(), ChartAxis.COIN_STEPS, Coins::whole, money.perHour(), style.average(),
+		return new StatsBars(bars, new BarChart.Look(ChartAxis.COIN_STEPS, Coins::whole, money.perHour(), style.average(),
 				"§fWhite line§7: " + style.legend(), ChartTips.coins(sessionCoins, money.moneyMillis()), empty));
 	}
 

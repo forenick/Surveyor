@@ -66,7 +66,7 @@ final class ShaftCells {
 					: entry.metal() != null ? entry.metal().in(metalTier) : null;
 			case "coins" -> coins;
 			case "eff" -> Efficiency.shown(entry.mining());
-			case "campfire" -> campfires(entry) == 0 ? null : campfires(entry);
+			case "campfire" -> JournalStats.campfireCount(entry) == 0 ? null : JournalStats.campfireCount(entry);
 			case "exit" -> JournalText.exit(entry).substring(2);
 			case "mayhem" -> entry.mayhemBuffs().isEmpty() ? null : mayhem(entry).substring(2);
 			case "cold" -> entry.coldAtExit();
@@ -78,17 +78,9 @@ final class ShaftCells {
 		};
 	}
 
-	static int campfires(JournalEntry entry) {
-		return JournalStats.campfireCount(entry);
-	}
-
 	static String mayhem(JournalEntry entry) {
 		if (entry.mayhemBuffs().isEmpty()) return NONE;
 		return "§e" + String.join(", ", entry.mayhemBuffs().stream().map(buff -> MAYHEM.getOrDefault(buff, buff)).toList());
-	}
-
-	static String cold(JournalEntry entry) {
-		return JournalText.cold(entry);
 	}
 
 	static String pristine(JournalEntry entry) {

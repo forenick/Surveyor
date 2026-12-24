@@ -143,7 +143,7 @@ public final class Parts {
 		return row;
 	}
 
-	// the older screens' dark grey is hard to read on a see-through panel
+	// §8 is hard to read on a see-through panel
 	static String readable(String text) {
 		return text.startsWith("§8") ? "§7" + text.substring(2) : text;
 	}

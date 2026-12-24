@@ -6,10 +6,8 @@ import java.util.List;
 import java.util.function.UnaryOperator;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
-import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
@@ -168,26 +166,6 @@ final class GuideChecks {
 		row.child(label(go.value()));
 		clickable(row, "guide check", go.click());
 		return row;
-	}
-
-	void open(FlowLayout box, int width) {
-		LabelComponent title = label(ScreenParts.clip(font(), "§7" + title(), width));
-		title.margins(Insets.vertical(2));
-		box.child(title);
-		box.child(GuideSide.divider());
-		if (preview == null) {
-			for (FlowLayout row : leftOut(width)) box.child(row);
-		} else {
-			for (FlowLayout row : changes()) box.child(row);
-		}
-		box.child(GuideSide.divider());
-		FlowLayout buttons = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
-		buttons.gap(BUTTON_GAP);
-		for (ButtonComponent button : preview == null ? List.of(back()) : List.of(leaveOut(), back())) {
-			button.horizontalSizing(Sizing.fill(100));
-			buttons.child(button);
-		}
-		box.child(buttons);
 	}
 
 	String title() {

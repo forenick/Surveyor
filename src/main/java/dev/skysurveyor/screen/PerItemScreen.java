@@ -264,7 +264,7 @@ public final class PerItemScreen extends OwoScreen {
 		FlowLayout slot = UIContainers.horizontalFlow(Sizing.fixed(RESET), Sizing.fixed(RESET));
 		slot.margins(Insets.right(RESET_GAP));
 		if (!own.follows()) {
-			IconButton reset = new IconButton(Component.empty(), RESET_ICON, 8, 8, b -> change(r -> r.with(key, Rule.FOLLOW)));
+			IconButton reset = new IconButton(RESET_ICON, b -> change(r -> r.with(key, Rule.FOLLOW)));
 			reset.horizontalSizing(Sizing.fixed(RESET));
 			reset.verticalSizing(Sizing.fixed(RESET));
 			reset.tooltip(Component.literal("Reset"));

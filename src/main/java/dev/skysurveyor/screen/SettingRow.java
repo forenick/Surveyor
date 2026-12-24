@@ -11,7 +11,6 @@ import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 import dev.skysurveyor.settings.Setting;
@@ -44,7 +43,7 @@ final class SettingRow extends PickRow {
 		this.setting = setting;
 		this.width = width;
 		pad = look.cellPad();
-		reset = new IconButton(Component.empty(), RESET_ICON, 8, 8, b -> host.apply(setting::reset));
+		reset = new IconButton(RESET_ICON, b -> host.apply(setting::reset));
 		reset.sizing(Sizing.fixed(RESET), Sizing.fixed(RESET));
 		reset.margins(Insets.left(GAP));
 		ScreenParts.tip(reset, List.of("§fReset to " + setting.defaultText()));

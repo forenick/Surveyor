@@ -28,7 +28,7 @@ import dev.skysurveyor.journal.StatsRange;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
-// the Calculator of the new screen: the picked cell is its answer, on the other views what the green ones make
+// the picked cell is its answer, on the other views what the green ones make
 final class CalculatorPage implements Page {
 	private static final int NOTICE_GAP = 3;
 	private static final int CHECKS_TOP = 6;
@@ -314,7 +314,7 @@ final class CalculatorPage implements Page {
 
 	@Override
 	public List<Help> help() {
-		return GuideHelp.brief(Surveyor.SETTINGS.get().calculator().legacy()).stream().map(block -> new Help(block.title(), "§7" + String.join("\n", block.lines()))).toList();
+		return GuideHelp.blocks(Surveyor.SETTINGS.get().calculator().legacy()).stream().map(block -> new Help(block.title(), "§7" + String.join("\n", block.lines()))).toList();
 	}
 
 	@Override

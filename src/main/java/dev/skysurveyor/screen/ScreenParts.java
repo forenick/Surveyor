@@ -11,12 +11,9 @@ import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import io.wispforest.owo.ui.component.BoxComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
-import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.ParentUIComponent;
@@ -155,10 +152,6 @@ public final class ScreenParts {
 		x.child(label(text));
 		clickable(x, what, close);
 		return x;
-	}
-
-	static BoxComponent divider() {
-		return UIComponents.box(Sizing.fill(100), Sizing.fixed(1)).color(Color.ofArgb(0x1FFFFFFF)).fill(true);
 	}
 
 	static void applyTooltip(UIComponent component, List<Component> tooltip) {

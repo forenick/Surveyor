@@ -1,4 +1,7 @@
-- New look to try with `/sv new`: pages in a sidebar, one list, and what it comes down to on the right.
+- New look for the whole mod: pages in a sidebar, one list, and what it comes down to on the right.
+- Overview is now called Sessions, Progression is Upgrades, and HOTM has its own page.
+- The sidebar stays folded and an open session keeps its Details open if you left them that way.
+- The session list shows fewer columns by default. Columns you picked yourself stay.
 - Point at a session to see what you mined, its corpse loot and its numbers.
 - The Calculator shows a picture of the shaft you picked.
 - Looks settings for how dark the menus and HUD boxes are, and the highlight colour.
@@ -8,6 +11,7 @@
 - Upgrades shows the picked upgrade's gain, price and payback on the right.
 - Owned upgrades are listed per item.
 - HOTM has the planner's chest where `/hotm` opens, with the plan and your saved trees beside it.
+- The Math screen, reports and the smaller screens follow the menu background setting too.
 - HOTM planner title readable in packs with a see-through chest.
 - Edit HUD has one panel instead of a toolbar and a panel, with all your boxes in a list. It moves to the other side when the box you picked is under it.
 - Ready-made boxes are under `+ New box` in Edit HUD.

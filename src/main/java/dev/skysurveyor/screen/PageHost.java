@@ -23,30 +23,19 @@ interface PageHost {
 	void openShaft(JournalEntry entry);
 
 	// Stats on just the picked sessions
-	default void openPickedStats() {
-	}
+	void openPickedStats();
 
 	// what the mouse points at changed, so the answer is about something else now
-	default void answerChanged() {
-	}
+	void answerChanged();
 
 	// on a narrow screen: what's under the answer takes the list's place
-	default void showDetails() {
-	}
+	void showDetails();
 
-	default FocusHandler focus() {
-		return null;
-	}
+	FocusHandler focus();
 
-	default Metrics look() {
-		return null;
-	}
+	Metrics look();
 
-	default boolean wide() {
-		return true;
-	}
+	boolean wide();
 
-	default int margin() {
-		return ScreenParts.PADDING;
-	}
+	int margin();
 }

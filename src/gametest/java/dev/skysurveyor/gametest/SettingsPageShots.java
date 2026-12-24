@@ -28,7 +28,7 @@ import dev.skysurveyor.sound.AlertSound;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
 
-// Settings of the new screen, driven the way a player uses it
+// Settings, driven the way a player uses it
 final class SettingsPageShots {
 	private static final String NAME = "ui-settings-";
 

@@ -1,10 +1,6 @@
 package dev.skysurveyor.screen;
 
 
-import io.wispforest.owo.ui.component.LabelComponent;
-import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.container.UIContainers;
-import io.wispforest.owo.ui.core.Sizing;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.progression.Gear;
@@ -13,7 +9,6 @@ import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.ProgressionList.Row;
 import dev.skysurveyor.progression.ProgressionList.UpgradeRow;
 
-import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class UpgradeMarks {
 	static final String DONT_HAVE = "I don't have this";
@@ -45,15 +40,5 @@ final class UpgradeMarks {
 
 	static String about(UpgradeRow up) {
 		return (up.name() + " " + up.where()).strip() + ": ";
-	}
-
-	static FlowLayout kv(String key, String value) {
-		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		row.gap(6);
-		LabelComponent name = label("§7" + key);
-		name.horizontalSizing(Sizing.expand());
-		row.child(name);
-		row.child(label(value));
-		return row;
 	}
 }

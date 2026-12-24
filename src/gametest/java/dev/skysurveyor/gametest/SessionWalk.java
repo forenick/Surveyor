@@ -17,7 +17,7 @@ import dev.skysurveyor.screen.SurveyorScreen;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
 
-// what a session can hold besides plain shafts, on the new screen and while it's open
+// what a session can hold besides plain shafts, also while it's open
 final class SessionWalk {
 	private static final long FLASK_SESSION = 1795111426658L;
 	private static final Map<String, Long> GEMS = Map.of("Flawed Jade Gemstone", 9_000L);
@@ -90,7 +90,7 @@ final class SessionWalk {
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 		shown(context, button("Copy card"), "the session after Esc on the card");
-		shown(context, button("< Sessions"), "the new screen after Esc on the card");
+		shown(context, button("< Sessions"), "the session after Esc on the card");
 	}
 
 	private static void columnDrag(ClientGameTestContext context, String end) {

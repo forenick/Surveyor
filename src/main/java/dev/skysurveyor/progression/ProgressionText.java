@@ -168,11 +168,6 @@ public final class ProgressionText {
 		return out;
 	}
 
-	public static String rarity(String tier) {
-		String c = tier == null ? null : RARITY.get(tier);
-		return c == null ? "§f" : c;
-	}
-
 	public static String chipColour(ProgressionList.Chip chip) {
 		return statColour(chip.stats().getFirst());
 	}

@@ -64,7 +64,6 @@ final class GuideBoxes {
 	private final PageHost host;
 	private final List<Field> fields = new ArrayList<>();
 	private final Map<String, String> unread = new HashMap<>(); // text a box couldn't read, kept so it stays there in red
-	private boolean needsRehome;
 	private String editingKey;
 	private String refocus;
 
@@ -74,7 +73,6 @@ final class GuideBoxes {
 
 	void beforeBuild() {
 		fields.clear();
-		needsRehome = true;
 	}
 
 	boolean open(Spot spot) {
@@ -209,10 +207,6 @@ final class GuideBoxes {
 		fields.clear();
 	}
 
-	boolean any() {
-		return !fields.isEmpty();
-	}
-
 	void saveTyped() {
 		for (Field field : fields) {
 			String key = field.spot.key();
@@ -231,14 +225,6 @@ final class GuideBoxes {
 			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped(key, value)));
 		}
 		fields.clear();
-	}
-
-	void rehome() {
-		if (!needsRehome) return;
-		needsRehome = false;
-		for (Field field : fields) {
-			if (!field.box.isFocused()) ScreenParts.rehome(field.box);
-		}
 	}
 
 	// the rebuild saves what's typed, so all this has to notice is a box losing focus

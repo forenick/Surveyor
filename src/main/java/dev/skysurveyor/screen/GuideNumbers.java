@@ -73,7 +73,7 @@ final class GuideNumbers {
 
 	List<String> tipOf(NumberId id, Num num) {
 		List<String> tip = rowTip(id, num);
-		if (!num.older() && Learner.followsRange(id, num.source(), minedShafts())) tip.add("§8Follows the range at the top");
+		if (!num.older() && Learner.followsRange(id, num.source(), CalculatorParts.minedShafts())) tip.add("§8Follows the range at the top");
 		if (id != NumberId.SPAWN_GEM) return tip;
 		ShaftNames names = ShaftNames.defaults();
 		String gem = yours.spawnGem();
@@ -83,10 +83,6 @@ final class GuideNumbers {
 		else if (picked) tip.add(at++, "§7" + id.format(num.value()) + " of your " + names.colorCode(gem) + names.name(gem) + "§7 portals give that gem");
 		tip.add(at, picked ? "§eSpawn gem picked by you, pick Tracked to undo" : "§8Click the gem to pick your own");
 		return tip;
-	}
-
-	private static int minedShafts() {
-		return Surveyor.SETTINGS.get().calculator().minedShafts().count();
 	}
 
 	private static AverageSpawn averageSpawn() {
@@ -243,9 +239,9 @@ final class GuideNumbers {
 				if (id.sample() == NumberId.Sample.EVERY_SHAFT) lines.add("§8From every shaft you have, whatever the range");
 				FreezeClock.Prior cold = num.cold();
 				if (cold != null) {
-					lines.add("§8" + (minedShafts() > 0 ? "Your newest" : "Your") + " shafts that got cold enough:");
+					lines.add("§8" + (CalculatorParts.minedShafts() > 0 ? "Your newest" : "Your") + " shafts that got cold enough:");
 					lines.add("§8" + cold.mix());
-				} else if (num.older() || id.sample() == NumberId.Sample.MINED && minedShafts() > 0) {
+				} else if (num.older() || id.sample() == NumberId.Sample.MINED && CalculatorParts.minedShafts() > 0) {
 					lines.add("§8Your newest mined shafts, whatever the range");
 				}
 			}

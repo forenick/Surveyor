@@ -4,7 +4,6 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.gui.Font;
 
@@ -22,11 +21,6 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 
 // the goal over the upgrade list: its bar, coins and time left
 final class GoalStrip {
-	@FunctionalInterface
-	interface Icons {
-		UIComponent icon(String id, String name, int size);
-	}
-
 	private static final int STRIP = 23;
 	private static final int STRIP_GAP = 7;
 	private static final int BAR_WIDE = 180;
@@ -45,7 +39,7 @@ final class GoalStrip {
 		return goal + " " + (status == null ? "" : String.join(" ", numbers(status)));
 	}
 
-	static FlowLayout of(Goal goal, ProgressionList.Result result, int width, Font font, Icons icons, Runnable cleared) {
+	static FlowLayout of(Goal goal, ProgressionList.Result result, int width, Font font, ItemIcons icons, Runnable cleared) {
 		FlowLayout strip = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.fixed(STRIP));
 		strip.surface(Parts.ROW);
 		strip.padding(Insets.horizontal(PAD));
@@ -69,7 +63,7 @@ final class GoalStrip {
 		if (bar < BAR_MIN) bar = room - STRIP_GAP - 40 >= BAR_MIN ? BAR_MIN : 0;
 		int nameRoom = room - (bar > 0 ? bar + STRIP_GAP : 0);
 		strip.child(label(word));
-		strip.child(icons.icon(icon, iconName, ICON));
+		strip.child(icons.sized(icon, iconName, ICON));
 		strip.child(label(ScreenParts.clip(font, "§f" + name, nameRoom)));
 		if (bar > 0) strip.child(bar(bar, status == null || status.fraction() == null ? 0 : status.fraction()));
 		strip.child(label(have));

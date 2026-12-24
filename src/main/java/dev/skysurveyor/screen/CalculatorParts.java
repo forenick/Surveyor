@@ -10,7 +10,6 @@ import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 import dev.skysurveyor.Surveyor;
@@ -73,15 +72,11 @@ final class CalculatorParts {
 		UIComponent icon = icon(Mark.START);
 		icon.margins(Insets.top(2));
 		row.child(icon);
-		row.child(helpText(progress.line(), width - ICON - 4));
+		LabelComponent text = label(progress.line());
+		text.horizontalSizing(Sizing.fixed(width - ICON - 4));
+		row.child(text);
 		tip(row, progress.hover());
 		return row;
-	}
-
-	private static LabelComponent helpText(String text, int width) {
-		LabelComponent label = label(text);
-		label.horizontalSizing(Sizing.fixed(width));
-		return label;
 	}
 
 	static boolean anyTyped(YourNumbers yours) {
@@ -91,7 +86,7 @@ final class CalculatorParts {
 
 	static ButtonComponent cellsButton(PageHost host) {
 		boolean on = Surveyor.SETTINGS.get().calculator().legacy();
-		IconButton button = new IconButton(Component.empty(), on ? CELLS_ON_ICON : CELLS_ICON, 8, 8, b -> Guard.run("legacy cells", () -> {
+		IconButton button = new IconButton(on ? CELLS_ON_ICON : CELLS_ICON, b -> Guard.run("legacy cells", () -> {
 			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withLegacyCells(!on)));
 			host.rebuild(true);
 		}));

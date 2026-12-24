@@ -20,8 +20,6 @@ class PickedTest {
 		picked.down("b", false, false, ROWS);
 		assertEquals(Click.EMPTY, picked.up());
 		assertTrue(picked.isEmpty());
-		picked.pickOne("b");
-		assertEquals(Set.of("b"), picked.keys());
 	}
 
 	@Test

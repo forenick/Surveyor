@@ -126,17 +126,11 @@ record StatsParts(Metrics look, JournalData data, JournalData.Stats range, boole
 			EfficiencyStats.Type mined = efficiency.get(type);
 			FlowLayout percent = number(mined == null ? "§7-" : "§f" + Format.percent(mined.all().median()), COUNT);
 			FlowLayout row = row(label(names.colorCode(type) + names.name(type)), percent, number(each == null ? "§7-" : CoinBreakdown.coins(each.each()), widest));
-			if (each != null) ScreenParts.withTips(row, TooltipLines.of(typeCoins(type, each, made, names)));
+			if (each != null) ScreenParts.withTips(row, TooltipLines.of(CoinBreakdown.shaftType(names.name(type), each, made > 0 ? Math.max(0, each.coins()) / made : null, variant -> names.coloredName(type, variant))));
 			if (mined != null) tip(each == null ? row : percent, StatsText.efficiency(mined, names));
 			part.child(row);
 		});
 		return part;
-	}
-
-	// the older page says which part of its row shows the share, there's no such bar here
-	private static List<String> typeCoins(String type, MoneyStats.TypeCoins coins, double made, ShaftNames names) {
-		return StatsText.typeCoins(type, coins, made > 0 ? Math.max(0, coins.coins()) / made : null, names).stream()
-				.map(line -> line.replace(" §8(the bar)", "")).toList();
 	}
 
 	FlowLayout mining() {

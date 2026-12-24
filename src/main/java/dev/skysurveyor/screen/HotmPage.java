@@ -37,6 +37,7 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 
 // the HOTM planner: the chest where the game opens it, the plan right of it
 final class HotmPage implements Page {
+	private static final String SAVED = "Saved trees";
 	private static final int CARD = 226;
 	private static final int EDGE = 4; // rows are this much wider than the text over them
 	private static final int STEP = 14;
@@ -198,7 +199,7 @@ final class HotmPage implements Page {
 				host.rebuild(true);
 			}));
 		}
-		buttons.add(Parts.button(HotmSavesPopup.TITLE, () -> show(Shown.SAVES)));
+		buttons.add(Parts.button(SAVED, () -> show(Shown.SAVES)));
 		buttons(foot, buttons);
 	}
 
@@ -305,7 +306,7 @@ final class HotmPage implements Page {
 	}
 
 	private void saves(FlowLayout top, FlowLayout middle, FlowLayout foot) {
-		top.child(Parts.pair("§f" + HotmSavesPopup.TITLE, ""));
+		top.child(Parts.pair("§f" + SAVED, ""));
 		middle.margins(Insets.top(GAP));
 		Map<String, Map<String, Integer>> trees = plans.saved();
 		trees.forEach((tree, levels) -> middle.child(tree(tree, levels)));

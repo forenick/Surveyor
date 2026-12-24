@@ -130,10 +130,6 @@ final class StatsText {
 		return mined.types().entrySet().stream().sorted((a, b) -> Double.compare(b.getValue().each(), a.getValue().each())).toList();
 	}
 
-	static List<String> typeCoins(String type, MoneyStats.TypeCoins coins, Double share, ShaftNames names) {
-		return CoinBreakdown.shaftType(names.name(type), coins, share, variant -> names.coloredName(type, variant));
-	}
-
 	static String brief(double value) {
 		return HudFormat.format(HudValue.Kind.INTEGER, 1, Math.round(value));
 	}

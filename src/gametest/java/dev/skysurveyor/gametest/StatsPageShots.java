@@ -26,7 +26,7 @@ import dev.skysurveyor.settings.JournalSettings.ChartType;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
 
-// Stats on the new screen, and everything on it that has to keep working
+// Stats and everything on it that has to keep working
 final class StatsPageShots {
 	private StatsPageShots() {
 	}

@@ -57,7 +57,7 @@ final class ShaftColumns {
 			case "campfire" -> campfire(entry);
 			case "exit" -> JournalText.exit(entry);
 			case "mayhem" -> ShaftCells.mayhem(entry);
-			case "cold" -> ShaftCells.cold(entry);
+			case "cold" -> JournalText.cold(entry);
 			case "pristine" -> ShaftCells.pristine(entry);
 			case "scrap" -> ShaftCells.scrap(entry);
 			case "blocks" -> ShaftCells.blocks(entry);
@@ -87,7 +87,7 @@ final class ShaftColumns {
 	}
 
 	private static String campfire(JournalEntry entry) {
-		int count = ShaftCells.campfires(entry);
+		int count = JournalStats.campfireCount(entry);
 		if (count == 0) return "§7-";
 		if (entry.campfireColds() == null || entry.campfireColds().isEmpty()) return "§f" + count;
 		String colds = String.join("§7, ", entry.campfireColds().stream().map(cold -> cold == null ? "§7?" : "§b" + cold + "❄").toList());

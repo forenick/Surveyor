@@ -6,8 +6,11 @@ import java.util.List;
 import java.util.Set;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.CursorStyle;
+import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
 import net.minecraft.client.gui.Font;
 
@@ -25,15 +28,15 @@ final class SetupWorth {
 	private SetupWorth() {
 	}
 
-	static List<UIComponent> rows(ProgressionList.Result result, int width, Font font, String faint, Runnable changed) {
+	static List<UIComponent> rows(ProgressionList.Result result, int width, Font font, Runnable changed) {
 		List<UIComponent> out = new ArrayList<>();
 		SetupCost.Worth worth = result.worth();
 		for (SetupCost.Group g : result.breakdown()) {
 			boolean open = opened.contains(g.name());
 			boolean parts = g.items().size() > 1;
-			String share = worth.coins() > 0 ? " " + faint + Math.round(100 * g.coins() / worth.coins()) + "%" : "";
+			String share = worth.coins() > 0 ? " §7" + Math.round(100 * g.coins() / worth.coins()) + "%" : "";
 			String name = parts ? (open ? "▼ " : "▶ ") + g.name() : g.name();
-			FlowLayout row = UpgradeMarks.kv(ScreenParts.clip(font, name, width - 70), ProgressionText.GOLD + ProgressionText.price(g.coins()) + share);
+			FlowLayout row = kv(ScreenParts.clip(font, name, width - 70), ProgressionText.GOLD + ProgressionText.price(g.coins()) + share);
 			if (parts) {
 				row.cursorStyle(CursorStyle.POINTER);
 				row.mouseDown().subscribe((event, doubleClick) -> {
@@ -48,10 +51,20 @@ final class SetupWorth {
 			out.add(row);
 			if (!open || !parts) continue;
 			for (SetupCost.Item item : g.items()) {
-				out.add(UpgradeMarks.kv(ScreenParts.clip(font, "  " + item.plain().name(), width - 50), faint + ProgressionText.price(item.coins())));
+				out.add(kv(ScreenParts.clip(font, "  " + item.plain().name(), width - 50), "§7" + ProgressionText.price(item.coins())));
 			}
 		}
-		if (worth.uncounted() > 0) out.add(label(faint + worth.uncounted() + (worth.uncounted() == 1 ? " item" : " items") + " not counted"));
+		if (worth.uncounted() > 0) out.add(label("§7" + worth.uncounted() + (worth.uncounted() == 1 ? " item" : " items") + " not counted"));
 		return out;
+	}
+
+	private static FlowLayout kv(String key, String value) {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		row.gap(6);
+		LabelComponent name = label("§7" + key);
+		name.horizontalSizing(Sizing.expand());
+		row.child(name);
+		row.child(label(value));
+		return row;
 	}
 }

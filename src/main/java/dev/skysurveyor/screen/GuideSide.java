@@ -6,7 +6,6 @@ import java.util.List;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
-import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.Minecraft;
@@ -39,10 +38,8 @@ import static dev.skysurveyor.screen.ScreenParts.tip;
 final class GuideSide {
 	static final int ROW = 13;
 	static final int PAD = 6;
-	static final int DIVIDER = 9;
 	private static final int LAYOUT_GAP = 6;
 	private static final int TITLES = 11;
-	private static final int LINE = 0x24FFFFFF;
 	private static final int TIP_WIDTH = 220;
 	static final String NO_PRICE = "§7No price for its gems yet";
 
@@ -84,13 +81,6 @@ final class GuideSide {
 		FlowLayout row = row(t, click);
 		row.verticalSizing(Sizing.fixed(look.line()));
 		return row;
-	}
-
-	static FlowLayout divider() {
-		FlowLayout line = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
-		line.surface((graphics, c) -> graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), LINE));
-		line.margins(Insets.vertical(DIVIDER / 2));
-		return line;
 	}
 
 	// without a click the last row is only a number

@@ -270,7 +270,7 @@ public final class PortalScreen extends OwoScreen {
 	private FlowLayout resetSlot(Predicate<PortalSettings> changed, Consumer<Edit> toDefault) {
 		FlowLayout slot = UIContainers.horizontalFlow(Sizing.fixed(RESET), Sizing.fixed(RESET));
 		slot.margins(Insets.left(RESET_GAP));
-		IconButton button = new IconButton(Component.empty(), RESET_ICON, 8, 8, b -> {
+		IconButton button = new IconButton(RESET_ICON, b -> {
 			picking = null;
 			edit(toDefault, true);
 		});

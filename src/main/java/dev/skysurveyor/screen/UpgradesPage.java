@@ -202,7 +202,7 @@ final class UpgradesPage implements Page, UpgradeList.Host {
 		}
 		Goal goal = Surveyor.PROGRESSION.goal();
 		if (goal != null) {
-			FlowLayout strip = GoalStrip.of(goal, result, width, font, icons::sized, () -> host.rebuild(true));
+			FlowLayout strip = GoalStrip.of(goal, result, width, font, icons, () -> host.rebuild(true));
 			strip.margins(Insets.top(look.pad() / 2));
 			ScreenParts.clickable(strip, "upgrades goal", () -> pick(goal.id(), goal.tier()));
 			out.child(strip);
@@ -289,7 +289,7 @@ final class UpgradesPage implements Page, UpgradeList.Host {
 				body.gap(3);
 				body.margins(Insets.top(PANEL_TOP));
 				int width = host.wide() ? host.look().card() - 2 * AnswerView.PAD : host.screen().width / 2;
-				SetupWorth.rows(result, width, font, "§7", () -> host.rebuild(true)).forEach(body::child);
+				SetupWorth.rows(result, width, font, () -> host.rebuild(true)).forEach(body::child);
 			}, List.of(Parts.button("Done", this::closePanels)));
 		}
 		if (!menusOpen) return null;

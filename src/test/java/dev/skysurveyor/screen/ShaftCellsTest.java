@@ -6,6 +6,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.mining.MiningStats;
 
 import static dev.skysurveyor.journal.EntryBuilder.entry;
@@ -21,11 +22,11 @@ class ShaftCellsTest {
 				.mining(stats().millis(650_000).setup(0).blocks(1000).spread(0).block("lime_stained_glass").ticks(13.0).noBoost().blockTicks(13.0)
 						.boostBlocks(250).build()).build();
 		assertEquals(List.of("§bFroze", "§eCooldown", "§b100", "§d1,234", "§f2", "§f1,000", "§f25%"),
-				List.of(JournalText.exit(full), ShaftCells.mayhem(full), ShaftCells.cold(full), ShaftCells.pristine(full),
+				List.of(JournalText.exit(full), ShaftCells.mayhem(full), JournalText.cold(full), ShaftCells.pristine(full),
 						ShaftCells.scrap(full), ShaftCells.blocks(full), ShaftCells.boost(full)));
 		JournalEntry bare = entry().shaftId("JADE_1").exit("BYE").mayhemBuffs(List.of()).build();
 		assertEquals(List.of("§7Left", "§8-", "§8-", "§8-", "§8-", "§8-", "§8-"),
-				List.of(JournalText.exit(bare), ShaftCells.mayhem(bare), ShaftCells.cold(bare), ShaftCells.pristine(bare),
+				List.of(JournalText.exit(bare), ShaftCells.mayhem(bare), JournalText.cold(bare), ShaftCells.pristine(bare),
 						ShaftCells.scrap(bare), ShaftCells.blocks(bare), ShaftCells.boost(bare)));
 		assertEquals("§eSome new buff", ShaftCells.mayhem(entry().mayhemBuffs(List.of("Some new buff")).build()));
 		assertEquals("§7Warped", JournalText.exit(entry().exit("WARP").build()));
@@ -104,8 +105,8 @@ class ShaftCellsTest {
 
 	@Test
 	void campfiresPlacedOrUsed() {
-		assertEquals(0, ShaftCells.campfires(entry().build()));
-		assertEquals(2, ShaftCells.campfires(entry().campfiresAt(List.of(1L, 2L)).campfireColds(List.of(-50)).build()));
-		assertEquals(3, ShaftCells.campfires(entry().campfiresAt(List.of(1L)).campfireColds(Arrays.asList(-50, null, -70)).build()));
+		assertEquals(0, JournalStats.campfireCount(entry().build()));
+		assertEquals(2, JournalStats.campfireCount(entry().campfiresAt(List.of(1L, 2L)).campfireColds(List.of(-50)).build()));
+		assertEquals(3, JournalStats.campfireCount(entry().campfiresAt(List.of(1L)).campfireColds(Arrays.asList(-50, null, -70)).build()));
 	}
 }
