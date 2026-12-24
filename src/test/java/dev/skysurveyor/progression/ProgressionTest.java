@@ -348,6 +348,28 @@ class ProgressionTest {
 	}
 
 	@Test
+	void aWeakerBoostWithLessGemSpeedIsTheSameInOneOrTwoSteps() {
+		Valued.Player p = new Valued.Player(r19(), r19Context(), R19_PRICES, GAME, DATA, Rules.State.NONE);
+		Map<String, Double> gems = Map.of("mining_speed", -5000.0, "gem_speed", -600.0);
+		Map<String, Double> level = Map.of("msb_level", -1.0);
+		Map<String, Double> both = new HashMap<>(gems);
+		both.putAll(level);
+		double left = r19Context().boostGemSpeed() - 600;
+		double stat = 120_000 / 11.0 - r19Context().boostGemSpeed() - 5000;
+		double ticks = 120_000 / (stat * GAME.boostX(2) + left);
+		assertEquals(ticks, p.with(both).get(NumberId.BOOST_TICKS), 1e-9);
+		assertEquals(ticks, p.after(gems).with(level).get(NumberId.BOOST_TICKS), 1e-9);
+	}
+
+	@Test
+	void shaftSpeedLeavesTheSpawnTimeAlone() {
+		Map<String, Double> cooldown = Map.of("cooldown_reduction", -10.0);
+		double spawn = StatMap.apply(r19(), cooldown, r19Context(), GAME, DATA).get(NumberId.SPAWN);
+		YourNumbers both = StatMap.apply(r19(), Map.of("cooldown_reduction", -10.0, "shaft:mining_speed", -3000.0), r19Context(), GAME, DATA);
+		assertEquals(spawn, both.get(NumberId.SPAWN), 1e-9);
+	}
+
+	@Test
 	void sharesNeverGoUnderZero() {
 		YourNumbers less = StatMap.apply(r19(), Map.of("gemstone_spread", -40.0, "pristine", -20.0), r19Context(), GAME, DATA);
 		assertEquals(0, less.get(NumberId.SPREAD));

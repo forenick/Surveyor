@@ -142,7 +142,6 @@ public final class WebSetsTool {
 			JsonObject s = new JsonObject();
 			s.addProperty("gems_per_block", round(run.numbers().get(NumberId.GEMS_PER_BLOCK)));
 			s.addProperty("tunnel_gems_per_block", round(run.tunnel().gemsPerBlock()));
-			s.addProperty("gem_share", round(run.tunnel().gemShare()));
 			s.add("per_spawn", object(items.get(NumberId.COINS_PER_SPAWN)));
 			s.add("per_minute", object(items.get(NumberId.OTHER)));
 			states.add(state.name(), s);
@@ -212,17 +211,23 @@ public final class WebSetsTool {
 
 	private WebGear gear() {
 		Upgrades all = Upgrades.defaults();
-		// a player swaps trees between the tunnels and a shaft, so a perk counts when one of them has it
-		Map<String, Integer> perks = new TreeMap<>();
+		return gear(all, Gear.fromJson(saved.toString()), perks(all, saved.getAsJsonObject("trees")), now);
+	}
+
+	// a player swaps trees between the tunnels and a shaft, so a perk counts when one of them has it
+	static Map<String, Integer> perks(Upgrades all, JsonObject trees) {
 		Map<String, Integer> levels = new HashMap<>();
-		for (JsonElement tree : saved.getAsJsonObject("trees").asMap().values()) {
+		for (JsonElement tree : trees.asMap().values()) {
 			tree.getAsJsonObject().getAsJsonObject("perks").entrySet().forEach(e -> {
 				JsonObject perk = e.getValue().getAsJsonObject();
-				if (perk.get("enabled").getAsBoolean()) levels.merge(e.getKey(), perk.get("level").getAsInt(), Math::max);
+				// the shown level has the +1 of a held drill with a Blue Cheese omelette, the level it offers to buy doesn't
+				int level = perk.has("next") ? perk.get("next").getAsInt() - 1 : perk.get("level").getAsInt();
+				if (perk.get("enabled").getAsBoolean()) levels.merge(e.getKey(), level, Math::max);
 			});
 		}
+		Map<String, Integer> perks = new TreeMap<>();
 		for (Upgrades.Perk perk : all.perks()) perks.put(perk.id(), Math.min(perk.max(), levels.getOrDefault(perk.name(), 0)));
-		return gear(all, Gear.fromJson(saved.toString()), perks, now);
+		return perks;
 	}
 
 	public static WebGear gear(Upgrades all, Gear gear, Map<String, Integer> perks, long now) {

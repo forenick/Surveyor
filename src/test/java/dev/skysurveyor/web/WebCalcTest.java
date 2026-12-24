@@ -56,6 +56,30 @@ class WebCalcTest {
 	}
 
 	@Test
+	void dearerGlossyIsWorthTheSameWithoutFortune() {
+		double glossy = SETS.prices().get("GLOSSY_GEMSTONE");
+		double each = SETS.measured().states().get(Fiesta.State.FLASK).spawnItems().get("GLOSSY_GEMSTONE");
+		WebGear lessFortune = SETS.measured().gear().withPerk("mining_fortune", 0);
+		double now = CALC.numbers(lessFortune, Fiesta.State.FLASK, Map.of(), Map.of()).get(NumberId.COINS_PER_SPAWN);
+		double dearer = CALC.numbers(lessFortune, Fiesta.State.FLASK, Map.of("GLOSSY_GEMSTONE", 2 * glossy), Map.of()).get(NumberId.COINS_PER_SPAWN);
+		assertEquals(each * glossy, dearer - now, 1e-3);
+	}
+
+	@Test
+	void pristinePerCorpseNeedsTheGolem() {
+		WebGear without = SETS.gear("maxed").with("glacite_golem_pet", -1);
+		assertEquals(0, CALC.numbers(without, Fiesta.State.NONE, Map.of(), Map.of()).get(NumberId.PRISTINE_PER_CORPSE));
+		assertTrue(CALC.numbers(SETS.gear("maxed"), Fiesta.State.NONE, Map.of(), Map.of()).get(NumberId.PRISTINE_PER_CORPSE) > 0);
+	}
+
+	@Test
+	void spreadCountsFromTheFirstPoint() {
+		WebGear low = SETS.gear("655");
+		assertEquals(0, CALC.numbers(low, Fiesta.State.NONE, Map.of(), Map.of()).get(NumberId.SPREAD), 1e-9);
+		assertTrue(CALC.numbers(low.with("attr_devouring_spread", 9), Fiesta.State.NONE, Map.of(), Map.of()).get(NumberId.SPREAD) > 0.02);
+	}
+
+	@Test
 	void aTypedNumberStaysAsTyped() {
 		WebGear low = SETS.gear("655");
 		YourNumbers n = CALC.numbers(low, Fiesta.State.NONE, Map.of(), Map.of(NumberId.SPAWN, 150.0, NumberId.EFFICIENCY, 0.5));

@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import dev.skysurveyor.calc.ColdModel;
 import dev.skysurveyor.calc.Fiesta;
@@ -26,16 +27,24 @@ import dev.skysurveyor.web.WebSets.PerState;
 
 // picked gear to the Calculator's table: the measured numbers, moved by what the picked gear gives more or less
 public final class WebCalc {
+	// Fortune and Pristine don't give more of these
+	private static final Set<String> NOT_GEMS = Set.of("GLOSSY_GEMSTONE", "REFINED_MINERAL");
+	private static final String GOLEM = "glacite_golem_pet";
+
 	private final Upgrades upgrades;
 	private final WebSets sets;
 	private final GameData data;
 	private final Map<String, Double> measuredStats;
+	private final double spreadPerPoint;
 
 	public WebCalc(Upgrades upgrades, WebSets sets) {
 		this.upgrades = upgrades;
 		this.sets = sets;
 		this.data = GameData.of(sets.measured().fractionalTicks());
 		this.measuredStats = GearStats.of(upgrades, sets.measured().gear());
+		Map<String, Double> without = Rules.expand(Valued.step(measuredStats, Map.of()), rules());
+		double listed = -without.getOrDefault("gemstone_spread", 0.0) - without.getOrDefault(Upgrades.SHAFT + "gemstone_spread", 0.0);
+		this.spreadPerPoint = 100 * sets.measured().numbers().get(NumberId.SPREAD) / listed;
 	}
 
 	// sold = coins you get for one, by Hypixel's id. one that's missing counts at the file's own price
@@ -46,7 +55,12 @@ public final class WebCalc {
 	public YourNumbers numbers(WebGear gear, Fiesta.State state, Map<String, Double> sold, Map<NumberId, Double> typed) {
 		Map<String, Double> step = Valued.step(measuredStats, GearStats.of(upgrades, gear));
 		step.values().removeIf(x -> Math.abs(x) < 1e-9);
-		YourNumbers moved = StatMap.apply(measured(state, sold), Rules.expand(step, rules()), context(state), upgrades.game(), data);
+		Map<String, Double> expanded = Rules.expand(step, rules());
+		// a point of spread gives less than its 1%. at 1% each, gear with little of it would end up under zero
+		expanded.replaceAll((stat, x) -> Upgrades.name(stat).equals("gemstone_spread") ? x * spreadPerPoint : x);
+		YourNumbers moved = StatMap.apply(measured(state, sold), expanded, context(state, sold), upgrades.game(), data);
+		// the Pristine per looted corpse isn't in the pet's stats
+		if (gear.tier(GOLEM) < upgrades.get(GOLEM).tiers().size() - 1) moved = moved.withNum(NumberId.PRISTINE_PER_CORPSE, num(0));
 		return typed(moved, typed);
 	}
 
@@ -78,12 +92,18 @@ public final class WebCalc {
 		return "FLAWLESS_" + gem.name().toUpperCase(Locale.ROOT) + "_GEM";
 	}
 
-	private StatMap.Context context(Fiesta.State state) {
+	private StatMap.Context context(Fiesta.State state, Map<String, Double> sold) {
 		Measured m = sets.measured();
 		PerState s = m.states().get(state);
 		StatMap.Context start = upgrades.game().start();
 		return start.withBoost(upgrades.game().boostLevel(measuredStats.getOrDefault("msb_level", 0.0)), start.boostGemSpeed()).withFiesta(FiestaScale.fortune(state, data))
-				.withTunnel(m.coldShaft(), m.coldTunnel(), s.tunnelGemsPerBlock(), 1 - m.boostTunnel(), null, m.boostTunnel(), null).withGemShare(s.gemShare());
+				.withTunnel(m.coldShaft(), m.coldTunnel(), s.tunnelGemsPerBlock(), 1 - m.boostTunnel(), null, m.boostTunnel(), null).withGemShare(gemShare(s, sold));
+	}
+
+	private double gemShare(PerState s, Map<String, Double> sold) {
+		Map<String, Double> gems = new LinkedHashMap<>(s.spawnItems());
+		gems.keySet().removeAll(NOT_GEMS);
+		return coins(gems, sold) / coins(s.spawnItems(), sold);
 	}
 
 	private Rules.State rules() {

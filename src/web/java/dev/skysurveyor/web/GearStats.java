@@ -28,7 +28,7 @@ public final class GearStats {
 		String other = gear.other().get(u.id());
 		if (tier < 0 && other == null || !counts(all, u, gear)) return Map.of();
 		if (tier >= u.tiers().size()) throw new IllegalArgumentException(u.id() + " has no tier " + tier);
-		if (u.on().second() || u.on().items().isEmpty()) {
+		if (u.on().items().isEmpty()) {
 			Tier t = u.tiers().get(tier);
 			return t.bare() != null ? t.bare() : t.stats();
 		}

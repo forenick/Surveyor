@@ -34,7 +34,7 @@ class ProgressionPinTest {
 	private static final Upgrades UPGRADES = Upgrades.defaults();
 	private static final Upgrades.Game GAME = UPGRADES.game();
 
-	private static final Map<String, Double> MID_GAINS = Map.ofEntries(Map.entry("drill_blue_cheese", 1299937.1865882427),
+	private static final Map<String, Double> MID_GAINS = Map.ofEntries(Map.entry("drill_blue_cheese", 1299853.5652409792),
 			Map.entry("drill_prismatic_5", 1166697.2369378356), Map.entry("drill_lapidary_5", 314228.6620208772), Map.entry("divan_helmet_topaz", 2333551.374862271),
 			Map.entry("divan_helmet_recomb", 112557.76223463342), Map.entry("drill_lustrous", 536182.2576336905), Map.entry("glacial_2nd", -189655.14102166382),
 			Map.entry("drill_flowstate_3", 609618.8059603343), Map.entry("fuel_tank_perfect", 123786.34589476434), Map.entry("helmet_ice_cold_5", 6591.878713152255),
@@ -77,7 +77,7 @@ class ProgressionPinTest {
 		assertEquals(0.16666666666666666, cheese.get(NumberId.BOOST), 1e-12);
 		assertEquals(0.5243316849620003, cheese.get(NumberId.EFFICIENCY), 1e-12);
 		assertEquals(0.225, cheese.get(NumberId.EXTRA_CORPSE), 1e-12);
-		assertEquals(119.18392407646604, cheese.get(NumberId.SPAWN), 1e-9);
+		assertEquals(119.1846692673331, cheese.get(NumberId.SPAWN), 1e-9);
 		assertEquals(ColdModel.campfireSeconds(641.0, 1), cheese.get(NumberId.CAMPFIRE), 1e-9);
 		assertEquals(78.0, mid().get(NumberId.GEMS_PER_BLOCK));
 	}

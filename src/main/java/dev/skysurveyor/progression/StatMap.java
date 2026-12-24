@@ -54,7 +54,7 @@ public final class StatMap {
 			double gems = moreGems(before, s, this, game);
 			double gpb = perBlock(before, this) * byFortune(before, s, this, game);
 			return new Context(carry, fiesta, coldShaft, coldTunnel, gpb, gemShare * gems / (1 + gemShare * (gems - 1)), handShare, speedTunnel, pityBlock,
-					chance, boostLevel, boostGemSpeed, flawedTunnel, boostTunnel, boostRate, lost, wholeX);
+					chance, boostLevel, boostGemSpeed + s.shaft("gem_speed"), flawedTunnel, boostTunnel, boostRate, lost, wholeX);
 		}
 
 		public Context withTicks(boolean carry, boolean lost, double wholeX) {
@@ -120,13 +120,14 @@ public final class StatMap {
 		int up = (int) s.shaft("msb_level");
 		double boostTunnel = c.boostTunnel() == null ? v.get(NumberId.BOOST) : c.boostTunnel();
 		double boostTunnel2 = boostTunnel;
-		double ratio = c.boostRate() == null ? v.get(NumberId.TICKS_4000) / v.get(NumberId.BOOST_TICKS) : c.boostRate();
+		double ratio = c.boostRate() == null ? tunnelBoostRate(old, s, c, game, data) : c.boostRate();
 		if (up != 0 && game.hasLevel(level + up)) {
 			double more = game.boostSeconds(level + up) / game.boostSeconds(level);
 			boostTunnel2 = Math.min(1, boostTunnel2 * more);
 			v.put(NumberId.BOOST, Math.min(1, v.get(NumberId.BOOST) * more));
-			double stat = (speedOf(strongest, boostTicks) - c.boostGemSpeed()) / game.boostX(level);
-			boostTicks = speedOf(strongest, stat * game.boostX(level + up) + c.boostGemSpeed());
+			double gemSpeed = c.boostGemSpeed() + dg;
+			double stat = (speedOf(strongest, boostTicks) - gemSpeed) / game.boostX(level);
+			boostTicks = speedOf(strongest, stat * game.boostX(level + up) + gemSpeed);
 			v.put(NumberId.BOOST_TICKS, Math.max(minTicks, boostTicks));
 		}
 		double cut = s.shaft("cooldown_reduction") / 100;
@@ -167,6 +168,18 @@ public final class StatMap {
 			if (!now.get(id).equals(old.get(id))) return true;
 		}
 		return false;
+	}
+
+	// how much faster a boost mines in the tunnels, where shaft only speed doesn't count
+	private static double tunnelBoostRate(Map<NumberId, Double> old, Sides s, Context c, Upgrades.Game game, GameData data) {
+		double ds = s.tunnel("mining_speed");
+		double dg = s.tunnel("gem_speed");
+		double ticks = old.get(NumberId.TICKS_4000);
+		if (ds == 0 && dg == 0) return ticks / old.get(NumberId.BOOST_TICKS);
+		int strongest = data.strengths().getFirst();
+		double minTicks = data.value("min_ticks");
+		double boosted = faster(realBoostTicks(old, strongest, c, game, minTicks), strongest, game.boostX(c.boostLevel()) * ds + dg, c.carry(), 0);
+		return faster(ticks, strongest, ds + dg, c.carry(), minTicks) / Math.max(minTicks, boosted);
 	}
 
 	private static double spawnFactor(double moreSpeed, Map<NumberId, Double> old, Map<NumberId, Double> now, Context c, int strongest) {

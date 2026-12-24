@@ -160,7 +160,6 @@
 			"NONE": {
 				"gems_per_block": 114.239,
 				"tunnel_gems_per_block": 100.693,
-				"gem_share": 1,
 				"per_spawn": {
 					"ENCHANTED_GLACITE": 0.216867,
 					"ENCHANTED_HARD_STONE": 2.62651,
@@ -199,7 +198,6 @@
 			"COLE": {
 				"gems_per_block": 139.145,
 				"tunnel_gems_per_block": 131.154,
-				"gem_share": 0.804071,
 				"per_spawn": {
 					"ENCHANTED_HARD_STONE": 4,
 					"FLAWLESS_AQUAMARINE_GEM": 0.153416,
@@ -235,7 +233,6 @@
 			"FLASK": {
 				"gems_per_block": 165.647,
 				"tunnel_gems_per_block": 151.04,
-				"gem_share": 0.734398,
 				"per_spawn": {
 					"ENCHANTED_HARD_STONE": 5.78,
 					"FLAWLESS_AQUAMARINE_GEM": 0.0514526,

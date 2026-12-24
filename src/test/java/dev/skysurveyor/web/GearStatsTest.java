@@ -122,5 +122,9 @@ class GearStatsTest {
 		assertEquals(GearStats.of(ALL, glacial), GearStats.of(ALL, glacial.with("glacial_drill", 0)));
 		assertEquals(40.0, GearStats.of(ALL, glacial.with("lustrous_drill", 0)).get("tunnel:mining_fortune"));
 		assertEquals(-40.0, GearStats.of(ALL, lustrous.with("glacial_drill", 0)).get("shaft:mining_fortune"));
+		WebGear divine = glacial.with("drill_recomb", 0).with("lustrous_drill", 0);
+		assertEquals(50.0, GearStats.of(ALL, divine).get("tunnel:mining_fortune"));
+		assertEquals(-2.0, GearStats.of(ALL, divine).get("tunnel:fortune_per_cold"));
+		assertEquals(Map.of(), GearStats.of(ALL, divine.with("drill_base", -1)));
 	}
 }

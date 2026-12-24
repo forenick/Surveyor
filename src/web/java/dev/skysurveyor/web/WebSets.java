@@ -24,7 +24,7 @@ public record WebSets(String built, Measured measured, List<NamedSet> sets, Map<
 	}
 
 	// items = how many of each, by Hypixel's id: coins follow the prices of today
-	public record PerState(double gemsPerBlock, double tunnelGemsPerBlock, double gemShare, Map<String, Double> spawnItems, Map<String, Double> otherItems) {
+	public record PerState(double gemsPerBlock, double tunnelGemsPerBlock, Map<String, Double> spawnItems, Map<String, Double> otherItems) {
 	}
 
 	// one player's numbers with the gear they were measured in, every set is moved from here
@@ -56,7 +56,7 @@ public record WebSets(String built, Measured measured, List<NamedSet> sets, Map<
 		o.getAsJsonObject("states").entrySet().forEach(e -> {
 			JsonObject s = e.getValue().getAsJsonObject();
 			states.put(Fiesta.State.valueOf(e.getKey()), new PerState(s.get("gems_per_block").getAsDouble(), s.get("tunnel_gems_per_block").getAsDouble(),
-					s.get("gem_share").getAsDouble(), doubles(s.getAsJsonObject("per_spawn")),
+					doubles(s.getAsJsonObject("per_spawn")),
 					doubles(s.getAsJsonObject("per_minute"))));
 		});
 		Map<String, Layout> layouts = new LinkedHashMap<>();
