@@ -1,6 +1,7 @@
 package dev.skysurveyor.review;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
@@ -111,23 +112,20 @@ public record ReviewText(long difference, List<Part> parts, List<Reason> reasons
 		return Math.round(Double.parseDouble(millions.substring(0, millions.length() - 1)) * 10);
 	}
 
-	// each rounded on its own, the one furthest from its rounded value takes what that leaves
+	// each rounded on its own. a tenth that is left goes to the one rounded furthest the other way, so a gain never
+	// shows as a loss
 	private static Map<Kind, Long> amounts(Reviewed review, long difference) {
 		Map<Kind, Long> amounts = new EnumMap<>(Kind.class);
-		Kind furthest = null;
-		double most = -1;
 		long left = difference;
 		for (Kind kind : Kind.values()) {
-			double exact = review.total(kind);
-			long rounded = tenths(exact);
+			long rounded = tenths(review.total(kind));
 			amounts.put(kind, rounded);
 			left -= rounded;
-			double off = Math.abs(exact / TENTH - rounded);
-			if (off <= most) continue;
-			most = off;
-			furthest = kind;
 		}
-		amounts.merge(furthest, left, Long::sum);
+		for (int way = Long.signum(left); left != 0; left -= way) {
+			Kind furthest = Collections.max(amounts.keySet(), Comparator.comparingDouble(kind -> way * (review.total(kind) / TENTH - amounts.get(kind))));
+			amounts.merge(furthest, (long) way, Long::sum);
+		}
 		return amounts;
 	}
 
@@ -163,9 +161,15 @@ public record ReviewText(long difference, List<Part> parts, List<Reason> reasons
 		return colour(difference) + millions(difference) + " / h §7" + (difference < 0 ? "under " : "above ") + usual;
 	}
 
+	// null when its rate is another one than the player sees: prices or left out shafts changed since
+	public static SessionReview beside(Double perHour, SessionReview review) {
+		if (!(review instanceof Reviewed reviewed)) return review;
+		return perHour != null && Coins.format(perHour).equals(Coins.format(reviewed.perHour())) ? review : null;
+	}
+
 	// not by size like the panel, so luck and play always stand at the same spot in the line
-	public static List<String> chat(SessionReview review) {
-		if (!(review instanceof Reviewed reviewed)) return List.of();
+	public static List<String> chat(Double perHour, SessionReview review) {
+		if (!(beside(perHour, review) instanceof Reviewed reviewed)) return List.of();
 		ReviewText text = of(reviewed);
 		String split = text.parts.stream().sorted(Comparator.comparing(Part::kind)).map(ReviewText::chat).collect(Collectors.joining("§7, "));
 		String usual = "§7Usual §f" + Coins.format(reviewed.usual()) + "§7: " + split;

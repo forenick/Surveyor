@@ -38,6 +38,7 @@ import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.review.ReviewData.Session;
 import dev.skysurveyor.review.ReviewData.Shaft;
+import dev.skysurveyor.review.ReviewData.Stay;
 import dev.skysurveyor.review.SessionReview.NoPrices;
 import dev.skysurveyor.review.SessionReview.NotEnough;
 import dev.skysurveyor.review.SessionReview.Reviewed;
@@ -215,5 +216,58 @@ class ReviewSourceTest {
 		for (SessionSummary session : longEnough) {
 			assertEquals(0, assertInstanceOf(NotEnough.class, source.review(session, journal)).mined());
 		}
+	}
+
+	private static SessionSummary reviewed(ReviewSource source, List<SessionSummary> journal) {
+		return journal.stream().filter(s -> source.review(s, journal) instanceof Reviewed && s.entries().stream().anyMatch(ReviewSourceTest::measured))
+				.findFirst().orElseThrow();
+	}
+
+	private static void assertAddsUp(Reviewed review) {
+		for (Map.Entry<Line, Double> line : review.lines().entrySet()) assertTrue(Double.isFinite(line.getValue()), line.toString());
+		assertEquals(review.difference(), review.lines().values().stream().mapToDouble(Double::doubleValue).sum(), 1);
+	}
+
+	@Test
+	void aShaftPausedForAllOfItsMiningIsNotMeasured() {
+		List<SessionSummary> journal = journal(NEWEST);
+		ReviewSource source = source(NEWEST, Excluded.NONE, List.of());
+		SessionSummary session = reviewed(source, journal);
+		JournalEntry entry = session.entries().stream().filter(ReviewSourceTest::measured).findFirst().orElseThrow();
+		long from = entry.enteredAt() + entry.mining().setupMillis();
+		SessionSummary paused = session.withBreaks(List.of(new BreakEntry(BreakEntry.VERSION, session.id(), from, from + entry.mining().millis(), "manual")));
+		Shaft shaft = source.data(paused, journal).session().shafts().get(session.entries().indexOf(entry));
+		assertEquals(Stay.UNMEASURED, shaft.stay());
+		assertAddsUp((Reviewed) source.review(paused, journal));
+	}
+
+	private static SessionSummary startedInFirstMined(SessionSummary session, long millisInside) {
+		JournalEntry first = session.entries().stream().filter(ReviewSourceTest::measured).findFirst().orElseThrow();
+		List<JournalEntry> entries = session.entries().subList(session.entries().indexOf(first), session.entries().size());
+		long start = first.enteredAt() + millisInside;
+		return new SessionSummary(start, entries, session.mining().stream().filter(entry -> entry.at() > start).toList(), List.of(), session.breakAfter());
+	}
+
+	@Test
+	void aSessionThatStartsWithAShaftMeasuresIt() {
+		List<SessionSummary> journal = journal(NEWEST);
+		ReviewSource source = source(NEWEST, Excluded.NONE, List.of());
+		SessionSummary started = startedInFirstMined(reviewed(source, journal), 1_090);
+		assertEquals(Stay.MINED, source.data(started, List.of()).session().shafts().getFirst().stay());
+	}
+
+	@Test
+	void aSessionStartedInAShaftCountsOnlyTheRestOfIt() {
+		List<SessionSummary> journal = journal(NEWEST);
+		ReviewSource source = source(NEWEST, Excluded.NONE, List.of());
+		SessionSummary session = reviewed(source, journal);
+		SessionSummary started = startedInFirstMined(session, 300_000);
+		JournalEntry first = started.entries().getFirst();
+		List<SessionSummary> earlier = journal.stream().filter(s -> s.id() != session.id()).toList();
+		Session read = source.data(started, earlier).session();
+		assertEquals((first.durationMillis() - 300_000) / 1000.0, read.shafts().getFirst().seconds(), 1e-9);
+		assertEquals(Stay.UNMEASURED, read.shafts().getFirst().stay());
+		assertTrue(read.shafts().stream().mapToDouble(Shaft::seconds).sum() <= read.seconds());
+		assertAddsUp((Reviewed) source.review(started, earlier));
 	}
 }

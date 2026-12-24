@@ -15,6 +15,8 @@ import dev.skysurveyor.review.SessionReview.Reviewed;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 class ReviewTextTest {
 	private static final ReviewFixture FIXTURE = ReviewFixture.read();
@@ -153,9 +155,13 @@ class ReviewTextTest {
 		assertEquals("Needs 10 mined shafts with a Fiesta Flask. You have none.", ReviewText.notEnough(new NotEnough(Fiesta.State.FLASK, 11_000, 0)));
 	}
 
+	private static List<String> chat(SessionReview review) {
+		return ReviewText.chat(((Reviewed) review).perHour(), review);
+	}
+
 	private static List<String> chat(long session) {
 		int at = FIXTURE.sessions().stream().map(ReviewData.Session::id).toList().indexOf(session);
-		return ReviewText.chat(SessionReview.of(FIXTURE.data(at), YELLOW_UP_TO));
+		return chat(SessionReview.of(FIXTURE.data(at), YELLOW_UP_TO));
 	}
 
 	@Test
@@ -169,12 +175,31 @@ class ReviewTextTest {
 	@Test
 	void chatWithoutABigReasonIsOneLine() {
 		assertEquals(List.of("§7Usual §f100.0M§7: luck §a+1.5M§7, play §c-1.5M§7, unexplained §f0.0M"),
-				ReviewText.chat(review(Map.of(Line.TYPES, 1.5 * M, Line.KEYS, -1.5 * M))));
+				chat(review(Map.of(Line.TYPES, 1.5 * M, Line.KEYS, -1.5 * M))));
 	}
 
 	@Test
 	void chatSaysNothingWithoutAReview() {
-		assertEquals(List.of(), ReviewText.chat(null));
-		assertEquals(List.of(), ReviewText.chat(new NotEnough(Fiesta.State.FLASK, 6_000, 4)));
+		assertEquals(List.of(), ReviewText.chat(100 * M, null));
+		assertEquals(List.of(), ReviewText.chat(100 * M, new NotEnough(Fiesta.State.FLASK, 6_000, 4)));
+	}
+
+	@Test
+	void aGainNeverRoundsToALoss() {
+		Reviewed review = review(100.06 * M, Map.of(Line.TYPES, 0.049 * M, Line.CHOICE, -0.048 * M, Line.TUNNEL, -0.048 * M));
+		assertEquals(List.of("Your play -0.1M", "Luck 0.0M", "Unexplained 0.0M"), rows(ReviewText.of(review)));
+		Reviewed twoLeft = review(100.04 * M, Map.of(Line.TYPES, 0.04 * M, Line.CHOICE, 0.04 * M, Line.TUNNEL, 0.04 * M));
+		assertEquals(List.of("Luck +0.1M", "Your play +0.1M", "Unexplained 0.0M"), rows(ReviewText.of(twoLeft)));
+	}
+
+	@Test
+	void aReviewOnlyStandsBesideItsOwnRate() {
+		Reviewed review = review(Map.of(Line.TYPES, 10 * M));
+		assertSame(review, ReviewText.beside(110.04 * M, review));
+		assertNull(ReviewText.beside(90 * M, review), "a shaft was left out");
+		assertNull(ReviewText.beside(null, review));
+		assertEquals(List.of(), ReviewText.chat(110.1 * M, review));
+		NotEnough missing = new NotEnough(Fiesta.State.FLASK, 6_000, 4);
+		assertSame(missing, ReviewText.beside(90 * M, missing), "says nothing about the rate");
 	}
 }

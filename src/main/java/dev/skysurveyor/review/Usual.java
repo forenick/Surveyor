@@ -26,6 +26,8 @@ final class Usual {
 	static final int MOST_SESSIONS = 12;
 	// a few minutes say nothing about how someone plays
 	static final double SHORTEST_SECONDS = 600;
+	// without tunnel time the seconds add up to 1e-13 instead of 0, and the rates in the tunnels divide by them
+	private static final double SHORTEST_TUNNEL_SECONDS = 1;
 	// with fewer the share would be a handful of lucky or unlucky spawns, then every type counts the same
 	static final int ENOUGH_SPAWNS = 20;
 	// a perk can save a key, so this is what one cost lately
@@ -42,7 +44,7 @@ final class Usual {
 			for (Session other : before.reversed()) {
 				if (other.state() != session.state() || other.seconds() < SHORTEST_SECONDS || other.shafts().isEmpty()) continue;
 				// only other players' shafts: nothing here says how long a spawn takes
-				if (other.tunnelSeconds() <= 0) continue;
+				if (other.tunnelSeconds() < SHORTEST_TUNNEL_SECONDS) continue;
 				picked.add(other);
 				seconds += other.seconds();
 				mined += other.mined();

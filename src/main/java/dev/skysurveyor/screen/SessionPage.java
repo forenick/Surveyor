@@ -133,8 +133,9 @@ final class SessionPage implements Page, ShaftList.Host {
 		SessionSummary session = session();
 		String shafts = session.shafts() + (session.shafts() == 1 ? " shaft" : " shafts");
 		String length = Format.duration(session.lengthMillis());
-		Reviewed review = data.review(session) instanceof Reviewed reviewed ? reviewed : null;
-		return SessionSum.rated("§f" + shafts, "§7" + length, length + ", " + shafts, worth(), review == null ? "average" : "usual",
+		Worth worth = worth();
+		Reviewed review = data.review(session, worth.perHour()) instanceof Reviewed reviewed ? reviewed : null;
+		return SessionSum.rated("§f" + shafts, "§7" + length, length + ", " + shafts, worth, review == null ? "average" : "usual",
 				review == null ? sessions.average() : Double.valueOf(review.usual()));
 	}
 
@@ -220,7 +221,7 @@ final class SessionPage implements Page, ShaftList.Host {
 		SessionSummary session = session();
 		SessionSum sum = SessionSum.of(List.of(session), worth());
 		List<FlowLayout> parts = new ArrayList<>();
-		FlowLayout review = review(look, session, width);
+		FlowLayout review = review(look, session, sum.worth(), width);
 		if (review != null) parts.add(review);
 		if (!sum.mined().isEmpty()) parts.add(SessionSum.minedPart(sum.mined(), icons, width));
 		LootSummary loot = sum.loot();
@@ -233,8 +234,8 @@ final class SessionPage implements Page, ShaftList.Host {
 		return parts;
 	}
 
-	private FlowLayout review(Metrics look, SessionSummary session, int width) {
-		return switch (data.review(session)) {
+	private FlowLayout review(Metrics look, SessionSummary session, Worth worth, int width) {
+		return switch (data.review(session, worth.perHour())) {
 			case Reviewed review -> block.reviewed(look, review, session.entries().stream().noneMatch(Surveyor.MONEY::usesSavedPrices), width);
 			case NotEnough missing -> ReviewBlock.notEnough(missing);
 			case null, default -> null;

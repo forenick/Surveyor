@@ -45,6 +45,9 @@ import dev.skysurveyor.settings.MoneySettings.OldShafts;
 // today = null without any prices yet. yellowUpTo is the Calculator's, a call within it is nobody's mistake
 public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, ItemIds ids, Excluded excluded, List<ConsumableUse> uses,
 		List<Sale> sales, double yellowUpTo) {
+	// a session that starts with a shaft starts when the scoreboard shows it, about a second in. the 10 is ours
+	private static final long STARTS_LATE_MILLIS = 10_000;
+
 	public SessionReview review(SessionSummary session, List<SessionSummary> journal) {
 		return SessionReview.of(data(session, journal), yellowUpTo);
 	}
@@ -125,7 +128,7 @@ public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, Item
 		Session session(SessionSummary session) {
 			Worth worth = money.of(session);
 			List<long[]> off = money.off(session);
-			List<Shaft> shafts = money.inMoney(session.entries()).stream().map(entry -> shaft(entry, off)).toList();
+			List<Shaft> shafts = money.inMoney(session.entries()).stream().map(entry -> shaft(entry, session, off)).toList();
 			double seconds = worth.moneyMillis() / 1000.0;
 			double glossy = 0;
 			for (MiningEntry entry : session.mining()) {
@@ -147,7 +150,7 @@ public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, Item
 			return idle;
 		}
 
-		private Shaft shaft(JournalEntry entry, List<long[]> off) {
+		private Shaft shaft(JournalEntry entry, SessionSummary session, List<long[]> off) {
 			ShaftValue value = valuer.value(entry);
 			if (value == null) value = new ShaftValue(List.of(), List.of(), null);
 			double gems = value.total(Part.MINED);
@@ -156,15 +159,21 @@ public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, Item
 			double corpses = value.corpses().stream().mapToDouble(ShaftValue.CorpseValue::net).sum();
 			double drops = value.net() - gems - campfires - corpses;
 
-			double seconds = counted(entry.enteredAt(), entry.endedAt(), off);
-			boolean fullSack = Learner.mined(entry) && entry.sackFull();
-			Mined mined = Learner.mined(entry) && !fullSack ? mined(entry, gems, seconds, off) : null;
-			Stay stay = fullSack ? Stay.FULL_SACK : mined != null ? Stay.MINED
-					: seconds * 1000 >= Learner.SKIPPED_MILLIS ? Stay.PART : Stay.SKIPPED;
+			// a new session can start inside a shaft, and Coins / h only counts from there
+			boolean cut = session.start() - entry.enteredAt() > STARTS_LATE_MILLIS;
+			double seconds = counted(Math.max(entry.enteredAt(), session.start()), entry.endedAt(), off);
+			Mined mined = Learner.mined(entry) && !entry.sackFull() && !cut ? mined(entry, gems, seconds, off) : null;
+			Stay stay = mined != null ? Stay.MINED : notMeasured(entry, seconds, cut);
 			GameData.Gem spawnGem = GameData.defaults().gemOfBlock(entry.spawnBlock());
 			return new Shaft(entry.shaftType(), entry.shaftId(), Fiesta.of(entry.fiesta(), entry.flaskMillis(), entry.durationMillis()), stay,
 					mined == null ? seconds : mined.seconds() + mined.setup(), spawnGem == null ? null : spawnGem.code(), CorpseCounts.of(entry), opened,
 					flawedPerCorpse(entry), gems, drops, campfires, mined);
+		}
+
+		private static Stay notMeasured(JournalEntry entry, double seconds, boolean cut) {
+			if (cut) return entry.durationMillis() >= Learner.SKIPPED_MILLIS ? Stay.UNMEASURED : Stay.SKIPPED;
+			if (Learner.mined(entry)) return entry.sackFull() ? Stay.FULL_SACK : Stay.UNMEASURED;
+			return seconds * 1000 >= Learner.SKIPPED_MILLIS ? Stay.PART : Stay.SKIPPED;
 		}
 
 		// older shafts don't have their pet saved, those get the player's average
@@ -172,7 +181,7 @@ public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, Item
 			return GameData.defaults().sharePerCorpse(petKnown(entry) ? entry.perfection() : pet) / 100;
 		}
 
-		// null when its gems have no coins to measure with
+		// null when its gems have no coins to measure with, or a pause leaves no time to measure
 		private Mined mined(JournalEntry entry, double gems, double seconds, List<long[]> off) {
 			Double perFine = gemPrices.get(GameData.defaults().gem(entry.shaftType()).name());
 			if (perFine == null || perFine <= 0 || gems <= 0) return null;
@@ -182,13 +191,16 @@ public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, Item
 			long start = entry.enteredAt() + mining.setupMillis();
 			// the meter runs on in a pause, Coins / h doesn't
 			long millis = mining.millis() - Breaks.within(off, start, start + mining.millis());
+			double nonstop = Efficiency.nonstop(millis, mining.boostMillis(), ticks, boostTicks);
+			if (nonstop <= 0) return null;
 			double boost = Math.min(1, (double) mining.boostMillis() / millis);
-			double efficiency = mining.blocks() / Efficiency.nonstop(millis, mining.boostMillis(), ticks, boostTicks);
+			double efficiency = mining.blocks() / nonstop;
 			double inside = millis / 1000.0;
 			// at 1 gem per block first, the real number is what makes the coins right
 			Mined mined = new Mined(inside, Math.max(0, seconds - inside), boost, ticks, boostTicks, efficiency,
 					(double) mining.spread() / mining.blocks(), 1, entry.flawedShare());
-			return mined.withGems(gems / perFine / mined.fine());
+			Mined real = mined.withGems(gems / perFine / mined.fine());
+			return real.finite() ? real : null;
 		}
 	}
 

@@ -152,14 +152,14 @@ public final class LiveJournal {
 	}
 
 	private void sessionEnded(SessionSummary summary) {
-		// at the same prices as the review, they can change while it is worked out
+		// taken now: prices can change while the review is worked out, and with other rates chat leaves it out
 		Worth worth = money.sessionMoney().of(summary);
 		Guard.get("session end review", () -> reviews.ask(summary, run.sessions()), () -> CompletableFuture.<SessionReview>completedFuture(null))
 				.thenAcceptAsync(review -> Guard.run("session end summary", () -> printEnded(summary, worth, review)), Minecraft.getInstance());
 	}
 
 	private static void printEnded(SessionSummary summary, Worth worth, SessionReview review) {
-		List<String> reviewed = Guard.get("session end review text", () -> ReviewText.chat(review), List::of);
+		List<String> reviewed = Guard.get("session end review text", () -> ReviewText.chat(worth.perHour(), review), List::of);
 		var chat = Minecraft.getInstance().gui.hud.getChat();
 		for (String line : SummaryText.sessionEnded(summary.lengthMillis(), worth.coins(), worth.perHour(), reviewed)) {
 			chat.addClientSystemMessage(Component.literal(line));

@@ -51,7 +51,7 @@ public final class LiveReviews {
 	}
 
 	// Reviewed, NotEnough, or null: nothing to say, or not worked out yet. after a change the one from
-	// before it stays until the new one is there, else the page would jump twice
+	// before it stays until the new one is there, so a change that moves no number doesn't make the page jump
 	public SessionReview of(SessionSummary session, List<SessionSummary> journal) {
 		Asked now = asked(session, journal);
 		Kept had = kept.get(session.id());

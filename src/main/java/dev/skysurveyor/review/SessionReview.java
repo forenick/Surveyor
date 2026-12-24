@@ -70,6 +70,9 @@ public sealed interface SessionReview {
 		gains.merge(Line.SPAWN_TIME, usualLuck * session.seconds() - tunnelLuck * session.tunnelSeconds() - luckPerShaft * shafts, Double::sum);
 		gains.replaceAll((line, coins) -> coins / hours);
 		double perHour = (usual.rate + usual.spent + usual.sold - usualLuck) * 3600;
+		// shafts that overlap or are longer than the session: the lines still have to add up to the difference
+		double left = session.perHour() - perHour - gains.values().stream().mapToDouble(Double::doubleValue).sum();
+		gains.merge(Line.NOT_MEASURED, left, Double::sum);
 		return new Reviewed(session.perHour(), perHour, gains, session.state(), pool.sessions().size(), pool.seconds());
 	}
 

@@ -52,6 +52,8 @@ public record ReviewData(Session session, List<Session> before, Map<String, Doub
 		SKIPPED,
 		PART,
 		FULL_SACK,
+		// stayed, but it began before the session or its mining has no time or coins to measure with
+		UNMEASURED,
 		MINED
 	}
 
@@ -84,6 +86,10 @@ public record ReviewData(Session session, List<Session> before, Map<String, Doub
 
 		double fine() {
 			return blocks() * gems * (1 + (GemYield.RECIPE - 1) * flawed) / GemYield.countPerFine("Rough");
+		}
+
+		boolean finite() {
+			return Double.isFinite(blocks()) && Double.isFinite(gems);
 		}
 
 		Mined withGems(double gems) {

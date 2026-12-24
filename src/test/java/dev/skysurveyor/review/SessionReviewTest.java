@@ -17,6 +17,7 @@ import dev.skysurveyor.review.SessionReview.Reviewed;
 import dev.skysurveyor.review.SessionReview.TooShort;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -175,5 +176,42 @@ class SessionReviewTest {
 		Map<String, Double> prices = new HashMap<>(data.gemPrices());
 		prices.remove("Opal");
 		assertInstanceOf(NoPrices.class, review(new ReviewData(data.session(), data.before(), prices)));
+	}
+
+	private static Shaft lasting(Shaft s, double seconds) {
+		return new Shaft(s.type(), s.layout(), s.state(), s.stay(), seconds, s.spawnGem(), s.corpses(), s.opened(), s.flawedPerCorpse(), s.gems(),
+				s.drops(), s.campfires(), s.mined());
+	}
+
+	@Test
+	void whatDoublesLeaveIsNoTunnelTime() {
+		Session session = reviewed().session();
+		Session noTunnels = new Session(1, 1111.005, 0, 0, 31.005, 0, 0, session.shafts().subList(0, 2).stream().map(s -> lasting(s, 540)).toList());
+		assertEquals(0, noTunnels.tunnelSeconds(), 1e-9);
+		assertTrue(noTunnels.tunnelSeconds() > 0);
+		assertEquals(List.of(), Usual.Pool.of(session, List.of(noTunnels)).sessions());
+	}
+
+	@Test
+	void linesAddUpWhenTheShaftsAreLongerThanTheSession() {
+		ReviewData data = reviewed();
+		Session s = data.session();
+		Session shorter = new Session(s.id(), s.shafts().stream().mapToDouble(Shaft::seconds).sum() - 180, s.tunnelCoins(), s.tunnelGlossy(), 0,
+				s.spent(), 0, s.shafts());
+		Reviewed review = (Reviewed) review(new ReviewData(shorter, data.before(), data.gemPrices()));
+		assertEquals(review.difference(), review.lines().values().stream().mapToDouble(Double::doubleValue).sum(), 1);
+	}
+
+	@Test
+	void anUnmeasuredShaftWasNotLeftEarly() {
+		ReviewData data = reviewed();
+		GameData game = GameData.defaults();
+		Usual usual = new Usual(data.session(), Usual.Pool.of(data.session(), data.before()), data.before(), game);
+		ShaftWalk walk = new ShaftWalk(usual, data.gemPrices(), game, YELLOW_UP_TO);
+		for (Shaft s : data.session().shafts()) {
+			Map<Line, Double> lines = walk.of(notMined(lasting(s, 60), Stay.UNMEASURED));
+			assertTrue(lines.containsKey(Line.NOT_MEASURED));
+			assertFalse(lines.containsKey(Line.EARLY) || lines.containsKey(Line.SKIP_TIME));
+		}
 	}
 }

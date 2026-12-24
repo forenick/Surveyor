@@ -89,6 +89,7 @@ final class ShaftWalk {
 	}
 
 	private Line rest(Shaft shaft, boolean mining, boolean worthMining) {
+		if (shaft.stay() == Stay.UNMEASURED) return Line.NOT_MEASURED;
 		if (shaft.stay() == Stay.FULL_SACK) return Line.FULL_SACK;
 		if (!mining) return Line.SKIP_TIME;
 		if (shaft.seconds() >= EARLY * (usual.mined.seconds() + usual.mined.setup())) return Line.NOT_MEASURED;
