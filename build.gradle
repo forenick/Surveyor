@@ -105,6 +105,7 @@ jar {
 
 [
 	report: ['Report', 'Reads a pasted Surveyor report and works its numbers out again'],
+	bestTree: ['BestTree', 'Works out the best HOTM trees for a data folder'],
 	progression: ['ProgressionDump', 'Prints the Progression tab of a data folder as text'],
 	webCases: ['WebCases', 'Writes the answers the website checks itself against'],
 	webSets: ['WebSetsTool', 'Works out the website\'s gear sets from a data folder'],
@@ -140,7 +141,7 @@ def gameTestData = gameTestRun.map { it.dir('skysurveyor') }
 tasks.register('cleanGameTestRun', Delete) {
 	delete gameTestRun.map { it.dir('screenshots') }, gameTestRun.map { it.dir('saves') }, gameTestData
 }
-def shotFlags = ['fresh', 'badges', 'pity', 'calc', 'picked', 'sessions', 'howto', 'clipboard'].findAll { project.hasProperty(it) }
+def shotFlags = ['fresh', 'badges', 'pity', 'calc', 'howto', 'clipboard'].findAll { project.hasProperty(it) }
 // findProperty finds the report task
 def reportDir = providers.gradleProperty('report').orNull
 def reportShots = new Properties()
@@ -157,11 +158,11 @@ tasks.register('seedGameTestData', Copy) {
 	} else {
 		from('src/test/resources/old-saves/0.26.0-alpha.20') { exclude 'expected-*', 'hud.json', 'journal.jsonl' }
 		from('src/test/resources/old-saves/0.26.0-alpha.25/hud.json')
-		from(seed) {
-			include '*'
-			if ('sessions' in shotFlags) exclude 'journal.jsonl'
+		from(seed)
+		from('src/test/resources/old-saves/0.30.0-alpha.38') {
+			include 'journal.jsonl', 'mining.jsonl', 'breaks.jsonl'
+			into 'review'
 		}
-		if ('sessions' in shotFlags) from("$seed/sessions")
 	}
 	into gameTestData
 	dependsOn 'cleanGameTestRun'

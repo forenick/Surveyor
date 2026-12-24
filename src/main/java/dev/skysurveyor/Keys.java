@@ -12,9 +12,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.Identifier;
 
 import dev.skysurveyor.recorder.MarkKey;
-import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.screen.QuickCalcScreen;
 import dev.skysurveyor.screen.QuickMarkScreen;
+import dev.skysurveyor.screen.SurveyorScreen;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.McCompat;
 
@@ -41,13 +41,8 @@ final class Keys {
 		openNext = screen;
 	}
 
-	static JournalScreen journal() {
-		Surveyor.MONEY.refresh();
-		return new JournalScreen();
-	}
-
 	void onTick(Minecraft client) {
-		while (journal.consumeClick()) openNext = Keys::journal;
+		while (journal.consumeClick()) openNext = SurveyorScreen::new;
 		if (pressed(calc) && client.gui.screen() == null) client.gui.setScreen(new QuickCalcScreen());
 		if (mark != null && pressed(mark) && client.gui.screen() == null) client.gui.setScreen(new QuickMarkScreen(System.currentTimeMillis(), client.getFps()));
 		if (openNext == null) return;

@@ -36,6 +36,7 @@ import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.UpgradeFeed;
 import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.screen.MenuGuideOverlay;
+import dev.skysurveyor.screen.ScreenLook;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
 
@@ -77,6 +78,8 @@ final class Hooks {
 		Guard.run("open journal", () -> KEYS.onTick(client));
 		Guard.run("effects tick", () -> EFFECTS.onTick(client));
 		Guard.run("progression tick", () -> PROGRESSION.onTick(client));
+		// also with the page closed: a plan follows the levels bought in the game
+		Guard.run("hotm plans tick", HOTM_PLANS::onTick);
 		Guard.run("ran out tick", () -> RAN_OUT.onTick(client));
 		Guard.run("deployables tick", () -> DEPLOYABLES.onTick(client));
 		Guard.run("ability tick", () -> ABILITY.onTick(client));
@@ -98,6 +101,7 @@ final class Hooks {
 		Guard.run("leap tick", () -> LEAP.onTick(client));
 		Guard.run("entry title chat", () -> ENTRY_TITLE.tick(client));
 		Guard.run("menu guide tick", () -> MenuGuideOverlay.onTick(client));
+		Guard.run("hotm outline tick", () -> HOTM_MENU.onTick(client));
 		Guard.run("error notice", () -> errorNotice(client));
 		Guard.run("mining xp tick", SKILLS::onTick);
 	}
@@ -133,6 +137,7 @@ final class Hooks {
 		EFFECTS.start(folder, IO::execute);
 		LEAP.start(folder, IO::execute);
 		PROGRESSION.start(folder, IO::execute);
+		HOTM_PLANS.start(folder, IO::execute);
 		UpgradeFeed.start(folder, version(), () -> client.execute(() -> Guard.run("upgrade data", PROGRESSION::upgradesChanged)));
 	}
 
@@ -147,6 +152,7 @@ final class Hooks {
 		// these queue a last save on the io thread, and money stops a download it would wait for
 		Guard.run("effects close", EFFECTS::close);
 		Guard.run("progression close", PROGRESSION::close);
+		Guard.run("hotm plans close", HOTM_PLANS::close);
 		Guard.run("skills close", SKILLS::close);
 		Guard.run("money close", MONEY::close);
 		Guard.run("io close", IO::close);
@@ -246,6 +252,7 @@ final class Hooks {
 		RECORDER.onMark(LIVE_EVENT_LOG::onMark);
 		EFFECTS.onUsed(use -> Guard.run("consumable used", () -> MONEY.used(use.consumable(), use.at(), use.splash(), runningSession(use.at()))));
 		HudRenderer.look(LOOKS);
+		ScreenLook.of(() -> SETTINGS.get().looks());
 		RECORDER.particlesNear(PORTAL::near);
 		LIVE_JOURNAL.onToast(HUD::showToast);
 		MONEY.onElection(LIVE_JOURNAL::onElection);
@@ -278,6 +285,7 @@ final class Hooks {
 					() -> ENTRY_COOLDOWN.renderCover(shown, graphics)));
 		});
 		Guard.run("menu guide init", () -> MenuGuideOverlay.onInit(screen));
+		Guard.run("hotm outline init", () -> HOTM_MENU.onInit(screen));
 	}
 
 	// always PASS here and in useItem, anything else changes what the player's own click does

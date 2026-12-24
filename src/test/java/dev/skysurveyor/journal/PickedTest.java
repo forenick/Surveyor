@@ -20,8 +20,6 @@ class PickedTest {
 		picked.down("b", false, false, ROWS);
 		assertEquals(Click.EMPTY, picked.up());
 		assertTrue(picked.isEmpty());
-		picked.pickOne("b");
-		assertEquals(Set.of("b"), picked.keys());
 	}
 
 	@Test
@@ -97,6 +95,15 @@ class PickedTest {
 		picked.down("c", false, true, ROWS);
 		picked.up();
 		assertEquals(Set.of("b", "c"), picked.keys());
+	}
+
+	@Test
+	void shiftGoesOnFromARowThatWasPickedByItself() {
+		picked.pickRow("b");
+		assertEquals(Set.of("b"), picked.keys());
+		picked.down("d", false, true, ROWS);
+		picked.up();
+		assertEquals(Set.of("b", "c", "d"), picked.keys());
 	}
 
 	@Test

@@ -102,7 +102,10 @@
     "moves": true,
     "opacity": 85,
     "hud": true,
-    "board": true
+    "board": true,
+    "panels": 80,
+    "boxes": 50,
+    "highlight": "yellow"
   },
   "portal": {
     "show": true,
@@ -122,5 +125,9 @@
     "labelSize": "1x",
     "labelBacking": "#80000000",
     "whose": "yours"
+  },
+  "screen": {
+    "folded": false,
+    "details": false
   }
 }

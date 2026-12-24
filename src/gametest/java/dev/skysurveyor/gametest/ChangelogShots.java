@@ -11,7 +11,7 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.changelog.Changelog;
 import dev.skysurveyor.changelog.Release;
 import dev.skysurveyor.changelog.Version;
-import dev.skysurveyor.screen.ChangelogScreen;
+import dev.skysurveyor.screen.SurveyorScreen;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
 
@@ -25,7 +25,7 @@ final class ChangelogShots {
 		Version yours = known.getFirst().version();
 		show(context, new Changelog(known, yours, true));
 		shot(context, "changelog-button-scale" + scale);
-		context.setScreen(() -> new ChangelogScreen(null));
+		clickButton(context, "Changelog");
 		context.waitTicks(5);
 		shot(context, "changelog-scale" + scale);
 		clickLabel(context, known.get(1).version().toString());
@@ -38,7 +38,8 @@ final class ChangelogShots {
 		clickButton(context, "GitHub");
 		context.waitTicks(5);
 		context.takeScreenshot("changelog-link-scale" + scale);
-		openJournal(context);
+		context.setScreen(SurveyorScreen::new);
+		context.waitTicks(20);
 		shot(context, "changelog-update-scale" + scale);
 		show(context, before);
 	}

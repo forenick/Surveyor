@@ -49,6 +49,10 @@ public final class IconRules {
 		return defaults;
 	}
 
+	public boolean has(String name) {
+		return rules.stream().anyMatch(rule -> rule.matches(name));
+	}
+
 	public String itemId(String name) {
 		for (Rule rule : rules) {
 			if (rule.matches(name)) return rule.item();

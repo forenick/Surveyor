@@ -146,7 +146,7 @@ public final class QuickCalcScreen extends OwoScreen {
 
 	private static FlowLayout panel(int width, int height) {
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.fixed(height));
-		panel.surface(ScreenParts.PANEL);
+		panel.surface(Parts.PANEL_ON_HUD);
 		panel.padding(Insets.of(6));
 		panel.gap(4);
 		return panel;
@@ -262,7 +262,7 @@ public final class QuickCalcScreen extends OwoScreen {
 						: new HoverFlow(Sizing.fill(100), Sizing.content(), HoverFlow.ROW);
 				row.gap(2);
 				row.padding(Insets.vertical(1));
-				String now = r.text() ? "" : "§8" + QuickValues.now(r.value(), data);
+				String now = r.text() ? "" : "§7" + QuickValues.now(r.value(), data);
 				LabelComponent nowLabel = QuickValues.row(row, font, (r.text() ? "§8" : "§f") + r.tag(), now, listInner);
 				tip(row, QuickValues.tip(r.value(), r.tag(), r.text()));
 				if (!r.text()) {
@@ -318,7 +318,7 @@ public final class QuickCalcScreen extends OwoScreen {
 		String query = search.getValue();
 		if (!query.equals(shownSearch)) fillList(query);
 		else if (ticks % NOW_TICKS == 0) {
-			nowLabels.forEach((label, value) -> label.text(Component.literal(QuickValues.clipNow(font, "§8" + QuickValues.now(value, data), listInner))));
+			nowLabels.forEach((label, value) -> label.text(Component.literal(QuickValues.clipNow(font, "§7" + QuickValues.now(value, data), listInner))));
 		}
 	}
 

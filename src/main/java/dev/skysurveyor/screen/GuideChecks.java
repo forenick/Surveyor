@@ -6,10 +6,8 @@ import java.util.List;
 import java.util.function.UnaryOperator;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
-import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
@@ -32,8 +30,8 @@ import static dev.skysurveyor.screen.ScreenParts.clickable;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class GuideChecks {
-	private static final String LEAVE_OUT = "Leave out of calculator";
-	private static final String BACK = "Back";
+	static final String LEAVE_OUT = "Leave out of calculator";
+	static final String BACK = "Back";
 	private static final String PUT_BACK = "Put back";
 	private static final String LIST = "Left out";
 	private static final int ROW = 13;
@@ -45,7 +43,7 @@ final class GuideChecks {
 	private static final int FLAG_GAP = 3;
 	private static final int VALUE_GAP = 8;
 
-	private final JournalScreen screen;
+	private final PageHost host;
 	private TableChecks.Without preview;
 	private boolean listing;
 	private TableChecks found = TableChecks.NONE;
@@ -59,8 +57,8 @@ final class GuideChecks {
 	private record Item(String name, UnaryOperator<LeftOut> back) {
 	}
 
-	GuideChecks(JournalScreen screen) {
-		this.screen = screen;
+	GuideChecks(PageHost host) {
+		this.host = host;
 	}
 
 	void refresh(boolean grey) {
@@ -147,13 +145,13 @@ final class GuideChecks {
 		for (TableChecks.Without row : found.rows()) {
 			rows.add(new Go("§f" + text.row(row), "§f" + row.cells() + " cells ›", true, () -> {
 				preview = row;
-				screen.rebuild(true);
+				host.rebuild(true);
 			}));
 		}
 		if (!leftOut.isEmpty()) {
 			rows.add(new Go("§7" + leftOut.text(), "§7›", false, () -> {
 				listing = true;
-				screen.rebuild(true);
+				host.rebuild(true);
 			}));
 		}
 		return rows.stream().map(go -> row(go, width)).toList();
@@ -170,24 +168,13 @@ final class GuideChecks {
 		return row;
 	}
 
-	void open(FlowLayout box, int width) {
-		LabelComponent title = label(ScreenParts.clip(font(), "§7" + (preview == null ? LIST : text.row(preview)), width));
-		title.margins(Insets.vertical(2));
-		box.child(title);
-		box.child(GuideSide.divider());
-		if (preview == null) {
-			for (Item item : items()) box.child(itemRow(item, width - font().width(PUT_BACK) - BUTTON_PAD - 4));
-		} else {
-			for (FlowLayout row : changes()) box.child(row);
-		}
-		box.child(GuideSide.divider());
-		FlowLayout buttons = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
-		buttons.gap(BUTTON_GAP);
-		for (ButtonComponent button : preview == null ? List.of(back()) : List.of(leaveOut(), back())) {
-			button.horizontalSizing(Sizing.fill(100));
-			buttons.child(button);
-		}
-		box.child(buttons);
+	String title() {
+		return preview == null ? LIST : text.row(preview);
+	}
+
+	List<FlowLayout> leftOut(int width) {
+		int names = width - font().width(PUT_BACK) - BUTTON_PAD - 4;
+		return items().stream().map(item -> itemRow(item, names)).toList();
 	}
 
 	List<FlowLayout> changes() {
@@ -228,23 +215,27 @@ final class GuideChecks {
 	}
 
 	private ButtonComponent leaveOut() {
-		return button(LEAVE_OUT, () -> {
-			TableChecks.Without out = preview;
-			preview = null;
-			save(out::leaveOut);
-		});
+		return button(LEAVE_OUT, this::takeOut);
+	}
+
+	void takeOut() {
+		TableChecks.Without out = preview;
+		preview = null;
+		save(out::leaveOut);
 	}
 
 	private ButtonComponent back() {
-		return button(BACK, () -> {
-			close();
-			screen.rebuild(true);
-		});
+		return button(BACK, this::goBack);
+	}
+
+	void goBack() {
+		close();
+		host.rebuild(true);
 	}
 
 	private void save(UnaryOperator<LeftOut> change) {
 		Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withLeftOut(change.apply(s.calculator().leftOutOrNone()))));
-		screen.rebuild(true);
+		host.rebuild(true);
 	}
 
 	private static ButtonComponent button(String text, Runnable click) {

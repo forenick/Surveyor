@@ -140,10 +140,15 @@ gear.perk_level|Level 20
 gear.perk_enabled|ENABLED
 gear.perk_disabled|DISABLED
 gear.perk_unlocked|UNLOCKED
+gear.perk_selected|SELECTED
+gear.perk_cost|Cost
 # unconfirmed
 gear.perk_upgrade|=====[ UPGRADE ]=====
 gear.hotm_slot|Heart of the Mountain Slot
 gear.hotm_tree|Current: crystaline
+gear.hotm_powder|Glacite Powder: 76,754,810
+gear.hotm_reset|Reset Heart of the Mountain
+gear.hotm_refund|- 1 Token of the Mountain
 gear.loadouts_screen|(1/3) Loadouts
 gear.loadout_line|Helmet:  Ancient Spirit Mask ✪✪✪✪✪
 gear.loadout_equipped|You equipped spawning!

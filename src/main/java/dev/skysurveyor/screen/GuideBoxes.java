@@ -61,20 +61,18 @@ final class GuideBoxes {
 		}
 	}
 
-	private final JournalScreen screen;
+	private final PageHost host;
 	private final List<Field> fields = new ArrayList<>();
 	private final Map<String, String> unread = new HashMap<>(); // text a box couldn't read, kept so it stays there in red
-	private boolean needsRehome;
 	private String editingKey;
 	private String refocus;
 
-	GuideBoxes(JournalScreen screen) {
-		this.screen = screen;
+	GuideBoxes(PageHost host) {
+		this.host = host;
 	}
 
 	void beforeBuild() {
 		fields.clear();
-		needsRehome = true;
 	}
 
 	boolean open(Spot spot) {
@@ -105,7 +103,7 @@ final class GuideBoxes {
 		return lines;
 	}
 
-	private static int width() {
+	static int usual() {
 		int widest = 0;
 		for (String sample : SAMPLES) widest = Math.max(widest, width(sample));
 		return Math.max(MIN, widest);
@@ -115,27 +113,32 @@ final class GuideBoxes {
 		return font().width(text) + 2 * PAD + 2;
 	}
 
-	static int slot() {
-		return width() + GAP + ICON;
+	// the box takes the whole column. without its mark a right-click still undoes it
+	FlowLayout filled(Spot spot, String text, Num num, int column, boolean mark, List<String> tip) {
+		boolean undo = mark && undoes(spot, num) && (!open(spot) || unread(spot));
+		return slot(spot, text, num, column, undo ? column - GAP - ICON : column, undo, tip);
 	}
 
-	FlowLayout boxed(Spot spot, String text, Num num, int column, List<String> tip) {
+	boolean undoes(Spot spot, Num num) {
+		return num.source() == Source.SET || unread(spot);
+	}
+
+	static int least(String text) {
+		return Math.max(MIN, width(text));
+	}
+
+	private FlowLayout slot(Spot spot, String text, Num num, int column, int wide, boolean mark, List<String> tip) {
 		FlowLayout slot = UIContainers.horizontalFlow(Sizing.fixed(column), Sizing.fixed(HEIGHT));
 		slot.horizontalAlignment(HorizontalAlignment.RIGHT);
 		slot.verticalAlignment(VerticalAlignment.CENTER);
 		slot.gap(GAP);
-		boolean set = num.source() == Source.SET;
-		TextureComponent reset = set || unread(spot) ? UIComponents.texture(RESET, 0, 0, ICON, ICON, ICON, ICON) : null;
+		TextureComponent reset = mark ? UIComponents.texture(RESET, 0, 0, ICON, ICON, ICON, ICON) : null;
 		if (reset != null) slot.child(reset.blend(true));
-		int wide = Math.max(width(), width(text));
 		slot.child(open(spot) ? field(spot, text, num, wide) : new Box(spot, text, num, wide));
 		undo(slot, spot, num);
 		ScreenParts.tip(slot, tip(spot, tip));
 		if (reset != null) {
-			clickable(reset, "guide undo", () -> {
-				if (set) reset(spot);
-				else dropUnread(spot);
-			});
+			clickable(reset, "guide undo", () -> undo(spot, num));
 			ScreenParts.applyTooltip(reset, List.of(Component.literal("§fClick to undo")));
 		}
 		return slot;
@@ -143,11 +146,16 @@ final class GuideBoxes {
 
 	void undo(UIComponent row, Spot spot, Num num) {
 		row.mouseDown().subscribe((event, doubleClick) -> {
-			if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT || num.source() != Source.SET && !unread(spot)) return false;
+			if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT || !undoes(spot, num)) return false;
 			if (unread(spot)) dropUnread(spot);
 			else reset(spot);
 			return true;
 		});
+	}
+
+	void undo(Spot spot, Num num) {
+		if (num.source() == Source.SET) reset(spot);
+		else dropUnread(spot);
 	}
 
 	private final class Box extends FlowLayout {
@@ -176,7 +184,7 @@ final class GuideBoxes {
 	void edit(Spot spot) {
 		editingKey = spot.key();
 		refocus = editingKey;
-		screen.rebuild(true);
+		host.rebuild(true);
 	}
 
 	void leave() {
@@ -192,15 +200,11 @@ final class GuideBoxes {
 		// drop the box first, or the rebuild saves what's typed in it again
 		fields.removeIf(f -> f.spot.key().equals(spot.key()));
 		unread.remove(spot.key());
-		screen.rebuild(true);
+		host.rebuild(true);
 	}
 
 	void clear() {
 		fields.clear();
-	}
-
-	boolean any() {
-		return !fields.isEmpty();
 	}
 
 	void saveTyped() {
@@ -223,14 +227,6 @@ final class GuideBoxes {
 		fields.clear();
 	}
 
-	void rehome() {
-		if (!needsRehome) return;
-		needsRehome = false;
-		for (Field field : fields) {
-			if (!field.box.isFocused()) ScreenParts.rehome(field.box);
-		}
-	}
-
 	// the rebuild saves what's typed, so all this has to notice is a box losing focus
 	void poll() {
 		for (Field field : fields) {
@@ -238,7 +234,7 @@ final class GuideBoxes {
 			if (field.wasFocused && !focused) {
 				refocus = fields.stream().filter(f -> f.box.isFocused()).map(f -> f.spot.key()).findFirst().orElse(null);
 				editingKey = refocus;
-				screen.rebuild(true);
+				host.rebuild(true);
 				return;
 			}
 			field.wasFocused = focused;
@@ -261,7 +257,7 @@ final class GuideBoxes {
 		for (Field field : fields) {
 			if (field.box.isFocused()) {
 				editingKey = null;
-				screen.rebuild(true);
+				host.rebuild(true);
 				return true;
 			}
 		}

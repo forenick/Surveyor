@@ -10,6 +10,9 @@ import com.google.common.collect.ImmutableMultimap;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
+import io.wispforest.owo.ui.component.UIComponents;
+import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.UIComponent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.MissingItemModel;
 import net.minecraft.core.component.DataComponents;
@@ -32,11 +35,31 @@ final class ItemIcons {
 	private final SkyblockItems items = SkyblockItems.defaults();
 
 	ItemStack stack(String name) {
-		return cache.computeIfAbsent(name, this::create);
+		return bound() ? cache.computeIfAbsent(name, this::create) : ItemStack.EMPTY;
+	}
+
+	UIComponent sized(String id, String name, int size) {
+		return UIComponents.item(id == null ? stack(name) : byId(id, name)).sizing(Sizing.fixed(size), Sizing.fixed(size));
 	}
 
 	ItemStack byId(String id, String name) {
-		return cache.computeIfAbsent("#" + id, key -> createById(id, name));
+		return bound() ? cache.computeIfAbsent("#" + id, key -> createById(id, name)) : ItemStack.EMPTY;
+	}
+
+	static ItemStack of(Item item) {
+		return bound() ? new ItemStack(item) : ItemStack.EMPTY;
+	}
+
+	// Mod Menu opens the screen before any world was, and an item made then throws
+	private static boolean bound() {
+		return Items.PAPER.builtInRegistryHolder().areComponentsBound();
+	}
+
+	// SkyBlock's own look comes with Hypixel's server pack, without it every gem is the same item
+	boolean ownLook(String name) {
+		SkyblockItems.Info info = items.get(name);
+		Identifier model = info == null || info.model() == null ? null : Identifier.tryParse(info.model());
+		return model != null && isLoaded(model);
 	}
 
 	static ItemStack head(String id, String value, String signature) {

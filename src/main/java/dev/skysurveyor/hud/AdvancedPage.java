@@ -15,22 +15,16 @@ import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
+import dev.skysurveyor.screen.Parts;
 
 import static dev.skysurveyor.hud.AdvancedText.RULES_HELP;
 import static dev.skysurveyor.hud.AdvancedText.RULES_LIMIT;
 import static dev.skysurveyor.hud.AdvancedText.TEXT_HINT;
 import static dev.skysurveyor.hud.AdvancedText.TEXT_LIMIT;
-import static dev.skysurveyor.hud.EditorParts.CHOICE;
-import static dev.skysurveyor.hud.EditorParts.RESET_ICON;
-import static dev.skysurveyor.hud.EditorParts.button;
-import static dev.skysurveyor.hud.EditorParts.heading;
-import static dev.skysurveyor.hud.EditorParts.iconTextButton;
-import static dev.skysurveyor.hud.EditorParts.pixels;
-import static dev.skysurveyor.hud.EditorParts.spacer;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class AdvancedPage {
-	private final EditHudScreen screen;
+	private final EditorPanel host;
 	private final Box box;
 	private final Line line;
 	private FreeTextArea textArea;
@@ -49,8 +43,8 @@ final class AdvancedPage {
 	private String placeholderText;
 	private String noRoomFor;
 
-	AdvancedPage(EditHudScreen screen, Box box, Line line) {
-		this.screen = screen;
+	AdvancedPage(EditorPanel host, Box box, Line line) {
+		this.host = host;
 		this.box = box;
 		this.line = line;
 	}
@@ -60,28 +54,9 @@ final class AdvancedPage {
 	}
 
 	void build(FlowLayout panel) {
-		int lineHeight = screen.getFont().lineHeight;
-		FlowLayout textHead = heading("Text");
-		textHead.child(spacer());
-		boolean listOpen = screen.listOpen();
-		ButtonComponent values = button(listOpen ? "§eValues" : "Values", b -> {
-			screen.listOpen(!listOpen);
-			screen.rebuildPanel();
-		});
-		values.verticalSizing(Sizing.fixed(CHOICE));
-		screen.tip(values, listOpen ? "Hide the value list" : "Show the value list beside this panel: values, maths and colours to click");
-		textHead.child(values);
-		ButtonComponent reset = iconTextButton(screen.getFont(), pixels(RESET_ICON), "Reset", null, b -> {
-			line.resetAdvanced(box);
-			line.advanced = true;
-			screen.rebuildPanel();
-		});
-		reset.verticalSizing(Sizing.fixed(CHOICE));
-		reset.margins(Insets.left(2));
-		screen.tip(reset, "Back to the Easy look plus the ready-made rules. Ctrl+Z undoes it.");
-		textHead.child(reset);
-		panel.child(textHead);
-
+		int lineHeight = host.font().lineHeight;
+		boolean listOpen = host.listOpen();
+		panel.child(Parts.section("Text"));
 		String start = line.advancedText(box);
 		textArea = new FreeTextArea(Sizing.fill(100), Sizing.fixed(3 * lineHeight + 8), false);
 		// a hand-edited text can be longer, a fixed limit would cut it and then save the cut one
@@ -89,7 +64,7 @@ final class AdvancedPage {
 		textArea.text(start);
 		textArea.margins(Insets.top(2));
 		String[] last = {start};
-		screen.field(textArea::getValue, typed -> {
+		host.field(textArea::getValue, typed -> {
 			if (typed.indexOf('\n') >= 0 || typed.indexOf('\r') >= 0) {
 				typed = AdvancedText.oneLine(typed);
 				textArea.text(typed);
@@ -101,23 +76,26 @@ final class AdvancedPage {
 		});
 		panel.child(textArea);
 		textHint = label(TEXT_HINT);
-		textHint.maxWidth(screen.inner());
+		textHint.maxWidth(host.inner());
 		textHintText = TEXT_HINT;
 		panel.child(textHint);
-		panel.child(screen.outsideRow(line, true));
-		if (line.hudValue().graph(line.range()) != HudValue.Graph.NONE) panel.child(screen.showRow(line));
+		FlowLayout buttons = Parts.buttons(List.of(valuesButton(listOpen), resetButton()), host.inner());
+		buttons.margins(Insets.vertical(4));
+		panel.child(buttons);
+		panel.child(LinePage.outside(host, line));
+		if (line.hudValue().graph(line.range()) != HudValue.Graph.NONE) panel.child(LinePage.showAs(host, line));
 
-		FlowLayout rulesHead = heading("Colour rules");
-		screen.tip(rulesHead, RULES_HELP);
+		FlowLayout rulesHead = Parts.section("Colour rules");
+		host.tip(rulesHead, RULES_HELP);
 		panel.child(rulesHead);
 		String rules = String.join("\n", line.advancedRules());
 		rulesArea = new FreeTextArea(Sizing.fill(100), Sizing.fixed(4 * lineHeight + 8), true);
 		rulesArea.setCharacterLimit(Math.max(RULES_LIMIT, rules.length()));
 		rulesArea.text(rules);
 		rulesArea.margins(Insets.top(2));
-		screen.tip(rulesArea, RULES_HELP);
+		host.tip(rulesArea, RULES_HELP);
 		String[] lastRules = {rules};
-		screen.field(rulesArea::getValue, typed -> {
+		host.field(rulesArea::getValue, typed -> {
 			typed = typed.replace("\r", "");
 			if (typed.equals(lastRules[0])) return;
 			lastRules[0] = typed;
@@ -125,21 +103,37 @@ final class AdvancedPage {
 			line.colorRules = AdvancedText.ruleLines(typed);
 		});
 		panel.child(rulesArea);
-		ButtonComponent addRule = button("+ Rule", b -> addRule());
-		screen.tip(addRule, "Type a rule for the first number in the text, with its number now");
-		addRule.margins(Insets.top(2));
+		ButtonComponent addRule = Parts.button("+ Rule", this::addRule);
+		host.tip(addRule, "A rule for the first number in the text");
+		addRule.margins(Insets.top(4));
 		panel.child(addRule);
 		ruleHints = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		ruleHints.margins(Insets.top(2));
 		panel.child(ruleHints);
 		if (listOpen) {
-			list = new ValueList(screen, this);
+			list = new ValueList(host, this);
 			list.build();
 		}
 	}
 
+	private ButtonComponent valuesButton(boolean open) {
+		ButtonComponent button = host.choice("Values", open, () -> host.listOpen(!open));
+		host.tip(button, "Values, maths and colours to click");
+		return button;
+	}
+
+	private ButtonComponent resetButton() {
+		ButtonComponent button = Parts.button("Reset", () -> {
+			line.resetAdvanced(box);
+			line.advanced = true;
+			host.rebuild();
+		});
+		host.tip(button, "Back to the Easy look with the ready-made rules");
+		return button;
+	}
+
 	private HudExpr.Values values() {
-		return HudBoxText.values(screen.data(), true);
+		return HudBoxText.values(host.data(), true);
 	}
 
 	private void addRule() {
@@ -149,17 +143,17 @@ final class AdvancedPage {
 		String lead = AdvancedText.ruleLead(rulesArea.getValue(), tags.getFirst());
 		line.settle(box);
 		line.colorRules = AdvancedText.ruleLines(lead + now + " &c");
-		screen.typingRules(true);
-		screen.rebuildPanel();
-		AdvancedPage page = screen.advancedPage();
+		host.typingRules(true);
+		host.rebuild();
+		AdvancedPage page = host.advancedPage();
 		if (page == null) return;
 		page.rulesArea.select(lead.length(), lead.length() + now.length());
-		screen.focus(page.rulesArea);
-		screen.swallowDrag();
+		host.screen().focus(page.rulesArea);
+		host.swallowDrag(true);
 	}
 
 	private FreeTextArea typingArea() {
-		return screen.typingRules() && rulesArea != null ? rulesArea : textArea;
+		return host.typingRules() && rulesArea != null ? rulesArea : textArea;
 	}
 
 	void typeValue(String tag) {
@@ -175,20 +169,20 @@ final class AdvancedPage {
 	}
 
 	private void typeEdit(Function<FreeTextArea, HudTyping.Edit> edit) {
-		screen.closeMenu();
+		host.menu().close();
 		FreeTextArea area = typingArea();
 		if (area == null) return;
 		HudTyping.Edit typed = edit.apply(area);
 		if (typed.text().length() > area.limit()) noRoomFor = area.getValue();
 		else area.set(typed.text(), typed.cursor());
-		screen.focus(area);
-		screen.swallowDrag();
+		host.screen().focus(area);
+		host.swallowDrag(true);
 	}
 
 	void refresh(UIComponent focused) {
-		if (focused == textArea) screen.typingRules(false);
-		else if (focused == rulesArea) screen.typingRules(true);
-		boolean typingRules = screen.typingRules();
+		if (focused == textArea) host.typingRules(false);
+		else if (focused == rulesArea) host.typingRules(true);
+		boolean typingRules = host.typingRules();
 		String source = textArea.getValue();
 		if (list != null) list.refresh(typingRules, source);
 		if (noRoomFor != null && !noRoomFor.equals(source) && !noRoomFor.equals(rulesArea.getValue())) noRoomFor = null;
@@ -204,7 +198,7 @@ final class AdvancedPage {
 			}
 		}
 		String rulesText = rulesArea.getValue();
-		HudData data = screen.data();
+		HudData data = host.data();
 		if (!textChanged && rulesText == hintRules && data == hintData) return;
 		hintRules = rulesText;
 		hintData = data;
@@ -214,7 +208,7 @@ final class AdvancedPage {
 			ruleHints.clearChildren();
 			for (String hint : hints) {
 				LabelComponent label = label(hint);
-				label.maxWidth(screen.inner());
+				label.maxWidth(host.inner());
 				ruleHints.child(label);
 			}
 		}
@@ -223,14 +217,14 @@ final class AdvancedPage {
 	void drawPlaceholder(GuiGraphicsExtractor graphics, int top, int bottom) {
 		if (!rulesArea.getValue().isEmpty()) return;
 		int y = rulesArea.y() + 4;
-		if (y < top || y + screen.getFont().lineHeight > bottom) return;
+		if (y < top || y + host.font().lineHeight > bottom) return;
 		String source = textArea.getValue();
-		HudData data = screen.data();
+		HudData data = host.data();
 		if (source != placeholderSource || data != placeholderData) {
 			placeholderSource = source;
 			placeholderData = data;
-			placeholderText = screen.clip("§8Example: " + AdvancedText.example(source, HudBoxText.values(data, true)), rulesArea.width() - 8);
+			placeholderText = host.clip("§8Example: " + AdvancedText.example(source, HudBoxText.values(data, true)), rulesArea.width() - 8);
 		}
-		graphics.text(screen.getFont(), placeholderText, rulesArea.x() + 4, y, 0xFFFFFFFF, false);
+		graphics.text(host.font(), placeholderText, rulesArea.x() + 4, y, 0xFFFFFFFF, false);
 	}
 }

@@ -18,7 +18,7 @@ import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.screen.EventLogScreen;
 import dev.skysurveyor.screen.QuickCalcScreen;
 import dev.skysurveyor.screen.ReportScreen;
-import dev.skysurveyor.screen.SettingsScreen;
+import dev.skysurveyor.screen.SurveyorScreen;
 import dev.skysurveyor.util.Guard;
 
 final class Commands {
@@ -34,9 +34,9 @@ final class Commands {
 
 	static LiteralArgumentBuilder<FabricClientCommandSource> tree(String name) {
 		return ClientCommands.literal(name)
-				.executes(context -> open(Keys::journal))
-				.then(ClientCommands.literal("journal").executes(context -> open(Keys::journal)))
-				.then(ClientCommands.literal("settings").executes(context -> open(() -> new SettingsScreen(Keys.journal()))))
+				.executes(context -> open(SurveyorScreen::new))
+				.then(ClientCommands.literal("journal").executes(context -> open(SurveyorScreen::new)))
+				.then(ClientCommands.literal("settings").executes(context -> open(() -> SurveyorScreen.settings(null, null))))
 				.then(ClientCommands.literal("hud").executes(context -> open(() -> new EditHudScreen(null, Surveyor.HUD))))
 				.then(gameLog("log"))
 				.then(gameLog("record"))

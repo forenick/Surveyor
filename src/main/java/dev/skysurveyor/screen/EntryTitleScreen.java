@@ -19,7 +19,6 @@ import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -112,7 +111,7 @@ public final class EntryTitleScreen extends OwoScreen {
 	protected void build(FlowLayout root) {
 		this.root = root;
 		examples();
-		if (minecraft.level == null) root.surface(Surface.VANILLA_TRANSLUCENT);
+		if (minecraft.level == null) root.surface(Parts.DIM);
 		root.padding(Insets.of(PAD));
 		root.gap(PAD);
 		root.horizontalAlignment(HorizontalAlignment.CENTER);
@@ -137,7 +136,7 @@ public final class EntryTitleScreen extends OwoScreen {
 		bottom.gap(PAD);
 
 		FlowLayout editor = UIContainers.verticalFlow(Sizing.fixed(editorWidth), Sizing.fill(100));
-		editor.surface(ScreenParts.PANEL);
+		editor.surface(Parts.PANEL_ON_HUD);
 		editor.padding(Insets.of(INNER_PAD));
 		editor.gap(3);
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -217,7 +216,7 @@ public final class EntryTitleScreen extends OwoScreen {
 
 	private FlowLayout buildList(int width) {
 		FlowLayout part = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.fill(100));
-		part.surface(ScreenParts.PANEL);
+		part.surface(Parts.PANEL_ON_HUD);
 		part.padding(Insets.of(INNER_PAD));
 		part.gap(3);
 		part.child(label("§fValues"));
@@ -282,7 +281,7 @@ public final class EntryTitleScreen extends OwoScreen {
 		row.gap(2);
 		row.padding(Insets.vertical(1));
 		String now = value == null ? "" : QuickValues.now(value, value.defaultRange(), target, data, false);
-		QuickValues.row(row, font, "§f{" + tag + "}", "§8" + now, listInner());
+		QuickValues.row(row, font, "§f{" + tag + "}", "§7" + now, listInner());
 		if (value != null) tip(row, "§f" + value.displayName() + "\n§7" + value.description() + "\n§eClick to type {" + tag + "}");
 		row.mouseDown().subscribe((click, doubled) -> {
 			typeValue(tag);

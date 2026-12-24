@@ -13,7 +13,6 @@ public final class HudRenderer {
 	static final int PADDING = 3;
 	private static final int LINE_GAP = 1;
 	private static final int HINT_GAP = 2;
-	static final int DARK = 0x80000000;
 	static final int FRAME_OVERHANG = 12;
 	private static final String HINT = "§7(/sv hud)";
 	private static HudLook look = HudLook.NONE;
@@ -91,7 +90,7 @@ public final class HudRenderer {
 		FrameRim.Rim rim = measured.rim();
 		graphics.pose().translate(rim.left(), rim.top());
 		if (!measured.looked()) switch (box.background) {
-			case DARK -> graphics.fill(0, 0, width, height, DARK);
+			case DARK -> graphics.fill(0, 0, width, height, look.dark());
 			case FRAME -> drawFrame(graphics, width, height, -1);
 			case NONE -> {
 			}

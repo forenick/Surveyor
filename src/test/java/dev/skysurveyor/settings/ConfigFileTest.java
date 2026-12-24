@@ -370,7 +370,10 @@ class ConfigFileTest {
 				    "moves": true,
 				    "opacity": 85,
 				    "hud": true,
-				    "board": true
+				    "board": true,
+				    "panels": 80,
+				    "boxes": 50,
+				    "highlight": "yellow"
 				  },
 				  "portal": {
 				    "show": true,
@@ -390,6 +393,10 @@ class ConfigFileTest {
 				    "labelSize": "1x",
 				    "labelBacking": "#80000000",
 				    "whose": "yours"
+				  },
+				  "screen": {
+				    "folded": false,
+				    "details": false
 				  }
 				}""", Files.readString(tmp.resolve("config.json")));
 	}
@@ -554,6 +561,28 @@ class ConfigFileTest {
 		ConfigFile broken = new ConfigFile(tmp);
 		broken.reloadIfChanged();
 		assertNull(broken.get().skills().miningTotal());
+	}
+
+	@Test
+	void theFoldedSidebarComesBack(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.copy(Path.of("src/test/resources/old-saves/0.30.0-alpha.181/config.json"), file);
+		JsonObject before = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		assertEquals(ScreenSettings.DEFAULTS, config.get().screen());
+		config.save(ConfigSection.SCREEN, config.get().screen(), config.get().screen().withFolded(true).withDetails(true));
+		JsonObject after = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+		assertEquals("screen", List.copyOf(after.keySet()).getLast(), "new section last");
+		after.remove("screen");
+		assertEquals(before, after, "nothing else changed");
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertTrue(reloaded.get().screen().folded() && reloaded.get().screen().details());
+		Files.writeString(file, "{\"screen\":{\"details\":true,\"later\":7}}");
+		reloaded.reloadIfChanged();
+		reloaded.save(ConfigSection.SCREEN, new ScreenSettings(false, true), ScreenSettings.DEFAULTS);
+		assertEquals("{\"details\":false,\"later\":7}", JsonParser.parseString(Files.readString(file)).getAsJsonObject().get("screen").toString(), "keys of another version kept");
 	}
 
 	@Test

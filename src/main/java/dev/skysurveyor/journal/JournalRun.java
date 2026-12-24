@@ -472,6 +472,10 @@ public final class JournalRun {
 		return trailing(shown, JournalEntry::sessionId, session);
 	}
 
+	public List<SessionSummary> sessions() {
+		return JournalStats.sessions(entries(), mining(0), breaks(), times.get().breakMillis(), book);
+	}
+
 	public List<JournalEntry> allEntries() {
 		return List.copyOf(entries);
 	}

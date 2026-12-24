@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -27,6 +28,9 @@ public final class GearText {
 	private static final List<String> MENUS = List.of("gear.loadouts_screen", "gear.attributes_screen", "gear.xp_essence_screen",
 			"gear.xp_consumables_screen", "gear.equipment_screen", "gear.pets_screen", "gear.bag_screen", "gear.hotm_screen");
 	private static final int HELD = 2;
+
+	private static final int RESET_SLOT = 52;
+	private static final int HOTM_SLOTS = 54;
 
 	public record Slot(int index, String name, List<String> lore, JsonObject custom) {
 	}
@@ -127,57 +131,120 @@ public final class GearText {
 		boolean bottom = slots.stream().anyMatch(s -> patterns.matches("gear.hotm_bottom", TextPatterns.clean(s.name()).strip()));
 		String tree = null;
 		Map<String, Gear.Perk> shown = new LinkedHashMap<>();
-		int unlocked = 0;
-		int locked = 0;
+		Map<String, Gear.Perk> singles = new LinkedHashMap<>();
+		Map<String, Long> free = Map.of();
+		Map<String, Long> refund = null;
 		for (Slot s : slots) {
 			if (s.lore().isEmpty()) continue;
-			Matcher tier = patterns.match("gear.hotm_tier", TextPatterns.clean(s.name()).strip());
-			if (tier != null) {
-				int n = (int) TextPatterns.number(tier.group("tier"));
-				// the text on a locked tier is unconfirmed, so anything not UNLOCKED counts as locked
-				if (says(s, "gear.perk_unlocked")) unlocked = Math.max(unlocked, n);
-				else locked = locked == 0 ? n : Math.min(locked, n);
-				continue;
-			}
-			if (patterns.matches("gear.hotm_slot", TextPatterns.clean(s.name()).strip())) {
-				for (String line : s.lore()) {
-					Matcher t = patterns.match("gear.hotm_tree", TextPatterns.clean(line).strip());
-					if (t != null) tree = t.group("tree").strip();
-				}
-				continue;
-			}
-			Matcher level = patterns.match("gear.perk_level", TextPatterns.clean(s.lore().getFirst()));
-			if (level == null) continue;
-			boolean enabled = false;
-			boolean owned = false;
-			int next = 0;
-			boolean upgrade = false;
-			for (String line : s.lore()) {
-				String l = TextPatterns.clean(line);
-				if (upgrade) {
-					Matcher m = patterns.match("gear.perk_level", l.strip());
-					if (m != null) next = (int) TextPatterns.number(m.group("level"));
-					upgrade = false;
-				}
-				if (patterns.matches("gear.perk_upgrade", l.strip())) {
-					upgrade = true;
-				} else if (patterns.matches("gear.perk_enabled", l) || patterns.matches("gear.perk_unlocked", l)) {
-					owned = true;
-					enabled = true;
-				} else if (patterns.matches("gear.perk_disabled", l)) {
-					owned = true;
-				}
-			}
-			int n = (int) TextPatterns.number(level.group("level"));
-			int max = level.group("max") == null ? 0 : (int) TextPatterns.number(level.group("max"));
 			String name = TextPatterns.clean(s.name()).strip();
-			// a locked perk shows Level 1 too
-			Gear.Perk p = new Gear.Perk(now, owned ? n : 0, max, enabled, owned ? next : 0);
+			if (patterns.matches("gear.hotm_tier", name)) continue;
+			if (patterns.matches("gear.hotm_slot", name)) {
+				tree = tree(patterns, s.lore());
+				continue;
+			}
+			if (patterns.matches("gear.hotm_screen", name)) {
+				free = counts(s, "gear.hotm_powder");
+				continue;
+			}
+			if (patterns.matches("gear.hotm_reset", name)) {
+				refund = counts(s, "gear.hotm_refund");
+				if (refund.isEmpty()) refund = null;
+				continue;
+			}
+			Gear.Perk p = perk(s, name, now);
+			if (p == null) continue;
+			if (single(name)) {
+				singles.put(name, p);
+				continue;
+			}
 			shown.put(name, p);
 			if (gear.perk(name, p)) changed.add(HOTM + "." + name);
 		}
+		hotmTiers(gear, slots, now);
+		if (tree == null || shown.isEmpty()) return;
+		if (cleared(slots) && locked(shown) && locked(singles)) refund = Map.of();
+		GearTrees.Bar bar = refund == null || !free.containsKey(HotmTree.TOKEN) ? null : new GearTrees.Bar(now, free, refund);
+		if (gear.tree(tree, place == Owned.Place.SHAFT, shown, singles, bar, top, bottom, now)) changed.add(TREES + "." + tree);
+	}
+
+	private void hotmTiers(Gear gear, List<Slot> slots, long now) {
+		int unlocked = 0;
+		int locked = 0;
+		for (Slot s : slots) {
+			Matcher tier = s.lore().isEmpty() ? null : patterns.match("gear.hotm_tier", TextPatterns.clean(s.name()).strip());
+			if (tier == null) continue;
+			int n = (int) TextPatterns.number(tier.group("tier"));
+			// the text on a locked tier is unconfirmed, so anything not UNLOCKED counts as locked
+			if (says(s, "gear.perk_unlocked")) unlocked = Math.max(unlocked, n);
+			else locked = locked == 0 ? n : Math.min(locked, n);
+		}
 		if (unlocked > 0 || locked > 0) gear.hotm(unlocked, locked, now);
-		if (tree != null && !shown.isEmpty() && gear.tree(tree, place == Owned.Place.SHAFT, shown, top, bottom, now)) changed.add(TREES + "." + tree);
+	}
+
+	// a cleared tree has a blank pane instead of the reset button, a menu that is still loading has empty slots
+	private static boolean cleared(List<Slot> slots) {
+		return slots.size() == HOTM_SLOTS
+				&& slots.stream().anyMatch(s -> s.index() == RESET_SLOT && s.lore().isEmpty() && TextPatterns.clean(s.name()).isBlank());
+	}
+
+	private static boolean locked(Map<String, Gear.Perk> perks) {
+		return perks.entrySet().stream().allMatch(e -> e.getValue().bought() == 0 || HotmTree.defaults().perk(e.getKey()).kind() == HotmTree.Kind.CORE);
+	}
+
+	private static boolean single(String name) {
+		HotmTree.Perk known = HotmTree.defaults().perk(name);
+		return known != null && known.max() == 1;
+	}
+
+	Gear.Perk perk(Slot s, String name, long now) {
+		if (single(name)) {
+			boolean on = says(s, "gear.perk_enabled") || says(s, "gear.perk_unlocked") || says(s, "gear.perk_selected");
+			// how an ability looks that is unlocked but not selected is unconfirmed, so only its cost says it's locked
+			return new Gear.Perk(now, says(s, "gear.perk_cost") ? 0 : 1, 1, on, 0);
+		}
+		Matcher level = s.lore().isEmpty() ? null : patterns.match("gear.perk_level", TextPatterns.clean(s.lore().getFirst()));
+		if (level == null) return null;
+		boolean enabled = false;
+		boolean owned = false;
+		int next = 0;
+		boolean upgrade = false;
+		for (String line : s.lore()) {
+			String l = TextPatterns.clean(line);
+			if (upgrade) {
+				Matcher m = patterns.match("gear.perk_level", l.strip());
+				if (m != null) next = (int) TextPatterns.number(m.group("level"));
+				upgrade = false;
+			}
+			if (patterns.matches("gear.perk_upgrade", l.strip())) {
+				upgrade = true;
+			} else if (patterns.matches("gear.perk_enabled", l) || patterns.matches("gear.perk_unlocked", l)) {
+				owned = true;
+				enabled = true;
+			} else if (patterns.matches("gear.perk_disabled", l)) {
+				owned = true;
+			}
+		}
+		int n = (int) TextPatterns.number(level.group("level"));
+		int max = level.group("max") == null ? 0 : (int) TextPatterns.number(level.group("max"));
+		// a locked perk shows Level 1 too
+		return new Gear.Perk(now, owned ? n : 0, max, enabled, owned ? next : 0);
+	}
+
+	static String tree(TextPatterns patterns, List<String> lore) {
+		for (String line : lore) {
+			Matcher m = patterns.match("gear.hotm_tree", TextPatterns.clean(line).strip());
+			if (m != null) return m.group("tree").strip();
+		}
+		return null;
+	}
+
+	private Map<String, Long> counts(Slot s, String pattern) {
+		Map<String, Long> out = new LinkedHashMap<>();
+		for (String line : s.lore()) {
+			Matcher m = patterns.match(pattern, TextPatterns.clean(line).strip());
+			if (m != null) out.put(m.group("kind").toLowerCase(Locale.ROOT), TextPatterns.number(m.group("count")));
+		}
+		return out;
 	}
 
 	// the menu can show the next loadout before its chat line is in, so a set is only kept when the lore names the

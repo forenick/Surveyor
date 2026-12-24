@@ -30,7 +30,7 @@ class WithersTest {
 	private static final List<Record> RECORDS = List.of(MoneySettings.DEFAULTS, JournalSettings.DEFAULTS, SummarySettings.DEFAULTS,
 			PersonalBestSettings.DEFAULTS, DevSettings.DEFAULTS, EntryTitleSettings.DEFAULTS, WaypointSettings.DEFAULTS,
 			CalculatorSettings.DEFAULTS, BadgeSettings.DEFAULTS, MiningSettings.DEFAULTS, SoundSettings.DEFAULTS, TitleSettings.DEFAULTS,
-			JournalLayout.DEFAULTS, LooksSettings.DEFAULTS, PortalSettings.DEFAULTS, SkillSettings.DEFAULTS, UpdateSettings.DEFAULTS, Settings.DEFAULTS);
+			JournalLayout.DEFAULTS, LooksSettings.DEFAULTS, PortalSettings.DEFAULTS, SkillSettings.DEFAULTS, UpdateSettings.DEFAULTS, ScreenSettings.DEFAULTS, Settings.DEFAULTS);
 
 	private static final Map<String, Set<String>> WIDER = Map.of(
 			"MoneySettings.withOwnMetal", Set.of("ownMetal", "campfires", "consumables"),
@@ -83,7 +83,7 @@ class WithersTest {
 	}
 
 	private static List<?> samples(Type type, Map<Class<?>, Object> changed) {
-		if (type == boolean.class) return List.of(true, false);
+		if (type == boolean.class || type == Boolean.class) return List.of(true, false);
 		if (type == int.class) return List.of(5, 10, 45, 70);
 		if (type == double.class) return List.of(2.5, 7.5);
 		if (type == Long.class) return List.of(5L);

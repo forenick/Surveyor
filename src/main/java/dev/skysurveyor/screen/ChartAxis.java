@@ -5,11 +5,11 @@ import java.util.List;
 import java.util.Locale;
 
 final class ChartAxis {
-	static final int MAX_STEPS = 4;
 	static final double[] SPAWN_STEPS = {5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600};
 	static final double[] COIN_STEPS = coinSteps();
-	static final int BAR_MAX = 24;
-	static final int LEFT = 2;
+	private static final int SPREAD_MAX = 40;
+	private static final int LEAST_EACH = 5;
+	private static final double AIR = 0.05;
 
 	private ChartAxis() {
 	}
@@ -17,7 +17,7 @@ final class ChartAxis {
 	record Scale(double step, double top, double bottom) {
 		List<Double> ticks() {
 			List<Double> ticks = new ArrayList<>();
-			for (double value = bottom; value <= top + step / 2; value += step) ticks.add(value);
+			for (double value = bottom; value <= top + step / 1000; value += step) ticks.add(value);
 			return ticks;
 		}
 
@@ -30,8 +30,18 @@ final class ChartAxis {
 		}
 	}
 
-	static Scale scale(double highest, double lowest, double[] steps) {
-		return pick(Math.max(0, highest), Math.min(0, lowest), steps, MAX_STEPS);
+	// the top is right over the highest bar instead of on the next line
+	static Scale close(double highest, double lowest, double[] steps, int most) {
+		double up = Math.max(0, highest);
+		double step = steps[steps.length - 1];
+		for (double candidate : steps) {
+			if (up / candidate - Math.floor(Math.min(0, lowest) / candidate) <= most) {
+				step = candidate;
+				break;
+			}
+		}
+		double bottom = Math.floor(Math.min(0, lowest) / step) * step;
+		return new Scale(step, up == bottom ? bottom + step : up + (up - bottom) * AIR, bottom);
 	}
 
 	static Scale range(double highest, double lowest, double[] steps, int most) {
@@ -73,16 +83,18 @@ final class ChartAxis {
 		return String.format(Locale.ROOT, "%." + decimals + "f", value / unit) + suffix;
 	}
 
-	record Bars(int width, int gap, int max) {
+	// each bar stands in the middle of its part of the width
+	record Bars(int width, int gap, int max, double each) {
 		int x(int index) {
-			return LEFT + index * (width + gap);
+			return (int) Math.round(index * each + (each - width) / 2);
 		}
 	}
 
-	static Bars bars(int plotWidth, int count) {
-		int width = Math.clamp((plotWidth - LEFT) * 4 / 5 / count, 3, BAR_MAX);
-		int gap = Math.clamp(width / 4, 2, 6);
-		return new Bars(width, gap, Math.max(1, (plotWidth - LEFT) / (width + gap)));
+	static Bars spread(int plotWidth, int count) {
+		int max = Math.max(1, plotWidth / LEAST_EACH);
+		double each = plotWidth / (double) Math.min(count, max);
+		int width = Math.clamp(Math.round(each * 0.6), 3, SPREAD_MAX);
+		return new Bars(width, (int) each - width, max, each);
 	}
 
 	static String seconds(long seconds) {

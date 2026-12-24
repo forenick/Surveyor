@@ -27,8 +27,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class UnusedSettingsTest {
 	private static final Settings IRONMAN = Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withIronman(true));
 
+	private static final String BY_DATE = "HUD background";
+
 	private static List<String> unused(Settings settings) {
-		return SettingsList.CATEGORIES.stream().flatMap(c -> c.settings().stream()).filter(s -> s.unused(settings) != null)
+		return SettingsList.CATEGORIES.stream().flatMap(c -> c.settings().stream()).filter(s -> !s.name().equals(BY_DATE) && s.unused(settings) != null)
 				.map(Setting::name).toList();
 	}
 
@@ -43,6 +45,15 @@ class UnusedSettingsTest {
 		assertEquals(List.of("Leap arc"), unused(Settings.DEFAULTS.withDev(DevSettings.DEFAULTS.withFullLog(true))));
 		assertEquals(List.of("Log screens"), unused(Settings.DEFAULTS.withWaypoints(WaypointSettings.DEFAULTS.withLeap(true))));
 		assertEquals("Not used while Leap landing is off", SettingsListTest.named("Leap arc").unused(Settings.DEFAULTS));
+	}
+
+	@Test
+	void christmasLookDrawsItsOwnHudBackground() {
+		LooksSettings on = LooksSettings.DEFAULTS.withLook(LooksSettings.Look.ON);
+		Setting boxes = SettingsListTest.named(BY_DATE);
+		assertEquals("Not used while the Christmas look is on", boxes.unused(Settings.DEFAULTS.withLooks(on)));
+		assertNull(boxes.unused(Settings.DEFAULTS.withLooks(on.withHud(false))));
+		assertNull(boxes.unused(Settings.DEFAULTS.withLooks(on.withLook(LooksSettings.Look.OFF))));
 	}
 
 	@Test

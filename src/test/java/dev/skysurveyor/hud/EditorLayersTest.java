@@ -91,18 +91,17 @@ class EditorLayersTest {
 	}
 
 	@Test
-	void hintsDodgeBoxes() {
-		Bounds hotbar = EditorLayers.hotbar(480, 270);
-		Bounds clear = EditorLayers.freeSpot(340, 36, 480, 270, List.of(hotbar));
-		assertEquals(0, clear.overlapArea(hotbar.grown(1)), "over the hotbar");
-		assertEquals(270 - EditorLayers.HOTBAR_HEIGHT - 2 - 36, clear.y());
-		Bounds box = new Bounds(100, 170, 200, 40);
-		Bounds moved = EditorLayers.freeSpot(340, 36, 480, 270, List.of(hotbar, box));
-		assertEquals(0, moved.overlapArea(box.grown(1)));
-		assertTrue(moved.y() < box.y());
-		Bounds wall = new Bounds(0, 0, 480, 270);
-		assertNull(EditorLayers.freeSpot(340, 36, 480, 270, List.of(wall)));
-		assertNotNull(EditorLayers.cheapestSpot(340, 36, 480, 270, List.of(wall)));
+	void whereABoxShows() {
+		Box box = new Box();
+		assertEquals("Mines, shafts", EditorLayers.where(box));
+		box.showElsewhere = true;
+		assertEquals("Everywhere", EditorLayers.where(box));
+		box.showInMines = false;
+		assertEquals("Shafts, elsewhere", EditorLayers.where(box));
+		box.showInShaft = false;
+		assertEquals("Elsewhere", EditorLayers.where(box));
+		box.showElsewhere = false;
+		assertEquals("Nowhere", EditorLayers.where(box));
 	}
 
 	@Test

@@ -120,7 +120,10 @@
     "moves": false,
     "opacity": 40,
     "hud": false,
-    "board": false
+    "board": false,
+    "panels": 40,
+    "boxes": 10,
+    "highlight": "pink"
   },
   "portal": {
     "show": false,
@@ -140,6 +143,10 @@
     "labelSize": "1.5x",
     "labelBacking": "#20000000",
     "whose": "any"
+  },
+  "screen": {
+    "folded": false,
+    "details": false
   },
   "calculator": {
     "typed": {

@@ -41,7 +41,6 @@ import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Guard;
 
-import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.clickable;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
@@ -110,7 +109,7 @@ public final class MathScreen extends OwoScreen {
 	@Override
 	protected void build(FlowLayout root) {
 		this.root = root;
-		root.surface(Surface.VANILLA_TRANSLUCENT);
+		root.surface(Parts.DIM);
 		root.padding(Insets.of(PADDING));
 		root.gap(4);
 		fill();
@@ -150,16 +149,16 @@ public final class MathScreen extends OwoScreen {
 		}
 		root.child(bar(guide));
 		if (sheet == null) {
-			String text = Surveyor.GUIDE.failed() ? GuidePanel.FAILED : numbers == null ? "§7Working out your numbers" : "§7Waiting for Bazaar prices";
+			String text = Surveyor.GUIDE.failed() ? CalculatorParts.FAILED : numbers == null ? "§7Working out your numbers" : "§7Waiting for Bazaar prices";
 			FlowLayout wait = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
-			wait.surface(PANEL);
+			wait.surface(Parts.PANEL);
 			wait.padding(Insets.of(6));
 			wait.child(label(text));
 			root.child(wait);
 			root.child(footer());
 			return;
 		}
-		if (Surveyor.GUIDE.failed()) root.child(GuidePanel.failedRow());
+		if (Surveyor.GUIDE.failed()) root.child(CalculatorParts.failedRow());
 		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
 		body.gap(4);
 		boolean index = width >= INDEX_FROM;
@@ -177,7 +176,7 @@ public final class MathScreen extends OwoScreen {
 			column.child(box);
 		}
 		scroll = new KeptScroll(Sizing.expand(), Sizing.fill(100), column);
-		scroll.surface(PANEL);
+		scroll.surface(Parts.PANEL);
 		scroll.padding(Insets.of(4, 6, 6, 6 - KeptScroll.GUTTER));
 		column.padding(Insets.right(KeptScroll.GUTTER));
 		body.child(scroll);
@@ -249,7 +248,7 @@ public final class MathScreen extends OwoScreen {
 
 	private FlowLayout bar(ShaftModel.Guide guide) {
 		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		bar.surface(PANEL);
+		bar.surface(Parts.PANEL);
 		bar.padding(Insets.of(4));
 		bar.gap(4);
 		bar.verticalAlignment(VerticalAlignment.CENTER);
@@ -296,7 +295,7 @@ public final class MathScreen extends OwoScreen {
 		bar.child(copied);
 		if (sheet != null) {
 			bar.child(PackButton.sized("Copy", b -> Guard.run("math copy", () -> {
-				minecraft.keyboardHandler.setClipboard(sheet.plain(Surveyor.GUIDE.failed() ? GuidePanel.FAILED : null));
+				minecraft.keyboardHandler.setClipboard(sheet.plain(Surveyor.GUIDE.failed() ? CalculatorParts.FAILED : null));
 				copyShown = true;
 				copied.text(Component.literal("§aCopied"));
 			})));
@@ -360,7 +359,7 @@ public final class MathScreen extends OwoScreen {
 
 	private FlowLayout index() {
 		FlowLayout list = UIContainers.verticalFlow(Sizing.fixed(indexWidth(sheet)), Sizing.fill(100));
-		list.surface(PANEL);
+		list.surface(Parts.PANEL);
 		list.padding(Insets.of(4));
 		list.gap(1);
 		LabelComponent heading = label(sheet.heading());
@@ -378,7 +377,7 @@ public final class MathScreen extends OwoScreen {
 		item.padding(Insets.horizontal(3));
 		item.gap(4);
 		if (on) item.surface(Surface.flat(PICKED));
-		item.child(label("§8" + section.number()));
+		item.child(label("§7" + section.number()));
 		LabelComponent title = label((on ? "§e" : "§f") + section.title());
 		item.child(title);
 		indexItems.put(section.id(), new IndexItem(item, title, section.title()));
@@ -419,7 +418,7 @@ public final class MathScreen extends OwoScreen {
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(LINE));
 		head.verticalAlignment(VerticalAlignment.CENTER);
 		head.gap(4);
-		head.child(label("§8" + section.number()));
+		head.child(label("§7" + section.number()));
 		head.child(label("§f" + section.title()));
 		if (formulaColumn && !section.what().isEmpty()) head.child(label("§7" + section.what()));
 		head.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
@@ -511,7 +510,7 @@ public final class MathScreen extends OwoScreen {
 
 	private FlowLayout walkTable(MathSheet.Walk walk) {
 		List<String[]> rows = new ArrayList<>();
-		rows.add(new String[] {"", "§8Cell", "§8Its rate", "§8How often", "§8Loop"});
+		rows.add(new String[] {"", "§7Cell", "§7Its rate", "§7How often", "§7Loop"});
 		for (MathSheet.WalkRow r : walk.rows()) {
 			if (r.number() < 0) {
 				rows.add(new String[] {"", r.cell(), "", "", ""});
@@ -555,7 +554,7 @@ public final class MathScreen extends OwoScreen {
 			bit.verticalAlignment(VerticalAlignment.CENTER);
 			bit.child(label(colour + text));
 			if (part.mark() != null && part.mark().inSums()) {
-				UIComponent icon = GuidePanel.icon(part.mark());
+				UIComponent icon = CalculatorParts.icon(part.mark());
 				icon.margins(Insets.of(0, 0, 2, 1));
 				bit.child(icon);
 			}
@@ -595,7 +594,7 @@ public final class MathScreen extends OwoScreen {
 			FlowLayout key = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 			key.verticalAlignment(VerticalAlignment.CENTER);
 			key.child(label(mark.legend()));
-			UIComponent icon = GuidePanel.icon(mark);
+			UIComponent icon = CalculatorParts.icon(mark);
 			icon.margins(Insets.left(2));
 			key.child(icon);
 			footer.child(key);
@@ -607,9 +606,8 @@ public final class MathScreen extends OwoScreen {
 			int w = font.width(hint) + 10;
 			if (w > room) break;
 			room -= w;
-			footer.child(label("§8" + hint));
+			footer.child(label("§7" + hint));
 		}
 		return footer;
 	}
-
 }

@@ -1,5 +1,6 @@
 package dev.skysurveyor.screen;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -16,7 +17,7 @@ public class PackButton extends ButtonComponent {
 	static final WidgetSprites SPRITES = new WidgetSprites(Identifier.withDefaultNamespace("widget/button"),
 			Identifier.withDefaultNamespace("widget/button_disabled"), Identifier.withDefaultNamespace("widget/button_highlighted"));
 
-	static final int HEIGHT = 16;
+	public static final int HEIGHT = 16;
 	private static final int PAD = 20;
 
 	public static final ButtonComponent.Renderer RENDERER = tinted(-1);
@@ -30,9 +31,35 @@ public class PackButton extends ButtonComponent {
 				b.getWidth(), b.getHeight(), colour);
 	}
 
+	private static final ButtonComponent.Renderer LIT = (graphics, b, delta) -> {
+		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITES.disabled(), b.getX(), b.getY(), b.getWidth(), b.getHeight());
+		graphics.drawRectOutline(b.getX() + 1, b.getY() + 1, b.getWidth() - 2, b.getHeight() - 2, 0x80000000 | ScreenLook.onRgb());
+	};
+
+	private BooleanSupplier litWhile = () -> false;
+
 	public PackButton(Component text, Consumer<ButtonComponent> onPress) {
 		super(text, onPress);
 		renderer(RENDERER);
+	}
+
+	// some packs draw pressed and normal buttons the same, so a picked one has its own edge
+	PackButton lit() {
+		renderer(LIT);
+		return this;
+	}
+
+	// a menu opens and closes without a rebuild, so ask at every draw
+	PackButton litWhile(BooleanSupplier on) {
+		litWhile = on;
+		renderer((graphics, b, delta) -> (on.getAsBoolean() ? LIT : RENDERER).draw(graphics, b, delta));
+		return this;
+	}
+
+	@Override
+	public Component getMessage() {
+		// the constructor of the game's widget asks for it too, before there is a supplier
+		return litWhile != null && litWhile.getAsBoolean() ? Component.literal(ScreenLook.on() + ScreenParts.strip(super.getMessage().getString())) : super.getMessage();
 	}
 
 	public static ButtonComponent button(Component text, Consumer<ButtonComponent> onPress) {
@@ -52,7 +79,7 @@ public class PackButton extends ButtonComponent {
 	}
 
 	public static ButtonComponent choice(String text, boolean on, int pad, int height, Consumer<ButtonComponent> onPress) {
-		return sized((on ? "§e" : "§f") + text, pad, height, onPress);
+		return sized((on ? ScreenLook.on() : "§f") + text, pad, height, onPress);
 	}
 
 	// it keeps focus after a click, and Enter would press it again

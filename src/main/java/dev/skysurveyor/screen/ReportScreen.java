@@ -38,7 +38,6 @@ import dev.skysurveyor.util.Guard;
 import static dev.skysurveyor.screen.JournalText.clock;
 import static dev.skysurveyor.screen.JournalText.day;
 import static dev.skysurveyor.screen.ScreenParts.PADDING;
-import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 public final class ReportScreen extends OwoScreen {
@@ -122,7 +121,7 @@ public final class ReportScreen extends OwoScreen {
 	@Override
 	protected void build(FlowLayout root) {
 		this.root = root;
-		root.surface(Surface.VANILLA_TRANSLUCENT);
+		root.surface(Parts.DIM);
 		root.padding(Insets.of(PADDING));
 		root.gap(4);
 		fill();
@@ -187,12 +186,12 @@ public final class ReportScreen extends OwoScreen {
 		left.gap(2);
 		fillLeft();
 		KeptScroll leftScroll = new KeptScroll(Sizing.fixed(leftWidth()), Sizing.fill(100), left);
-		leftScroll.surface(PANEL);
+		leftScroll.surface(Parts.PANEL);
 		leftScroll.paddedWithBar(6);
 		body.child(leftScroll);
 
 		FlowLayout right = UIContainers.verticalFlow(Sizing.expand(), Sizing.fill(100));
-		right.surface(PANEL);
+		right.surface(Parts.PANEL);
 		jumps = UIContainers.ltrTextFlow(Sizing.fill(100), Sizing.content());
 		jumps.padding(Insets.of(5, 4, 7, 7));
 		jumps.gap(6);
@@ -212,17 +211,21 @@ public final class ReportScreen extends OwoScreen {
 		fillPreview();
 	}
 
+	private boolean fromSettings() {
+		return parent instanceof SurveyorScreen screen && screen.on(NavPage.SETTINGS);
+	}
+
 	private int leftWidth() {
 		return width >= 900 ? 190 : width >= 600 ? 170 : 150;
 	}
 
 	private FlowLayout bar() {
 		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		bar.surface(PANEL);
+		bar.surface(Parts.PANEL);
 		bar.padding(Insets.of(4));
 		bar.gap(4);
 		bar.verticalAlignment(VerticalAlignment.CENTER);
-		if (parent != null) bar.child(PackButton.sized(narrow() ? "◀" : parent instanceof SettingsScreen ? "◀ Bug reports" : "◀ Progression", b -> onClose()));
+		if (parent != null) bar.child(PackButton.sized(narrow() ? "◀" : fromSettings() ? "◀ Bug reports" : "◀ Upgrades", b -> onClose()));
 		FlowLayout title = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		title.gap(3);
 		title.verticalAlignment(VerticalAlignment.CENTER);
@@ -231,7 +234,7 @@ public final class ReportScreen extends OwoScreen {
 		title.child(label("§fReport" + (narrow() ? "" : " §7" + id)));
 		bar.child(title);
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-		ButtonComponent close = PackButton.sized(closeArmed ? "§cNot sent, close?" : "Close", b -> leave(parent instanceof SettingsScreen ? null : parent));
+		ButtonComponent close = PackButton.sized(closeArmed ? "§cNot sent, close?" : "Close", b -> leave(fromSettings() ? null : parent));
 		if (closeArmed) ScreenParts.tip(close, List.of("§fNot sent yet", "§7Save it and send the file to @forenick first.", "§7Click again to close anyway"));
 		bar.child(close);
 		return bar;
@@ -248,7 +251,7 @@ public final class ReportScreen extends OwoScreen {
 		}
 		left.child(chips);
 
-		left.child(heading("What happened? §8optional", true));
+		left.child(heading("What happened? §7optional", true));
 		String typed = noteBox == null ? typedNote : noteBox.getValue();
 		noteBox = UIComponents.textBox(Sizing.fill(100));
 		noteBox.verticalSizing(Sizing.fixed(BUTTON));
@@ -272,7 +275,7 @@ public final class ReportScreen extends OwoScreen {
 		left.child(switchRow("Gear", "Tool, armor, pet, stats lines", options.gear(), on -> change(options.withGear(on))));
 		logLabel = label(logText());
 		left.child(switchRow("Game log", logLabel, options.recording(), on -> change(options.withRecording(on))));
-		LabelComponent note = ScreenParts.wrapped("§8Names are masked, nothing is sent.");
+		LabelComponent note = ScreenParts.wrapped("§7Names are masked, nothing is sent.");
 		note.margins(Insets.top(6));
 		left.child(note);
 	}
@@ -363,13 +366,13 @@ public final class ReportScreen extends OwoScreen {
 			}
 			if (!narrow() && !sent()) jumps.child(jump(section.title(), title));
 		}
-		LabelComponent data = label(dim("§eData §8for our tools: your settings, the shafts, the HUD layout"));
+		LabelComponent data = label(dim("§eData §7for our tools: your settings, the shafts, the HUD layout"));
 		data.margins(Insets.top(6));
 		preview.child(data);
 		for (ReportText.Part part : report.parts()) {
-			preview.child(line("§8data " + part.name() + "  " + kb(part.encoded().length()) + " packed"));
+			preview.child(line("§7data " + part.name() + "  " + kb(part.encoded().length()) + " packed"));
 		}
-		if (!report.dropped().isEmpty()) preview.child(line("§8left out, too big: " + String.join(", ", report.dropped())));
+		if (!report.dropped().isEmpty()) preview.child(line("§7left out, too big: " + String.join(", ", report.dropped())));
 		updateBottom();
 	}
 
@@ -425,7 +428,7 @@ public final class ReportScreen extends OwoScreen {
 
 	private FlowLayout bottom() {
 		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		bar.surface(PANEL);
+		bar.surface(Parts.PANEL);
 		bar.padding(Insets.of(4, 4, 6, 4));
 		bar.gap(6);
 		bar.verticalAlignment(VerticalAlignment.CENTER);

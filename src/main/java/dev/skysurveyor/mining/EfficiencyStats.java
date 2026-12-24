@@ -61,5 +61,4 @@ public final class EfficiencyStats {
 		List<Double> ticks = entries.stream().map(e -> e.mining().shownTicks()).filter(t -> t != null).toList();
 		return new Group(Stats.median(efficiencies), entries.size(), ticks.isEmpty() ? null : Stats.median(ticks));
 	}
-
 }

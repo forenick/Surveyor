@@ -139,7 +139,7 @@ final class Dropdown {
 	}
 
 	static String itemText(String label, boolean picked, boolean isDefault, String colour) {
-		return (picked ? "§e" : colour) + label + (isDefault ? DEFAULT_TAG : "");
+		return (picked ? ScreenLook.on() : colour) + label + (isDefault ? DEFAULT_TAG : "");
 	}
 
 	static String itemText(String label, boolean picked, boolean isDefault) {

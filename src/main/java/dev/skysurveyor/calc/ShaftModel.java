@@ -278,7 +278,7 @@ public final class ShaftModel {
 		return new Row(pace.gem(), pace.ticks(), pace.boostTicks(), perFine, List.copyOf(lapis), mineFrom, chance);
 	}
 
-	private static double band(double yellowUpTo, double coins) {
+	public static double band(double yellowUpTo, double coins) {
 		return NumberId.isShare(yellowUpTo) ? yellowUpTo * coins : yellowUpTo;
 	}
 

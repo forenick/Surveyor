@@ -161,7 +161,7 @@ public final class SessionBook {
 		return new SessionBook(Collections.unmodifiableMap(now), groups, rest);
 	}
 
-	static String name(String text) {
+	public static String name(String text) {
 		return clean(text, MAX_NAME, false);
 	}
 

@@ -25,6 +25,7 @@ import dev.skysurveyor.util.Format;
 
 public final class CoinBreakdown {
 	public static final String SHIFT_HINT = "§7Hold §fShift §7for the short version";
+	public static final String MORE_HINT = "§7Hold §fShift §7for more";
 	public static final int LINE_HEIGHT = 10;
 	private static final int TITLE_GAP = 2;
 	public static final int GAP_HEIGHT = 4;
@@ -351,7 +352,7 @@ public final class CoinBreakdown {
 		lines.add("§7Avg " + coins(type.each()) + " §7per mined shaft §8(" + type.shafts() + (type.shafts() == 1 ? " shaft)" : " shafts)"));
 		lines.add("§7Best " + coins(type.best()));
 		lines.add("§7Total " + coins(type.coins()));
-		if (share != null) lines.add("§7Share of all mined shaft coins §f" + (share <= 0 ? "0%" : share(share)) + " §8(the bar)");
+		if (share != null) lines.add("§7Share of all mined shaft coins §f" + (share <= 0 ? "0%" : share(share)));
 		List<String> parts = new ArrayList<>();
 		type.parts().forEach((part, coins) -> {
 			if (Math.round(coins / type.shafts()) != 0) parts.add("§7" + part.displayName() + " " + coins(coins / type.shafts()));

@@ -10,6 +10,8 @@ final class GemPriceShots {
 	static void run(ClientGameTestContext context) {
 		openHudEditor(context);
 		clickButton(context, "+ New box");
+		context.waitTicks(3);
+		clickLabel(context, "Empty box");
 		context.waitTicks(10);
 		parkCursor(context);
 		context.getInput().typeChars("gem");
@@ -20,8 +22,7 @@ final class GemPriceShots {
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(10);
 		context.takeScreenshot("hud-gem-price-box-scale2");
-		hover(context, sibling(button("+ New box"), -2), "undo");
-		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		clickButton(context, "Delete box");
 		context.waitTicks(5);
 		context.setScreen(() -> null);
 	}

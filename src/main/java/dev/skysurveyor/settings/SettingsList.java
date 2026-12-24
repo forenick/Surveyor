@@ -1,5 +1,6 @@
 package dev.skysurveyor.settings;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -14,6 +15,7 @@ import dev.skysurveyor.settings.DevSettings.AutoRecord;
 import dev.skysurveyor.settings.DevSettings.KeepRecordings;
 import dev.skysurveyor.settings.EntryTitleSettings.ShowIn;
 import dev.skysurveyor.settings.LooksSettings.Accent;
+import dev.skysurveyor.settings.LooksSettings.Highlight;
 import dev.skysurveyor.settings.LooksSettings.Look;
 import dev.skysurveyor.settings.LooksSettings.Snow;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
@@ -134,6 +136,7 @@ public final class SettingsList {
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
 	private static final Unused NO_LEAP = new Unused(s -> !s.waypoints().isLeap(), "Not used while Leap landing is off", true);
 	private static final Unused NO_LOOK = new Unused(s -> s.looks().look() == Look.OFF, null, true);
+	private static final Unused CHRISTMAS = new Unused(s -> s.looks().isHud() && s.looks().on(LocalDate.now()), "Not used while the Christmas look is on");
 	private static final Unused NO_AUTO = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, null, true);
 	private static final Unused AUTO_OFF = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, "Not used while Auto-log is off");
 	private static final Unused SLIM = new Unused(s -> !s.dev().isFullLog(), "Not used while the Developer log is off");
@@ -187,7 +190,7 @@ public final class SettingsList {
 									new Option<>(OwnMetal.DONT_COUNT, "Don't count", "They cost nothing.")),
 									s -> s.money().consumablesUsed(), (s, v) -> s.withMoney(s.money().withConsumables(v)), IRONMAN))),
 					new Section("Upgrades", List.of(
-							new Choice<>("Upgrade prices", "What the Progression tab pays for an upgrade.", List.of(
+							new Choice<>("Upgrade prices", "What an upgrade costs in Upgrades.", List.of(
 									new Option<>(UpgradePrice.INSTA_BUY, "Insta-buy", "The lowest sell offer."),
 									new Option<>(UpgradePrice.BUY_ORDER, "Buy order", "The highest buy order.")),
 									s -> s.money().upgradePrices(), (s, v) -> s.withMoney(s.money().withUpgradePrices(v))),
@@ -311,8 +314,8 @@ public final class SettingsList {
 							new Toggle(DEPLOYABLE_ALERT, "A title when your Will-o'-wisp or lantern runs out or isn't placed.",
 									"A title when your Will-o'-wisp or lantern runs out or isn't placed.",
 									s -> s.mining().isDeployableAlert(), (s, v) -> s.withMining(s.mining().withDeployableAlert(v))))))),
-			new Category(JOURNAL, "Journal", "writable_book", "The journal screen and the Calculator tab.", List.of(
-					new Section("Overview", List.of(
+			new Category(JOURNAL, "Journal", "writable_book", "Sessions and the Calculator.", List.of(
+					new Section("Sessions", List.of(
 							new Toggle("Group by day", "Sessions under a row per day with its totals.",
 									"Sessions under a row per day with its totals.",
 									s -> s.journal().byDay(), (s, v) -> s.withJournal(s.journal().withByDay(v))))),
@@ -333,7 +336,7 @@ public final class SettingsList {
 							new Number("New session after", "A new session starts after this long without mining or shafts.", "A new session starts after this long without mining or shafts.", " min",
 									JournalSettings.MIN_SESSION, JournalSettings.MAX_SESSION, s -> s.journal().sessionMinutes(),
 									(s, v) -> s.withJournal(s.journal().withSessionMinutes((int) Math.round(v)))))),
-					new Section("Calculator (WIP)", List.of(
+					new Section("Calculator", List.of(
 							new Choice<>("Key corpse loot", "What a key corpse's loot is worth.", List.of(
 									new Option<>(KeyLoot.WIKI, "Wiki table", "The wiki's average at your prices."),
 									new Option<>(KeyLoot.COMMON, "Common drops only", "The wiki's table without the rare drops."),
@@ -343,7 +346,7 @@ public final class SettingsList {
 							new Choice<>("Mining numbers from", "Which mined shafts your mining numbers come from.", List.of(
 									new Option<>(MinedShafts.NEWEST_5, "Newest 5", "New gear shows after about 3."),
 									new Option<>(MinedShafts.NEWEST_10, "Newest 10", "Steadier, new gear shows after about 6."),
-									new Option<>(MinedShafts.RANGE, "The range", "The range on the Calculator tab.")),
+									new Option<>(MinedShafts.RANGE, "The range", "The range in the Calculator.")),
 									s -> s.calculator().minedShafts(), (s, v) -> s.withCalculator(s.calculator().withMinedShafts(v))),
 							new Toggle("Fractional ticks", "Counts 10.5 ticks as 10.5, not 11. Not confirmed by Hypixel yet.",
 									"Counts 10.5 ticks as 10.5, not 11. Not confirmed by Hypixel yet.",
@@ -370,7 +373,15 @@ public final class SettingsList {
 													new Option<>(Placement.AFTER, "After everything",
 															"After the name and Hypixel's symbols.")),
 											s -> s.badges().placement(), (s, v) -> s.withBadges(s.badges().withPlacement(v))))))),
-			new Category(LOOKS, "Looks", "snowball", "A Christmas look for your HUD boxes and the scoreboard.", List.of(
+			new Category(LOOKS, "Looks", "painting", "Backgrounds, the highlight colour and the Christmas look.", List.of(
+					new Section("Colours", List.of(
+							new Number("Menu background", "How dark Surveyor's menus are.", "How dark Surveyor's menus are.", "%",
+									LooksSettings.MIN_PANELS, 100, s -> s.looks().panels(), (s, v) -> s.withLooks(s.looks().withPanels((int) Math.round(v))), null, 5),
+							new Number("HUD background", "How dark the HUD boxes are.", "How dark HUD boxes with a Dark background are.", "%",
+									LooksSettings.MIN_BOXES, 100, s -> s.looks().boxes(), (s, v) -> s.withLooks(s.looks().withBoxes((int) Math.round(v))), CHRISTMAS, 5),
+							new Choice<>("Highlight", "The open page and what you picked.", List.of(
+											highlight(Highlight.YELLOW, "Yellow"), highlight(Highlight.AQUA, "Aqua"), highlight(Highlight.PINK, "Pink")),
+									s -> s.looks().highlight(), (s, v) -> s.withLooks(s.looks().withHighlight(v))))),
 					new Section("Christmas", List.of(
 							new Choice<>("Christmas look", "Snow, a snowman and decorations on your HUD boxes.", List.of(
 											new Option<>(Look.AUTO, "Auto", "In December."),
@@ -436,11 +447,15 @@ public final class SettingsList {
 	}
 
 	private static Option<Accent> accent(Accent accent, String name) {
-		return new Option<>(accent, name, name + " scarf, bow and berries.", accent.rgb);
+		return new Option<>(accent, name, "", accent.rgb);
+	}
+
+	private static Option<Highlight> highlight(Highlight highlight, String name) {
+		return new Option<>(highlight, name, "", highlight.rgb);
 	}
 
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN
+		TOAST, BACKGROUND, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN
 	}
 
 	// the log settings stay: back at 7 days, the next start would delete logs the player kept
@@ -474,7 +489,7 @@ public final class SettingsList {
 					+ "and Glowstone at its price then, plus Enchanted Gunpowder for a splash one.";
 			case ENTRY_TITLE -> "Edit picks a preset or writes your own lines with HUD values. A line whose values are all empty "
 					+ "doesn't show. The chat line is only on your screen.";
-			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator tab. Shows once your mining is tracked.";
+			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator. Shows once your mining is tracked.";
 			case "Fossil waypoints" -> "Only in shafts whose fossil Surveyor knows. Gone once you mined most of it.";
 			case LEAP_LANDING -> "Shows after your first leap with each sword and learns from every leap. Hidden behind blocks.";
 			case "Toast time" -> "Minecraft's Notification Time setting stretches it.";
@@ -498,10 +513,10 @@ public final class SettingsList {
 			case "Pause at Base Camp spawn" -> "/sv session pause pauses anywhere.";
 			case "Break after" -> "Counts for sessions from this version on.";
 			case "New session after" -> "Sessions you already have stay as they are.";
-			case "Mining numbers from" -> "Efficiency, ticks, Gems per block and the rest. Spawn numbers follow the range on the "
-					+ "Calculator tab.";
-			case "Fractional ticks" -> "For the Calculator and Progression. Efficiency in the journal always counts whole ticks.";
-			case "Yellow up to" -> "On the Calculator tab, the entry title and the HUD. Takes coins too, like 500k.";
+			case "Mining numbers from" -> "Efficiency, ticks, Gems per block and the rest. Spawn numbers follow the range in the "
+					+ "Calculator.";
+			case "Fractional ticks" -> "For the Calculator and Upgrades. Efficiency in the journal always counts whole ticks.";
+			case "Yellow up to" -> "In the Calculator, the entry title and the HUD. Takes coins too, like 500k.";
 			case "Badge place" -> "Only players with Surveyor see badges.";
 			case "Make a report" -> "Your settings, the calculator, the HUD, errors and mods, plus a session if you pick one. Save it "
 					+ "and send the file to @forenick in a Discord DM or a GitHub issue.";
@@ -534,6 +549,7 @@ public final class SettingsList {
 			case COOLDOWN_ALERT -> Preview.COOLDOWN;
 			case LEVEL_UP_ALERT -> Preview.LEVEL_UP;
 			case COUNTDOWN_ALERT -> Preview.COUNTDOWN;
+			case "Menu background", "HUD background", "Highlight" -> Preview.BACKGROUND;
 			case "Christmas look", "Style", "Colour", "Falling snow", "Snowman moves", "Opacity", "HUD boxes", "Scoreboard" -> Preview.LOOKS;
 			default -> null;
 		};

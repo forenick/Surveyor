@@ -100,8 +100,8 @@ public final class Picked<K> {
 		return Click.CLEARED;
 	}
 
-	public void pickOne(K key) {
-		keys = new LinkedHashSet<>(List.of(key));
+	public void pickRow(K key) {
+		keys = new LinkedHashSet<>(row(key));
 		anchor = key;
 	}
 

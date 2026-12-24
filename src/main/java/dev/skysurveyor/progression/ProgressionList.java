@@ -777,7 +777,7 @@ public final class ProgressionList {
 		return u.on().pet() != null && have.tier() >= 0 && have.stats() != null && u.tiers().get(have.tier()).held() == null;
 	}
 
-	static Upgrade piece(Upgrades all, Upgrade u) {
+	public static Upgrade piece(Upgrades all, Upgrade u) {
 		if (u.on().second() || u.swap()) return null;
 		for (Upgrade w : all.list()) {
 			if (!w.on().item() || !java.util.Objects.equals(w.on().slot(), u.on().slot())) continue;

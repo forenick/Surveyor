@@ -78,6 +78,13 @@ public final class Checks {
 				"Minecraft writes a crash report when the game crashes. Surveyor picks up the newest one from since the last start.");
 	}
 
+	// how many are fine and how many can't say anything yet
+	public static String count(List<Check> checks) {
+		long fine = checks.stream().filter(check -> check.status() == Status.OK).count();
+		long waiting = checks.stream().filter(check -> check.status() == Status.WAIT).count();
+		return (fine > 0 ? fine + " fine" : "") + (fine > 0 && waiting > 0 ? ", " : "") + (waiting > 0 ? waiting + " can't tell yet" : "");
+	}
+
 	public static List<Check> sorted(List<Check> checks) {
 		List<Check> out = new ArrayList<>();
 		for (Status status : Status.values()) {
@@ -133,10 +140,10 @@ public final class Checks {
 
 	private static Check calculator(Input in) {
 		String help = "The Calculator tracks your own numbers as you mine. Until it has enough, it uses starting values, shown with their own "
-				+ "mark on the Calculator tab.";
+				+ "mark in the Calculator.";
 		Of c = new Of("calculator", "Calculator", help);
 		if (!in.calculatorBuilt()) return c.is(Status.WAIT, "Not worked out yet", null);
-		if (in.calculatorLeftOut() != null) return c.is(Status.WARN, in.calculatorLeftOut(), "Type your own on the Calculator tab.");
+		if (in.calculatorLeftOut() != null) return c.is(Status.WARN, in.calculatorLeftOut(), "Type your own in the Calculator.");
 		if (in.calculatorMissing() != null) {
 			return c.is(Status.WARN, in.calculatorMissing(), "The list is a rough guess until those are yours.");
 		}

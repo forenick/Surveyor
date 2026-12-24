@@ -202,6 +202,16 @@ class SetupCostTest {
 		assertTrue(r.breakdown().stream().anyMatch(g -> g.name().equals("Pets")));
 	}
 
+	@Test
+	void everythingOwnedSitsUnderOneItem() {
+		ProgressionList.Result r = ProgressionListTest.build(OwnedTest.playerGear(1_800_000_000_000L), id -> null);
+		java.util.Map<String, List<ProgressionList.Plain>> items = SetupCost.together(r.owned(), u -> ProgressionList.piece(ALL, u));
+		assertEquals(r.owned().size(), items.values().stream().mapToInt(List::size).sum());
+		List<ProgressionList.Plain> drill = items.values().stream().filter(l -> l.stream().anyMatch(p -> p.id().equals("drill_engine"))).findFirst().orElseThrow();
+		assertEquals("drill_base", drill.getFirst().id());
+		assertTrue(items.containsKey("Pets"));
+	}
+
 	private static final long NOW = 1_800_000_000_000L;
 	private static final java.util.function.Function<String, ItemPrice> BOOK_MILLION = id -> new ItemPrice(null, null, 1_000_000.0);
 

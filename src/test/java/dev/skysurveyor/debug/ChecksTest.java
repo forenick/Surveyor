@@ -88,6 +88,15 @@ class ChecksTest {
 	}
 
 	@Test
+	void countsWhatIsFineAndWhatCantTell() {
+		Check fine = new Check("a", Status.OK, "A", "", null, null);
+		Check waiting = new Check("b", Status.WAIT, "B", "", null, null);
+		assertEquals("2 fine, 1 can't tell yet", Checks.count(List.of(fine, waiting, fine)));
+		assertEquals("1 can't tell yet", Checks.count(List.of(waiting)));
+		assertEquals("1 fine", Checks.count(List.of(fine)));
+	}
+
+	@Test
 	void journalFilesThatFailAreShown() {
 		List<Check> waiting = Checks.run(fine().files(1).build());
 		assertEquals(Status.BAD, status(waiting, "files"));

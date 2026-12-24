@@ -658,6 +658,21 @@ class OwnedTest {
 			+ "\"rarity_upgrades\":1,\"gems\":{\"TOPAZ_0\":\"PERFECT\",\"JADE_0\":{\"quality\":\"PERFECT\"}}}");
 	private static final GearText.Slot BARE = leggings("Leather Pants", "{\"id\":\"DIVAN_LEGGINGS\"}");
 
+	@Test
+	void aMarkKeepsTheRarityOfThePieceSeen() {
+		Gear gear = new Gear();
+		wear(gear, Place.SHAFT, DYED, NOW);
+		Answer seen = answer(gear, "divan_leggings_jade_0", Place.SHAFT);
+		has(gear, "divan_leggings_jade_0", Place.SHAFT, 4);
+		assertTrue(seen.recombed());
+		gear.mark("divan_leggings_jade_0", -1, NOW + 1);
+		Answer marked = answer(gear, "divan_leggings_jade_0", Place.SHAFT);
+		assertEquals(State.NONE, marked.state());
+		assertEquals(seen.have().rarity(), marked.have().rarity());
+		gear.mark("divan_leggings", -1, NOW + 1);
+		assertEquals(-1, answer(gear, "divan_leggings_jade_0", Place.SHAFT).have().rarity());
+	}
+
 	private static List<String> wear(Gear gear, Place place, GearText.Slot leggings, long now) {
 		return TEXT.blockHit(gear, place.key, null, Arrays.asList(null, null, leggings), null, null, now);
 	}

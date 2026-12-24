@@ -5,7 +5,6 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 
@@ -40,17 +39,25 @@ final class LooksShots {
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withLooks(s.looks().withLook(LooksSettings.Look.OFF))));
 		context.waitTicks(20);
 		context.takeScreenshot("looks-off-scale" + scale);
+		for (int boxes : new int[] { LooksSettings.MIN_BOXES, 100 }) {
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withLooks(s.looks().withBoxes(boxes))));
+			context.waitTicks(5);
+			context.takeScreenshot("looks-boxes-" + boxes + "-scale" + scale);
+		}
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withLooks(LooksSettings.DEFAULTS)));
 		openHudEditor(context);
 		context.takeScreenshot("looks-editor-scale" + scale);
 		openSettings(context, "Looks");
 		context.takeScreenshot("looks-settings-scale" + scale);
-		hoverLabel(context, "Snowman moves");
+		hoverLabel(context, "Menu background");
+		shot(context, "looks-background-scale" + scale);
+		clickLabel(context, "Highlight");
+		shot(context, "looks-highlight-scale" + scale);
+		clickLabel(context, "Snowman moves");
 		shot(context, "looks-help-scale" + scale);
 		parkCursor(context);
-		openDrop(context, "Colour");
-		shot(context, "looks-colour-drop-scale" + scale);
-		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		clickLabel(context, "Colour");
+		shot(context, "looks-colour-scale" + scale);
 		context.waitTicks(5);
 		context.setScreen(() -> null);
 		context.runOnClient(mc -> {
@@ -62,8 +69,9 @@ final class LooksShots {
 		LiveLooks.today = () -> NOT_DECEMBER;
 	}
 
+	// not SKYBLOCK: the checks in Settings would see SkyBlock from then on
 	private static void sidebar(TestSingleplayerContext world) {
-		world.getServer().runCommand("scoreboard objectives add sv dummy \"SKYBLOCK\"");
+		world.getServer().runCommand("scoreboard objectives add sv dummy \"MINES\"");
 		world.getServer().runCommand("scoreboard objectives setdisplay sidebar sv");
 		String[] lines = { "Glacite_Mineshafts", "Purse:_58,213,004", "Bits:_1,204", "Cold:_-12", "Corpses:_2", "www.hypixel.net" };
 		for (int i = 0; i < lines.length; i++) {

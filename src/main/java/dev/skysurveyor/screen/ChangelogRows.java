@@ -44,6 +44,10 @@ final class ChangelogRows {
 		return log.newer(Surveyor.SETTINGS.get().updates().betas(log.testVersion()));
 	}
 
+	static boolean isBehind() {
+		return newer(Surveyor.CHANGELOG.current()) != null;
+	}
+
 	static String status(Changelog log) {
 		Release newer = newer(log);
 		if (newer != null) return "§a" + newer.version() + " is out";

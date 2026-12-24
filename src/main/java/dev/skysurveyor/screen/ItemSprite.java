@@ -7,80 +7,28 @@ import io.wispforest.owo.ui.core.UIComponent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
-import org.joml.Matrix3x2f;
-import org.joml.Matrix3x2fStack;
 
 // an ItemStack can't be made before a world is loaded, so icons draw their texture instead
 public final class ItemSprite {
 	public static final int SIZE = 16;
-	public static final ItemSprite COMPASS = item("compass_16");
-	public static final ItemSprite GOLDEN_PICKAXE = item("golden_pickaxe");
 	public static final ItemSprite EMERALD = item("emerald");
-	public static final ItemSprite ARMOR_STAND = item("armor_stand");
-	public static final ItemSprite BOOK = item("book");
 	public static final ItemSprite SPYGLASS = item("spyglass");
-	public static final ItemSprite UPGRADE = item("netherite_upgrade_smithing_template");
-	public static final ItemSprite COMMAND_BLOCK = cube("command_block_side", "command_block_front", "command_block_side");
 
-	// a block's three faces the way a slot shows it, from the gui transform in vanilla's block.json
-	private static final float[] TOP = {-0.44194f, 0.22097f, -0.44194f, -0.22097f, 15.0711f, 3.6699f};
-	private static final float[] FRONT = {0.44194f, -0.22097f, 0f, 0.54127f, 8f, 7.2054f};
-	private static final float[] SIDE = {0f, 0.54127f, -0.44194f, -0.22097f, 8f, 7.2054f};
-	// measured from the game's own item render
-	private static final int TOP_SHADE = 0xFFFFFFFF;
-	private static final int FRONT_SHADE = 0xFF666666;
-	private static final int SIDE_SHADE = 0xFFA6A6A6;
+	private final Identifier id;
 
-	private final Identifier flat;
-	private final Identifier top;
-	private final Identifier front;
-	private final Identifier side;
-
-	private ItemSprite(Identifier flat, Identifier top, Identifier front, Identifier side) {
-		this.flat = flat;
-		this.top = top;
-		this.front = front;
-		this.side = side;
+	private ItemSprite(Identifier id) {
+		this.id = id;
 	}
 
 	public static ItemSprite item(String name) {
-		return new ItemSprite(Identifier.withDefaultNamespace("item/" + name), null, null, null);
-	}
-
-	private static ItemSprite cube(String top, String front, String side) {
-		return new ItemSprite(null, block(top), block(front), block(side));
-	}
-
-	private static Identifier block(String name) {
-		return Identifier.withDefaultNamespace("block/" + name);
+		return new ItemSprite(Identifier.withDefaultNamespace("item/" + name));
 	}
 
 	// looked up every draw, a resource pack reload replaces the atlas
 	public void draw(GuiGraphicsExtractor graphics, int x, int y, int size) {
-		if (flat != null) {
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite(AtlasIds.ITEMS, flat), x, y, size, size);
-			return;
-		}
-		face(graphics, top, TOP, TOP_SHADE, x, y, size);
-		face(graphics, front, FRONT, FRONT_SHADE, x, y, size);
-		face(graphics, side, SIDE, SIDE_SHADE, x, y, size);
-	}
-
-	private static void face(GuiGraphicsExtractor graphics, Identifier id, float[] m, int shade, int x, int y, int size) {
-		Matrix3x2fStack pose = graphics.pose();
-		pose.pushMatrix();
-		pose.translate(x, y);
-		pose.scale(size / (float) SIZE);
-		pose.mul(new Matrix3x2f(m[0], m[1], m[2], m[3], m[4], m[5]));
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite(AtlasIds.BLOCKS, id), 0, 0, SIZE, SIZE, shade);
-		pose.popMatrix();
-	}
-
-	private static TextureAtlasSprite sprite(Identifier atlas, Identifier id) {
-		return Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(atlas).getSprite(id);
+		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.ITEMS).getSprite(id), x, y, size, size);
 	}
 
 	public UIComponent component() {

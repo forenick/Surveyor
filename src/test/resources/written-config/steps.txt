@@ -199,6 +199,19 @@ Badges / Badge place = Before the name
   badges.placement: "before_name"
 Badges / Badge place = After everything
   badges.placement: "after"
+Looks / Menu background highest
+  looks.panels: 100
+Looks / Menu background lowest
+  looks.panels: 40
+Looks / HUD background highest
+  looks.boxes: 100
+Looks / HUD background lowest
+  looks.boxes: 10
+Looks / Highlight = Yellow
+Looks / Highlight = Aqua
+  looks.highlight: "aqua"
+Looks / Highlight = Pink
+  looks.highlight: "pink"
 Looks / Christmas look = Auto
 Looks / Christmas look = On
   looks.look: "on"

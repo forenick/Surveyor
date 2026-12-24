@@ -13,7 +13,6 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.network.chat.Component;
@@ -37,16 +36,16 @@ public final class EventLogScreen extends OwoScreen {
 
 	@Override
 	protected void build(FlowLayout root) {
-		root.surface(Surface.VANILLA_TRANSLUCENT);
+		root.surface(Parts.DIM);
 		root.padding(Insets.of(PADDING));
 		root.gap(5);
 		List<EventLog.Line> lines = log.lines();
 		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		bar.surface(ScreenParts.PANEL);
+		bar.surface(Parts.PANEL);
 		bar.padding(Insets.of(4));
 		bar.gap(4);
 		bar.verticalAlignment(VerticalAlignment.CENTER);
-		LabelComponent title = label("§fSurveyor §7Event log §8(" + lines.size() + " of the last " + EventLog.SIZE + ")");
+		LabelComponent title = label("§fSurveyor §7Event log §7(" + lines.size() + " of the last " + EventLog.SIZE + ")");
 		title.margins(Insets.left(2));
 		bar.child(title);
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.content()));
@@ -64,10 +63,10 @@ public final class EventLogScreen extends OwoScreen {
 		list.gap(1);
 		List<UIComponent> rows = new ArrayList<>();
 		for (int i = lines.size() - 1; i >= 0; i--) rows.add(label(ScreenParts.clip(font, line(lines.get(i)), textWidth)));
-		if (rows.isEmpty()) rows.add(label("§8Nothing yet."));
+		if (rows.isEmpty()) rows.add(label("§7Nothing yet."));
 		list.children(rows);
 		KeptScroll scroll = new KeptScroll(Sizing.fill(100), Sizing.expand(), list);
-		scroll.surface(ScreenParts.PANEL);
+		scroll.surface(Parts.PANEL);
 		scroll.padding(Insets.of(6));
 		root.child(scroll);
 	}
@@ -82,7 +81,7 @@ public final class EventLogScreen extends OwoScreen {
 			case SETTING -> "§d";
 			default -> "§7";
 		};
-		return "§8" + clock(line.at()) + " " + color + line.text();
+		return "§7" + clock(line.at()) + " " + color + line.text();
 	}
 
 	private static String text(List<EventLog.Line> lines) {

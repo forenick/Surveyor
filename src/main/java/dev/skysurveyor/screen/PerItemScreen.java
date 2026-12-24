@@ -101,7 +101,7 @@ public final class PerItemScreen extends OwoScreen {
 
 	@Override
 	protected void build(FlowLayout root) {
-		root.surface(Surface.VANILLA_TRANSLUCENT);
+		root.surface(Parts.DIM);
 		root.padding(Insets.of(PAD));
 		root.gap(PAD);
 		chipWidth = 0;
@@ -119,7 +119,7 @@ public final class PerItemScreen extends OwoScreen {
 		root.child(UIContainers.horizontalFlow(Sizing.fixed(Math.max(1, width - panelWidth - 3 * PAD)), Sizing.fill(100)));
 
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(panelWidth), Sizing.fill(100));
-		panel.surface(ScreenParts.PANEL);
+		panel.surface(Parts.PANEL);
 		panel.padding(Insets.of(INNER_PAD));
 		panel.gap(4);
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -211,7 +211,7 @@ public final class PerItemScreen extends OwoScreen {
 	}
 
 	private String totalText(Double now) {
-		if (now == null) return TableColumns.NONE;
+		if (now == null) return ShaftCells.NONE;
 		String text = CoinBreakdown.coins(now);
 		if (before == null) return text;
 		double diff = now - before;
@@ -264,7 +264,7 @@ public final class PerItemScreen extends OwoScreen {
 		FlowLayout slot = UIContainers.horizontalFlow(Sizing.fixed(RESET), Sizing.fixed(RESET));
 		slot.margins(Insets.right(RESET_GAP));
 		if (!own.follows()) {
-			IconButton reset = new IconButton(Component.empty(), RESET_ICON, 8, 8, b -> change(r -> r.with(key, Rule.FOLLOW)));
+			IconButton reset = new IconButton(RESET_ICON, b -> change(r -> r.with(key, Rule.FOLLOW)));
 			reset.horizontalSizing(Sizing.fixed(RESET));
 			reset.verticalSizing(Sizing.fixed(RESET));
 			reset.tooltip(Component.literal("Reset"));
@@ -295,7 +295,7 @@ public final class PerItemScreen extends OwoScreen {
 		} else {
 			hit.child(UIContainers.horizontalFlow(Sizing.fixed(ICON_GAP - 1), Sizing.fixed(1)));
 		}
-		String count = countWidth(row) > 0 ? " §8" + row.items().size() : "";
+		String count = countWidth(row) > 0 ? " §7" + row.items().size() : "";
 		String name = ScreenParts.clip(font, row.name(), nameRoom - countWidth(row));
 		hit.child(label((on ? "§f" : "§8") + name + count));
 		if (folds) {
@@ -324,7 +324,7 @@ public final class PerItemScreen extends OwoScreen {
 	}
 
 	private String allTime(Double coins, boolean counted) {
-		if (!counted) return "§7All time §8not counted";
+		if (!counted) return "§7All time not counted";
 		return "§7All time " + (coins == null ? CoinBreakdown.noPrice(seen.isIronman()) : CoinBreakdown.coins(coins));
 	}
 

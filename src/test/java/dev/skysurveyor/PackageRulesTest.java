@@ -25,7 +25,7 @@ class PackageRulesTest {
 	private static final String OWO = "owo";
 	private static final Pattern OURS = Pattern.compile("\\bdev\\.skysurveyor\\.(?:([a-z]\\w*)\\.)?([A-Z]\\w*)");
 	private static final Pattern LIBRARY = Pattern.compile("\\b(?:net\\.minecraft|com\\.mojang|net\\.fabricmc|(io\\.wispforest))\\.");
-	private static final Set<String> LOGIC = Set.of("calc", "money", "journal", "progression", "mining");
+	private static final Set<String> LOGIC = Set.of("calc", "money", "journal", "progression", "mining", "review");
 
 	private record Use(String from, String file, String to, String type) {
 		boolean live() {
@@ -142,12 +142,15 @@ class PackageRulesTest {
 		onlyTheseBreak(from("hud").and(to("screen")),
 				"hud/AddLinePage -> screen",
 				"hud/AdvancedPage -> screen",
+				"hud/BoxListPage -> screen", "hud/BoxPage -> screen", "hud/ColoursPage -> screen", "hud/LinePage -> screen",
 				"hud/EditHudScreen -> screen",
-				"hud/EditorGuide -> screen",
+				"hud/EditorCanvas -> screen", "hud/EditorHelpPage -> screen", "hud/EditorMenu -> screen", "hud/EditorPanel -> screen",
 				"hud/EditorParts -> screen",
 				"hud/EntryTitleOverlay -> screen",
 				"hud/LiveHud -> screen",
+				"hud/NewBoxPage -> screen",
 				"hud/QuickValues -> screen",
+				"hud/SpotPage -> screen",
 				"hud/ValueList -> screen");
 	}
 
@@ -160,32 +163,48 @@ class PackageRulesTest {
 	void onlyLiveClassesReachForSurveyor() {
 		onlyTheseBreak(to(ROOT).and(from("mixin").negate()).and(use -> !use.live()),
 				"hud/EditHudScreen -> Surveyor",
+				"screen/CalculatorPage -> Surveyor",
+				"screen/CalculatorTable -> Surveyor",
 				"screen/CardScreen -> Surveyor",
+				"screen/ChangelogPage -> Surveyor",
 				"screen/ChangelogRows -> Surveyor",
-				"screen/ChangelogScreen -> Surveyor",
 				"screen/EntryTitleScreen -> Surveyor",
+				"screen/GoalStrip -> Surveyor",
 				"screen/GroupPopup -> Surveyor",
 				"screen/GuideBoxes -> Surveyor",
 				"screen/GuideChecks -> Surveyor",
 				"screen/GuideNumbers -> Surveyor",
-				"screen/GuidePanel -> Surveyor",
+				"screen/CalculatorParts -> Surveyor",
 				"screen/GuideSide -> Surveyor",
-				"screen/GuideTable -> Surveyor",
+				"screen/CalculatorTips -> Surveyor",
+				"screen/HotmPage -> Surveyor",
 				"screen/ItemIcons -> Surveyor",
-				"screen/JournalScreen -> Surveyor",
-				"screen/JournalTable -> Surveyor",
-				"screen/LayoutPanel -> Surveyor",
+				"screen/JournalData -> Surveyor",
 				"screen/MathScreen -> Surveyor",
-				"screen/PbPanel -> Surveyor",
+				"screen/PbResults -> Surveyor",
 				"screen/PerItemScreen -> Surveyor",
 				"screen/PortalScreen -> Surveyor",
-				"screen/ProgressionPanel -> Surveyor",
+				"screen/ProgressionBoxes -> Surveyor",
+				"screen/ProgressionCells -> Surveyor",
+				"screen/ProgressionMenus -> Surveyor",
 				"screen/QuickCalcScreen -> Surveyor",
 				"screen/QuickMarkScreen -> Surveyor",
 				"screen/ReportScreen -> Surveyor",
 				"screen/SessionFields -> Surveyor",
 				"screen/SettingsPreviews -> Surveyor",
-				"screen/SettingsScreen -> Surveyor");
+				"screen/SessionsPage -> Surveyor",
+				"screen/SettingsPage -> Surveyor", "screen/SettingChecks -> Surveyor", "screen/SettingLinks -> Surveyor", "screen/SoundPopup -> Surveyor", "screen/PriceAges -> Surveyor",
+				"screen/PickedShafts -> Surveyor",
+				"screen/SessionList -> Surveyor",
+				"screen/SessionPage -> Surveyor",
+				"screen/ShaftColumns -> Surveyor",
+				"screen/ShaftList -> Surveyor",
+				"screen/ShaftPanel -> Surveyor",
+				"screen/StatsBests -> Surveyor", "screen/StatsPage -> Surveyor", "screen/StatsParts -> Surveyor",
+				"screen/SurveyorScreen -> Surveyor",
+				"screen/UpgradeDetails -> Surveyor",
+				"screen/UpgradeMarks -> Surveyor",
+				"screen/UpgradesPage -> Surveyor");
 	}
 
 	@Test

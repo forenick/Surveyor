@@ -70,7 +70,6 @@ public final class ItemIds {
 		return texts(json, "tier");
 	}
 
-
 	public static Map<String, Double> parseNpcPrices(JsonObject json) {
 		Map<String, Double> prices = new HashMap<>();
 		for (JsonElement element : json.getAsJsonArray("items")) {
@@ -85,7 +84,6 @@ public final class ItemIds {
 	public static Map<String, String> parseModels(JsonObject json) {
 		return texts(json, "item_model");
 	}
-
 
 	private static Map<String, String> texts(JsonObject json, String key) {
 		Map<String, String> out = new HashMap<>();

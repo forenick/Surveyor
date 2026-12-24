@@ -121,7 +121,6 @@ public final class LiveBadges {
 		}
 	}
 
-
 	private static BadgeList builtIn() {
 		try {
 			List<String> lines = Resources.lines(BUILT_IN);
