@@ -3,19 +3,14 @@ package dev.skysurveyor.screen;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
-import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.OwoUIGraphics;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.Fiesta;
@@ -37,7 +32,6 @@ import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.util.Format;
 
-import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.clickable;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
@@ -46,9 +40,6 @@ final class GuideSide {
 	static final int ROW = 13;
 	static final int PAD = 6;
 	static final int DIVIDER = 9;
-	private static final int BUTTON = 20;
-	private static final int HEADING_TOP = 4;
-	private static final int COL_GAP = 12;
 	private static final int LAYOUT_GAP = 6;
 	private static final int TITLES = 11;
 	private static final int LINE = 0x24FFFFFF;
@@ -62,12 +53,8 @@ final class GuideSide {
 	private final ShaftModel.Guide worth;
 	private final boolean grey;
 	private final GuideBoxes boxes;
-	private final Metrics look; // null on the older screen
+	private final Metrics look;
 	private final ShaftNames names = ShaftNames.defaults();
-
-	GuideSide(YourNumbers yours, ShaftModel.Guide worth, boolean grey, GuideBoxes boxes) {
-		this(yours, worth, grey, boxes, null);
-	}
 
 	GuideSide(YourNumbers yours, ShaftModel.Guide worth, boolean grey, GuideBoxes boxes, Metrics look) {
 		this.yours = yours;
@@ -75,57 +62,6 @@ final class GuideSide {
 		this.grey = grey;
 		this.boxes = boxes;
 		this.look = look;
-	}
-
-	static FlowLayout body() {
-		FlowLayout body = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
-		body.padding(Insets.right(KeptScroll.GUTTER));
-		return body;
-	}
-
-	static FlowLayout frame(PageHost host, FlowLayout title, FlowLayout body, int width, boolean overlay, String tag, ButtonComponent button) {
-		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.fill(100));
-		panel.surface(overlay ? ScreenParts.OPAQUE_PANEL : PANEL);
-		panel.padding(Insets.of(PAD));
-		panel.gap(3);
-		if (title != null) panel.child(title);
-		KeptScroll scroll = host.scroll(Sizing.fill(100), Sizing.expand(), body);
-		scroll.tag(tag);
-		panel.child(scroll);
-		if (button != null) panel.child(button);
-		if (overlay) {
-			// owo passes clicks and scrolls on to the table under the panel, so take them here
-			panel.mouseDown().subscribe((event, doubleClick) -> true);
-			panel.mouseScroll().subscribe((mouseX, mouseY, amount) -> true);
-		}
-		return panel;
-	}
-
-	// rows light up from the mouse position alone, so under the panel they get none
-	static final class Under extends FlowLayout {
-		private FlowLayout over;
-
-		Under(Sizing horizontal, Sizing vertical) {
-			super(horizontal, vertical, Algorithm.VERTICAL);
-		}
-
-		void over(FlowLayout over) {
-			this.over = over;
-		}
-
-		@Override
-		public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
-			boolean covered = over != null && over.isInBoundingBox(mouseX, mouseY);
-			super.draw(graphics, covered ? -1 : mouseX, covered ? -1 : mouseY, partialTicks, delta);
-		}
-	}
-
-	static ButtonComponent math(Runnable click) {
-		ButtonComponent button = PackButton.button(Component.literal("Math"), b -> click.run());
-		button.horizontalSizing(Sizing.fill(100));
-		button.verticalSizing(Sizing.fixed(BUTTON));
-		tip(button, List.of("§fEvery sum behind this cell"));
-		return button;
 	}
 
 	static FlowLayout row(Tile t, Runnable click) {
@@ -146,7 +82,7 @@ final class GuideSide {
 
 	private FlowLayout line(Tile t, Runnable click) {
 		FlowLayout row = row(t, click);
-		if (look != null) row.verticalSizing(Sizing.fixed(look.line()));
+		row.verticalSizing(Sizing.fixed(look.line()));
 		return row;
 	}
 
@@ -155,26 +91,6 @@ final class GuideSide {
 		line.surface((graphics, c) -> graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), LINE));
 		line.margins(Insets.vertical(DIVIDER / 2));
 		return line;
-	}
-
-	FlowLayout heading(String text) {
-		if (look != null) return Parts.section(text);
-		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
-		row.gap(6);
-		row.verticalAlignment(VerticalAlignment.CENTER);
-		row.margins(Insets.top(HEADING_TOP));
-		row.child(label("§7" + text));
-		row.child(UIComponents.box(Sizing.expand(), Sizing.fixed(1)).color(Color.ofArgb(LINE)).fill(true));
-		return row;
-	}
-
-	List<FlowLayout> summary(Runnable toPast) {
-		List<FlowLayout> rows = new ArrayList<>();
-		if (worth != null) rows.add(line(green(), null));
-		Tile made = made();
-		if (made != null) rows.add(line(made, null));
-		rows.addAll(now(toPast));
-		return rows;
 	}
 
 	// without a click the last row is only a number
@@ -188,65 +104,37 @@ final class GuideSide {
 
 	FlowLayout mineFrom() {
 		FlowLayout list = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
-		list.child(heading("Mine from"));
+		list.child(Parts.section("Mine from"));
 		for (ShaftModel.Row row : worth.rows()) {
 			list.child(row(names.colorCode(row.gem().code()) + row.gem().name(),
-					row.perFine() == null ? "§8no price" : grey ? GuidePanel.DASH : GuideText.mineFrom(row), List.of()));
+					row.perFine() == null ? "§8no price" : grey ? CalculatorParts.DASH : GuideText.mineFrom(row), List.of()));
 		}
 		return list;
 	}
 
-	FlowLayout pickedTitle(ShaftModel.Row row, int k, Runnable close) {
-		String code = row.gem().code();
-		FlowLayout title = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(close == null ? 15 : PageBar.SQUARE));
-		title.verticalAlignment(VerticalAlignment.CENTER);
-		title.child(label(names.colorCode(code) + row.gem().name() + " §7with " + GuideText.lapis(k)));
-		if (close != null) {
-			title.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-			ButtonComponent x = PackButton.button(Component.literal("x"), b -> close.run());
-			x.sizing(Sizing.fixed(PageBar.SQUARE));
-			title.child(x);
-			title.padding(Insets.right(KeptScroll.GUTTER));
-		}
-		return title;
-	}
-
-	void picked(FlowLayout body, ShaftModel.Row row, int k, boolean keys, boolean campfire) {
-		if (row.perFine() == null) {
-			body.child(label(NO_PRICE));
-		} else {
-			sum(body, row, k);
-			ShaftModel.Shaft shaft = row.lapis().get(k);
-			body.child(row("§fGain over leaving", gain(shaft.gain(), worth.band(shaft), grey) + (why(row, k) == null ? "" : "§7?"), gainTip(row, k)));
-		}
-		shaft(body, row, campfire);
-		if (!keys) keys(body, row);
-		layouts(body, row);
-	}
-
 	void shaft(FlowLayout body, ShaftModel.Row row, boolean campfire) {
 		String code = row.gem().code();
-		body.child(heading("This shaft"));
+		body.child(Parts.section("This shaft"));
 		if (!Surveyor.GUIDE.cachedMeasured().contains(code)) {
-			FlowLayout line = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(look == null ? ROW : look.line()));
+			FlowLayout line = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(look.line()));
 			line.verticalAlignment(VerticalAlignment.CENTER);
 			line.child(label("§7Not measured yet"));
 			tip(line, List.of("§fNot measured yet", "§7No mined " + row.gem().name() + " shaft yet, so its row", "§7is worked out from your other shafts"));
 			body.child(line);
 		}
 		body.child(row("Your spawns", "§f" + Format.percent(row.chance()), List.of("§fYour spawns", "§7How many of the shafts you spawn are " + row.gem().name())));
-		body.child(row("Ticks a block", "§f" + NumberId.TICKS_4000.format(row.ticks()) + (look == null ? "§7, " : ", ") + NumberId.TICKS_4000.format(row.boostTicks()) + "§7 in boost",
+		body.child(row("Ticks a block", "§f" + NumberId.TICKS_4000.format(row.ticks()) + ", " + NumberId.TICKS_4000.format(row.boostTicks()) + "§7 in boost",
 				List.of("§fTicks a block", "§7From " + YourNumbers.ticksOf(row.gem().strength()).displayName() + " and " + NumberId.BOOST_TICKS.displayName() + ",",
 						"§7under Your numbers")));
-		if (!campfire && row.perFine() != null && worth.campfireCost() != null && GuideTable.sameCampfire(worth) == null) {
-			body.child(row("Campfire", grey ? GuidePanel.DASH : GuideText.campfire(row, worth::band), GuideTable.campfireTip(worth, row, grey)));
+		if (!campfire && row.perFine() != null && worth.campfireCost() != null && CalculatorTips.sameCampfire(worth) == null) {
+			body.child(row("Campfire", grey ? CalculatorParts.DASH : GuideText.campfire(row, worth::band), CalculatorTips.campfireTip(worth, row, grey)));
 		}
 	}
 
 	void keys(FlowLayout body, ShaftModel.Row row) {
 		for (CorpseType key : CorpseType.KEY_LOOT) {
-			Double gain = GuideTable.keyGain(worth, row, key.label());
-			if (gain != null) body.child(row(key.label() + " corpse", grey ? GuidePanel.DASH : gain(gain, worth.keyBand(), look != null && gain < 0), GuideTable.keyTip(worth, row, key.label(), grey)));
+			Double gain = CalculatorTips.keyGain(worth, row, key.label());
+			if (gain != null) body.child(row(key.label() + " corpse", grey ? CalculatorParts.DASH : gain(gain, worth.keyBand(), gain < 0), CalculatorTips.keyTip(worth, row, key.label(), grey)));
 		}
 	}
 
@@ -294,10 +182,10 @@ final class GuideSide {
 		List<GameData.Layout> layouts = layoutsOf(row);
 		if (layouts.isEmpty()) return;
 		Font font = Minecraft.getInstance().font;
-		body.child(heading("Layouts"));
-		int first = Math.max(look == null ? GuideBoxes.slot() : GuideBoxes.least("88.8%"), font.width("Efficiency"));
-		int second = Math.max(look == null ? GuideBoxes.slot() : GuideBoxes.least("88,888"), font.width("Route blocks"));
-		FlowLayout titles = line(look == null ? ROW : TITLES);
+		body.child(Parts.section("Layouts"));
+		int first = Math.max(GuideBoxes.least("88.8%"), font.width("Efficiency"));
+		int second = Math.max(GuideBoxes.least("88,888"), font.width("Route blocks"));
+		FlowLayout titles = line(TITLES);
 		titles.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 		titles.child(title("Efficiency", first, List.of("§fEfficiency", "§7Your Efficiency in each shaft layout: some have", "§7their gems closer together than others",
 				"§8Click one to type your own")));
@@ -319,13 +207,13 @@ final class GuideSide {
 	}
 
 	private FlowLayout box(GuideBoxes.Spot spot, String text, Num num, int column, List<String> tip) {
-		return look == null ? boxes.boxed(spot, text, num, column, tip) : boxes.filled(spot, text, num, column, true, tip);
+		return boxes.filled(spot, text, num, column, true, tip);
 	}
 
 	private FlowLayout line(int height) {
 		FlowLayout line = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(height));
 		line.verticalAlignment(VerticalAlignment.CENTER);
-		line.gap(look == null ? COL_GAP : LAYOUT_GAP);
+		line.gap(LAYOUT_GAP);
 		return line;
 	}
 
@@ -489,8 +377,8 @@ final class GuideSide {
 		Fiesta.Reading fiesta = Surveyor.JOURNAL.fiesta(now);
 		Long flask = Surveyor.flaskRunning() ? Surveyor.EFFECTS.left().get(Consumable.FIESTA_FLASK) : null;
 		tiles.add(new Tile("Mining Fiesta", FiestaText.tile(fiesta, flask), FiestaText.tip(fiesta, flask, now)));
-		String same = worth == null ? null : GuideTable.sameCampfire(worth);
-		if (same != null) tiles.add(new Tile("Campfire", grey ? GuidePanel.DASH : campfireValue(same), campfireTip()));
+		String same = worth == null ? null : CalculatorTips.sameCampfire(worth);
+		if (same != null) tiles.add(new Tile("Campfire", grey ? CalculatorParts.DASH : campfireValue(same), campfireTip()));
 		return tiles;
 	}
 

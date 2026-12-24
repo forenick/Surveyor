@@ -20,7 +20,6 @@ import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -89,7 +88,7 @@ public final class PortalScreen extends OwoScreen {
 		keyWidth = 0;
 		for (String key : KEYS) keyWidth = Math.max(keyWidth, font.width(key));
 		boolean flat = minecraft.level == null;
-		if (flat) root.surface(Surface.VANILLA_TRANSLUCENT);
+		if (flat) root.surface(Parts.DIM);
 		root.padding(Insets.of(PAD));
 		root.gap(PAD);
 		int panelWidth = inner() + KeptScroll.GUTTER + 2 * INNER_PAD;
@@ -104,7 +103,7 @@ public final class PortalScreen extends OwoScreen {
 		root.child(left);
 
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(panelWidth), Sizing.fill(100));
-		panel.surface(ScreenParts.PANEL);
+		panel.surface(Parts.PANEL_ON_HUD);
 		panel.padding(Insets.of(INNER_PAD));
 		panel.gap(4);
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());

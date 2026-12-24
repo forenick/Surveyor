@@ -14,7 +14,6 @@ import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.ParentUIComponent;
 import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.util.FocusHandler;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -30,7 +29,6 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 
 // Surveyor's own screen: the sidebar, the open page's list and its answer. every page is a Page
 public final class SurveyorScreen extends OwoScreen implements PageHost {
-	private static final Surface DIM = Surface.flat(0x84101010);
 
 	private final JournalData data = new JournalData();
 	private final Map<NavPage, Page> pages = new EnumMap<>(NavPage.class);
@@ -46,7 +44,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	private FlowLayout root;
 	private FlowLayout answer;
 	private int mainWidth;
-	private boolean folded;
+	private boolean folded = Surveyor.SETTINGS.get().screen().folded();
 	private boolean details;
 	private boolean help;
 	private boolean answerChanged;
@@ -60,6 +58,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	private SurveyorScreen(Screen parent) {
 		super(Component.literal("Surveyor"));
 		this.parent = parent;
+		Surveyor.MONEY.refresh();
 		pages.put(NavPage.SESSIONS, sessions);
 		pages.put(NavPage.STATS, stats);
 		pages.put(NavPage.CALCULATOR, new CalculatorPage(this));
@@ -114,7 +113,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	@Override
 	protected void build(FlowLayout root) {
 		this.root = root;
-		root.surface(DIM);
+		root.surface(Parts.DIM);
 		rebuild(false);
 	}
 
@@ -135,7 +134,6 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		page().beforeBuild();
 		// without its button nobody could close it
 		if (!page().stripButtons().isEmpty()) details = false;
-		if (!look.folds()) folded = false;
 		// owo keeps a removed box focused, so let go of it first
 		if (root.focusHandler() != null) root.focusHandler().focus(null, null);
 		root.clearChildren();
@@ -143,12 +141,12 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		Page page = page();
 		boolean plain = page.answer() == null;
 		int side = look.wide() && !plain ? look.card() + look.gap() : 0;
-		int nav = folded ? 0 : Sidebar.width(font, look) + look.gap();
+		int nav = folded() ? 0 : Sidebar.width(font, look) + look.gap();
 		int main = width - 2 * look.margin() - nav - side;
 		mainWidth = main;
 		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fill(100));
 		body.gap(look.gap());
-		if (!folded) body.child(Sidebar.build(font, look, open, this::go, this::fold));
+		if (!folded()) body.child(Sidebar.build(font, look, open, this::go, this::fold));
 		answer = null;
 		body.child(middle(page, main));
 		if (side > 0) {
@@ -157,9 +155,8 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		}
 		fillAnswer();
 		root.child(body);
-		if (folded && page.bare()) root.child(new FoldButton(open.label, this::fold).positioning(Positioning.absolute(0, 0)));
+		if (folded() && page.bare()) root.child(new FoldButton(open.label, this::fold).positioning(Positioning.absolute(0, 0)));
 		page.refocus(root.focusHandler());
-		Parts.shadows(root);
 		dropdown.attach(root, width, height);
 		answerChanged = false;
 		fresh = true;
@@ -173,9 +170,9 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		ViewBar bar = new ViewBar(font, this);
 		page.bar(bar);
 		// a page without an answer has its own row on top, the button that unfolds the sidebar goes there
-		boolean inBar = plain && folded && !bar.empty();
+		boolean inBar = plain && folded() && !bar.empty();
 		if (inBar) bar.first(new FoldButton(open.label, this::fold));
-		if (!look.wide() && !page.bare() && (!plain || folded && !inBar)) {
+		if (!look.wide() && !page.bare() && (!plain || folded() && !inBar)) {
 			answer = AnswerView.stripFrame(look);
 			middle.child(answer);
 			room -= look.strip() + look.gap();
@@ -227,10 +224,10 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		}
 		List<ButtonComponent> buttons = new ArrayList<>(page.stripButtons());
 		if (page.answer() != null) {
-			if (buttons.isEmpty()) buttons.add(Parts.button("Details", details, this::toggleDetails));
+			if (buttons.isEmpty()) buttons.add(Parts.button("Details", details, this::clickDetails));
 			buttons.add(helpButton());
 		}
-		AnswerView.strip(answer, page.answer(), folded ? new FoldButton(open.label, this::fold) : null, buttons, font, mainWidth, page::stripPart);
+		AnswerView.strip(answer, page.answer(), folded() ? new FoldButton(open.label, this::fold) : null, buttons, font, mainWidth, page::stripPart);
 	}
 
 	private ButtonComponent helpButton() {
@@ -247,14 +244,26 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		if (!look.wide() && !details) toggleDetails();
 	}
 
+	// only an open session keeps it, on the other pages the list is what you come for
+	private void clickDetails() {
+		toggleDetails();
+		if (opened != null) Surveyor.SETTINGS.change(s -> s.withScreen(s.screen().withDetails(details)));
+	}
+
 	private void toggleDetails() {
 		details = !details;
 		help = false;
 		rebuild(true);
 	}
 
+	// only a small screen has the button that unfolds it
+	private boolean folded() {
+		return folded && look.folds();
+	}
+
 	private void fold() {
 		folded = !folded;
+		Surveyor.SETTINGS.change(s -> s.withScreen(s.screen().withFolded(folded)));
 		rebuild(true);
 	}
 
@@ -315,7 +324,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		dropdown.close();
 		opened = new SessionPage(this, data, sessions, session, open.label, this::closeSession);
 		if (shaft != null) opened.show(shaft);
-		details = false;
+		details = Surveyor.SETTINGS.get().screen().details();
 		help = false;
 		rebuild(false);
 	}
@@ -380,7 +389,6 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		if (answerChanged) {
 			answerChanged = false;
 			fillAnswer();
-			if (answer != null) Parts.shadows(answer);
 		}
 		super.onDraw(graphics, mouseX, mouseY, delta);
 		if (fresh) {

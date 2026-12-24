@@ -13,7 +13,6 @@ import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
-import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.gui.Font;
@@ -21,13 +20,10 @@ import net.minecraft.client.gui.Font;
 import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.progression.SetupCost;
 
-import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class SetupChart {
-	static final String TITLE = "Coins / h by setup cost";
 	static final String POINT_ID = "setup-point";
-	private static final int PAD = 6;
 	private static final int TOP = 4;
 	private static final int BELOW = 3;
 	private static final int SIDE = 3;
@@ -44,39 +40,26 @@ final class SetupChart {
 	private final int width;
 	private final int height;
 	private final Runnable onYou;
-	private final boolean old; // the older screen has dark grey numbers and no text shadow
 
-	private SetupChart(Font font, List<SetupCost.Point> all, SetupCost.Worth worth, int width, int height, Runnable onYou, boolean old) {
+	private SetupChart(Font font, List<SetupCost.Point> all, SetupCost.Worth worth, int width, int height, Runnable onYou) {
 		this.font = font;
 		this.all = all;
 		this.worth = worth;
 		this.width = width;
 		this.height = height;
 		this.onYou = onYou;
-		this.old = old;
 	}
 
-	static FlowLayout of(Font font, List<SetupCost.Point> points, SetupCost.Worth worth, int width, int screenHeight, Runnable onYou) {
-		FlowLayout panel = new SetupChart(font, points, worth, width - 2 * PAD, Math.clamp(screenHeight / 8, 24, 64), onYou, true).build("§7" + TITLE);
-		panel.sizing(Sizing.fixed(width), Sizing.content());
-		panel.surface(PANEL);
-		panel.padding(Insets.of(PAD));
-		return panel;
+	static FlowLayout of(Font font, List<SetupCost.Point> points, SetupCost.Worth worth, int width, int height, Runnable onYou) {
+		return new SetupChart(font, points, worth, width, height, onYou).build();
 	}
 
-	// without a panel or a title of its own
-	static FlowLayout plain(Font font, List<SetupCost.Point> points, SetupCost.Worth worth, int width, int height, Runnable onYou) {
-		return new SetupChart(font, points, worth, width, height, onYou, false).build(null);
-	}
-
-	private FlowLayout build(String title) {
+	private FlowLayout build() {
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.content());
 		panel.gap(2);
 		Runnable fill = () -> {
 			panel.clearChildren();
-			if (title != null) panel.child(label(title));
 			fill(panel);
-			if (!old) Parts.shadows(panel);
 		};
 		fill.run();
 		panel.mouseScroll().subscribe((mouseX, mouseY, amount) -> {
@@ -121,7 +104,7 @@ final class SetupChart {
 		StackLayout plot = UIContainers.stack(Sizing.fixed(plotWidth), Sizing.fixed(height));
 		for (double value : ticks) {
 			int y = scale.y(value, base, plotHeight);
-			LabelComponent tick = label((old ? "§8" : "§7") + ChartAxis.coins(value, scale.step()));
+			LabelComponent tick = label("§7" + ChartAxis.coins(value, scale.step()));
 			tick.horizontalSizing(Sizing.fixed(axisWidth));
 			tick.horizontalTextAlignment(HorizontalAlignment.RIGHT);
 			tick.positioning(Positioning.absolute(0, y - 4));
@@ -178,7 +161,7 @@ final class SetupChart {
 		int end = -1;
 		for (double value : along.ticks()) {
 			if (span <= 0 || value < first - along.step() / 1e6 || value > last + along.step() / 1e6) continue;
-			String text = (old ? "§8" : "§7") + ChartAxis.coins(value, along.step());
+			String text = "§7" + ChartAxis.coins(value, along.step());
 			int w = font.width(text);
 			int at = left + SIDE + (int) Math.round(inner * (value - first) / span) - w / 2;
 			at = Math.clamp(at, left, left + plotWidth - w);

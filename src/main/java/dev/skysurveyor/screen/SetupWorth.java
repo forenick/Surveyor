@@ -33,7 +33,7 @@ final class SetupWorth {
 			boolean parts = g.items().size() > 1;
 			String share = worth.coins() > 0 ? " " + faint + Math.round(100 * g.coins() / worth.coins()) + "%" : "";
 			String name = parts ? (open ? "▼ " : "▶ ") + g.name() : g.name();
-			FlowLayout row = ProgressionSide.kv(ScreenParts.clip(font, name, width - 70), ProgressionText.GOLD + ProgressionText.price(g.coins()) + share);
+			FlowLayout row = UpgradeMarks.kv(ScreenParts.clip(font, name, width - 70), ProgressionText.GOLD + ProgressionText.price(g.coins()) + share);
 			if (parts) {
 				row.cursorStyle(CursorStyle.POINTER);
 				row.mouseDown().subscribe((event, doubleClick) -> {
@@ -48,7 +48,7 @@ final class SetupWorth {
 			out.add(row);
 			if (!open || !parts) continue;
 			for (SetupCost.Item item : g.items()) {
-				out.add(ProgressionSide.kv(ScreenParts.clip(font, "  " + item.plain().name(), width - 50), faint + ProgressionText.price(item.coins())));
+				out.add(UpgradeMarks.kv(ScreenParts.clip(font, "  " + item.plain().name(), width - 50), faint + ProgressionText.price(item.coins())));
 			}
 		}
 		if (worth.uncounted() > 0) out.add(label(faint + worth.uncounted() + (worth.uncounted() == 1 ? " item" : " items") + " not counted"));

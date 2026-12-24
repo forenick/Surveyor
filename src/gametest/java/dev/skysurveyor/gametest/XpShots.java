@@ -13,7 +13,7 @@ import static dev.skysurveyor.gametest.ShotKit.*;
 final class XpShots {
 	static void run(ClientGameTestContext context) {
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withSkills(s.skills().withMiningTotal(622_721_426L))));
-		openSettings(context, "Mining");
+		openSettings(context, "Mining level up");
 		reveal(context, label("Mining level up"), "Mining level up row");
 		hoverLabel(context, "Mining level up");
 		shot(context, "settings-level-up-scale2");

@@ -25,7 +25,7 @@ class CommandsTest {
 	@Test
 	void everyCommandIsThere() {
 		assertEquals(new TreeSet<>(List.of("", "journal", "settings", "hud", "log start", "log start extra", "log stop", "record start",
-				"record start extra", "record stop", "debug log", "debug reload", "debug gear", "report", "bug", "calc", "new", "session new",
+				"record start extra", "record stop", "debug log", "debug reload", "debug gear", "report", "bug", "calc", "session new",
 				"session end", "session pause", "mark note")), paths("sv"));
 	}
 

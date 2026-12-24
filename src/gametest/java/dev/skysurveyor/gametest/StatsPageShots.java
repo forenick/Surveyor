@@ -422,12 +422,12 @@ final class StatsPageShots {
 
 	private static void newPlayer(ClientGameTestContext context, String end) {
 		List<JournalEntry> before = context.computeOnClient(mc -> Surveyor.JOURNAL.entries());
-		context.runOnClient(mc -> GuideShots.showShafts(List.of()));
+		context.runOnClient(mc -> TestJournal.showShafts(List.of()));
 		context.waitTicks(5);
 		shown(context, label("No shafts yet"), "the text for a new player");
 		check(!has(context, button("All-time ▾")), "A range with nothing to count");
 		shot(context, "ui-stats-new-player" + end);
-		context.runOnClient(mc -> GuideShots.showShafts(before));
+		context.runOnClient(mc -> TestJournal.showShafts(before));
 		context.waitTicks(5);
 	}
 
@@ -437,12 +437,12 @@ final class StatsPageShots {
 		JournalEntry vanguard = before.stream().filter(e -> e.loots().stream().anyMatch(loot -> loot.toString().contains("Vanguard"))).findFirst().orElseThrow();
 		long at = before.getLast().enteredAt() + 86_400_000L;
 		List<JournalEntry> shafts = new ArrayList<>(before);
-		for (int i = 0; i < 3; i++) shafts.add(GuideShots.moved(vanguard, at, at + i * 600_000L));
-		context.runOnClient(mc -> GuideShots.showShafts(shafts));
+		for (int i = 0; i < 3; i++) shafts.add(TestJournal.moved(vanguard, at, at + i * 600_000L));
+		context.runOnClient(mc -> TestJournal.showShafts(shafts));
 		context.waitTicks(5);
 		clickButton(context, "Coins");
 		shot(context, "ui-stats-losses" + end);
-		context.runOnClient(mc -> GuideShots.showShafts(before));
+		context.runOnClient(mc -> TestJournal.showShafts(before));
 		context.waitTicks(5);
 	}
 }

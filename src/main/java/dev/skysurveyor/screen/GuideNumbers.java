@@ -8,15 +8,10 @@ import java.util.Objects;
 import java.util.function.Function;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
-import io.wispforest.owo.ui.core.CursorStyle;
-import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
-import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -39,74 +34,23 @@ import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.util.Format;
 
-import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
 final class GuideNumbers {
-	private static final int PAD = 5;
-	private static final int ROW = 14;
-	private static final int GROUP = 17;
-	private static final int NAME_SHARE = 25;
-	private static final int FROM_GAP = 19;
-	private static final int BUTTON_GAP = 5;
 	private static final int TIP_WIDTH = 220;
 	private static final String GEMS = "gems";
 	private static final String SPAWNS = "spawns";
-	private static final String UNSURE = "?";
 
 	private final PageHost host;
 	private final GuideBoxes boxes;
 	private final YourNumbers yours;
 	private final Map<NumberId, ButtonComponent> buttons;
-	private final int name;
-	private final int value = GuideBoxes.slot();
-	private final int from;
 
-	GuideNumbers(PageHost host, GuideBoxes boxes, YourNumbers yours, int width) {
+	GuideNumbers(PageHost host, GuideBoxes boxes, YourNumbers yours) {
 		this.host = host;
 		this.boxes = boxes;
 		this.yours = yours;
 		buttons = Map.of(NumberId.SPAWN, spawnButton(), NumberId.SPAWN_GEM, gemButton(yours.spawnGem()));
-		int widest = 0;
-		for (NumberId id : NumberId.values()) {
-			if (onPage(id, yours)) widest = Math.max(widest, font().width(id.displayName()));
-		}
-		int button = buttons.values().stream().mapToInt(GuideNumbers::width).max().orElse(0);
-		int room = width - value - FROM_GAP - PAD;
-		name = Math.min(Math.max(width * NAME_SHARE / 100, 2 * PAD + widest), room - button);
-		from = room - name;
-	}
-
-	FlowLayout heading() {
-		FlowLayout titles = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(GuideTable.TITLES));
-		titles.child(GuideTable.cell(name, GuideTable.TITLES, true, PAD).child(label("§7Number")));
-		FlowLayout title = GuideTable.cell(value, GuideTable.TITLES, false, 0);
-		title.child(label("§7Value"));
-		tip(title, List.of("§fValue", "§7Click one to type your own"));
-		titles.child(title);
-		titles.child(GuideTable.cell(FROM_GAP + from, GuideTable.TITLES, true, FROM_GAP).child(label("§7From")));
-		return GuideTable.heading(titles);
-	}
-
-	void rows(FlowLayout page) {
-		for (NumberId.Segment segment : NumberId.Segment.values()) {
-			page.child(group(segment.displayName()));
-			int index = 0;
-			for (NumberId id : NumberId.values()) {
-				if (id.segment() == segment && onPage(id, yours)) page.child(row(id, index++));
-			}
-		}
-	}
-
-	private static FlowLayout group(String text) {
-		FlowLayout group = UIContainers.verticalFlow(Sizing.fill(100), Sizing.fixed(GROUP));
-		group.verticalAlignment(VerticalAlignment.BOTTOM);
-		group.gap(2);
-		LabelComponent title = label("§7" + text);
-		title.margins(Insets.left(PAD));
-		group.child(title);
-		group.child(GuideTable.rule());
-		return group;
 	}
 
 	static boolean onPage(NumberId id, YourNumbers yours) {
@@ -119,34 +63,6 @@ final class GuideNumbers {
 
 	ButtonComponent button(NumberId id) {
 		return buttons.get(id);
-	}
-
-	private FlowLayout row(NumberId id, int index) {
-		Num num = yours.num(id);
-		GuideBoxes.Spot spot = spot(id);
-		List<String> tip = tipOf(id, num);
-		FlowLayout row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
-		row.cursorStyle(CursorStyle.NONE);
-		row.verticalAlignment(VerticalAlignment.CENTER);
-		if (index % 2 == 1) row.surface(Surface.flat(GuideTable.STRIPE));
-		LabelComponent title = label(ScreenParts.clip(font(), id.displayName(), name - PAD));
-		title.horizontalSizing(Sizing.fixed(name - PAD));
-		title.margins(Insets.left(PAD));
-		row.child(title);
-		FlowLayout gap = GuideTable.cell(FROM_GAP, ROW, true, 2);
-		if (yours.open(id) != null && !boxes.unread(spot)) gap.child(label("§7" + UNSURE));
-		row.child(gap);
-		ButtonComponent button = buttons.get(id);
-		LabelComponent words = label(words(id, num, boxes.unread(spot), from - (button == null ? 0 : width(button) + BUTTON_GAP)));
-		row.child(words);
-		tip(row, boxes.tip(spot, tip));
-		row.child(1, boxes.boxed(spot, id.format(num.value()), num, value, tip));
-		if (button != null) {
-			words.margins(Insets.left(BUTTON_GAP));
-			row.child(3, button);
-		}
-		boxes.undo(row, spot, num);
-		return row;
 	}
 
 	String words(NumberId id, Num num, boolean unread, int room) {
@@ -167,10 +83,6 @@ final class GuideNumbers {
 		else if (picked) tip.add(at++, "§7" + id.format(num.value()) + " of your " + names.colorCode(gem) + names.name(gem) + "§7 portals give that gem");
 		tip.add(at, picked ? "§eSpawn gem picked by you, pick Tracked to undo" : "§8Click the gem to pick your own");
 		return tip;
-	}
-
-	private static int width(ButtonComponent button) {
-		return button.horizontalSizing().get().value;
 	}
 
 	private static int minedShafts() {

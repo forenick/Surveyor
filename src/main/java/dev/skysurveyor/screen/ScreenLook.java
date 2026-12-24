@@ -20,11 +20,11 @@ public final class ScreenLook {
 	}
 
 	// the colour code of what is open or picked
-	static String on() {
+	public static String on() {
 		return "§" + settings.get().highlight().code;
 	}
 
-	static int onRgb() {
+	public static int onRgb() {
 		return settings.get().highlight().rgb;
 	}
 }

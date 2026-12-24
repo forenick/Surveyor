@@ -43,7 +43,7 @@ final class CalculatorNumbers {
 		this.boxes = boxes;
 		this.yours = yours;
 		this.look = look;
-		numbers = new GuideNumbers(host, boxes, yours, room);
+		numbers = new GuideNumbers(host, boxes, yours);
 		int widest = 0;
 		int box = GuideBoxes.usual();
 		for (NumberId id : NumberId.values()) {

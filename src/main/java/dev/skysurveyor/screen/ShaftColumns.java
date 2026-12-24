@@ -1,6 +1,5 @@
 package dev.skysurveyor.screen;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -22,7 +21,7 @@ final class ShaftColumns {
 	static final String COINS = "coins";
 	static final String MINED = "mined";
 	static final ListTable.Column SHAFT = new ListTable.Column("shaft", "Shaft", false, 13, 0);
-	static final List<ListTable.Column> ALL = List.of(new ListTable.Column("number", "#", true, 0, 9),
+	private static final List<ListTable.Column> ALL = List.of(new ListTable.Column("number", "#", true, 0, 9),
 			new ListTable.Column("time", "Entered", true, 8, 6), new ListTable.Column("spawn", "Spawn", true, 9, 4),
 			new ListTable.Column("inside", "Inside", true, 9, 3), new ListTable.Column(CORPSES, "Corpses", false, 16, 0),
 			new ListTable.Column("powder", "Powder", true, 9, 7), new ListTable.Column(MINED, "Mined (Fine)", true, 10, 0),
@@ -32,27 +31,17 @@ final class ShaftColumns {
 			new ListTable.Column("pristine", "Pristine", true, 8, 14), new ListTable.Column("scrap", "Scrap", true, 7, 15),
 			new ListTable.Column("blocks", "Blocks", true, 8, 16), new ListTable.Column("boost", "In boost", true, 8, 17));
 	private static final List<String> DEFAULTS = List.of("spawn", "inside", CORPSES, MINED, COINS);
+	static final ColumnSet SET = new ColumnSet(ALL, DEFAULTS, List.of(SHAFT.key()));
 
 	private ShaftColumns() {
 	}
 
-	static List<String> ids() {
-		return ALL.stream().map(ListTable.Column::key).toList();
-	}
-
-	static ListTable.Column of(String id) {
-		return ALL.stream().filter(c -> c.key().equals(id)).findFirst().orElseThrow();
-	}
-
 	static List<String> shown(JournalLayout layout) {
-		return layout.shafts() == null ? DEFAULTS : LayoutEdit.shown(layout.shafts(), ids(), DEFAULTS);
+		return SET.shown(layout.shafts());
 	}
 
 	static JournalLayout with(JournalLayout layout, List<String> shown) {
-		List<String> saved = new ArrayList<>(List.of(SHAFT.key()));
-		saved.addAll(shown);
-		for (String id : layout.shaftList()) if (!saved.contains(id) && !ids().contains(id)) saved.add(id);
-		return layout.withShafts(saved);
+		return layout.withShafts(SET.saved(shown, layout.shaftList()));
 	}
 
 	static String text(String id, JournalEntry entry, int index, Double coins, Double usualEfficiency) {
@@ -67,12 +56,12 @@ final class ShaftColumns {
 			case COINS -> coinText(coins);
 			case "campfire" -> campfire(entry);
 			case "exit" -> JournalText.exit(entry);
-			case "mayhem" -> TableColumns.mayhem(entry);
-			case "cold" -> TableColumns.cold(entry);
-			case "pristine" -> TableColumns.pristine(entry);
-			case "scrap" -> TableColumns.scrap(entry);
-			case "blocks" -> TableColumns.blocks(entry);
-			case "boost" -> TableColumns.boost(entry);
+			case "mayhem" -> ShaftCells.mayhem(entry);
+			case "cold" -> ShaftCells.cold(entry);
+			case "pristine" -> ShaftCells.pristine(entry);
+			case "scrap" -> ShaftCells.scrap(entry);
+			case "blocks" -> ShaftCells.blocks(entry);
+			case "boost" -> ShaftCells.boost(entry);
 			default -> "";
 		};
 	}
@@ -98,7 +87,7 @@ final class ShaftColumns {
 	}
 
 	private static String campfire(JournalEntry entry) {
-		int count = TableColumns.campfires(entry);
+		int count = ShaftCells.campfires(entry);
 		if (count == 0) return "§7-";
 		if (entry.campfireColds() == null || entry.campfireColds().isEmpty()) return "§f" + count;
 		String colds = String.join("§7, ", entry.campfireColds().stream().map(cold -> cold == null ? "§7?" : "§b" + cold + "❄").toList());

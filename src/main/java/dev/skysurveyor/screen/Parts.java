@@ -25,9 +25,10 @@ import dev.skysurveyor.util.Guard;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-// the pieces every page of SurveyorScreen is made of
-final class Parts {
-	static final int BUTTON_GAP = 3;
+// the pieces every page of SurveyorScreen and Edit HUD is made of
+public final class Parts {
+	static final Surface DIM = Surface.flat(0x84101010);
+	public static final int BUTTON_GAP = 3;
 	static final int LAPIS = 0x7777FF; // the game's own blue and purple are hard to read on a dark panel
 	private static final int PURPLE = 0xD25AD2;
 	static final int SECTION_UNDER = 4;
@@ -36,18 +37,16 @@ final class Parts {
 	private static final int LINE = 0x24FFFFFF;
 	private static final int TEXT = 9;
 	private static final int PICKED_EDGE = 0x70FFFFFF;
-	static final Surface PANEL = (graphics, c) -> {
-		graphics.drawRectOutline(c.x() - 1, c.y() - 1, c.width() + 2, c.height() + 2, 0x90000000);
-		graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), ScreenLook.panel());
-		graphics.drawRectOutline(c.x(), c.y(), c.width(), c.height(), 0x38FFFFFF);
-	};
-	static final Surface ROW = Surface.flat(0x17FFFFFF).and((graphics, c) -> bottomLine(graphics, c, 0x48000000));
+	public static final Surface PANEL = (graphics, c) -> panel(graphics, c, ScreenLook.panel());
+	// over the HUD boxes, their text would shine through a lighter one
+	public static final Surface PANEL_ON_HUD = (graphics, c) -> panel(graphics, c, Math.max(ScreenLook.panel() >>> 24, 0xF0) << 24 | ScreenLook.panel() & 0xFFFFFF);
+	public static final Surface ROW = Surface.flat(0x17FFFFFF).and((graphics, c) -> bottomLine(graphics, c, 0x48000000));
 	static final Surface HEADING = (graphics, c) -> bottomLine(graphics, c, LINE);
 
 	private Parts() {
 	}
 
-	static Surface picked(boolean top, boolean bottom) {
+	public static Surface picked(boolean top, boolean bottom) {
 		return Surface.flat(0x30FFFFFF).and((graphics, c) -> {
 			int right = c.x() + c.width();
 			int under = c.y() + c.height();
@@ -59,11 +58,17 @@ final class Parts {
 		});
 	}
 
+	private static void panel(OwoUIGraphics graphics, ParentUIComponent c, int colour) {
+		graphics.drawRectOutline(c.x() - 1, c.y() - 1, c.width() + 2, c.height() + 2, 0x90000000);
+		graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), colour);
+		graphics.drawRectOutline(c.x(), c.y(), c.width(), c.height(), 0x38FFFFFF);
+	}
+
 	private static void bottomLine(OwoUIGraphics graphics, ParentUIComponent c, int colour) {
 		graphics.fill(c.x(), c.y() + c.height() - 1, c.x() + c.width(), c.y() + c.height(), colour);
 	}
 
-	static PackButton button(String text, boolean on, Runnable click) {
+	public static PackButton button(String text, boolean on, Runnable click) {
 		PackButton button = new PackButton(Component.literal((on ? ScreenLook.on() : "") + text), b -> Guard.run("page button", click));
 		if (on) button.lit();
 		int width = Minecraft.getInstance().font.width(text);
@@ -71,11 +76,11 @@ final class Parts {
 		return button;
 	}
 
-	static PackButton button(String text, Runnable click) {
+	public static PackButton button(String text, Runnable click) {
 		return button(text, false, click);
 	}
 
-	static UIComponent space() {
+	public static UIComponent space() {
 		return UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1));
 	}
 
@@ -96,7 +101,7 @@ final class Parts {
 		return row;
 	}
 
-	static FlowLayout section(String title) {
+	public static FlowLayout section(String title) {
 		return section(title, "");
 	}
 
@@ -144,7 +149,7 @@ final class Parts {
 	}
 
 	// as many on a row as fit, every row as wide as the panel
-	static FlowLayout buttons(List<ButtonComponent> buttons, int width) {
+	public static FlowLayout buttons(List<ButtonComponent> buttons, int width) {
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		rows.gap(BUTTON_GAP);
 		for (int from = 0, to; from < buttons.size(); from = to) {
@@ -172,14 +177,6 @@ final class Parts {
 		return row;
 	}
 
-	// pages use parts of the older screens, which draw their text without the game's shadow
-	static void shadows(ParentUIComponent parent) {
-		for (UIComponent child : parent.children()) {
-			if (child instanceof LabelComponent text) readable(text.shadow(true));
-			else if (child instanceof ParentUIComponent inner) shadows(inner);
-		}
-	}
-
 	static int readable(char code) {
 		return 0xFF000000 | switch (code) {
 			case '9' -> LAPIS;
@@ -188,15 +185,15 @@ final class Parts {
 		};
 	}
 
-	private static void readable(LabelComponent label) {
-		String text = label.text().getString();
+	static Component readable(Component text) {
+		String plain = text.getString();
 		// a text of several parts can have fonts of its own
-		if (!text.contains("§9") && !text.contains("§5") || !label.text().getSiblings().isEmpty()) return;
-		MutableComponent out = Component.empty().withStyle(label.text().getStyle());
-		for (String part : text.split("(?=§[95])")) {
+		if (!plain.contains("§9") && !plain.contains("§5") || !text.getSiblings().isEmpty()) return text;
+		MutableComponent out = Component.empty().withStyle(text.getStyle());
+		for (String part : plain.split("(?=§[95])")) {
 			boolean blue = part.startsWith("§9");
 			out.append(blue || part.startsWith("§5") ? Component.literal(part.substring(2)).withColor(blue ? LAPIS : PURPLE) : Component.literal(part));
 		}
-		label.text(out);
+		return out;
 	}
 }

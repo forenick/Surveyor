@@ -164,7 +164,7 @@ final class SessionList {
 		this.look = look;
 		rows = rows();
 		List<ListTable.Column> columns = new ArrayList<>(List.of(SessionColumns.SESSION));
-		SessionColumns.shown(Surveyor.SETTINGS.get().journalLayout()).forEach(id -> columns.add(SessionColumns.of(id)));
+		SessionColumns.shown(Surveyor.SETTINGS.get().journalLayout()).forEach(id -> columns.add(SessionColumns.SET.of(id)));
 		String[][] texts = new String[rows.size()][columns.size()];
 		int[] content = new int[columns.size()];
 		int dayWidth = rows.stream().mapToInt(r -> font.width(r.day())).max().orElse(0) + DAY_ROOM;

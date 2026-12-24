@@ -59,8 +59,8 @@ final class SessionsPage implements Page {
 		this.host = host;
 		this.data = data;
 		list = new SessionList(host, data, icons, picked, this::openGroup);
-		layout = new LayoutCard(host, new LayoutCard.Columns(SessionColumns.ids(), () -> SessionColumns.shown(saved()),
-				id -> SessionColumns.of(id).title(), ids -> Surveyor.SETTINGS.change(s -> s.withJournalLayout(SessionColumns.with(s.journalLayout(), ids))),
+		layout = new LayoutCard(host, new LayoutCard.Columns(SessionColumns.SET.ids(), () -> SessionColumns.shown(saved()),
+				id -> SessionColumns.SET.of(id).title(), ids -> Surveyor.SETTINGS.change(s -> s.withJournalLayout(SessionColumns.with(s.journalLayout(), ids))),
 				() -> Surveyor.SETTINGS.change(s -> s.withJournalLayout(s.journalLayout().withSessions(null)))), this::layoutRows);
 	}
 

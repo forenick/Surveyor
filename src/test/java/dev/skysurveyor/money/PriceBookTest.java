@@ -82,7 +82,7 @@ class PriceBookTest {
 	void settingsRepairHandEdits() {
 		MoneySettings repaired = new Gson().fromJson("{\"gemTier\": \"fine\", \"bazaarTax\": -3.0}", MoneySettings.class);
 		assertEquals(MoneySettings.GemTier.FINE, repaired.gemTier());
-		assertEquals(MoneySettings.DEFAULTS.sellPrice(), repaired.sellPrice());
+		assertEquals(MoneySettings.SellPrice.INSTA_SELL, repaired.sellPrice(), "not in the file, so older than the setting");
 		assertEquals(1.125, repaired.bazaarTax());
 		assertEquals(MoneySettings.DEFAULTS.crystals(), repaired.crystals());
 		assertEquals(MoneySettings.MetalTier.ENCHANTED, repaired.metalTier());

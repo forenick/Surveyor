@@ -27,7 +27,6 @@ import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.util.Guard;
 
 import static dev.skysurveyor.screen.ProgressionCells.BUTTON_PAD;
-import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
@@ -36,9 +35,6 @@ final class ProgressionMenus {
 	private List<MenuList.Row> all;
 	private boolean first;
 	private List<Menu> passedShown = List.of();
-	private List<MenuList.Row> inBar;
-	private boolean brief;
-	private boolean pages;
 
 	// back: the screen that opens again once the menu closes
 	ProgressionMenus(Supplier<Screen> back) {
@@ -53,28 +49,20 @@ final class ProgressionMenus {
 		first = false;
 	}
 
-	boolean any() {
-		return inBar != null;
-	}
-
 	List<MenuList.Row> all() {
 		return all;
 	}
 
-	boolean read(Gear gear, long now, int inner, Font font) {
+	boolean read(Gear gear, long now) {
 		all = gear == null ? null : menuRows(gear, now);
 		if (all != null && !gear.synced() && MenuList.synced(all, MenuGuideOverlay::passed)) Surveyor.PROGRESSION.synced();
 		first = all != null && !gear.synced();
 		passedShown = passed();
-		inBar = first || noMenuRead(all) ? null : all;
-		int room = PageBar.room(inner, PageBar.SQUARE);
-		brief = inBar != null && menusWidth(inBar, false, font) > room;
-		pages = !brief || menusWidth(inBar, true, font) <= room;
 		return !first && !noMenuRead(all);
 	}
 
 	String hotmName() {
-		return menuName(Menu.HOTM, brief);
+		return menuName(Menu.HOTM);
 	}
 
 	ButtonComponent openHotm() {
@@ -90,23 +78,11 @@ final class ProgressionMenus {
 	}
 
 	ButtonComponent button(MenuList.Row r, long now) {
-		return menuButton(r, menuText(r, brief), now);
+		return menuButton(r, menuText(r), now);
 	}
 
 	private static List<Menu> passed() {
 		return Arrays.stream(Menu.values()).filter(MenuGuideOverlay::passed).toList();
-	}
-
-	void menus(PageBar bar) {
-		if (inBar == null) return;
-		long now = System.currentTimeMillis();
-		bar.word(PageBar.UPDATE, null);
-		for (MenuList.Row r : inBar) {
-			String text = pages || r.state() != MenuList.State.PAGES ? menuText(r, brief) : "§f" + menuName(r.menu(), brief);
-			ButtonComponent button = menuButton(r, text, now);
-			if (brief && !text.contains(r.menu().label)) tip(button, List.of("§f" + r.menu().label, readText(r, now)));
-			bar.left(button);
-		}
 	}
 
 	private static List<MenuList.Row> menuRows(Gear gear, long now) {
@@ -139,12 +115,11 @@ final class ProgressionMenus {
 
 	FlowLayout firstRead(long now, int width, Font font) {
 		FlowLayout box = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.expand());
-		box.surface(PANEL);
 		box.horizontalAlignment(HorizontalAlignment.CENTER);
 		box.verticalAlignment(VerticalAlignment.CENTER);
 		box.gap(4);
 		int wide = 0;
-		for (MenuList.Row r : all) wide = Math.max(wide, font.width(menuText(r, false)) + BUTTON_PAD);
+		for (MenuList.Row r : all) wide = Math.max(wide, font.width(menuText(r)) + BUTTON_PAD);
 		LabelComponent text = label(Surveyor.EFFECTS.onSkyblock() ? "§fOpen each menu once so the list knows what you own"
 				: "§fJoin SkyBlock and open each menu once so the list knows what you own");
 		text.margins(Insets.bottom(4));
@@ -156,7 +131,7 @@ final class ProgressionMenus {
 			FlowLayout column = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
 			column.gap(4);
 			for (MenuList.Row r : all.subList(c * half, Math.min(all.size(), (c + 1) * half))) {
-				ButtonComponent button = menuButton(r, menuText(r, false), now);
+				ButtonComponent button = menuButton(r, menuText(r), now);
 				button.horizontalSizing(Sizing.fixed(Math.max(wide, 120)));
 				button.verticalSizing(Sizing.fixed(20));
 				column.child(button);
@@ -167,14 +142,8 @@ final class ProgressionMenus {
 		return box;
 	}
 
-	private static int menusWidth(List<MenuList.Row> menus, boolean brief, Font font) {
-		int w = -PageBar.GAP;
-		for (MenuList.Row r : menus) w += PageBar.GAP + font.width(menuText(r, brief)) + BUTTON_PAD;
-		return w;
-	}
-
-	private static String menuText(MenuList.Row r, boolean brief) {
-		String name = menuName(r.menu(), brief);
+	private static String menuText(MenuList.Row r) {
+		String name = menuName(r.menu());
 		return switch (r.state()) {
 			case READ -> "§a✔ §f" + name;
 			case PAGES -> "§f" + name + " " + r.seen() + "/" + r.of();
@@ -182,20 +151,12 @@ final class ProgressionMenus {
 		};
 	}
 
-	private static String menuName(Menu menu, boolean brief) {
-		if (!brief) return ProgressionText.tree(menu.label);
-		return switch (menu) {
-			case STATS -> "Stats";
-			case ACCESSORIES -> "Accessories";
-			case HOTM -> "HOTM";
-			case ATTRIBUTES -> "Attributes";
-			case LEVELS -> "Leveling";
-			default -> menu.label;
-		};
+	private static String menuName(Menu menu) {
+		return ProgressionText.tree(menu.label);
 	}
 
 	String from(Plain p) {
 		Owned.ReadFrom from = Owned.readFrom(p.upgrade());
-		return from.menu() == null ? from.text() : menuName(from.menu(), brief);
+		return from.menu() == null ? from.text() : menuName(from.menu());
 	}
 }

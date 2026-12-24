@@ -53,10 +53,6 @@ final class SoundPopup {
 		this.key = key;
 	}
 
-	boolean silent() {
-		return SoundPick.parse(host.settings().sounds().pick(alert)) instanceof SoundPick.Silent || host.settings().sounds().volume(alert) == 0;
-	}
-
 	String name() {
 		SoundPick pick = SoundPick.parse(host.settings().sounds().pick(alert));
 		return pick == null ? alert.fallback().label() : SoundPick.label(pick);

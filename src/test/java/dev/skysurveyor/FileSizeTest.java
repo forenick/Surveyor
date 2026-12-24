@@ -19,10 +19,7 @@ class FileSizeTest {
 	private static final Map<String, Integer> OVER_THE_LIMIT = Map.of(
 			"calc/Learner.java", 1040,
 			"calc/MathSheet.java", 1189,
-			"hud/EditHudScreen.java", 1987,
-			"progression/ProgressionList.java", 1299,
-			"screen/JournalScreen.java", 2860,
-			"screen/SettingsScreen.java", 1212);
+			"progression/ProgressionList.java", 1299);
 
 	@Test
 	void noFileGrowsPastItsMaximum() throws IOException {

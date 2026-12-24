@@ -8,8 +8,11 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.settings.MoneySettings;
 
 public final class PricedShafts {
+	public static final MoneySettings INSTA_SELL = MoneySettings.DEFAULTS.withSellPrice(MoneySettings.SellPrice.INSTA_SELL);
+
 	private final Map<JournalEntry, ShaftValue> values = new HashMap<>();
 	private final Map<MiningEntry, Double> outside = new HashMap<>();
 

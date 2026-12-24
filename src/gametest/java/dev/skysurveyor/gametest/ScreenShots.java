@@ -16,6 +16,7 @@ public class ScreenShots implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		LiveLooks.today = () -> NOT_DECEMBER;
 		context.getInput().resizeWindow(1920, 1080);
+		if (wants("journal") && !mode("fresh")) BeforeWorldShots.run(context);
 		if (wants("portal") && !mode("fresh")) PortalShots.flat(context);
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
@@ -30,10 +31,6 @@ public class ScreenShots implements FabricClientGameTest {
 			BadgeShots.run(context);
 		} else if (mode("pity")) {
 			PityShots.run(context);
-		} else if (mode("picked")) {
-			PickedShots.run(context);
-		} else if (mode("sessions")) {
-			SessionShots.run(context);
 		} else if (mode("howto")) {
 			HowtoShots.run(context);
 		} else if (mode("calc")) {
@@ -55,36 +52,38 @@ public class ScreenShots implements FabricClientGameTest {
 		for (int scale : SCALES) {
 			setScale(context, scale);
 			Surveyor.MONEY.refresh();
-			if (wants("ui")) {
-				SurveyorShots.perScale(context, scale);
+			if (wants("journal")) SurveyorShots.perScale(context, scale);
+			if (wants("stats")) StatsPageShots.perScale(context, scale);
+			if (wants("guide")) {
 				CalculatorShots.perScale(context, scale);
-				StatsPageShots.perScale(context, scale);
-				UpgradeShots.perScale(context, scale);
-				HotmShots.perScale(context, scale);
-				SettingsPageShots.perScale(context, scale);
+				MathShots.perScale(context, scale);
 			}
-			if (wants("journal")) JournalShots.perScale(context, scale);
+			if (wants("progression")) {
+				UpgradeShots.perScale(context, scale);
+				MenuShots.perScale(context, scale);
+				GoalShots.perScale(context, scale);
+			}
+			if (wants("hotm")) HotmShots.perScale(context, scale);
+			if (wants("settings")) {
+				SettingsPageShots.perScale(context, scale);
+				CoinRuleShots.perScale(context, scale);
+			}
 			if (wants("card")) CardShots.perScale(context, scale);
-			if (wants("stats")) StatsShots.perScale(context, scale);
-			if (wants("guide")) GuideShots.perScale(context, scale);
-			if (wants("progression")) ProgressionShots.perScale(context, scale);
-			if (wants("settings")) SettingsShots.perScale(context, scale);
 			if (wants("hud")) HudShots.perScale(context, scale);
 			if (wants("looks")) LooksShots.perScale(context, world, scale);
 		}
 		if (Arrays.stream(SCALES).anyMatch(scale -> scale == 2)) {
 			setScale(context, 2);
-			if (wants("ui")) {
+			if (wants("journal")) {
 				SurveyorShots.smallWindow(context);
+				LeftOutShots.run(context);
+			}
+			if (wants("stats")) StatsPageShots.lowWindow(context);
+			if (wants("guide")) {
 				CalculatorShots.lowWindow(context);
-				StatsPageShots.lowWindow(context);
+				MathShots.states(context);
 			}
-			if (wants("journal")) JournalShots.extras(context);
-			if (wants("stats")) StatsShots.extras(context);
-			if (wants("settings")) {
-				SettingsShots.extras(context);
-				SettingsShots.entryTitles(context);
-			}
+			if (wants("settings")) EntryTitleShots.run(context);
 			if (wants("hud")) HudShots.extras(context);
 			if (wants("cooldown")) CooldownShots.run(context);
 			if (wants("xp")) XpShots.run(context);

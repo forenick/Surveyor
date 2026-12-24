@@ -101,7 +101,7 @@ public final class PerItemScreen extends OwoScreen {
 
 	@Override
 	protected void build(FlowLayout root) {
-		root.surface(Surface.VANILLA_TRANSLUCENT);
+		root.surface(Parts.DIM);
 		root.padding(Insets.of(PAD));
 		root.gap(PAD);
 		chipWidth = 0;
@@ -119,7 +119,7 @@ public final class PerItemScreen extends OwoScreen {
 		root.child(UIContainers.horizontalFlow(Sizing.fixed(Math.max(1, width - panelWidth - 3 * PAD)), Sizing.fill(100)));
 
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(panelWidth), Sizing.fill(100));
-		panel.surface(ScreenParts.PANEL);
+		panel.surface(Parts.PANEL);
 		panel.padding(Insets.of(INNER_PAD));
 		panel.gap(4);
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -211,7 +211,7 @@ public final class PerItemScreen extends OwoScreen {
 	}
 
 	private String totalText(Double now) {
-		if (now == null) return TableColumns.NONE;
+		if (now == null) return ShaftCells.NONE;
 		String text = CoinBreakdown.coins(now);
 		if (before == null) return text;
 		double diff = now - before;

@@ -97,7 +97,7 @@ final class SettingRow extends PickRow {
 		clearChildren();
 		int room = width - pad - (toggle == null ? pad : 0) - (control == null ? 0 : control.horizontalSizing().get().value) - (changed ? RESET + GAP : 0) - 2 * GAP
 				- (value.isEmpty() ? 0 : font.width(value)) - (colour == null ? 0 : SWATCH + GAP);
-		child(label((used ? "§f" : "§7") + ScreenParts.clip(font, setting.name(), room)).shadow(true));
+		child(label((used ? "§f" : "§7") + ScreenParts.clip(font, setting.name(), room)));
 		if (changed) child(reset);
 		child(Parts.space());
 		if (colour != null) {
@@ -106,7 +106,7 @@ final class SettingRow extends PickRow {
 			square.margins(Insets.right(value.isEmpty() ? 0 : GAP));
 			child(square);
 		}
-		if (!value.isEmpty()) child(label("§7" + value).shadow(true));
+		if (!value.isEmpty()) child(label("§7" + value));
 		child(control == null ? UIContainers.horizontalFlow(Sizing.fixed(pad), Sizing.fixed(1)) : control);
 	}
 }

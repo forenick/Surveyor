@@ -23,13 +23,8 @@ public final class SettingText {
 		};
 	}
 
-	// "s" is glued to its number elsewhere, next to a word it reads as part of it
-	private static String unit(Setting.Number number) {
-		return "s".equals(number.unit()) ? " s" : number.unit();
-	}
-
 	private static String amount(Setting.Number number, Settings settings) {
-		return number.show(number.get().applyAsDouble(settings)) + unit(number);
+		return number.show(number.get().applyAsDouble(settings)) + number.unit();
 	}
 
 	public static <T> String picked(Choice<T> choice, Settings settings) {

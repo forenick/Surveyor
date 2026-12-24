@@ -24,10 +24,6 @@ import static dev.skysurveyor.gametest.ShotKit.*;
 final class CardShots {
 	static void perScale(ClientGameTestContext context, int scale) {
 		openJournal(context);
-		if (!has(context, label("19:03")) && has(context, button("‹ All sessions"))) {
-			click(context, button("‹ All sessions"), "All sessions");
-			context.waitTicks(10);
-		}
 		if (!has(context, label("19:03"))) {
 			skip("card (no 19:03 row)");
 			return;
@@ -35,7 +31,7 @@ final class CardShots {
 		reveal(context, label("19:03"), "flask session");
 		click(context, label("19:03"), "flask session");
 		context.waitTicks(10);
-		reveal(context, button("Copy card"), "Copy card");
+		if (!has(context, button("Copy card"))) clickButton(context, "Details");
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withBadges(s.badges().withOwnRank(CARD_RANK, mc.getUser().getProfileId().toString()))));
 		click(context, button("Copy card"), "Copy card");
 		parkCursor(context);

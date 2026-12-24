@@ -146,7 +146,7 @@ public final class QuickCalcScreen extends OwoScreen {
 
 	private static FlowLayout panel(int width, int height) {
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.fixed(height));
-		panel.surface(ScreenParts.PANEL);
+		panel.surface(Parts.PANEL_ON_HUD);
 		panel.padding(Insets.of(6));
 		panel.gap(4);
 		return panel;

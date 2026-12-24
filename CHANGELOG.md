@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.180
+- New installs start on Insta-sell or NPC as Sell price. Yours stays what it is.
+
 ### 0.30.0-alpha.179
 
 #### Calculator

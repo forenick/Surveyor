@@ -1,6 +1,5 @@
 package dev.skysurveyor.screen;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import dev.skysurveyor.money.Coins;
@@ -15,37 +14,25 @@ final class SessionColumns {
 	static final String RATE = "coinRate";
 	static final String LAPIS = "lapis";
 	static final ListTable.Column SESSION = new ListTable.Column("session", "Session", false, 13, 0);
-	static final List<ListTable.Column> ALL = List.of(new ListTable.Column(GEMS, "Mined (Fine)", false, 13, 0),
+	private static final List<ListTable.Column> ALL = List.of(new ListTable.Column(GEMS, "Mined (Fine)", false, 13, 0),
 			new ListTable.Column("length", "Length", true, 10, 3), new ListTable.Column("shafts", "Shafts", true, 9, 4),
 			new ListTable.Column("coins", "Coins", true, 10, 0), new ListTable.Column(RATE, "Coins / h", true, 11, 2),
 			new ListTable.Column("spawn", "Avg spawn", true, 10, 9), new ListTable.Column("rate", "Shafts / h", true, 10, 10),
 			new ListTable.Column("powder", "Powder", true, 10, 7), new ListTable.Column(LAPIS, "Lapis", true, 8, 6),
 			new ListTable.Column("mined", "Mined shafts", true, 10, 8), new ListTable.Column("perShaft", "Coins / shaft", true, 11, 5));
-	static final List<String> DEFAULTS = List.of(GEMS, "length", "shafts", "coins", RATE);
-	// the older screen has these two as columns, and takes them from the same saved list
-	private static final List<String> SESSION_IDS = List.of("date", "start");
+	private static final List<String> DEFAULTS = List.of(GEMS, "length", "shafts", "coins", RATE);
+	// the first two were columns once, an older version still reads them
+	static final ColumnSet SET = new ColumnSet(ALL, DEFAULTS, List.of("date", "start"));
 
 	private SessionColumns() {
 	}
 
-	static List<String> ids() {
-		return ALL.stream().map(ListTable.Column::key).toList();
-	}
-
-	static ListTable.Column of(String id) {
-		return ALL.stream().filter(c -> c.key().equals(id)).findFirst().orElseThrow();
-	}
-
 	static List<String> shown(JournalLayout layout) {
-		return layout.sessions() == null ? DEFAULTS : LayoutEdit.shown(layout.sessions(), ids(), DEFAULTS);
+		return SET.shown(layout.sessions());
 	}
 
-	// ids this list doesn't have stay in the file: another version may know them
 	static JournalLayout with(JournalLayout layout, List<String> shown) {
-		List<String> saved = new ArrayList<>(SESSION_IDS);
-		saved.addAll(shown);
-		for (String id : layout.sessionList()) if (!saved.contains(id) && !ids().contains(id)) saved.add(id);
-		return layout.withSessions(saved);
+		return layout.withSessions(SET.saved(shown, layout.sessionList()));
 	}
 
 	static String text(String id, SessionSum sum, Double average, Long usualSpawn) {

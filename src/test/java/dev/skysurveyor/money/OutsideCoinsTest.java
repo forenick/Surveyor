@@ -36,7 +36,7 @@ class OutsideCoinsTest {
 			"GLOSSY_GEMSTONE", new ItemPrice(50_000.0, 55_000.0, null),
 			"GLACITE", new ItemPrice(8.0, 9.0, null));
 	private static final ItemIds IDS = ItemIds.bundled(Map.of("Glossy Gemstone", "GLOSSY_GEMSTONE", "Glacite", "GLACITE"));
-	private static final MoneySettings NO_TAX = MoneySettings.DEFAULTS.withBazaarTax(0.0).withCrystals(Crystals.ZERO);
+	private static final MoneySettings NO_TAX = PricedShafts.INSTA_SELL.withBazaarTax(0.0).withCrystals(Crystals.ZERO);
 
 	private static MiningEntry mining(long session, long at, Map<String, Long> items) {
 		return new MiningEntry(MiningEntry.VERSION, session, at, items, false, null);

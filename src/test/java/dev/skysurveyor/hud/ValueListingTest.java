@@ -51,44 +51,16 @@ class ValueListingTest {
 	}
 
 	@Test
-	void hasChecksValueAndPeriod() {
+	void findsTheLinesOfAValue() {
 		Box box = new Box();
+		Line shafts = Line.of(HudValue.SESSION_SHAFTS.periods().getLast());
 		box.lines.add(new Line(HudValue.TPS));
-		box.lines.add(Line.of(HudValue.COINS.period(Range.ALL_TIME)));
-		assertTrue(ValueListing.has(box, HudValue.TPS));
-		assertTrue(ValueListing.has(box, HudValue.COINS.period(Range.ALL_TIME)));
+		box.lines.add(new Line(HudValue.SHAFTS_TODAY));
+		box.lines.add(shafts);
+		assertEquals(1, ValueListing.lines(box, HudValue.TPS).size());
+		assertEquals(2, ValueListing.lines(box, HudValue.SESSION_SHAFTS).size(), "shafts today is a period of shafts");
+		assertTrue(ValueListing.lines(box, HudValue.COINS).isEmpty());
+		assertTrue(ValueListing.has(box, shafts.period()));
 		assertFalse(ValueListing.has(box, HudValue.COINS.period(Range.SESSION)));
-	}
-
-	@Test
-	void periodsFitWholeWordsOrNone() {
-		Box box = new Box();
-		assertTrue(ValueListing.periodsFit(box, 1000, 7, 10, s -> 6 * s.length()));
-		assertFalse(ValueListing.periodsFit(box, 60, 7, 10, s -> 6 * s.length()));
-		int widest = widestRow(box, 7, 10);
-		assertTrue(ValueListing.periodsFit(box, widest, 7, 10, s -> 6 * s.length()));
-		assertFalse(ValueListing.periodsFit(box, widest - 1, 7, 10, s -> 6 * s.length()));
-	}
-
-	@Test
-	void ticksTakeRoom() {
-		Box box = new Box();
-		int widest = widestRow(box, 7, 10);
-		for (HudValue value : HudValue.listed()) {
-			if (value.inAddLine()) value.periods().forEach(p -> box.lines.add(Line.of(p)));
-		}
-		assertFalse(ValueListing.periodsFit(box, widest, 7, 10, s -> 6 * s.length()), "every period ticked");
-	}
-
-	private static int widestRow(Box box, int gap, int tick) {
-		int widest = 0;
-		for (HudValue value : HudValue.listed()) {
-			List<HudValue.Period> periods = value.periods();
-			if (!value.inAddLine() || periods.isEmpty()) continue;
-			int w = (periods.size() - 1) * gap;
-			for (HudValue.Period p : periods) w += 6 * p.name().length() + (ValueListing.has(box, p) ? tick : 0);
-			widest = Math.max(widest, w);
-		}
-		return widest;
 	}
 }

@@ -157,12 +157,12 @@ final class SurveyorShots {
 
 	private static void newPlayer(ClientGameTestContext context, String end) {
 		List<JournalEntry> before = context.computeOnClient(mc -> Surveyor.JOURNAL.entries());
-		context.runOnClient(mc -> GuideShots.showShafts(List.of()));
+		context.runOnClient(mc -> TestJournal.showShafts(List.of()));
 		context.waitTicks(5);
 		shown(context, label("No shafts yet"), "the empty list");
 		if (has(context, button("Layout"))) throw new AssertionError("Layout with nothing to lay out");
 		shot(context, "ui-sessions-empty" + end);
-		context.runOnClient(mc -> GuideShots.showShafts(before));
+		context.runOnClient(mc -> TestJournal.showShafts(before));
 		context.waitTicks(5);
 	}
 

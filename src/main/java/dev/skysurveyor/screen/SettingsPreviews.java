@@ -32,7 +32,6 @@ import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.settings.TitleSettings;
 import dev.skysurveyor.util.Guard;
 
-
 final class SettingsPreviews {
 	private static final float TITLE_SIZE = 0.5f;
 	private static final int CHAT_BACK = 0x60000000;

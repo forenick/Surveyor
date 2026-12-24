@@ -13,9 +13,6 @@ import dev.skysurveyor.screen.SurveyorScreen;
 import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.MoneySettings;
 
-import static dev.skysurveyor.gametest.GuideShots.layoutBox;
-import static dev.skysurveyor.gametest.GuideShots.numberBox;
-import static dev.skysurveyor.gametest.GuideShots.typed;
 import static dev.skysurveyor.gametest.ShotKit.*;
 
 final class CalculatorShots {
@@ -45,7 +42,7 @@ final class CalculatorShots {
 		clickButton(context, rangeButton(context));
 		shot(context, NAME + "range" + end);
 		escape(context);
-		GuideShots.withLuckySession(context, shafts -> checks(context, end, narrow));
+		TestJournal.withLuckySession(context, shafts -> checks(context, end, narrow));
 		states(context, end);
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before)));
 		context.waitTicks(20);
@@ -218,12 +215,12 @@ final class CalculatorShots {
 		shot(context, NAME + "campfire" + end);
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(money)));
 		context.waitTicks(20);
-		Object book = context.computeOnClient(mc -> GuideShots.setBook(PriceBook.EMPTY));
+		Object book = context.computeOnClient(mc -> TestJournal.setBook(PriceBook.EMPTY));
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before.withTyped("boost", 0.3))));
 		context.waitTicks(20);
 		shot(context, NAME + "no-prices" + end);
 		context.runOnClient(mc -> {
-			GuideShots.setBook(book);
+			TestJournal.setBook(book);
 			Surveyor.SETTINGS.change(s -> s.withCalculator(before));
 		});
 		context.waitTicks(20);
@@ -263,5 +260,17 @@ final class CalculatorShots {
 
 	private static void need(ClientGameTestContext context, Finder finder, String wrong) {
 		if (!has(context, finder)) throw new AssertionError(wrong);
+	}
+
+	static Finder layoutBox(String layout, int column) {
+		return child(sibling(label(layout), 1 + column), -1);
+	}
+
+	static Finder numberBox(String name) {
+		return child(sibling(label(name), 1), -1);
+	}
+
+	static boolean typed(ClientGameTestContext context, String key) {
+		return context.computeOnClient(mc -> Surveyor.SETTINGS.get().calculator().typed().containsKey(key));
 	}
 }

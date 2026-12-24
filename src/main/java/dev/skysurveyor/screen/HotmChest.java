@@ -134,7 +134,7 @@ final class HotmChest extends BaseUIComponent {
 			boolean light = s == hovered || lit != null && lit.equals(s.name());
 			if (s.tint() != 0) graphics.fill(left, top, left + 16, top + 16, s.tint());
 			if (light) graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HIGHLIGHT_BACK, left - 4, top - 4, 24, 24);
-			ItemStack stack = stacks.computeIfAbsent(s.item(), ItemStack::new);
+			ItemStack stack = stacks.computeIfAbsent(s.item(), ItemIcons::of);
 			graphics.fakeItem(stack, left, top);
 			if (s.count() != null) graphics.itemDecorations(font, stack, left, top, s.count());
 			if (light) graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HIGHLIGHT_FRONT, left - 4, top - 4, 24, 24);
@@ -144,9 +144,12 @@ final class HotmChest extends BaseUIComponent {
 
 	private void background(GuiGraphicsExtractor graphics) {
 		int rows = (height - TOP - BOTTOM) / SLOT;
-		int first = Math.min(rows, TEXTURE_ROWS);
+		int last = rows - 1;
+		// a pack can frame the whole grid, so the picture's last row has the bottom edge and only fits at the end
+		int first = Math.min(last, TEXTURE_ROWS - 1);
 		piece(graphics, 0, TOP + first * SLOT, 0);
-		for (int row = first; row < rows; row++) piece(graphics, TOP + row * SLOT, SLOT, TOP + SLOT);
+		for (int row = first; row < last; row++) piece(graphics, TOP + row * SLOT, SLOT, TOP + SLOT);
+		piece(graphics, TOP + last * SLOT, SLOT, TOP + (TEXTURE_ROWS - 1) * SLOT);
 		piece(graphics, TOP + rows * SLOT, BOTTOM, TEXTURE_BOTTOM);
 	}
 

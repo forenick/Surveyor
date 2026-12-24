@@ -88,10 +88,10 @@ final class CalculatorPage implements Page {
 	private ShaftModel.Row row() {
 		if (view != View.SHAFTS || worth == null || checks.previewing()) return null;
 		for (ShaftModel.Row row : worth.rows()) if (row.gem().code().equals(picked)) return row;
-		ShaftModel.Row usual = GuidePanel.usual(worth);
+		ShaftModel.Row usual = CalculatorParts.usual(worth);
 		if (usual == null) return null;
 		picked = usual.gem().code();
-		pickedLapis = GuidePanel.usualLapis(usual);
+		pickedLapis = CalculatorParts.usualLapis(usual);
 		return usual;
 	}
 
@@ -106,13 +106,13 @@ final class CalculatorPage implements Page {
 			String gem = ShaftNames.defaults().colorCode(row.gem().code()) + row.gem().name();
 			if (row.perFine() == null) return CalculatorAnswer.noPrice(gem, pickedLapis);
 			ShaftModel.Shaft shaft = row.lapis().get(pickedLapis);
-			GuideSide side = side(null);
+			GuideSide side = side(host.look());
 			return CalculatorAnswer.cell(gem, pickedLapis, shaft.gain(), worth.band(shaft), grey, side.why(row, pickedLapis) != null).tips(List.of(), side.gainTip(row, pickedLapis));
 		}
 		Answer answer = CalculatorAnswer.hourly(worth == null ? null : worth.perHour(worth.greenOnly()), Surveyor.GUIDE.cachedMade());
 		if (checks.previewing()) answer = answer.strip("§e" + checks.title(), answer.stripUnder());
 		GuideSide.Tile made = GuideSide.made();
-		return answer.tips(worth == null ? List.of() : side(null).green().tip(), made == null ? List.of() : made.tip());
+		return answer.tips(worth == null ? List.of() : side(host.look()).green().tip(), made == null ? List.of() : made.tip());
 	}
 
 	@Override
@@ -123,7 +123,7 @@ final class CalculatorPage implements Page {
 
 	private ButtonComponent ranges() {
 		ButtonComponent button = ViewBar.ranges(font, host, Surveyor.SETTINGS.get().calculator().range(), 0, this::pick);
-		tip(button, GuidePanel.rangeTip());
+		tip(button, CalculatorParts.rangeTip());
 		return button;
 	}
 
@@ -187,7 +187,7 @@ final class CalculatorPage implements Page {
 	}
 
 	private String missing() {
-		if (yours == null) return Surveyor.GUIDE.failed() ? GuidePanel.FAILED : "§7Working out your numbers";
+		if (yours == null) return Surveyor.GUIDE.failed() ? CalculatorParts.FAILED : "§7Working out your numbers";
 		PastShafts.Check past = Surveyor.GUIDE.cachedPast();
 		return switch (view) {
 			case SHAFTS -> worth == null ? "§7Waiting for Bazaar prices" : null;
@@ -213,7 +213,7 @@ final class CalculatorPage implements Page {
 	private void notices(FlowLayout out, int pad, int width) {
 		int room = width - 2 * pad;
 		GuideProgress progress = Surveyor.GUIDE.cachedProgress();
-		UIComponent line = Surveyor.GUIDE.failed() && yours != null ? label(GuidePanel.FAILED) : progress.shows() ? GuidePanel.progressLine(progress, room) : null;
+		UIComponent line = Surveyor.GUIDE.failed() && yours != null ? label(CalculatorParts.FAILED) : progress.shows() ? CalculatorParts.progressLine(progress, room) : null;
 		if (line != null) {
 			line.margins(Insets.of(NOTICE_GAP, NOTICE_GAP, pad, 0));
 			out.child(line);
@@ -272,9 +272,9 @@ final class CalculatorPage implements Page {
 			tip(math, List.of("§fEvery sum behind this cell"));
 			return List.of(math);
 		}
-		if (view != View.NUMBERS || yours == null || !GuidePanel.anyTyped(yours) && !checks.anyLeftOut()) return List.of();
+		if (view != View.NUMBERS || yours == null || !CalculatorParts.anyTyped(yours) && !checks.anyLeftOut()) return List.of();
 		ButtonComponent reset = Parts.button(resetArmed ? "§cReally?" : "Reset all", this::resetAll);
-		tip(reset, GuidePanel.resetTip(resetArmed, checks.anyLeftOut()));
+		tip(reset, CalculatorParts.resetTip(resetArmed, checks.anyLeftOut()));
 		return List.of(reset);
 	}
 

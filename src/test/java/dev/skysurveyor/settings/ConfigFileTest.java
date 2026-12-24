@@ -268,7 +268,7 @@ class ConfigFileTest {
 		assertEquals("""
 				{
 				  "money": {
-				    "sellPrice": "insta_sell",
+				    "sellPrice": "insta_sell_or_npc",
 				    "gemTier": "flawless",
 				    "bazaarTax": 1.125,
 				    "oldShafts": "that_day",
@@ -560,6 +560,26 @@ class ConfigFileTest {
 	}
 
 	@Test
+	void theFoldedSidebarComesBackAndAnUntouchedOneIsntWritten(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.copy(Path.of("src/test/resources/old-saves/0.30.0-alpha.181/config.json"), file);
+		JsonObject before = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		assertEquals(ScreenSettings.DEFAULTS, config.get().screen());
+		config.save(ConfigSection.SCREEN, config.get().screen(), config.get().screen().withFolded(true).withDetails(true));
+		JsonObject after = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+		assertEquals("screen", List.copyOf(after.keySet()).getLast(), "new section last");
+		after.remove("screen");
+		assertEquals(before, after, "nothing else changed");
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertTrue(reloaded.get().screen().folded() && reloaded.get().screen().details());
+		reloaded.save(ConfigSection.SCREEN, reloaded.get().screen(), ScreenSettings.DEFAULTS);
+		assertEquals(before, JsonParser.parseString(Files.readString(file)).getAsJsonObject(), "back to the defaults = the file as it was");
+	}
+
+	@Test
 	void miningXpFromBeta2(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
 		Files.writeString(file, "{\n  \"skills\": {\n    \"miningXp\": 511049001\n  }\n}");
@@ -776,6 +796,27 @@ class ConfigFileTest {
 			try (var files = Files.list(folder)) {
 				assertEquals(1, files.filter(f -> f.toString().endsWith(".bad")).count());
 			}
+		}
+	}
+
+	@Test
+	void onlyNewInstallsStartOnInstaSellOrNpc(@TempDir Path tmp) throws Exception {
+		new ConfigFile(tmp).reloadIfChanged();
+		assertEquals("insta_sell_or_npc", money(tmp.resolve("config.json")).get("sellPrice").getAsString());
+		for (String old : List.of("{}", "{\"journal\": {}}", "{\"money\": {\"gemTier\": \"fine\"}}", "{\"money\": {\"sellPrice\": \"insta_sell\"}}")) {
+			Path folder = Files.createTempDirectory(tmp, "game");
+			Files.writeString(folder.resolve("config.json"), old);
+			ConfigFile config = new ConfigFile(folder);
+			config.reloadIfChanged();
+			assertEquals(MoneySettings.SellPrice.INSTA_SELL, config.get().money().sellPrice(), old);
+		}
+	}
+
+	@Test
+	void aMissingSectionIsItsDefaults() {
+		for (ConfigSection<?> section : ConfigSection.ALL) {
+			if (section.whole() || section == ConfigSection.MONEY) continue;
+			assertEquals(section.of(Settings.DEFAULTS), section.read(new JsonObject()), section.key());
 		}
 	}
 }

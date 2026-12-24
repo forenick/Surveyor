@@ -83,10 +83,6 @@ public final class ProgressionText {
 		return (coins <= -50 ? LOSS + "-" : GAIN + "+") + two(coins);
 	}
 
-	public static String perMillion(Valued v) {
-		return v.perMillion() == null || v.gain() <= 0 ? NONE : GAIN + "+" + two(v.perMillion());
-	}
-
 	public static String payback(Valued v) {
 		return v.payback() == null || v.payback() == 0 ? NONE : "§f" + hours(v.payback());
 	}

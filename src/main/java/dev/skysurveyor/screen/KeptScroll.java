@@ -8,7 +8,7 @@ import io.wispforest.owo.ui.core.Size;
 import io.wispforest.owo.ui.core.Sizing;
 
 // owo has no getter for the offset, and screens need it to keep their place over a rebuild
-final class KeptScroll extends ScrollContainer<FlowLayout> {
+public final class KeptScroll extends ScrollContainer<FlowLayout> {
 	static final int BAR = 2;
 	static final int GUTTER = BAR + 1;
 	private String tag;
@@ -19,7 +19,7 @@ final class KeptScroll extends ScrollContainer<FlowLayout> {
 	private boolean laidOut;
 	private boolean makesRoom;
 
-	KeptScroll(Sizing horizontalSizing, Sizing verticalSizing, FlowLayout child) {
+	public KeptScroll(Sizing horizontalSizing, Sizing verticalSizing, FlowLayout child) {
 		super(ScrollDirection.VERTICAL, horizontalSizing, verticalSizing, child);
 		scrollbarThiccness(BAR);
 		// owo's own bar fades out, and then a cut off row looks like the end of the list
@@ -38,11 +38,11 @@ final class KeptScroll extends ScrollContainer<FlowLayout> {
 		makesRoom = true;
 	}
 
-	double offset() {
+	public double offset() {
 		return scrollOffset;
 	}
 
-	void offset(double offset) {
+	public void offset(double offset) {
 		// before the first layout maxScroll is still 0, layout() clamps it then
 		scrollOffset = laidOut ? Math.clamp(offset, 0, maxScroll) : offset;
 		currentScrollPosition = scrollOffset;
