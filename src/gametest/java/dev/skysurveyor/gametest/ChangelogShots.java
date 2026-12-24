@@ -16,19 +16,19 @@ import dev.skysurveyor.screen.ChangelogScreen;
 import static dev.skysurveyor.gametest.ShotKit.*;
 
 final class ChangelogShots {
-	private static final String NEWER = "0.30.0-beta.7";
+	private static final String NEWER = "9.0.0";
 
 	static void perScale(ClientGameTestContext context, int scale) {
 		openJournal(context);
 		Changelog before = Surveyor.CHANGELOG.current();
 		List<Release> known = before.releases().stream().filter(r -> r.page() != null).toList();
-		Version yours = Version.parse("0.30.0-beta.5");
-		show(context, new Changelog(known.stream().filter(r -> r.version().compareTo(yours) <= 0).toList(), yours, true));
+		Version yours = known.getFirst().version();
+		show(context, new Changelog(known, yours, true));
 		shot(context, "changelog-button-scale" + scale);
 		context.setScreen(() -> new ChangelogScreen(null));
 		context.waitTicks(5);
 		shot(context, "changelog-scale" + scale);
-		clickLabel(context, "0.30.0-beta.4");
+		clickLabel(context, known.get(1).version().toString());
 		shot(context, "changelog-opened-scale" + scale);
 		List<Release> more = new ArrayList<>(known);
 		more.addFirst(new Release(Version.parse(NEWER), LocalDate.of(2026, 12, 28),
