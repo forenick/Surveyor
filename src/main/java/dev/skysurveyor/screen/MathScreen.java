@@ -377,7 +377,7 @@ public final class MathScreen extends OwoScreen {
 		item.padding(Insets.horizontal(3));
 		item.gap(4);
 		if (on) item.surface(Surface.flat(PICKED));
-		item.child(label("§8" + section.number()));
+		item.child(label("§7" + section.number()));
 		LabelComponent title = label((on ? "§e" : "§f") + section.title());
 		item.child(title);
 		indexItems.put(section.id(), new IndexItem(item, title, section.title()));
@@ -418,7 +418,7 @@ public final class MathScreen extends OwoScreen {
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(LINE));
 		head.verticalAlignment(VerticalAlignment.CENTER);
 		head.gap(4);
-		head.child(label("§8" + section.number()));
+		head.child(label("§7" + section.number()));
 		head.child(label("§f" + section.title()));
 		if (formulaColumn && !section.what().isEmpty()) head.child(label("§7" + section.what()));
 		head.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
@@ -510,7 +510,7 @@ public final class MathScreen extends OwoScreen {
 
 	private FlowLayout walkTable(MathSheet.Walk walk) {
 		List<String[]> rows = new ArrayList<>();
-		rows.add(new String[] {"", "§8Cell", "§8Its rate", "§8How often", "§8Loop"});
+		rows.add(new String[] {"", "§7Cell", "§7Its rate", "§7How often", "§7Loop"});
 		for (MathSheet.WalkRow r : walk.rows()) {
 			if (r.number() < 0) {
 				rows.add(new String[] {"", r.cell(), "", "", ""});
@@ -606,7 +606,7 @@ public final class MathScreen extends OwoScreen {
 			int w = font.width(hint) + 10;
 			if (w > room) break;
 			room -= w;
-			footer.child(label("§8" + hint));
+			footer.child(label("§7" + hint));
 		}
 		return footer;
 	}

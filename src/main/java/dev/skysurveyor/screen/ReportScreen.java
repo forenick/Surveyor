@@ -251,7 +251,7 @@ public final class ReportScreen extends OwoScreen {
 		}
 		left.child(chips);
 
-		left.child(heading("What happened? §8optional", true));
+		left.child(heading("What happened? §7optional", true));
 		String typed = noteBox == null ? typedNote : noteBox.getValue();
 		noteBox = UIComponents.textBox(Sizing.fill(100));
 		noteBox.verticalSizing(Sizing.fixed(BUTTON));
@@ -275,7 +275,7 @@ public final class ReportScreen extends OwoScreen {
 		left.child(switchRow("Gear", "Tool, armor, pet, stats lines", options.gear(), on -> change(options.withGear(on))));
 		logLabel = label(logText());
 		left.child(switchRow("Game log", logLabel, options.recording(), on -> change(options.withRecording(on))));
-		LabelComponent note = ScreenParts.wrapped("§8Names are masked, nothing is sent.");
+		LabelComponent note = ScreenParts.wrapped("§7Names are masked, nothing is sent.");
 		note.margins(Insets.top(6));
 		left.child(note);
 	}
@@ -366,13 +366,13 @@ public final class ReportScreen extends OwoScreen {
 			}
 			if (!narrow() && !sent()) jumps.child(jump(section.title(), title));
 		}
-		LabelComponent data = label(dim("§eData §8for our tools: your settings, the shafts, the HUD layout"));
+		LabelComponent data = label(dim("§eData §7for our tools: your settings, the shafts, the HUD layout"));
 		data.margins(Insets.top(6));
 		preview.child(data);
 		for (ReportText.Part part : report.parts()) {
-			preview.child(line("§8data " + part.name() + "  " + kb(part.encoded().length()) + " packed"));
+			preview.child(line("§7data " + part.name() + "  " + kb(part.encoded().length()) + " packed"));
 		}
-		if (!report.dropped().isEmpty()) preview.child(line("§8left out, too big: " + String.join(", ", report.dropped())));
+		if (!report.dropped().isEmpty()) preview.child(line("§7left out, too big: " + String.join(", ", report.dropped())));
 		updateBottom();
 	}
 

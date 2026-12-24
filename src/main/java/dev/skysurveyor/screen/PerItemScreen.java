@@ -295,7 +295,7 @@ public final class PerItemScreen extends OwoScreen {
 		} else {
 			hit.child(UIContainers.horizontalFlow(Sizing.fixed(ICON_GAP - 1), Sizing.fixed(1)));
 		}
-		String count = countWidth(row) > 0 ? " §8" + row.items().size() : "";
+		String count = countWidth(row) > 0 ? " §7" + row.items().size() : "";
 		String name = ScreenParts.clip(font, row.name(), nameRoom - countWidth(row));
 		hit.child(label((on ? "§f" : "§8") + name + count));
 		if (folds) {
@@ -324,7 +324,7 @@ public final class PerItemScreen extends OwoScreen {
 	}
 
 	private String allTime(Double coins, boolean counted) {
-		if (!counted) return "§7All time §8not counted";
+		if (!counted) return "§7All time not counted";
 		return "§7All time " + (coins == null ? CoinBreakdown.noPrice(seen.isIronman()) : CoinBreakdown.coins(coins));
 	}
 

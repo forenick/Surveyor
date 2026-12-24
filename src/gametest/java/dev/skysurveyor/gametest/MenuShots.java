@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.Screen;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.progression.Gear;
 import dev.skysurveyor.progression.HotmTree;
 import dev.skysurveyor.progression.LiveHotmPlans;
 import dev.skysurveyor.progression.Menu;
@@ -65,6 +66,7 @@ final class MenuShots {
 
 	private static void hotm(ClientGameTestContext context, int scale) {
 		LiveHotmPlans plans = Surveyor.HOTM_PLANS;
+		String gear = context.computeOnClient(mc -> Surveyor.PROGRESSION.gear().toJson().toString());
 		context.runOnClient(mc -> {
 			Surveyor.PROGRESSION.gear().hotm(10, 0, TestMenus.AT);
 			TestMenus.feed("crystaline", false, TestMenus.TUNNEL, List.of(), TestMenus.AT);
@@ -84,7 +86,11 @@ final class MenuShots {
 		hotmMenu(context, 10, "hotm-menu-arrow-scale" + scale);
 		context.runOnClient(mc -> plans.show(false));
 		hotmMenu(context, 5, "hotm-menu-off-scale" + scale);
-		context.runOnClient(mc -> plans.show(true));
+		context.runOnClient(mc -> {
+			plans.show(true);
+			plans.startOver();
+		});
+		UpgradeShots.gear(context, Gear.fromJson(gear));
 		context.setScreen(() -> null);
 	}
 

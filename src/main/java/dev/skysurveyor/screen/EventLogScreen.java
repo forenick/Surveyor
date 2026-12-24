@@ -45,7 +45,7 @@ public final class EventLogScreen extends OwoScreen {
 		bar.padding(Insets.of(4));
 		bar.gap(4);
 		bar.verticalAlignment(VerticalAlignment.CENTER);
-		LabelComponent title = label("§fSurveyor §7Event log §8(" + lines.size() + " of the last " + EventLog.SIZE + ")");
+		LabelComponent title = label("§fSurveyor §7Event log §7(" + lines.size() + " of the last " + EventLog.SIZE + ")");
 		title.margins(Insets.left(2));
 		bar.child(title);
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.content()));
@@ -63,7 +63,7 @@ public final class EventLogScreen extends OwoScreen {
 		list.gap(1);
 		List<UIComponent> rows = new ArrayList<>();
 		for (int i = lines.size() - 1; i >= 0; i--) rows.add(label(ScreenParts.clip(font, line(lines.get(i)), textWidth)));
-		if (rows.isEmpty()) rows.add(label("§8Nothing yet."));
+		if (rows.isEmpty()) rows.add(label("§7Nothing yet."));
 		list.children(rows);
 		KeptScroll scroll = new KeptScroll(Sizing.fill(100), Sizing.expand(), list);
 		scroll.surface(Parts.PANEL);
@@ -81,7 +81,7 @@ public final class EventLogScreen extends OwoScreen {
 			case SETTING -> "§d";
 			default -> "§7";
 		};
-		return "§8" + clock(line.at()) + " " + color + line.text();
+		return "§7" + clock(line.at()) + " " + color + line.text();
 	}
 
 	private static String text(List<EventLog.Line> lines) {

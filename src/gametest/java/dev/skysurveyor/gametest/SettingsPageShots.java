@@ -119,7 +119,7 @@ final class SettingsPageShots {
 		type(context, numberBox(), "45");
 		context.waitTicks(20);
 		check(context, s -> s.mining().cooldownSeconds() == 45, "A typed number wasn't saved after a moment");
-		must(context, label("45 s"), "The line in the list kept the old number");
+		must(context, label("45s"), "The line in the list kept the old number");
 		if (!context.computeOnClient(mc -> need(mc, numberBox(), "number box") instanceof TextBoxComponent box && box.isFocused())) throw new AssertionError("Saving a number took the box away");
 		type(context, numberBox(), "abc");
 		context.waitTicks(15);

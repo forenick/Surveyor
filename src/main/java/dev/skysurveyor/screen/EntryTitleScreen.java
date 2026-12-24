@@ -281,7 +281,7 @@ public final class EntryTitleScreen extends OwoScreen {
 		row.gap(2);
 		row.padding(Insets.vertical(1));
 		String now = value == null ? "" : QuickValues.now(value, value.defaultRange(), target, data, false);
-		QuickValues.row(row, font, "§f{" + tag + "}", "§8" + now, listInner());
+		QuickValues.row(row, font, "§f{" + tag + "}", "§7" + now, listInner());
 		if (value != null) tip(row, "§f" + value.displayName() + "\n§7" + value.description() + "\n§eClick to type {" + tag + "}");
 		row.mouseDown().subscribe((click, doubled) -> {
 			typeValue(tag);
