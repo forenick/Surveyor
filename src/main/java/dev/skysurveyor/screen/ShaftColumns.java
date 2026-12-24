@@ -31,7 +31,7 @@ final class ShaftColumns {
 			new ListTable.Column("pristine", "Pristine", true, 8, 14), new ListTable.Column("scrap", "Scrap", true, 7, 15),
 			new ListTable.Column("blocks", "Blocks", true, 8, 16), new ListTable.Column("boost", "In boost", true, 8, 17));
 	private static final List<String> DEFAULTS = List.of("spawn", "inside", CORPSES, MINED, COINS);
-	static final ColumnSet SET = new ColumnSet(ALL, DEFAULTS, List.of(SHAFT.key()));
+	static final ColumnSet SET = new ColumnSet(ALL, DEFAULTS, JournalLayout.SHAFTS);
 
 	private ShaftColumns() {
 	}

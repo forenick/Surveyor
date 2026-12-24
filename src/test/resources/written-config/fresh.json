@@ -125,5 +125,9 @@
     "labelSize": "1x",
     "labelBacking": "#80000000",
     "whose": "yours"
+  },
+  "screen": {
+    "folded": false,
+    "details": false
   }
 }

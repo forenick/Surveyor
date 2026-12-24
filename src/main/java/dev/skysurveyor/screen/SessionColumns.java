@@ -21,8 +21,7 @@ final class SessionColumns {
 			new ListTable.Column("powder", "Powder", true, 10, 7), new ListTable.Column(LAPIS, "Lapis", true, 8, 6),
 			new ListTable.Column("mined", "Mined shafts", true, 10, 8), new ListTable.Column("perShaft", "Coins / shaft", true, 11, 5));
 	private static final List<String> DEFAULTS = List.of(GEMS, "length", "shafts", "coins", RATE);
-	// the first two were columns once, an older version still reads them
-	static final ColumnSet SET = new ColumnSet(ALL, DEFAULTS, List.of("date", "start"));
+	static final ColumnSet SET = new ColumnSet(ALL, DEFAULTS, JournalLayout.SESSIONS);
 
 	private SessionColumns() {
 	}

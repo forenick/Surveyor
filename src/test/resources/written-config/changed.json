@@ -144,6 +144,10 @@
     "labelBacking": "#20000000",
     "whose": "any"
   },
+  "screen": {
+    "folded": false,
+    "details": false
+  },
   "calculator": {
     "typed": {
       "close_call": 0.0,

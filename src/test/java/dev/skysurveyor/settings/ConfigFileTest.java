@@ -393,6 +393,10 @@ class ConfigFileTest {
 				    "labelSize": "1x",
 				    "labelBacking": "#80000000",
 				    "whose": "yours"
+				  },
+				  "screen": {
+				    "folded": false,
+				    "details": false
 				  }
 				}""", Files.readString(tmp.resolve("config.json")));
 	}
@@ -560,7 +564,7 @@ class ConfigFileTest {
 	}
 
 	@Test
-	void theFoldedSidebarComesBackAndAnUntouchedOneIsntWritten(@TempDir Path tmp) throws Exception {
+	void theFoldedSidebarComesBack(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
 		Files.copy(Path.of("src/test/resources/old-saves/0.30.0-alpha.181/config.json"), file);
 		JsonObject before = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
@@ -575,8 +579,10 @@ class ConfigFileTest {
 		ConfigFile reloaded = new ConfigFile(tmp);
 		reloaded.reloadIfChanged();
 		assertTrue(reloaded.get().screen().folded() && reloaded.get().screen().details());
-		reloaded.save(ConfigSection.SCREEN, reloaded.get().screen(), ScreenSettings.DEFAULTS);
-		assertEquals(before, JsonParser.parseString(Files.readString(file)).getAsJsonObject(), "back to the defaults = the file as it was");
+		Files.writeString(file, "{\"screen\":{\"details\":true,\"later\":7}}");
+		reloaded.reloadIfChanged();
+		reloaded.save(ConfigSection.SCREEN, new ScreenSettings(false, true), ScreenSettings.DEFAULTS);
+		assertEquals("{\"details\":false,\"later\":7}", JsonParser.parseString(Files.readString(file)).getAsJsonObject().get("screen").toString(), "keys of another version kept");
 	}
 
 	@Test
