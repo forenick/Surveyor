@@ -264,7 +264,7 @@ public final class ShaftRecorder {
 		markListener = listener;
 	}
 
-	public boolean quickMark(String category, String note, long at) {
+	public boolean quickMark(String category, String note, long at, int fps) {
 		if (writer == null) return false;
 		JsonObject event = new JsonObject();
 		event.addProperty("t", Math.max(0, at - startMillis));
@@ -272,6 +272,7 @@ public final class ShaftRecorder {
 		event.addProperty("note", note);
 		event.addProperty("auto", "key");
 		event.addProperty("category", category);
+		event.addProperty("fps", fps);
 		write(event);
 		markListener.accept(at, category + (note == null || note.isBlank() ? "" : ": " + note));
 		return true;
@@ -282,6 +283,7 @@ public final class ShaftRecorder {
 		JsonObject event = event("mark");
 		event.addProperty("note", note);
 		event.addProperty("auto", kind);
+		event.addProperty("fps", Minecraft.getInstance().getFps());
 		write(event);
 	}
 
