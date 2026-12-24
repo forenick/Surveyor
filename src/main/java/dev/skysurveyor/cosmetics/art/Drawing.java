@@ -2,13 +2,13 @@ package dev.skysurveyor.cosmetics.art;
 
 // the plates that are drawn for exactly the width of a name, a loop of a few seconds
 public enum Drawing {
-	SURVEYOR(new SurveyorArt(), 18),
-	FIRST_IN(new FirstInArt(), 19),
-	GRAVE_TIDE(new GraveTideArt(), 7),
+	SURVEYOR(new SurveyorArt(), 8),
+	FIRST_IN(new FirstInArt(), 9),
+	GRAVE_TIDE(new GraveTideArt(), 4),
 	OVERGROWN(new OvergrownArt(), 6),
-	MOUNTAIN(new MountainArt(), 15),
-	CROWN(new CrownArt(), 16),
-	OLD_ONE(new OldOneArt(), 9);
+	MOUNTAIN(new MountainArt(), 11),
+	CROWN(new CrownArt(), 9),
+	OLD_ONE(new OldOneArt(), 6);
 
 	static final int FRAMES = 48;
 	private static final int LOOP_MILLIS = 4000;

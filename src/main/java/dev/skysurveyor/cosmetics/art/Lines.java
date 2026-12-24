@@ -11,17 +11,6 @@ final class Lines {
 		return point;
 	}
 
-	static double[][] arc(double x, double y, double fromSize, double toSize, double fromAngle, double toAngle, double fromThick, double toThick, int parts) {
-		double[][] out = new double[parts + 1][];
-		for (int i = 0; i <= parts; i++) {
-			double part = i / (double) parts;
-			double size = Shades.lerp(fromSize, toSize, part);
-			double angle = Shades.lerp(fromAngle, toAngle, part);
-			out[i] = p(x + Math.cos(angle) * size, y + Math.sin(angle) * size, Shades.lerp(fromThick, toThick, part));
-		}
-		return out;
-	}
-
 	// a curve from the first to the last point that is pulled towards the two in between
 	static double[][] curve(double fromThick, double toThick, int parts, double[]... pull) {
 		double[][] out = new double[parts + 1][];

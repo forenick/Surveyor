@@ -1,6 +1,6 @@
 package dev.skysurveyor.cosmetics.art;
 
-// colours are red, green and blue from 0 to 255, the fourth is how much covers what's under it
+// colours are red, green and blue from 0 to 255
 final class Shades {
 	static final double TURN = 2 * Math.PI;
 
@@ -25,10 +25,6 @@ final class Shades {
 
 	static double[] add(double[] colour, double part, double red, double green, double blue) {
 		return new double[]{colour[0] + red * part, colour[1] + green * part, colour[2] + blue * part};
-	}
-
-	static double[] through(double[] colour, double alpha) {
-		return new double[]{colour[0], colour[1], colour[2], alpha};
 	}
 
 	static double[] gradient(double at, int... colours) {
@@ -79,10 +75,6 @@ final class Shades {
 		int y0 = Math.floorMod(top, high) * 131;
 		int y1 = Math.floorMod(top + 1, high) * 131;
 		return lerp(lerp(chance(x0 + y0, seed), chance(x1 + y0, seed), partX), lerp(chance(x0 + y1, seed), chance(x1 + y1, seed), partX), partY);
-	}
-
-	static double clouds(double x, double y, int seed, int wide, int high) {
-		return noise(x, y, seed, wide, high) * 0.6 + noise(x * 2, y * 2, seed + 3, wide * 2, high * 2) * 0.4;
 	}
 
 	private static double linear(double value) {

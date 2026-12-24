@@ -7,7 +7,6 @@ import java.util.List;
 import static dev.skysurveyor.cosmetics.art.Shades.clamp;
 import static dev.skysurveyor.cosmetics.art.Shades.length;
 import static dev.skysurveyor.cosmetics.art.Shades.lerp;
-import static dev.skysurveyor.cosmetics.art.Shades.mix;
 import static dev.skysurveyor.cosmetics.art.Shades.rgb;
 
 // one moment of a plate. shapes are put down with the way they face, flush() lights all of them at once
@@ -15,9 +14,9 @@ import static dev.skysurveyor.cosmetics.art.Shades.rgb;
 final class Canvas {
 	// pictures have twice the pixels of the game's text
 	static final int DETAIL = 2;
-	static final int BESIDE = 36;
-	static final int ABOVE = 22;
-	static final int BELOW = 13;
+	static final int BESIDE = 16;
+	static final int ABOVE = 12;
+	static final int BELOW = 6;
 	static final int ROWS = 10;
 	static final int HIGH = (ROWS + ABOVE + BELOW) * DETAIL;
 
@@ -30,7 +29,7 @@ final class Canvas {
 		void at(double x, double y, int pixel);
 	}
 
-	// how much lighter or darker, NaN for a hole. a tube gives along and across, a ball -1 to 1, the rest x and y
+	// how much lighter or darker, NaN for a hole. a tube gives along and across, a slab x and y
 	interface Grain {
 		double at(double a, double b);
 	}
@@ -60,6 +59,9 @@ final class Canvas {
 	private final float[] shade;
 	private final List<Light> lights = new ArrayList<>();
 	private int shapes;
+	private double fixX;
+	private double fixY;
+	private double size = 1;
 
 	Canvas(int width, double time) {
 		this.width = width;
@@ -84,11 +86,6 @@ final class Canvas {
 		return new double[]{x / size, y / size, z / size};
 	}
 
-	// lights up once per loop, a higher sharp makes it shorter
-	double twinkle(double later, double sharp) {
-		return Shades.clamp(1 - Math.abs(Shades.mod(time + later, 1) - 0.5) * sharp);
-	}
-
 	double wave(int times) {
 		return wave(times, 0);
 	}
@@ -101,13 +98,31 @@ final class Canvas {
 		return ++shapes;
 	}
 
+	// what's drawn in here gets smaller or bigger around one point that stays where it is
+	void scaled(double x, double y, double by, Runnable draw) {
+		fixX = x;
+		fixY = y;
+		size = by;
+		draw.run();
+		size = 1;
+	}
+
+	private double placedX(double x) {
+		return size == 1 ? x : fixX + (x - fixX) * size;
+	}
+
+	private double placedY(double y) {
+		return size == 1 ? y : fixY + (y - fixY) * size;
+	}
+
 	void each(double left, double top, double right, double bottom, Spot spot) {
-		int x0 = Math.max(0, (int) Math.floor((left + BESIDE) * DETAIL));
-		int x1 = Math.min(wide, (int) Math.ceil((right + BESIDE) * DETAIL));
-		int y0 = Math.max(0, (int) Math.floor((top + ABOVE) * DETAIL));
-		int y1 = Math.min(HIGH, (int) Math.ceil((bottom + ABOVE) * DETAIL));
+		int x0 = Math.max(0, (int) Math.floor((placedX(left) + BESIDE) * DETAIL));
+		int x1 = Math.min(wide, (int) Math.ceil((placedX(right) + BESIDE) * DETAIL));
+		int y0 = Math.max(0, (int) Math.floor((placedY(top) + ABOVE) * DETAIL));
+		int y1 = Math.min(HIGH, (int) Math.ceil((placedY(bottom) + ABOVE) * DETAIL));
 		for (int y = y0; y < y1; y++) {
-			for (int x = x0; x < x1; x++) spot.at((x + 0.5) / DETAIL - BESIDE, (y + 0.5) / DETAIL - ABOVE, y * wide + x);
+			double atY = fixY + ((y + 0.5) / DETAIL - ABOVE - fixY) / size;
+			for (int x = x0; x < x1; x++) spot.at(fixX + ((x + 0.5) / DETAIL - BESIDE - fixX) / size, atY, y * wide + x);
 		}
 	}
 
@@ -122,16 +137,8 @@ final class Canvas {
 		shade[pixel] = (float) lighter;
 	}
 
-	void tube(Ramp material, double[]... points) {
-		tube(material, 0, null, points);
-	}
-
 	void tube(Ramp material, double lighter, double[]... points) {
-		tube(material, lighter, null, points);
-	}
-
-	void tube(Ramp material, double lighter, Grain grain, double[]... points) {
-		tube((a, b) -> material, lighter, grain, points);
+		tube((a, b) -> material, lighter, null, points);
 	}
 
 	void tube(Pick material, double lighter, Grain grain, double[]... points) {
@@ -187,21 +194,13 @@ final class Canvas {
 		if (!Double.isNaN(more)) face(pixel, material, x, y, z, lighter + more, id);
 	}
 
-	void ball(double x, double y, double halfWide, double halfHigh, Ramp material) {
-		ball(x, y, halfWide, halfHigh, material, 0, null);
-	}
-
 	void ball(double x, double y, double halfWide, double halfHigh, Ramp material, double lighter) {
-		ball(x, y, halfWide, halfHigh, material, lighter, null);
-	}
-
-	void ball(double x, double y, double halfWide, double halfHigh, Ramp material, double lighter, Grain grain) {
 		int id = newShape();
 		each(x - halfWide, y - halfHigh, x + halfWide, y + halfHigh, (px, py, pixel) -> {
 			double a = (px - x) / halfWide;
 			double b = (py - y) / halfHigh;
 			double depth = 1 - a * a - b * b;
-			if (depth > 0) put(pixel, material, a, b, Math.sqrt(depth), lighter, grain, a, b, id);
+			if (depth > 0) face(pixel, material, a, b, Math.sqrt(depth), lighter, id);
 		});
 	}
 
@@ -229,10 +228,6 @@ final class Canvas {
 			if (a[1] > y != b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) in = !in;
 		}
 		return in;
-	}
-
-	void slab(double left, double top, double right, double bottom, double edge, Ramp material) {
-		slab(left, top, right, bottom, edge, material, 0, null);
 	}
 
 	void slab(double left, double top, double right, double bottom, double edge, Ramp material, double lighter) {
@@ -281,7 +276,7 @@ final class Canvas {
 	}
 
 	void light(double x, double y, double z, int colour, double range, double strength) {
-		lights.add(new Light(x, y, z, rgb(colour), range, strength));
+		lights.add(new Light(placedX(x), placedY(y), z * size, rgb(colour), range * size, strength));
 	}
 
 	void flush() {
@@ -330,7 +325,7 @@ final class Canvas {
 			green += l.colour[1] * part * (0.35 + green / 200);
 			blue += l.colour[2] * part * (0.35 + blue / 200);
 		}
-		set(pixel, red, green, blue, 1);
+		set(pixel, red, green, blue);
 	}
 
 	// the light comes from the top left, what stands in front there throws a shadow
@@ -349,84 +344,23 @@ final class Canvas {
 		return shape[pixel] == 0 && out[pixel * 4 + 3] < 0.5;
 	}
 
-	private void set(int pixel, double red, double green, double blue, double alpha) {
+	private void set(int pixel, double red, double green, double blue) {
 		out[pixel * 4] = (float) Math.min(255, red);
 		out[pixel * 4 + 1] = (float) Math.min(255, green);
 		out[pixel * 4 + 2] = (float) Math.min(255, blue);
-		out[pixel * 4 + 3] = (float) alpha;
-	}
-
-	void cover(int pixel, double[] colour, double alpha) {
-		if (alpha <= 0) return;
-		double over = Math.min(1, alpha);
-		int i = pixel * 4;
-		double under = out[i + 3] * (1 - over);
-		double all = over + under;
-		set(pixel, (colour[0] * over + out[i] * under) / all, (colour[1] * over + out[i + 1] * under) / all, (colour[2] * over + out[i + 2] * under) / all, all);
+		out[pixel * 4 + 3] = 1;
 	}
 
 	boolean isEmpty(double x, double y) {
-		return out[((int) Math.floor((y + ABOVE) * DETAIL) * wide + (int) Math.floor((x + BESIDE) * DETAIL)) * 4 + 3] == 0;
+		return out[((int) Math.floor((placedY(y) + ABOVE) * DETAIL) * wide + (int) Math.floor((placedX(x) + BESIDE) * DETAIL)) * 4 + 3] == 0;
 	}
 
 	// gives light itself, so no shading
 	void glowing(double left, double top, double right, double bottom, Colour colour) {
 		each(left, top, right, bottom, (x, y, pixel) -> {
 			double[] c = colour.at(x, y);
-			if (c != null) cover(pixel, c, c.length > 3 ? c[3] : 1);
+			if (c != null) set(pixel, c[0], c[1], c[2]);
 		});
-	}
-
-	void dot(double x, double y, int size, int colour, double alpha) {
-		dot(x, y, size, rgb(colour), alpha);
-	}
-
-	void dot(double x, double y, int size, double[] colour, double alpha) {
-		int left = (int) Math.floor((x + BESIDE) * DETAIL + 0.5);
-		int top = (int) Math.floor((y + ABOVE) * DETAIL + 0.5);
-		for (int j = top; j < top + size; j++) {
-			for (int i = left; i < left + size; i++) {
-				if (i >= 0 && i < wide && j >= 0 && j < HIGH) cover(j * wide + i, colour, alpha);
-			}
-		}
-	}
-
-	void glow(double x, double y, double size, int colour, double strength) {
-		glow(x, y, size, rgb(colour), strength);
-	}
-
-	void glow(double x, double y, double size, double[] c, double strength) {
-		each(x - size, y - size, x + size, y + size, (px, py, pixel) -> {
-			double near = 1 - length(px - x, py - y) / size;
-			if (near <= 0) return;
-			double part = Math.floor(near * near * strength * 14 + 0.5) / 14 * 0.8;
-			if (part <= 0) return;
-			int i = pixel * 4;
-			if (out[i + 3] > 0.9) set(pixel, out[i] + c[0] * part, out[i + 1] + c[1] * part, out[i + 2] + c[2] * part, out[i + 3]);
-			else cover(pixel, c, part);
-		});
-	}
-
-	void star(double x, double y, double size, int colour, double strength) {
-		star(x, y, size, rgb(colour), strength);
-	}
-
-	void star(double x, double y, double size, double[] colour, double strength) {
-		if (strength <= 0.05) return;
-		int arm = (int) Math.floor(size * DETAIL * strength + 0.5);
-		glow(x + 0.25, y + 0.25, size * 1.4 * strength, colour, 0.45 * strength);
-		for (int i = -arm; i <= arm; i++) {
-			double part = 1 - Math.abs(i) / (arm + 1.0);
-			double[] c = mix(colour, 0xFFFFFF, part);
-			dot(x + i / (double) DETAIL, y, 1, c, part);
-			dot(x, y + i / (double) DETAIL, 1, c, part);
-		}
-		if (arm <= 2) return;
-		double corner = 1.0 / DETAIL;
-		dot(x + corner, y + corner, 1, colour, 0.6);
-		dot(x + corner, y - corner, 1, colour, 0.6);
-		dot(x - corner, y + corner, 1, colour, 0.6);
-		dot(x - corner, y - corner, 1, colour, 0.6);
 	}
 
 	// what is behind the letters
@@ -438,7 +372,7 @@ final class Canvas {
 			double[] dark = {c[0] * part, c[1] * part, c[2] * part};
 			double bright = Shades.brightness(dark);
 			double less = bright > BEHIND_LETTERS ? Math.pow(BEHIND_LETTERS / bright, 1 / 2.25) : 1;
-			cover(pixel, new double[]{dark[0] * less, dark[1] * less, dark[2] * less}, 1);
+			set(pixel, dark[0] * less, dark[1] * less, dark[2] * less);
 			shape[pixel] = 0;
 		});
 	}

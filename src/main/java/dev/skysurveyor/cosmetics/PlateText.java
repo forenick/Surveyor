@@ -16,7 +16,7 @@ final class PlateText {
 	private static final int BACK = 0xE200;
 	private static final int FORWARD = 0xE210;
 	private static final int STEPS = 10;
-	static final int TAG_ROOM = 5;
+	static final int TAG_ROOM = 4;
 	static final int LINE_ROOM = 3;
 
 	private PlateText() {

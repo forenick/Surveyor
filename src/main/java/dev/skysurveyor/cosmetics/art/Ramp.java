@@ -2,7 +2,7 @@ package dev.skysurveyor.cosmetics.art;
 
 // a material: its colour from shade to full light, in few steps so it stays pixel art, and how much it shines
 record Ramp(double[][] steps, double shine, double sharpness) {
-	static final int STEPS = 10;
+	static final int STEPS = 7;
 
 	static Ramp of(int... colours) {
 		return shiny(0, 22, colours);

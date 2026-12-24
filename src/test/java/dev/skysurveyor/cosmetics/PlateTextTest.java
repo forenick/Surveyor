@@ -84,7 +84,7 @@ class PlateTextTest {
 			if (plate == Plate.NONE) continue;
 			Map<Integer, Integer> advances = advances(plate);
 			for (int width = 2; width <= 400; width++) {
-				check(advances, PlateText.tag(width, plate.tiles), -5, width + 4, 0);
+				check(advances, PlateText.tag(width, plate.tiles), -4, width + 3, 0);
 				check(advances, PlateText.line(width, plate.tiles), 0, width + 5, 3);
 			}
 		}

@@ -2,13 +2,10 @@ package dev.skysurveyor.cosmetics.art;
 
 import static dev.skysurveyor.cosmetics.art.Lines.p;
 import static dev.skysurveyor.cosmetics.art.Shades.chance;
-import static dev.skysurveyor.cosmetics.art.Shades.clamp;
-import static dev.skysurveyor.cosmetics.art.Shades.clouds;
 import static dev.skysurveyor.cosmetics.art.Shades.mix;
 import static dev.skysurveyor.cosmetics.art.Shades.mod;
 import static dev.skysurveyor.cosmetics.art.Shades.noise;
 import static dev.skysurveyor.cosmetics.art.Shades.smooth;
-import static dev.skysurveyor.cosmetics.art.Shades.through;
 
 // the four corpses of a mineshaft, frozen into the plate
 final class GraveTideArt implements Art {
@@ -50,14 +47,7 @@ final class GraveTideArt implements Art {
 	}
 
 	// way is where it looks: 1 to the right
-	private record Standing(Corpse corpse, double x, double y, double size, int way) {
-		boolean near() {
-			return size > 9;
-		}
-
-		double top() {
-			return y + size / 2 - 0.4;
-		}
+	private record Standing(Corpse corpse, double x, double y, int way) {
 	}
 
 	private static Skin lantern(int x, int y, Side side) {
@@ -100,107 +90,37 @@ final class GraveTideArt implements Art {
 	@Override
 	public void draw(Canvas c) {
 		int w = c.width;
-		mist(c);
-		iceBehind(c);
-		Standing[] standing = {new Standing(Corpse.UMBER, -22.6, 3.6, 8.4, 1), new Standing(Corpse.VANGUARD, w + 22.6, 3.2, 8.4, -1),
-				new Standing(Corpse.LAPIS, -10, 0.8, 10.4, 1), new Standing(Corpse.TUNGSTEN, w + 10, 0.6, 10.4, -1)};
+		Standing[] standing = {new Standing(Corpse.UMBER, -10, 1.5, 1), new Standing(Corpse.VANGUARD, w + 10, 1.5, -1),
+				new Standing(Corpse.LAPIS, -5, 2.5, 1), new Standing(Corpse.TUNGSTEN, w + 5, 2.5, -1)};
 		for (Standing s : standing) body(c, s);
-		c.light(-16, -14, 8, 0xdff2ff, 24, 0.3);
-		c.light(w + 16, -14, 8, 0xdff2ff, 24, 0.3);
 		c.flush();
-		for (Standing s : standing) {
-			c.glow(s.x, s.y, s.size * 1.25, s.corpse == Corpse.LAPIS ? 0xbffff0 : s.corpse.glow, 0.1 + 0.36 * lit(c, s.corpse));
-			frost(c, s);
-		}
 		c.field((x, y) -> field(c, x, y));
 		frame(c);
-		hand(c, Corpse.LAPIS, 0, 1);
-		hand(c, Corpse.TUNGSTEN, w, -1);
-		iceInFront(c);
-		c.light(mod(c.time, 1) * (w + 110) - 55, -5, 5, 0xffffff, 22, 0.75);
-		for (Standing s : standing) c.light(s.x, s.y + 12, 4, s.corpse.glow, 14, 0.15 + 0.8 * lit(c, s.corpse));
+		ice(c);
 		c.flush();
-		double[][] stars = {{-27, 8, 0.05}, {-16.5, -7, 0.3}, {w * 0.3, -1.8, 0.45}, {w * 0.72, -1.8, 0.62}, {w + 17, -7, 0.8}, {w + 28, 8, 0.93}};
-		for (double[] s : stars) c.star(s[0], s[1], 3.6, 0xd8f4ff, c.twinkle(s[2], 7));
-		for (int i = 0; i < 30; i++) {
-			double age = mod(c.time + chance(i, 2), 1);
-			double x = -32 + (w + 64) * chance(i, 6) + Math.sin(age * Shades.TURN + i) * 1.8;
-			double y = -15 + age * 32;
-			if (x > -1 && x < w + 1 && y > -3) continue;
-			c.dot(x, y, i % 4 == 0 ? 2 : 1, 0xf2faff, 0.85 * Math.sin(age * Math.PI));
-		}
 	}
 
 	private static double[] field(Canvas c, double x, double y) {
-		double vein = Math.abs(noise(x * 0.16 + y * 0.12, y * 0.5, 17, 64, 16) - 0.5);
-		double[] colour = mix(0x071426, 0x0d2340, noise(x * 0.5, y * 0.9, 5, 64, 16));
-		if (vein < 0.018) colour = mix(colour, 0x3f74a8, 0.5);
+		double[] colour = Shades.rgb(Math.abs(noise(x * 0.16 + y * 0.12, y * 0.5, 17, 64, 16) - 0.5) < 0.02 ? 0x1f4468 : 0x0a1a30);
 		for (Corpse corpse : Corpse.values()) {
 			double away = Math.abs(x - c.width * (corpse.ordinal() * 0.333)) / (c.width * 0.24);
-			if (away < 1) colour = mix(colour, corpse.glow, (1 - away) * 0.2 * lit(c, corpse));
+			if (away < 1) colour = mix(colour, corpse.glow, (1 - away) * 0.14 * lit(c, corpse));
 		}
 		return colour;
 	}
 
-	private static void mist(Canvas c) {
-		int w = c.width;
-		c.glowing(-34, -9, w + 34, 15, (x, y) -> {
-			double sides = smooth(-34, -20, x) * smooth(w + 34, w + 20, x);
-			double ends = smooth(-9, -1, y) * smooth(15, 9, y);
-			double thick = (clouds(x * 0.12 + 8 * c.time, y * 0.25, 31, 8, 16) - 0.36) * 2.1 * sides * ends;
-			return thick < 0.06 ? null : through(mix(0x5f9fe0, 0xdcf2ff, clamp(thick)), Math.floor(clamp(thick) * 7 + 0.5) / 7 * 0.5);
-		});
-	}
-
-	private static void iceBehind(Canvas c) {
-		double[][] spikes = {{26, 15, -1.05, 17, 5.4}, {17, 15, -1.32, 24, 6}, {7, 14, -1.5, 21, 5.6}, {29, 16, -0.42, 8, 5}};
-		for (int side = -1; side <= 1; side += 2) spikes(c, side, spikes, -0.2);
-		c.light(-12, -10, 6, 0xa8dcff, 22, 0.35);
-		c.light(c.width + 12, -10, 6, 0xa8dcff, 22, 0.35);
-		c.flush();
-	}
-
-	private static void iceInFront(Canvas c) {
-		double[][] spikes = {{30, 18.5, -1.2, 9, 4.6}, {25, 19, -1.75, 8, 4.4}, {19, 19.5, -1.35, 10.5, 5}, {13.5, 19.5, -1.8, 7.5, 4.6}, {8, 18.5, -1.3, 8.5, 4.6},
-				{3.6, 17, -1.7, 5, 3.6}};
+	private static void ice(Canvas c) {
+		double[][] spikes = {{12.5, 12.5, -1.2, 6, 3}, {8.5, 12.5, -1.75, 4.5, 2.6}, {4, 12.5, -1.35, 5, 2.8}};
 		for (int side = -1; side <= 1; side += 2) {
-			spikes(c, side, spikes, 0.03);
-			for (int i = 0; i < 6; i++) c.ball((side < 0 ? 0 : c.width) + side * (4 + i * 5), 18.6 + i % 2 * 0.8, 4.2, 1.5, SNOW);
+			for (double[] s : spikes) c.crystal((side < 0 ? 0 : c.width) + side * s[0], s[1], side < 0 ? Math.PI - s[2] : s[2], s[3], s[4], ICE, 0);
 		}
-	}
-
-	private static void spikes(Canvas c, int side, double[][] spikes, double lighter) {
-		for (double[] s : spikes) c.crystal((side < 0 ? 0 : c.width) + side * s[0], s[1], side < 0 ? Math.PI - s[2] : s[2], s[3], s[4], ICE, lighter);
 	}
 
 	private static void body(Canvas c, Standing s) {
-		Ramp armour = s.corpse.armour;
-		double x = s.x;
-		double top = s.top();
-		double wide = s.size * 1.02;
-		double far = s.near() ? 0 : -0.08;
-		int way = s.way;
-		c.slab(x - wide / 2, top, x + wide / 2, 17, 0.8, armour, far, (a, b) -> (Math.abs(a - x) < 0.5 ? -0.14 : 0)
-				+ (chance((int) Math.floor(a) + 60, (int) Math.floor(b) + 9) - 0.5) * 0.1 + (b < top + 1.3 ? -0.12 : 0));
-		limb(c, x - way * (wide / 2 + 1.2), top + 1.2, x - way * (wide / 2 + 1.9), top + 9, s.size * 0.36, armour, far - 0.03);
-		if (s.near()) {
-			double hand = way > 0 ? 4.2 : c.width - 4.2;
-			limb(c, x + way * (wide / 2), top + 2.4, hand - way * 3.4, -0.2, s.size * 0.4, armour, 0.04);
-			limb(c, hand - way * 3.6, -0.3, hand, 0.1, 2.1, BONE, 0.1);
-		}
 		double lit = lit(c, s.corpse);
-		head(c, x, s.y - 0.2 * c.wave(1, s.corpse.turn), s.size, way, s.corpse.head, far + (s.corpse == Corpse.LAPIS ? 0.12 * lit : 0));
-		c.light(x, s.y - 7, 4, s.corpse.glow, 13, 0.25 + 0.95 * lit);
-	}
-
-	// a square arm: a light side and a dark side
-	private static void limb(Canvas c, double x0, double y0, double x1, double y1, double thick, Ramp ramp, double lighter) {
-		double size = Shades.length(x1 - x0, y1 - y0);
-		Axis way = new Axis(x0, y0, (x1 - x0) / size, (y1 - y0) / size);
-		double up = way.cos() < 0 ? -thick : thick;
-		int id = c.newShape();
-		c.facet(id, ramp, -0.25, -0.7, 0.8, lighter + 0.04, way.at(0, -up / 2), way.at(size, -up / 2), way.at(size, up * 0.18), way.at(0, up * 0.18));
-		c.facet(id, ramp, 0.35, 0.8, 0.5, lighter, way.at(0, up * 0.18), way.at(size, up * 0.18), way.at(size, up / 2), way.at(0, up / 2));
+		c.slab(s.x - 4, s.y + 4, s.x + 4, 12, 0.5, s.corpse.armour, -0.04, (x, y) -> y < s.y + 5 ? -0.16 : 0);
+		head(c, s.x, s.y, 8, s.way, s.corpse.head, 0.12 * lit);
+		c.light(s.x, s.y - 5, 4, s.corpse.glow, 9, 0.7 * lit);
 	}
 
 	// a block seen a little from the side: front, side and top, 8 by 8 pixels each
@@ -236,45 +156,18 @@ final class GraveTideArt implements Art {
 		if (!Double.isNaN(skin.lit)) c.face(pixel, skin.ramp, faceX, faceY, faceZ, lighter + skin.lit, id);
 	}
 
-	// over the shoulders and one cheek
-	private static void frost(Canvas c, Standing s) {
-		int seed = (int) Math.abs(s.x) + 3;
-		c.glowing(s.x - s.size * 0.8, s.y - s.size * 0.5, s.x + s.size * 0.8, 17, (x, y) -> {
-			double grain = noise(x * 0.55 + 9, y * 0.5, seed);
-			double thick = (y - (s.y + s.size * 0.55)) / 9 + grain * 0.8 - 0.5 - smooth(0.45, 0.8, Math.abs(x - s.x) / s.size) + (y < s.y + s.size * 0.4 ? -0.28 : 0);
-			return thick < 0.12 ? null : through(mix(0x6fb4ea, 0xeefaff, grain), Math.floor(Math.min(0.72, thick * 1.2) * 6 + 0.5) / 6);
-		});
-	}
-
-	private static double cracks(double x, double y) {
-		double grain = noise(x * 0.35, y * 0.8, 71, 64, 16) - 0.5;
-		return Math.abs(grain) < 0.035 ? 0.24 : grain * 0.24;
-	}
-
 	private static void frame(Canvas c) {
 		int w = c.width;
-		c.slab(-1.2, -1.5, w + 1.2, 1, 0.6, ICE, -0.02, GraveTideArt::cracks);
-		c.slab(-1.2, 9.1, w + 1.2, 11.2, 0.55, ICE, -0.06, GraveTideArt::cracks);
-		c.slab(-1.4, -1.5, 1.4, 11.2, 0.6, ICE, 0, GraveTideArt::cracks);
-		c.slab(w - 1.4, -1.5, w + 1.4, 11.2, 0.6, ICE, 0, GraveTideArt::cracks);
-		double x = 7;
-		for (int i = 0; x < w - 6; i++) {
-			c.ball(x, -1.6, 2.3 + chance(i, 5) * 1.6, 0.9 + chance(i, 7), SNOW, 0.05);
-			x += 3 + chance(i, 3) * 3.4;
-		}
-		double[] icicles = w > 70 ? new double[]{4.6, 2.6, 3.8, 1.8, 2.4} : new double[]{4.6, 2.6};
+		c.slab(0, -1, w, 0.5, 0.5, ICE, 0);
+		c.slab(0, 9.5, w, 11, 0.5, ICE, -0.06);
+		c.slab(-1, -1, 1, 11, 0.5, ICE, 0);
+		c.slab(w - 1, -1, w + 1, 11, 0.5, ICE, 0);
+		for (int i = 0; i * 17 < w - 14; i++) c.ball(9 + i * 17 + chance(i, 3) * 6, -1, 3 + chance(i, 5) * 2, 1.25, SNOW, 0.05);
 		for (int side = -1; side <= 1; side += 2) {
-			for (int i = 0; i < icicles.length; i++) {
-				double at = side < 0 ? 1.5 + i * 2.5 : w - 1.5 - i * 2.5;
-				double[] tip = p(at, 10.9 + icicles[i]);
-				c.facet(c.newShape(), ICE, -0.5, -0.2, 0.8, 0.2, p(at - 0.9, 10.9), p(at + 0.1, 10.9), tip);
-				c.facet(c.newShape(), ICE, 0.7, 0.1, 0.6, 0.02, p(at + 0.1, 10.9), p(at + 0.9, 10.9), tip);
+			for (int i = 0; i < 3; i++) {
+				double at = side < 0 ? 4 + i * 3 : w - 4 - i * 3;
+				c.facet(c.newShape(), ICE, -0.3, 0, 0.9, 0.05, p(at - 1, 10.75), p(at + 1, 10.75), p(at, 14 - i % 2 * 1.2));
 			}
 		}
-	}
-
-	private static void hand(Canvas c, Corpse corpse, double x, int way) {
-		limb(c, x - way * 3.4, 1.2, x + way * 2.4, -1.4, 4, corpse.armour, 0.06);
-		limb(c, x + way * 2.2, -1.5, x + way * 6, -1, 2.1, BONE, 0.12);
 	}
 }

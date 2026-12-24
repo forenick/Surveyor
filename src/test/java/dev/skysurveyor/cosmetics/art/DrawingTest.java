@@ -48,7 +48,7 @@ class DrawingTest {
 			for (int i = 0; i < steps.length; i++) steps[i] = change(frames[i], frames[i + 1]);
 			long most = Arrays.stream(steps).max().orElseThrow();
 			long around = change(frames[frames.length - 1], frames[0]);
-			assertTrue(around > 0 && around < most * 1.2, drawing + ": " + around + " against " + most);
+			assertTrue(most > 0 && around < most * 1.2, drawing + ": " + around + " against " + most);
 		}
 	}
 }

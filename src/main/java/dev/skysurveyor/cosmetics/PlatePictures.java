@@ -18,7 +18,7 @@ import dev.skysurveyor.util.Threads;
 
 // a sheet with every frame of a plate at one width, on a thread of its own: it takes a few tenths of a second
 final class PlatePictures {
-	// about 6 MB on the graphics card each
+	// about 3 MB on the graphics card each
 	private static final int MOST = 12;
 	private static final long KEEP = 30_000;
 	// what was on screen a moment ago can't make place for another
