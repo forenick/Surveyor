@@ -933,7 +933,7 @@ public final class MathSheet {
 		mixLine(lines, NumberId.BACK_MINED, "exit of a mined shaft to next entry, minus the spawn, middle", range, "the starting value");
 		lines.add(new Say(List.of(Part.of("§7Both leave out gaps with a saved break and gaps over " + Learner.MAX_CYCLE_MILLIS / 60_000
 				+ " minutes. A skip is under " + Learner.SKIPPED_MILLIS / 60_000 + " minutes inside."))));
-		stateLine(lines, NumberId.COINS_PER_SPAWN, "coins mined outside shafts ÷ spawns, from " + Learner.MIN_SPAWNS + state, range);
+		stateLine(lines, NumberId.COINS_PER_SPAWN, "coins mined outside shafts ÷ spawns, from " + Learner.MIN_SPAWNS, range);
 		yourLine(lines, NumberId.EFFICIENCY, "blocks against nonstop mining, from the 1st gem block, middle", mined);
 		yourLine(lines, NumberId.STEP_CLOSE, "× one player's measured time per close step, for the route's efficiency", "");
 		yourLine(lines, NumberId.STEP_MOVES, "× one player's measured time per move", "");

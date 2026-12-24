@@ -157,14 +157,14 @@ class GuideProgressTest {
 	}
 
 	@Test
-	void spawnsCountPerFiestaState() {
+	void spawnsOfEveryFiestaStateCountTogether() {
 		List<JournalEntry> entries = new ArrayList<>();
-		List<JournalEntry> skips = skips(8);
-		for (int i = 0; i < 7; i++) entries.add(EntryBuilder.from(skips.get(i)).fiesta(i >= 4, 0L).build());
+		List<JournalEntry> skips = skips(5);
+		for (int i = 0; i < 4; i++) entries.add(EntryBuilder.from(skips.get(i)).fiesta(i >= 2, 0L).build());
 		GuideProgress four = inCole(entries);
 		assertEquals(4, four.spawns());
 		assertFalse(four.spawnsIn());
-		entries.add(EntryBuilder.from(skips.get(7)).fiesta(false, 0L).build());
+		entries.add(EntryBuilder.from(skips.get(4)).fiesta(false, 0L).build());
 		assertTrue(inCole(entries).spawnsIn());
 	}
 

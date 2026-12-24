@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.187
+- Mine or skip shows after 5 spawns in total, Fiesta and normal ones together.
+
 ### 0.30.0-alpha.186
 - Fixed the shaft line in chat sometimes coming without the corpses and the verdict.
 - Marks in the game log save your FPS.
