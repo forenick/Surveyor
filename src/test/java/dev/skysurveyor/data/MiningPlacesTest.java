@@ -13,9 +13,12 @@ class MiningPlacesTest {
 		assertEquals("Glacite Tunnels", places.place("Dwarven Mines", "Glacite Tunnels"));
 		assertEquals("Glacite Tunnels", places.place("Dwarven Mines", "Dwarven Base Camp"));
 		assertEquals("Glacite Tunnels", places.place("Dwarven Mines", "Great Glacite Lake"));
+		assertEquals("Glacite Tunnels", places.place("Dwarven Mines", "Fossil Research Center"));
 		assertEquals("Glacite Tunnels", places.place("Mineshaft", "Glacite Mineshafts"));
 		assertEquals("Dwarven Mines", places.place("Dwarven Mines", "Rampart's Quarry"));
 		assertEquals("Dwarven Mines", places.place("Dwarven Mines", "Dwarven Mines"));
+		assertEquals("Dwarven Mines", places.place("Dwarven Mines", "Royal Mines"));
+		assertEquals("Dwarven Mines", places.place("Dwarven Mines", "The Lift"));
 	}
 
 	@Test
@@ -29,6 +32,9 @@ class MiningPlacesTest {
 	void otherIslands() {
 		assertEquals("Golemforge", places.place("Golemforge", "Copper Mine"));
 		assertEquals("Crystal Hollows", places.place("Crystal Hollows", "Jungle"));
+		assertEquals("Crystal Hollows", places.place("Crystal Hollows", "Khazad-dûm"));
+		assertEquals("Deep Caverns", places.place("Deep Caverns", "Lapis Quarry"));
+		assertEquals("Deep Caverns", places.place("Deep Caverns", "Deep Caverns"));
 		assertNull(places.place("Hub", "Coal Mine"));
 		assertNull(places.place("Private Island", "Your Island"));
 		assertNull(places.place(null, "Glacite Tunnels"), "tab list not loaded");

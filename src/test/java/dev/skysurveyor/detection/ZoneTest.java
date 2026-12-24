@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class ZoneTest {
 	private static final Path GOLEMFORGE = Path.of("src/test/resources/samples/golemforge-2026-12-08.jsonl");
+	private static final Path ROUND = Path.of("src/test/resources/samples/mining-round-2026-12-24.jsonl");
 
 	@Test
 	void theCopperRunIsInTheGolemforge() throws IOException {
@@ -49,6 +50,30 @@ class ZoneTest {
 		assertEquals(Map.of("Golemforge, Golemheart Mine", 4, "Golemforge, Golemforge", 7, "Golemforge, Copper Mine", 594), hits);
 		assertNotNull(feed.run().activeSession(lastSacks), "a session ran, so only the area kept the copper out");
 		assertEquals(List.of(), feed.mining(), "mining outside the Dwarven Mines isn't counted yet");
+	}
+
+	@Test
+	void aRoundOfEveryMiningIsland() throws IOException {
+		List<JsonObject> records = RecordingReplay.read(ROUND);
+		MiningPlaces places = MiningPlaces.defaults();
+		List<String> order = new ArrayList<>();
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+			if (!(event instanceof ZoneChanged moved)) return;
+			String place = places.place(moved.area(), moved.zone());
+			if (order.isEmpty() || !order.getLast().equals(place)) order.add(place);
+		}, null);
+		Map<String, Integer> hits = new LinkedHashMap<>();
+		for (JsonObject record : records) {
+			feed.accept(record);
+			ShaftTracker tracker = feed.tracker();
+			if (RecordingReplay.type(record).equals("block_hit")) hits.merge(places.place(tracker.area(), tracker.zone()), 1, Integer::sum);
+		}
+
+		assertEquals(List.of("Glacite Tunnels", "Dwarven Mines", "Golemforge", "Deep Caverns", "Dwarven Mines", "Crystal Hollows", "Dwarven Mines",
+				"Glacite Tunnels"), order);
+		assertEquals(Map.of("Golemforge", 181, "Deep Caverns", 234, "Dwarven Mines", 318, "Crystal Hollows", 765, "Glacite Tunnels", 1), hits);
+		assertEquals(List.of("Dwarven Mines, Upper Mines", "Dwarven Mines, Upper Mines", "Dwarven Mines, Far Reserve", "Dwarven Mines, Royal Mines"),
+				feed.mining().stream().map(entry -> entry.place(places) + ", " + entry.zone()).toList(), "only the Dwarven Mines are counted yet");
 	}
 
 	@Test

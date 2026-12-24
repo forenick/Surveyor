@@ -78,6 +78,7 @@ class HudParserTest {
 		assertEquals("Glacite Mineshafts", scoreboard.zone(SHAFT_SCOREBOARD));
 		assertEquals("Glacite Tunnels", scoreboard.zone(TUNNELS_SCOREBOARD));
 		assertEquals("Rampart's Quarry", scoreboard.zone(List.of("§b §7 §bRampart's§b§x§b§b Quarry")));
+		assertEquals("Khazad-dûm", scoreboard.zone(List.of("§c §7 §cKhazad-dû§c§x§c§cm")));
 		assertNull(scoreboard.zone(List.of("§7 §7 §7None§7§q")), "still loading");
 		assertNull(scoreboard.zone(List.of("§a §7  §b[MVP§c+§b] Steve_1's")), "a guest island names its owner");
 		assertNull(scoreboard.zone(List.of("§a §7 §7♲ §a[VIP§6+§a] Steve_1")), "an ironman guest island too");
