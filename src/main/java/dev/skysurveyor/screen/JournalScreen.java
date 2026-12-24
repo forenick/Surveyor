@@ -54,6 +54,7 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.card.ShareCard;
+import dev.skysurveyor.changelog.Changelog;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
@@ -221,6 +222,7 @@ public final class JournalScreen extends OwoScreen {
 	private final ProgressionPanel progression = new ProgressionPanel(this);
 	private final LayoutPanel layout = new LayoutPanel(this);
 	private JournalLayout builtLayout;
+	private Changelog builtChangelog;
 	private final JournalTable tables = new JournalTable(font, () -> rebuild(true));
 	private Tab tab;
 	private boolean viewing;
@@ -376,7 +378,7 @@ public final class JournalScreen extends OwoScreen {
 			rebuild(true);
 			return;
 		}
-		if (!journalLayout().equals(builtLayout) && !busy()) {
+		if ((!journalLayout().equals(builtLayout) || Surveyor.CHANGELOG.current() != builtChangelog) && !busy()) {
 			rebuild(true);
 			return;
 		}
@@ -715,6 +717,7 @@ public final class JournalScreen extends OwoScreen {
 	}
 
 	private FlowLayout topBar() {
+		builtChangelog = Surveyor.CHANGELOG.current();
 		IconButton settings = IconButton.item(Component.literal("Settings"), ItemSprite.COMMAND_BLOCK, b -> minecraft.gui.setScreen(new SettingsScreen(this)));
 		IconButton editHud = IconButton.item(Component.literal("Edit HUD"), ItemSprite.ARMOR_STAND,
 				b -> minecraft.gui.setScreen(new EditHudScreen(this, Surveyor.HUD)));

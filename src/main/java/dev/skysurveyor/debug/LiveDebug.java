@@ -48,7 +48,7 @@ public final class LiveDebug {
 		try (Stream<Path> list = Files.list(folder)) {
 			for (Path file : list.filter(Files::isRegularFile).sorted().toList()) {
 				String name = file.getFileName().toString();
-				if (List.of("prices.json", "items.json", "changelog.md").contains(name)) continue;
+				if (name.equals("prices.json") || name.equals("items.json") || name.equals("changelog.md")) continue;
 				long lines = name.endsWith(".jsonl") ? countLines(file) : -1;
 				files.add(DebugInfo.file(name, Files.size(file), lines));
 			}

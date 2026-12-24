@@ -116,12 +116,12 @@ class ChangelogTest {
 
 	@Test
 	void theListInTheJar() {
-		ChangelogFeed feed = new ChangelogFeed("0.30.0-beta.5", () -> {
+		ChangelogFeed feed = new ChangelogFeed("dev", () -> {
 			throw new IOException("offline");
 		});
 		feed.load();
 		Changelog log = feed.current();
-		assertEquals(false, log.reached());
+		assertFalse(log.reached());
 		assertTrue(log.releases().size() > 10);
 		assertEquals("0.21.1", versions(log).getLast());
 		for (Release release : log.releases()) assertFalse(release.lines().isEmpty(), release.version().toString());
@@ -134,9 +134,15 @@ class ChangelogTest {
 		assertEquals(GITHUB, Files.readString(cache));
 		Changelog down = load(folder, null);
 		assertEquals("0.31.0-beta.1", down.newer(true).version().toString());
-		assertEquals(false, down.reached());
-		assertEquals(false, load(folder, "<html>busy</html>").reached());
+		assertFalse(down.reached());
+		assertFalse(load(folder, "<html>busy</html>").reached());
 		assertEquals(GITHUB, Files.readString(cache), "an error page never replaces it");
+	}
+
+	@Test
+	void aSavedListFromAnOlderJarDoesNotHideNewerVersions(@TempDir Path folder) throws Exception {
+		Files.writeString(folder.resolve(ChangelogFeed.CACHE), "## 0.21.1 (2026-11-13)\n- Old one.\n");
+		assertTrue(load(folder, null).releases().size() > 10);
 	}
 
 	private static Changelog load(Path folder, String answer) throws InterruptedException {

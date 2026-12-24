@@ -18,6 +18,10 @@ record ChangelogText(List<Release> releases, List<Line> unreleased) {
 	private static final Pattern LINK = Pattern.compile("\\[([^\\]]*)]\\([^)]*\\)");
 	private static final int MAX_LINE = 400;
 
+	Version newest() {
+		return releases.stream().map(Release::version).max(Version::compareTo).orElse(FIRST);
+	}
+
 	static ChangelogText parse(List<String> lines) {
 		List<Release> releases = new ArrayList<>();
 		List<Line> unreleased = new ArrayList<>();

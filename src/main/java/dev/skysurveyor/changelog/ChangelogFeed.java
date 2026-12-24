@@ -16,13 +16,14 @@ import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.RemoteText;
 import dev.skysurveyor.util.Resources;
 import dev.skysurveyor.util.SafeWrite;
+import dev.skysurveyor.util.Threads;
 
 public final class ChangelogFeed {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 	static final URI SOURCE = URI.create("https://raw.githubusercontent.com/forenick/Surveyor/main/CHANGELOG.md");
 	static final String CACHE = "changelog.md";
 	private static final String BUILT_IN = "/skysurveyor/changelog.md";
-	private static final int MAX_CHARS = 1024 * 1024;
+	private static final int MAX_BYTES = 1024 * 1024;
 	private static final long AGAIN_MILLIS = 10 * 60_000L;
 
 	interface Source {
@@ -42,7 +43,7 @@ public final class ChangelogFeed {
 
 	ChangelogFeed(String version, Source source) {
 		this.version = version;
-		this.source = source != null ? source : () -> RemoteText.get(SOURCE, version, MAX_CHARS);
+		this.source = source != null ? source : () -> RemoteText.get(SOURCE, version, MAX_BYTES);
 	}
 
 	public Changelog current() {
@@ -61,12 +62,10 @@ public final class ChangelogFeed {
 	private void ask() {
 		if (!asking.compareAndSet(false, true)) return;
 		askedAt = System.currentTimeMillis();
-		Thread thread = new Thread(() -> {
+		Threads.daemon("Surveyor changelog").newThread(() -> {
 			Guard.run("changelog", this::load);
 			asking.set(false);
-		}, "Surveyor changelog");
-		thread.setDaemon(true);
-		thread.start();
+		}).start();
 	}
 
 	void load() {
@@ -74,6 +73,8 @@ public final class ChangelogFeed {
 		ChangelogText jar = ChangelogText.parse(lines == null ? List.of() : lines);
 		String saved = saved();
 		ChangelogText known = usable(saved);
+		// saved by an older jar, this one brings a newer list
+		if (known != null && known.newest().compareTo(jar.newest()) < 0) known = null;
 		if (current == Changelog.EMPTY) current = Changelog.of(known, jar, version, null);
 		String fetched;
 		try {
@@ -108,7 +109,6 @@ public final class ChangelogFeed {
 	}
 
 	private void save(String text) {
-		if (cache == null) return;
 		try {
 			SafeWrite.write(cache, text);
 		} catch (IOException e) {
