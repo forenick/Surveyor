@@ -10,6 +10,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
@@ -42,6 +43,8 @@ public final class LiveJournal {
 	private final ExecutorService io = Threads.single("Surveyor journal");
 	private final Saved<JournalEntry> saved = new Saved<>();
 	private final Saved<MiningEntry> savedMining = new Saved<>();
+	// only written so far: no screen reads the islands without shafts yet
+	private JsonLinesFile<MiningEntry> elsewhere;
 	private final Saved<StashEntry> savedStash = new Saved<>();
 	private final Saved<BreakEntry> savedBreaks = new Saved<>();
 	private Consumer<ToastText> toasts = text -> {
@@ -54,7 +57,7 @@ public final class LiveJournal {
 	private boolean sessionsLoaded;
 	private volatile boolean canSaveSessions;
 
-	public LiveJournal(BooleanSupplier inMiningArea, BooleanSupplier inShaft, LiveMoney money, LiveSettings settings) {
+	public LiveJournal(BooleanSupplier inMiningArea, BooleanSupplier inShaft, Supplier<String> elsewherePlace, LiveMoney money, LiveSettings settings) {
 		this.money = money;
 		this.settings = settings;
 		JournalRun.Pricer pricer = new JournalRun.Pricer() {
@@ -78,6 +81,11 @@ public final class LiveJournal {
 			public void onMining(MiningEntry entry) {
 				savedMining.append(entry);
 				money.refresh();
+			}
+
+			@Override
+			public void onElsewhere(MiningEntry entry) {
+				if (elsewhere != null) elsewhere.append(entry);
 			}
 
 			@Override
@@ -110,7 +118,7 @@ public final class LiveJournal {
 				Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(Pauses.endedText(shaft, stillPaused)));
 			}
 		};
-		run = new JournalRun(TextPatterns.defaults(), inMiningArea, inShaft, pricer, output, () -> settings.get().journal().tracking());
+		run = new JournalRun(TextPatterns.defaults(), inMiningArea, inShaft, elsewherePlace, pricer, output, () -> settings.get().journal().tracking());
 	}
 
 	public void archive(Archived now) {
@@ -193,6 +201,7 @@ public final class LiveJournal {
 		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), run::loadedShafts);
 		savedMining.load(client, new JsonLinesFile<>(folder.resolve("mining.jsonl"), MiningEntry.class, entry -> entry.items() != null, io),
 				run::loadedMining);
+		elsewhere = new JsonLinesFile<>(folder.resolve("elsewhere.jsonl"), MiningEntry.class, entry -> entry.items() != null, io);
 		savedStash.load(client, new JsonLinesFile<>(folder.resolve("stash.jsonl"), StashEntry.class, entry -> entry.grew() > 0, io),
 				run::loadedStash);
 		savedBreaks.load(client, new JsonLinesFile<>(folder.resolve("breaks.jsonl"), BreakEntry.class, entry -> entry.to() > entry.from(), io),
@@ -292,6 +301,7 @@ public final class LiveJournal {
 	private List<JsonLinesFile<?>> files() {
 		List<JsonLinesFile<?>> files = new ArrayList<>();
 		for (Saved<?> part : List.of(saved, savedMining, savedStash, savedBreaks)) if (part.file != null) files.add(part.file);
+		if (elsewhere != null) files.add(elsewhere);
 		return files;
 	}
 

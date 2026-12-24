@@ -29,6 +29,18 @@ class MiningPlacesTest {
 	}
 
 	@Test
+	void elsewhereIsEveryIslandWithoutShafts() {
+		assertEquals("Crystal Hollows", places.elsewhere("Crystal Hollows", "Jungle"));
+		assertEquals("Golemforge", places.elsewhere("Golemforge", null));
+		assertEquals("Deep Caverns", places.elsewhere("Deep Caverns", "Lapis Quarry"));
+		assertNull(places.elsewhere("Dwarven Mines", "Royal Mines"), "the shaft journal counts the whole island");
+		assertNull(places.elsewhere("Dwarven Mines", null));
+		assertNull(places.elsewhere("Mineshaft", "Glacite Mineshafts"));
+		assertNull(places.elsewhere("Hub", "Coal Mine"));
+		assertNull(places.elsewhere(null, null));
+	}
+
+	@Test
 	void otherIslands() {
 		assertEquals("Golemforge", places.place("Golemforge", "Copper Mine"));
 		assertEquals("Crystal Hollows", places.place("Crystal Hollows", "Jungle"));

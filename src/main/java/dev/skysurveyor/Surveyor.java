@@ -69,7 +69,8 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveTracker TRACKER = new LiveTracker();
 	public static final LiveSettings SETTINGS = new LiveSettings();
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS, IO);
-	static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, MONEY, SETTINGS);
+	static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, TRACKER::elsewherePlace, MONEY,
+			SETTINGS);
 	public static final JournalRun JOURNAL = LIVE_JOURNAL.run();
 	public static final ShaftRecorder RECORDER = new ShaftRecorder(SETTINGS::get, TRACKER, VERSION);
 	public static final ShaftEventWatch SHAFT_EVENTS = new ShaftEventWatch(TextPatterns.defaults());

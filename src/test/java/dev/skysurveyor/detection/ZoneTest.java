@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import dev.skysurveyor.data.MiningPlaces;
 import dev.skysurveyor.detection.RecordingReplay.Feed;
 import dev.skysurveyor.detection.ShaftEvent.ZoneChanged;
+import dev.skysurveyor.journal.MiningEntry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -49,7 +50,11 @@ class ZoneTest {
 				zone("Golemforge", "Golemforge"), zone("Golemforge", "Copper Mine"), zone("Golemforge", "Golemforge")), zones);
 		assertEquals(Map.of("Golemforge, Golemheart Mine", 4, "Golemforge, Golemforge", 7, "Golemforge, Copper Mine", 594), hits);
 		assertNotNull(feed.run().activeSession(lastSacks), "a session ran, so only the area kept the copper out");
-		assertEquals(List.of(), feed.mining(), "mining outside the Dwarven Mines isn't counted yet");
+		assertEquals(List.of(), feed.mining(), "the shaft journal counts nothing off its island");
+		assertEquals(Map.of("Copper Ingot", 245_009L, "Cobblestone", 9_207L), total(feed.elsewhere()));
+		assertEquals(List.of("2199294, Golemforge, Copper Mine"),
+				feed.elsewhere().stream().map(entry -> entry.sessionId() + ", " + entry.place(places) + ", " + entry.zone()).distinct().toList(),
+				"the trip to the island in between didn't split the session");
 	}
 
 	@Test
@@ -73,7 +78,15 @@ class ZoneTest {
 				"Glacite Tunnels"), order);
 		assertEquals(Map.of("Golemforge", 181, "Deep Caverns", 234, "Dwarven Mines", 318, "Crystal Hollows", 765, "Glacite Tunnels", 1), hits);
 		assertEquals(List.of("Dwarven Mines, Upper Mines", "Dwarven Mines, Upper Mines", "Dwarven Mines, Far Reserve", "Dwarven Mines, Royal Mines"),
-				feed.mining().stream().map(entry -> entry.place(places) + ", " + entry.zone()).toList(), "only the Dwarven Mines are counted yet");
+				feed.mining().stream().map(entry -> entry.place(places) + ", " + entry.zone()).toList(), "the shaft journal's lines are as before");
+		assertEquals(List.of("30464, Golemforge", "93364, Deep Caverns", "297565, Crystal Hollows"),
+				feed.elsewhere().stream().map(entry -> entry.sessionId() + ", " + entry.place(places)).distinct().toList());
+		Map<String, Long> elsewhere = total(feed.elsewhere());
+		assertEquals(15, feed.elsewhere().size());
+		assertEquals(55_767, elsewhere.get("Copper Ingot"));
+		assertEquals(26_320, elsewhere.get("Redstone Dust"));
+		assertEquals(2_188, elsewhere.get("Diamond"));
+		assertEquals(534, elsewhere.get("Flawed Topaz Gemstone"));
 	}
 
 	@Test
@@ -90,6 +103,12 @@ class ZoneTest {
 		tracker.onTabList(60, List.of("Area: Dwarven Mines"));
 
 		assertEquals(List.of(zone("Dwarven Mines", "Glacite Tunnels"), zone("Dwarven Mines", "Great Glacite Lake"), zone("Dwarven Mines", null)), events);
+	}
+
+	private static Map<String, Long> total(List<MiningEntry> mined) {
+		Map<String, Long> total = new LinkedHashMap<>();
+		for (MiningEntry entry : mined) entry.items().forEach((item, count) -> total.merge(item, count, Long::sum));
+		return total;
 	}
 
 	private static ZoneChanged zone(String area, String zone) {

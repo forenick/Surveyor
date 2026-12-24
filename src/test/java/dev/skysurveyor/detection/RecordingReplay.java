@@ -16,6 +16,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import dev.skysurveyor.data.MiningPlaces;
 import dev.skysurveyor.detection.ShaftEvent.AbilityExpired;
 import dev.skysurveyor.detection.ShaftEvent.FossilEssence;
 import dev.skysurveyor.detection.ShaftEvent.PetOut;
@@ -90,6 +91,7 @@ public final class RecordingReplay {
 		private final JournalRun run;
 		private final List<JournalEntry> entries = new ArrayList<>();
 		private final List<MiningEntry> mining = new ArrayList<>();
+		private final List<MiningEntry> elsewhere = new ArrayList<>();
 		private final List<StashEntry> stashed = new ArrayList<>();
 		private final List<BreakEntry> breaks = new ArrayList<>();
 		private long now;
@@ -111,7 +113,9 @@ public final class RecordingReplay {
 				run().onEvent(event, now);
 			});
 			JournalRun.Output then = output != null ? output : NO_OUTPUT;
-			run = new JournalRun(patterns, tracker::inMiningArea, () -> tracker.current() != null, pricer, new JournalRun.Output() {
+			MiningPlaces places = MiningPlaces.defaults();
+			run = new JournalRun(patterns, tracker::inMiningArea, () -> tracker.current() != null, () -> places.elsewhere(tracker.area(), tracker.zone()),
+					pricer, new JournalRun.Output() {
 				@Override
 				public void onShaft(JournalEntry entry) {
 					entries.add(entry);
@@ -122,6 +126,12 @@ public final class RecordingReplay {
 				public void onMining(MiningEntry entry) {
 					mining.add(entry);
 					then.onMining(entry);
+				}
+
+				@Override
+				public void onElsewhere(MiningEntry entry) {
+					elsewhere.add(entry);
+					then.onElsewhere(entry);
 				}
 
 				@Override
@@ -216,6 +226,10 @@ public final class RecordingReplay {
 
 		public List<MiningEntry> mining() {
 			return mining;
+		}
+
+		public List<MiningEntry> elsewhere() {
+			return elsewhere;
 		}
 
 		public List<StashEntry> stashed() {

@@ -77,6 +77,10 @@ public final class LiveTracker {
 		return tracker.inMiningArea();
 	}
 
+	public String elsewherePlace() {
+		return MiningPlaces.defaults().elsewhere(tracker.area(), tracker.zone());
+	}
+
 	public boolean inMiningPlace() {
 		return MiningPlaces.defaults().place(tracker.area(), tracker.zone()) != null;
 	}

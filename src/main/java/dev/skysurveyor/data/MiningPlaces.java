@@ -35,6 +35,14 @@ public final class MiningPlaces {
 		return rules.isEmpty() ? null : rules.getFirst().place();
 	}
 
+	// a mining place on an island without shafts. null = none, or the island the shaft journal covers
+	public String elsewhere(String area, String zone) {
+		for (Rule rule : rules) {
+			if (rule.area().equals(area) && rule.place().equals(withoutArea())) return null;
+		}
+		return place(area, zone);
+	}
+
 	// null = not a mining place
 	public String place(String area, String zone) {
 		for (Rule rule : rules) {

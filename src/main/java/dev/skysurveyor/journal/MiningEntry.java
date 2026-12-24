@@ -7,7 +7,7 @@ import dev.skysurveyor.detection.ShaftEvent.ZoneChanged;
 import dev.skysurveyor.mining.TunnelMeter;
 import dev.skysurveyor.money.ItemPrice;
 
-// saved in mining.jsonl: old lines use these field names, add new ones at the end
+// saved in mining.jsonl and elsewhere.jsonl: old lines use these field names, add new ones at the end
 public record MiningEntry(int version, long sessionId, long at, Map<String, Long> items, boolean estimated,
 		Map<String, ItemPrice> prices, Integer blocks, Integer spread, Double cold, Long minedMillis, Long boostMillis, String ability,
 		String area, String zone) {
