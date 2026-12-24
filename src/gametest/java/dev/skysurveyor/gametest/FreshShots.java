@@ -46,7 +46,7 @@ final class FreshShots {
 		context.waitTicks(10);
 		context.takeScreenshot("hud-click-elsewhere-scale2");
 		place(context, false, true);
-		clickLabel(context, "HUD");
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 		clickBox(context, "spawn");
 		context.waitTicks(10);
