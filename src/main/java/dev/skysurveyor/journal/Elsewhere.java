@@ -17,7 +17,7 @@ final class Elsewhere {
 	private final LongSupplier sessionGap;
 	private final OutsideMining mining;
 	private Journal.Session session;
-	private String minedAt;
+	private String sessionPlace;
 	private long lastMined;
 
 	Elsewhere(TextPatterns patterns, Supplier<String> place, LongSupplier sessionGap, Consumer<MiningEntry> listener, Predicate<String> gemBlock) {
@@ -59,8 +59,8 @@ final class Elsewhere {
 	private void mined(long now) {
 		String here = place.get();
 		if (here == null) return;
-		if (active(now) == null || !here.equals(minedAt)) session = new Journal.Session(now, 0, 0, 0);
-		minedAt = here;
+		if (active(now) == null || !here.equals(sessionPlace)) session = new Journal.Session(now, 0, 0, 0);
+		sessionPlace = here;
 		lastMined = now;
 	}
 }

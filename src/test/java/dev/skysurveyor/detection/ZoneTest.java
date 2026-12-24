@@ -78,7 +78,7 @@ class ZoneTest {
 				"Glacite Tunnels"), order);
 		assertEquals(Map.of("Golemforge", 181, "Deep Caverns", 234, "Dwarven Mines", 318, "Crystal Hollows", 765, "Glacite Tunnels", 1), hits);
 		assertEquals(List.of("Dwarven Mines, Upper Mines", "Dwarven Mines, Upper Mines", "Dwarven Mines, Far Reserve", "Dwarven Mines, Royal Mines"),
-				feed.mining().stream().map(entry -> entry.place(places) + ", " + entry.zone()).toList(), "the shaft journal's lines are as before");
+				feed.mining().stream().map(entry -> entry.place(places) + ", " + entry.zone()).toList(), "the shaft journal counts only its own island");
 		assertEquals(List.of("30464, Golemforge", "93364, Deep Caverns", "297565, Crystal Hollows"),
 				feed.elsewhere().stream().map(entry -> entry.sessionId() + ", " + entry.place(places)).distinct().toList());
 		Map<String, Long> elsewhere = total(feed.elsewhere());

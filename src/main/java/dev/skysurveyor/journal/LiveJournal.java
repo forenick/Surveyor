@@ -44,7 +44,7 @@ public final class LiveJournal {
 	private final Saved<JournalEntry> saved = new Saved<>();
 	private final Saved<MiningEntry> savedMining = new Saved<>();
 	// only written so far: no screen reads the islands without shafts yet
-	private JsonLinesFile<MiningEntry> elsewhere;
+	private final Saved<MiningEntry> savedElsewhere = new Saved<>();
 	private final Saved<StashEntry> savedStash = new Saved<>();
 	private final Saved<BreakEntry> savedBreaks = new Saved<>();
 	private Consumer<ToastText> toasts = text -> {
@@ -85,7 +85,7 @@ public final class LiveJournal {
 
 			@Override
 			public void onElsewhere(MiningEntry entry) {
-				if (elsewhere != null) elsewhere.append(entry);
+				savedElsewhere.append(entry);
 			}
 
 			@Override
@@ -201,7 +201,7 @@ public final class LiveJournal {
 		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), run::loadedShafts);
 		savedMining.load(client, new JsonLinesFile<>(folder.resolve("mining.jsonl"), MiningEntry.class, entry -> entry.items() != null, io),
 				run::loadedMining);
-		elsewhere = new JsonLinesFile<>(folder.resolve("elsewhere.jsonl"), MiningEntry.class, entry -> entry.items() != null, io);
+		savedElsewhere.file = new JsonLinesFile<>(folder.resolve("elsewhere.jsonl"), MiningEntry.class, entry -> entry.items() != null, io);
 		savedStash.load(client, new JsonLinesFile<>(folder.resolve("stash.jsonl"), StashEntry.class, entry -> entry.grew() > 0, io),
 				run::loadedStash);
 		savedBreaks.load(client, new JsonLinesFile<>(folder.resolve("breaks.jsonl"), BreakEntry.class, entry -> entry.to() > entry.from(), io),
@@ -300,8 +300,7 @@ public final class LiveJournal {
 
 	private List<JsonLinesFile<?>> files() {
 		List<JsonLinesFile<?>> files = new ArrayList<>();
-		for (Saved<?> part : List.of(saved, savedMining, savedStash, savedBreaks)) if (part.file != null) files.add(part.file);
-		if (elsewhere != null) files.add(elsewhere);
+		for (Saved<?> part : List.of(saved, savedMining, savedElsewhere, savedStash, savedBreaks)) if (part.file != null) files.add(part.file);
 		return files;
 	}
 
