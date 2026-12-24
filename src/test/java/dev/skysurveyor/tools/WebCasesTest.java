@@ -1,6 +1,8 @@
 package dev.skysurveyor.tools;
 
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -30,12 +32,14 @@ class WebCasesTest {
 		assertEquals(made, WebCases.make());
 		JsonArray cases = made.getAsJsonArray("cases");
 		assertTrue(cases.size() > 500);
-		StringBuilder answers = new StringBuilder();
+		Set<String> answers = new HashSet<>();
 		for (JsonElement c : cases) {
-			JsonObject rows = c.getAsJsonObject().getAsJsonObject("table").getAsJsonObject("rows");
+			JsonObject rows = c.getAsJsonObject().getAsJsonObject("answer").getAsJsonObject("rows");
 			assertEquals(12, rows.size());
-			rows.asMap().values().forEach(row -> answers.append(row.getAsJsonObject().get("answers").getAsString()));
+			for (JsonElement row : rows.asMap().values()) {
+				row.getAsJsonObject().getAsJsonArray("answers").forEach(answer -> answers.add(answer.getAsString()));
+			}
 		}
-		for (String answer : new String[] {"M", "Y", "S"}) assertTrue(answers.indexOf(answer) >= 0, answer);
+		assertEquals(Set.of("MINE", "CLOSE", "SKIP"), answers);
 	}
 }

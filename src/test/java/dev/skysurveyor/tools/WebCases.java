@@ -2,10 +2,9 @@ package dev.skysurveyor.tools;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
+import java.math.MathContext;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,24 +14,25 @@ import java.util.Random;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.NumberId;
-import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.progression.Upgrades.Upgrade;
 import dev.skysurveyor.util.Resources;
-import dev.skysurveyor.web.WebCalc;
 import dev.skysurveyor.web.WebGear;
+import dev.skysurveyor.web.WebPage;
 import dev.skysurveyor.web.WebSets;
 
 // the answers the mod gives, for the website to check its own copy of the maths against
 public final class WebCases {
-	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().serializeNulls().create();
 	private static final long SEED = 20261224;
 	private static final int MIXED = 250;
-	private static final double SECONDS_IN_HOUR = 3600;
+	private static final MathContext DIGITS = new MathContext(10);
 	// low and high of what a player could type
 	private static final Map<NumberId, double[]> TYPED = new EnumMap<>(Map.of(NumberId.SPAWN, new double[] {30, 400}, NumberId.NOT_MINING, new double[] {5, 90},
 			NumberId.BACK_MINED, new double[] {5, 150}, NumberId.COINS_PER_SPAWN, new double[] {50_000, 5_000_000}, NumberId.EFFICIENCY, new double[] {0.3, 0.9},
@@ -40,13 +40,13 @@ public final class WebCases {
 
 	private final Upgrades upgrades = Upgrades.defaults();
 	private final WebSets sets;
-	private final WebCalc calc;
+	private final WebPage page;
 	private final Random random = new Random(SEED);
 	private final JsonArray cases = new JsonArray();
 
 	private WebCases(WebSets sets) {
 		this.sets = sets;
-		calc = new WebCalc(upgrades, sets);
+		page = new WebPage(upgrades, sets);
 	}
 
 	public static void main(String[] args) throws IOException {
@@ -138,34 +138,26 @@ public final class WebCases {
 		JsonObject own = new JsonObject();
 		typed.forEach((id, x) -> own.addProperty(id.key(), x));
 		c.add("typed", own);
-		c.add("table", table(calc.guide(gear, state, sold, typed)));
+		JsonObject asked = gear.json();
+		for (String key : List.of("state", "sold", "typed")) asked.add(key, c.get(key));
+		c.add("answer", shorter(page.answer(asked)));
 		cases.add(c);
 	}
 
-	private static JsonObject table(ShaftModel.Guide g) {
-		JsonObject out = new JsonObject();
-		out.addProperty("green_only", cents(g.greenOnly() * SECONDS_IN_HOUR));
-		out.addProperty("skip_all", cents(g.skipAll() * SECONDS_IN_HOUR));
-		JsonObject rows = new JsonObject();
-		for (ShaftModel.Row row : g.rows()) {
-			JsonObject r = new JsonObject();
-			r.addProperty("mine_from", row.mineFrom());
-			List<BigDecimal> gains = new ArrayList<>();
-			StringBuilder answers = new StringBuilder();
-			for (ShaftModel.Shaft shaft : row.lapis()) {
-				gains.add(cents(shaft.gain()));
-				answers.append(shaft.gain() >= g.band(shaft) ? 'M' : shaft.gain() >= 0 ? 'Y' : 'S');
-			}
-			r.addProperty("answers", answers.toString());
-			r.add("gains", GSON.toJsonTree(gains));
-			rows.add(row.gem().code(), r);
+	private static JsonElement shorter(JsonElement e) {
+		if (e.isJsonObject()) {
+			JsonObject out = new JsonObject();
+			e.getAsJsonObject().entrySet().forEach(x -> out.add(x.getKey(), shorter(x.getValue())));
+			return out;
 		}
-		out.add("rows", rows);
-		return out;
-	}
-
-	private static BigDecimal cents(double x) {
-		return BigDecimal.valueOf(x).setScale(2, RoundingMode.HALF_EVEN);
+		if (e.isJsonArray()) {
+			JsonArray out = new JsonArray();
+			e.getAsJsonArray().forEach(x -> out.add(shorter(x)));
+			return out;
+		}
+		if (!e.isJsonPrimitive() || !e.getAsJsonPrimitive().isNumber()) return e;
+		BigDecimal x = e.getAsBigDecimal().round(DIGITS).stripTrailingZeros();
+		return new JsonPrimitive(x.scale() < 0 ? x.setScale(0) : x);
 	}
 
 	private static double rounded(double x) {

@@ -161,8 +161,14 @@ public final class ShaftModel {
 		}
 		double greenOnly = rate(green, base, cycle);
 		double away = Math.max(1, freeze + n.get(NumberId.BACK_MINED) - n.get(NumberId.NOT_MINING));
-		double chances = green.stream().mapToDouble(Option::chance).sum();
-		if (chances > 0) away = green.stream().mapToDouble(o -> o.chance() * o.seconds()).sum() / chances;
+		// a loop, not DoubleStream.sum(): Java adds that with a correction term, the website's build doesn't
+		double chances = 0;
+		double weighted = 0;
+		for (Option option : green) {
+			chances += option.chance();
+			weighted += option.chance() * option.seconds();
+		}
+		if (chances > 0) away = weighted / chances;
 		return new Guide(leaving, greenOnly, base / cycle, minedShare, closeShare, freeze, campfireSeconds, yellowUpTo, List.copyOf(rows),
 				Collections.unmodifiableMap(layouts), chance, campfireCost, n.get(NumberId.KEY_LOOT), Map.copyOf(keyCosts),
 				n.get(NumberId.KEY_CLOSE_CALL), away, List.copyOf(walk));
