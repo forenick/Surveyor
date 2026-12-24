@@ -31,7 +31,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/showcase.gif" alt="Journal, stats, calculator, HUD editor and settings">
+  <img src="docs/showcase.gif" alt="Sessions, a session, Stats, Calculator, Upgrades, HOTM and Edit HUD">
 </p>
 
 ## The Cool Features
@@ -43,7 +43,7 @@
 <h3><img src="docs/icons/session.png" height="16" alt=""> Shaft tracking</h3>
 
 Saves every shaft automatically:
-- shaft type and variant (type 1, type 2, crystal)
+- shaft type and layout (type 1, type 2, crystal)
 - corpses, looted or not, and their loot
 - powder, Mayhem buff, cold, campfires and Suspicious Scrap
 - mined gems, from your Sacks
@@ -56,9 +56,10 @@ Saves every shaft automatically:
 </td>
 <td width="50%" valign="top">
 
-<h3><img src="docs/icons/money.png" height="16" alt=""> Real Value's</h3>
+<h3><img src="docs/icons/money.png" height="16" alt=""> Real values</h3>
 
 - coin value per shaft: mined gems, drops, corpse loot, scrap, crystals and Fossil Essence, minus keys and campfires
+- potatoes, Filets, potions and Flasks count as costs of the session
 - Bazaar, lowest BIN or NPC prices
 - each shaft keeps the prices from that day
 - sell price, gem tier and Bazaar tax in `/sv settings`
@@ -68,72 +69,84 @@ Saves every shaft automatically:
 <tr>
 <td width="50%" valign="top">
 
-<h3><img src="docs/icons/overview.png" height="16" alt=""> Shaft Journal <code>/sv</code></h3>
+<h3><img src="docs/icons/overview.png" height="16" alt=""> Sessions <code>/sv</code></h3>
 
-- sessions grouped by day: length, shafts, avg spawn, shafts/h, powder, Lapis, coins and coins/h
-- every shaft in a session, with its loot and coin breakdown
+- every session with what you mined, its length, shafts, coins and coins / h
+- point at one for its corpse loot, avg spawn and powder, click it for every shaft in it
+- how far you were from your usual coins / h, and how much of that was luck or your play
 - sessions start and end automatically (15 min without mining ends one)
-- session time pauses while you stand on the Base Camp spawn, `/sv session pause` pauses it anywhere
-- `/sv session new` starts a new session
-- right-drag over sessions or shafts to add them up, archive old sessions
+- session time pauses while you stand on the Base Camp spawn
+- right-drag over sessions or shafts to add them up, group or archive old sessions
 - right-click a shaft to leave it out of your coins
+- `Copy card` makes a picture of your session to share
 
 </td>
 <td width="50%" valign="top">
 
-<h3><img src="docs/icons/stats.png" height="16" alt=""> Stats <code>/sv</code> → Stats</h3>
+<h3><img src="docs/icons/stats.png" height="16" alt=""> Stats</h3>
 
+- coins / h and avg spawn of every session in a chart
+- where your coins came from
 - drop chances per corpse type, from your own corpses
-- avg coins per shaft type
-- coins/h and avg spawn per session, as bars or a line
-- efficiency per shaft type
-- personal bests
-- range: all time, last 7 days, last 5 sessions or since the last shaft patch
+- how often you get each shaft type, with avg coins and efficiency of the ones you mined
+- personal bests, with the session or shaft you did them in
+- range: all-time, last 7 days, last 5 sessions, since the last shaft patch, or the sessions you picked
 
 </td>
 </tr>
 <tr>
 <td colspan="2" valign="top">
 
-<h3><img src="docs/icons/calculator.png" height="16" alt=""> Calculator (WIP) <code>/sv</code> → Calculator</h3>
+<h3><img src="docs/icons/calculator.png" height="16" alt=""> Calculator</h3>
 
 - which gem shafts are worth mining, by Lapis corpses looted, against leaving and spawning the next one
-- green to mine, yellow for your call, red to skip, plus Mine from, Campfire and key corpse columns
+- green to mine, yellow for your call, grey to skip, plus from how many Lapis you mine it and which key corpses pay
 - every number comes from your own shafts: spawn time, ticks, efficiency, freeze time, corpse odds and more
 - type your own numbers to try another setup
 - efficiency and route length per shaft layout, past shafts against what the list said
-- math screen with every sum behind a cell, Copy puts it on your clipboard
+- `Math` shows every sum behind a cell, Copy puts it on your clipboard
 - in a shaft: Mine, Your call or Skip on the entry title, Freeze in, Shaft gain, Campfire gain and Key corpses on the HUD
 
 </td>
 </tr>
 <tr>
-<td colspan="2" valign="top">
+<td width="50%" valign="top">
 
-<h3>Progression <code>/sv</code> → Progression</h3>
+<h3>Upgrades</h3>
 
 - mining upgrades you don't have: what each adds / h, its price and when it pays back
 - what to buy next, each buy valued on top of the ones before it
 - consumables and HOTM powder by what they add / h
+- your coins / h by setup cost, from no gear up to past yours
 - reads your gear, pets, HOTM and attributes from the menus you open
 - set an upgrade as your goal, with the coins left and time left on the HUD
+
+</td>
+<td width="50%" valign="top">
+
+<h3>HOTM</h3>
+
+- plan your Heart of the Mountain: the powder it still needs and what it adds / h
+- `Best tree` fills in the tree that makes you the most from shafts, for your tokens and powder
+- the next perk of your plan gets an outline in the real menu
+- save trees by name and share them with a short code
 
 </td>
 </tr>
 <tr>
 <td colspan="2" valign="top">
 
-<h3><img src="docs/icons/settings.png" height="16" alt=""> HUD <code>/sv</code> → Edit HUD</h3>
+<h3><img src="docs/icons/settings.png" height="16" alt=""> HUD <code>/sv hud</code></h3>
 
-- default boxes: session, session profit, spawn timer and current shaft
-- add your own boxes and lines: spawn timer, efficiency, shafts/h, powder, coins, drops, shaft pity, corpses, cold, consumable timers, FPS, ping, TPS and more
+- starts with six boxes: session, session profit, spawn timer, current shaft, shaft pity and consumables
+- add your own boxes and lines: spawn timer, efficiency, shafts / h, powder, coins, drops, shaft pity, corpses, cold, consumable timers, FPS, ping, TPS and more
 - periods: this shaft, session, today, per hour or all-time
 - colour rules, f.e. spawn timer red above your avg
-- snapping, boxes that stick to each other, presets, undo and redo
+- snapping, boxes that stick to each other, ready-made boxes, undo and redo
 - custom text with `&` colour codes and `{tags}`
 - shaft cooldown, portal despawn countdown, Mining XP and your Mining level past 60
 - alerts with your own sounds: pickaxe ability ready, Hold your boost, pity stuck, effects and Will-o'-wisp running out
-- Christmas look in December: snow or garland, a snowman and falling snow
+- how dark the menus and boxes are, and a Christmas look in December: snow or garland, a snowman and falling snow
 
 </td>
 </tr>
@@ -145,11 +158,11 @@ Saves every shaft automatically:
 
 | | |
 |:-:|:-:|
-| <img src="docs/screenshots/overview.png" alt="Overview"><br>Sessions by day | <img src="docs/screenshots/session.png" alt="Session"><br>Session with a shaft opened |
-| <img src="docs/screenshots/stats.png" alt="Stats"><br>Stats | <img src="docs/screenshots/stats-line.png" alt="Line charts"><br>Line charts |
-| <img src="docs/screenshots/calculator.png" alt="Calculator"><br>Calculator | <img src="docs/screenshots/calculator-cell.png" alt="Calculator cell"><br>How a cell adds up |
-| <img src="docs/screenshots/calculator-math.png" alt="Math screen"><br>Math screen | <img src="docs/screenshots/hud-editor.png" alt="HUD editor"><br>Edit HUD |
-| <img src="docs/screenshots/settings.png" alt="Settings"><br>Settings | |
+| <img src="docs/screenshots/sessions.png" alt="Sessions"><br>Sessions | <img src="docs/screenshots/session.png" alt="A session"><br>A session, with luck and your play |
+| <img src="docs/screenshots/stats.png" alt="Stats, Coins"><br>Stats, Coins | <img src="docs/screenshots/stats-shafts.png" alt="Stats, Shafts"><br>Stats, Shafts |
+| <img src="docs/screenshots/calculator.png" alt="Calculator"><br>Calculator | <img src="docs/screenshots/calculator-math.png" alt="Math screen"><br>Math |
+| <img src="docs/screenshots/upgrades.png" alt="Upgrades"><br>Upgrades | <img src="docs/screenshots/hotm.png" alt="HOTM"><br>HOTM |
+| <img src="docs/screenshots/hud-editor.png" alt="Edit HUD"><br>Edit HUD | <img src="docs/screenshots/settings.png" alt="Settings"><br>Settings |
 
 </details>
 
@@ -168,15 +181,16 @@ Coming from the older private mod ShaftJournal? Remove the old jar. Your data an
 
 | Command | Opens |
 | --- | --- |
-| `/sv` | journal (`/surveyor` and `/sj` work too) |
+| `/sv` | Surveyor (`/surveyor` and `/sj` work too) |
 | `/sv settings` | settings |
-| `/sv hud` | HUD editor |
+| `/sv hud` | Edit HUD |
 | `/sv session new` | starts a new session |
+| `/sv session end` | ends your session, with a summary in chat |
 | `/sv session pause` | pauses your session |
 | `/sv calc` | quick calculator, for sums with your HUD values |
-| `/sv bug` or `/sv report` | makes a bug report |
+| `/sv bug` or `/sv report` | bug report |
 
-The journal and the quick calculator can also get a hotkey in Controls, under Surveyor.
+Surveyor and the quick calculator can also get a hotkey in Controls, under Surveyor.
 
 ## More info
 
@@ -189,7 +203,7 @@ Three things go further than reading:
 
 | What | How it works |
 |---|---|
-| Menu buttons | A button on the Progression tab opens a game menu for you, like `/pets` or `/hotm`. One click sends that one command. Nothing else in Surveyor sends anything to Hypixel. |
+| Menu buttons | A button on the Upgrades page opens a game menu for you, like `/pets` or `/hotm`. One click sends that one command. Nothing else in Surveyor sends anything to Hypixel. |
 | Block early entry | Stops your click on Enter Mineshaft while the shaft cooldown runs, so you don't waste your portal. Off by default, and it stops no other click. |
 | Fossil and corpse waypoints | These show through walls. Fossils and possible corpse spots come from Surveyor's own list of shaft layouts. A spot on it gets a corpse box once your Organ Donor pings, or the number of corpses left, prove there is one. Any other box is for a corpse you already had in plain sight, and it stays until you loot it. You can turn both off in Settings. |
 
