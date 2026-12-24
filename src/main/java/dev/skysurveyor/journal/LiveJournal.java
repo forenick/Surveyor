@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
@@ -22,6 +23,9 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.Worth;
+import dev.skysurveyor.review.LiveReviews;
+import dev.skysurveyor.review.ReviewText;
+import dev.skysurveyor.review.SessionReview;
 import dev.skysurveyor.settings.DevSettings;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
@@ -39,6 +43,7 @@ public final class LiveJournal {
 	private final FirstRunHint firstRun = new FirstRunHint();
 	private final LiveMoney money;
 	private final LiveSettings settings;
+	private final LiveReviews reviews;
 	private final ExecutorService io = Threads.single("Surveyor journal");
 	private final Saved<JournalEntry> saved = new Saved<>();
 	private final Saved<MiningEntry> savedMining = new Saved<>();
@@ -54,9 +59,10 @@ public final class LiveJournal {
 	private boolean sessionsLoaded;
 	private volatile boolean canSaveSessions;
 
-	public LiveJournal(BooleanSupplier inMiningArea, BooleanSupplier inShaft, LiveMoney money, LiveSettings settings) {
+	public LiveJournal(BooleanSupplier inMiningArea, BooleanSupplier inShaft, LiveMoney money, LiveSettings settings, LiveReviews reviews) {
 		this.money = money;
 		this.settings = settings;
+		this.reviews = reviews;
 		JournalRun.Pricer pricer = new JournalRun.Pricer() {
 			@Override
 			public JournalEntry withPrices(JournalEntry entry) {
@@ -146,9 +152,16 @@ public final class LiveJournal {
 	}
 
 	private void sessionEnded(SessionSummary summary) {
+		// at the same prices as the review, they can change while it is worked out
 		Worth worth = money.sessionMoney().of(summary);
+		Guard.get("session end review", () -> reviews.ask(summary, run.sessions()), () -> CompletableFuture.<SessionReview>completedFuture(null))
+				.thenAcceptAsync(review -> Guard.run("session end summary", () -> printEnded(summary, worth, review)), Minecraft.getInstance());
+	}
+
+	private static void printEnded(SessionSummary summary, Worth worth, SessionReview review) {
+		List<String> reviewed = Guard.get("session end review text", () -> ReviewText.chat(review), List::of);
 		var chat = Minecraft.getInstance().gui.hud.getChat();
-		for (String line : SummaryText.sessionEnded(summary.lengthMillis(), worth.coins(), worth.perHour())) {
+		for (String line : SummaryText.sessionEnded(summary.lengthMillis(), worth.coins(), worth.perHour(), reviewed)) {
 			chat.addClientSystemMessage(Component.literal(line));
 		}
 	}

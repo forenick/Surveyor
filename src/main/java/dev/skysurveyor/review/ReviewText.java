@@ -4,7 +4,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.money.Coins;
@@ -159,6 +161,22 @@ public record ReviewText(long difference, List<Part> parts, List<Reason> reasons
 		String usual = brief ? "usual" : "your usual";
 		if (difference == 0) return "§7About " + usual;
 		return colour(difference) + millions(difference) + " / h §7" + (difference < 0 ? "under " : "above ") + usual;
+	}
+
+	// not by size like the panel, so luck and play always stand at the same spot in the line
+	public static List<String> chat(SessionReview review) {
+		if (!(review instanceof Reviewed reviewed)) return List.of();
+		ReviewText text = of(reviewed);
+		String split = text.parts.stream().sorted(Comparator.comparing(Part::kind)).map(ReviewText::chat).collect(Collectors.joining("§7, "));
+		String usual = "§7Usual §f" + Coins.format(reviewed.usual()) + "§7: " + split;
+		if (text.reasons.isEmpty()) return List.of(usual);
+		String reasons = text.reasons.stream().map(reason -> reason.chatName() + " " + coloured(reason.amount())).collect(Collectors.joining("§7, "));
+		return List.of(usual, "§7" + Character.toUpperCase(reasons.charAt(0)) + reasons.substring(1));
+	}
+
+	private static String chat(Part part) {
+		String amount = part.kind() == Kind.UNEXPLAINED ? "§f" + amount(part.amount()) : coloured(part.amount());
+		return part.kind().name().toLowerCase(Locale.ROOT) + " " + amount;
 	}
 
 	public static String amount(long tenths) {

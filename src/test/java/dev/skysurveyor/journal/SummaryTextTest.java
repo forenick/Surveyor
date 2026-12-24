@@ -55,10 +55,12 @@ class SummaryTextTest {
 	@Test
 	void sessionEnded() {
 		assertEquals(List.of(RULE, " §b§lSession ended", " §7Length §f1h 04m", " §7Coins §6+12.3M", " §7Coins / h §611.5M", RULE),
-				SummaryText.sessionEnded(3_840_000, 12_300_000.0, 11_500_000.0));
+				SummaryText.sessionEnded(3_840_000, 12_300_000.0, 11_500_000.0, List.of()));
 		assertEquals(List.of(RULE, " §b§lSession ended", " §7Length §f3m 0s", " §7Coins §c-121.0k", RULE),
-				SummaryText.sessionEnded(180_000, -121_000.0, null), "too short for a rate");
-		assertEquals(List.of(RULE, " §b§lSession ended", " §7Length §f0s", RULE), SummaryText.sessionEnded(0, null, null));
+				SummaryText.sessionEnded(180_000, -121_000.0, null, List.of()), "too short for a rate");
+		assertEquals(List.of(RULE, " §b§lSession ended", " §7Length §f0s", RULE), SummaryText.sessionEnded(0, null, null, List.of()));
+		assertEquals(List.of(RULE, " §b§lSession ended", " §7Length §f1h 04m", " §7Coins §6+12.3M", " §7Coins / h §611.5M", " §7Usual", " §7Keys", RULE),
+				SummaryText.sessionEnded(3_840_000, 12_300_000.0, 11_500_000.0, List.of("§7Usual", "§7Keys")));
 	}
 
 	@Test

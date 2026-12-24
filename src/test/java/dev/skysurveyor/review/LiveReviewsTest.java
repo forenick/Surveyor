@@ -3,8 +3,10 @@ package dev.skysurveyor.review;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
@@ -22,9 +24,12 @@ import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.review.SessionReview.NotEnough;
 import dev.skysurveyor.review.SessionReview.Reviewed;
 import dev.skysurveyor.settings.LiveSettings;
+import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -115,5 +120,66 @@ class LiveReviewsTest {
 		land();
 		assertNull(reviews.of(shortest, journal));
 		assertEquals(0, client.size());
+	}
+
+	@Test
+	void anAskedReviewIsNotDroppedForAnotherSession() throws InterruptedException {
+		SessionSummary ended = session(1796242124531L);
+		reviews.of(reviewed, journal);
+		CompletableFuture<SessionReview> answer = reviews.ask(ended, journal);
+		reviews.of(session(1796329097208L), journal);
+		land();
+		assertFalse(answer.isDone());
+		land();
+		assertInstanceOf(Reviewed.class, answer.getNow(null));
+		assertSame(answer.getNow(null), reviews.of(ended, journal), "the page shows the same one");
+		land();
+		assertEquals(3, reviews.version());
+		assertInstanceOf(Reviewed.class, reviews.of(session(1796329097208L), journal));
+	}
+
+	@Test
+	void askingNeverGivesTheReviewFromBefore() throws InterruptedException {
+		reviews.of(reviewed, journal);
+		land();
+		assertInstanceOf(Reviewed.class, reviews.ask(reviewed, journal).getNow(null), "kept and still right");
+		CompletableFuture<SessionReview> answer = reviews.ask(reviewed, journal.subList(0, journal.indexOf(reviewed) + 1));
+		assertFalse(answer.isDone());
+		land();
+		assertInstanceOf(NotEnough.class, answer.getNow(null));
+	}
+
+	@Test
+	void aChangeWhileWaitingIsNotInTheAnswer() throws InterruptedException {
+		SessionSummary ended = session(1796242124531L);
+		double perHour = money.sessionMoney().of(ended).perHour();
+		reviews.of(reviewed, journal);
+		CompletableFuture<SessionReview> answer = reviews.ask(ended, journal);
+		settings.change(s -> s.withMoney(s.money().withOldShafts(MoneySettings.OldShafts.TODAY)));
+		assertNotEquals(perHour, money.sessionMoney().of(ended).perHour(), 1);
+		land();
+		land();
+		assertEquals(perHour, assertInstanceOf(Reviewed.class, answer.getNow(null)).perHour(), 1);
+	}
+
+	@Test
+	void askingForTheOneThatIsRunningIsOneReview() throws InterruptedException {
+		reviews.of(reviewed, journal);
+		CompletableFuture<SessionReview> answer = reviews.ask(reviewed, journal);
+		land();
+		assertInstanceOf(Reviewed.class, answer.getNow(null));
+		assertNull(client.poll(200, TimeUnit.MILLISECONDS));
+	}
+
+	@Test
+	void aLateReviewIsNotTheAnswer() throws Exception {
+		CompletableFuture<SessionReview> answer = reviews.ask(reviewed, journal);
+		List<SessionReview> printed = new ArrayList<>();
+		answer.thenAccept(printed::add);
+		assertNull(answer.get(5, TimeUnit.SECONDS));
+		land();
+		assertEquals(1, printed.size(), "said once");
+		assertNull(printed.getFirst());
+		assertInstanceOf(Reviewed.class, reviews.of(reviewed, journal));
 	}
 }

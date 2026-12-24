@@ -152,4 +152,29 @@ class ReviewTextTest {
 		assertEquals("Needs 10 mined shafts with a Fiesta Flask. You have 7.", ReviewText.notEnough(new NotEnough(Fiesta.State.FLASK, 11_000, 7)));
 		assertEquals("Needs 10 mined shafts with a Fiesta Flask. You have none.", ReviewText.notEnough(new NotEnough(Fiesta.State.FLASK, 11_000, 0)));
 	}
+
+	private static List<String> chat(long session) {
+		int at = FIXTURE.sessions().stream().map(ReviewData.Session::id).toList().indexOf(session);
+		return ReviewText.chat(SessionReview.of(FIXTURE.data(at), YELLOW_UP_TO));
+	}
+
+	@Test
+	void chatSaysTheSplitThenTheReasons() {
+		assertEquals(List.of("§7Usual §f111.3M§7: luck §a+13.0M§7, play §c-15.0M§7, unexplained §f-1.4M",
+				"§7Shaft types §a+6.9M§7, Glossy drops §a+6.2M§7, mine or skip §c-5.0M"), chat(1797628899956L));
+		assertEquals(List.of("§7Usual §f108.2M§7: luck §a+40.0M§7, play §c-4.3M§7, unexplained §f+10.7M",
+				"§7Glossy drops §a+33.1M§7, efficiency §c-5.9M§7, shaft types §a+5.6M"), chat(1797716967557L));
+	}
+
+	@Test
+	void chatWithoutABigReasonIsOneLine() {
+		assertEquals(List.of("§7Usual §f100.0M§7: luck §a+1.5M§7, play §c-1.5M§7, unexplained §f0.0M"),
+				ReviewText.chat(review(Map.of(Line.TYPES, 1.5 * M, Line.KEYS, -1.5 * M))));
+	}
+
+	@Test
+	void chatSaysNothingWithoutAReview() {
+		assertEquals(List.of(), ReviewText.chat(null));
+		assertEquals(List.of(), ReviewText.chat(new NotEnough(Fiesta.State.FLASK, 6_000, 4)));
+	}
 }
