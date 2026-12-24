@@ -20,15 +20,23 @@ public final class AutoRecorder {
 	private final ShaftRecorder recorder;
 	private final LiveSettings settings;
 	private final LongFunction<Journal.Session> activeSession;
-	private final BooleanSupplier inArea;
+	private final BooleanSupplier inMines;
+	private final BooleanSupplier inPlace;
 	private final AutoRecordRule rule = new AutoRecordRule();
 	private int tick;
 
-	public AutoRecorder(ShaftRecorder recorder, LiveSettings settings, LongFunction<Journal.Session> activeSession, BooleanSupplier inArea) {
+	public AutoRecorder(ShaftRecorder recorder, LiveSettings settings, LongFunction<Journal.Session> activeSession, BooleanSupplier inMines,
+			BooleanSupplier inPlace) {
 		this.recorder = recorder;
 		this.settings = settings;
 		this.activeSession = activeSession;
-		this.inArea = inArea;
+		this.inMines = inMines;
+		this.inPlace = inPlace;
+	}
+
+	public void onBlockHit() {
+		// in the mines the journal session is the run. counting here too would keep a log going after /sv session end
+		if (!inMines.getAsBoolean() && inPlace.getAsBoolean()) rule.mined(System.currentTimeMillis(), gap());
 	}
 
 	public void onTick(Minecraft client) {
@@ -44,9 +52,9 @@ public final class AutoRecorder {
 		if (failed != null) rule.stoppedByHand(failed);
 		DevSettings dev = settings.get().dev();
 		boolean on = dev.autoRecord() == DevSettings.AutoRecord.MINING_AREAS;
-		Journal.Session session = activeSession.apply(System.currentTimeMillis());
-		Long id = session == null ? null : session.id();
-		switch (rule.next(on, recorder.isRecording(), recorder.autoSession(), id, inArea.getAsBoolean(), recorder.isSlim() == dev.isFullLog())) {
+		Long id = session(System.currentTimeMillis());
+		boolean inArea = inMines.getAsBoolean() || inPlace.getAsBoolean();
+		switch (rule.next(on, recorder.isRecording(), recorder.autoSession(), id, inArea, recorder.isSlim() == dev.isFullLog())) {
 			case START -> start(client, id);
 			case STOP -> stop(client);
 			case ROTATE -> {
@@ -69,8 +77,16 @@ public final class AutoRecorder {
 	}
 
 	public void stoppedByHand() {
-		Journal.Session session = activeSession.apply(System.currentTimeMillis());
-		rule.stoppedByHand(session == null ? null : session.id());
+		rule.stoppedByHand(session(System.currentTimeMillis()));
+	}
+
+	private Long session(long now) {
+		Journal.Session session = activeSession.apply(now);
+		return session != null ? session.id() : rule.run(now, gap());
+	}
+
+	private long gap() {
+		return settings.get().journal().tracking().sessionGapMillis();
 	}
 
 	public void deleteOld(Path folder) {

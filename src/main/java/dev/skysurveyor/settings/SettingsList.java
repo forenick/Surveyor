@@ -403,7 +403,7 @@ public final class SettingsList {
 							new Choice<>("Auto-log", "Logs the game lines Surveyor reads, for bug reports.", List.of(
 											new Option<>(AutoRecord.OFF, "Off", "Only /sv log start logs."),
 											new Option<>(AutoRecord.MINING_AREAS, "Mining areas",
-													"From mining in the Dwarven Mines or a shaft to the end of your session.")),
+													"From mining on a mining island to the end of your session.")),
 									s -> s.dev().autoRecord(), (s, v) -> s.withDev(s.dev().withAutoRecord(v))),
 							new Choice<>("Keep game logs", "How long auto-logs are kept.", List.of(
 											new Option<>(KeepRecordings.DAYS_7, "7 days", "50 MB at most."),

@@ -26,6 +26,7 @@ public final class ShaftTracker {
 	private Integer cold;
 	private List<Corpse> corpses = List.of();
 	private boolean inMiningArea;
+	private String area;
 	private String lastBar;
 	private final TextPatterns patterns;
 	private boolean hitsKnown;
@@ -46,6 +47,10 @@ public final class ShaftTracker {
 		return inMiningArea;
 	}
 
+	public String area() {
+		return area;
+	}
+
 	public Shaft current() {
 		return shaft != null && shaft.confirmed ? shaft : null;
 	}
@@ -61,6 +66,7 @@ public final class ShaftTracker {
 		cold = null;
 		corpses = List.of();
 		inMiningArea = false;
+		area = null;
 		lastBar = null;
 	}
 
@@ -118,7 +124,10 @@ public final class ShaftTracker {
 
 	public void onTabList(long now, List<String> lines) {
 		// an empty tab list is still loading and says nothing. first, because the events sent below read it
-		if (!lines.isEmpty()) inMiningArea = tabList.inMiningArea(lines);
+		if (!lines.isEmpty()) {
+			inMiningArea = tabList.inMiningArea(lines);
+			area = tabList.area(lines);
+		}
 		if (tabList.inMineshaft(lines)) candidate(now).confirmed = true;
 		String line = pets.tabLine(lines);
 		if (line != null && !line.equals(petLine)) {

@@ -287,6 +287,7 @@ final class Hooks {
 			Guard.run("ability hit", ABILITY::onBlockHit);
 			Guard.run("deployables hit", () -> DEPLOYABLES.onBlockHit(BlockWatch.id(level.getBlockState(pos).getBlock())));
 			Guard.run("recorder block hit", () -> RECORDER.onBlockHit(pos));
+			Guard.run("auto record hit", AUTO_RECORD::onBlockHit);
 			Guard.run("block watch hit", () -> BLOCKS.onAttack(level, pos));
 			Guard.run("gear hit", () -> GEAR.onBlockHit(player.getItemInHand(hand)));
 			Guard.run("progression hit", () -> PROGRESSION.onBlockHit(player));

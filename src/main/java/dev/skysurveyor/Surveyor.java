@@ -118,7 +118,8 @@ public class Surveyor implements ClientModInitializer {
 			ALERT_TITLE);
 	public static final ErrorNotice ERROR_NOTICE = new ErrorNotice();
 	static final DebugOverlay DEBUG_OVERLAY = new DebugOverlay(EVENT_LOG, SETTINGS, TRACKER, JOURNAL, MONEY, HUD, RECORDER, VERSION);
-	static final AutoRecorder AUTO_RECORD = new AutoRecorder(RECORDER, SETTINGS, JOURNAL::activeSession, Surveyor::inMines);
+	static final AutoRecorder AUTO_RECORD = new AutoRecorder(RECORDER, SETTINGS, JOURNAL::activeSession, Surveyor::inMines,
+			TRACKER::inMiningPlace);
 	static final LiveOwnRank OWN_RANK = new LiveOwnRank(SETTINGS);
 	static final LiveTradeMenu TRADE_MENU = new LiveTradeMenu(MONEY);
 	static final LivePatterns PATTERNS = new LivePatterns(IO, RECORDER::onPatterns);

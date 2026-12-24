@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import dev.skysurveyor.recorder.AutoRecordRule.Action;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class AutoRecordRuleTest {
 	@Test
@@ -38,6 +39,19 @@ class AutoRecordRuleTest {
 		rule.stoppedByHand(5L);
 		assertEquals(Action.NONE, rule.next(true, false, null, 5L, true, false));
 		assertEquals(Action.START, rule.next(true, false, null, 6L, true, false));
+	}
+
+	@Test
+	void miningWithoutASessionIsOneRunUntilTheGap() {
+		AutoRecordRule rule = new AutoRecordRule();
+		assertNull(rule.run(1_000, 900_000));
+		rule.mined(1_000, 900_000);
+		rule.mined(600_000, 900_000);
+		assertEquals(1_000L, rule.run(1_500_000, 900_000));
+		assertNull(rule.run(1_500_001, 900_000), "the gap passed");
+		rule.mined(1_600_000, 900_000);
+		assertEquals(1_600_000L, rule.run(1_600_000, 900_000), "a new run, a new log");
+		assertEquals(Action.START, rule.next(true, false, null, rule.run(1_600_000, 900_000), true, false));
 	}
 
 	@Test

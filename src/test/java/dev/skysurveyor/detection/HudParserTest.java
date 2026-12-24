@@ -67,6 +67,13 @@ class HudParserTest {
 	}
 
 	@Test
+	void areaIsTheTabListsOwnText() {
+		assertEquals("Mineshaft", tabList.area(SHAFT_TAB));
+		assertEquals("Golemforge", tabList.area(List.of("§r               §3§lInfo", "§b§lArea: §7Golemforge", "§r Server: §8mini7AJ")));
+		assertNull(tabList.area(List.of("§r               §3§lInfo")));
+	}
+
+	@Test
 	void noShaftIdOutsideShafts() {
 		assertNull(scoreboard.shaftId(List.of("§8§711/08/26 §8m10§8§z§8§89DE")));
 		assertNull(scoreboard.shaftId(TUNNELS_SCOREBOARD));
