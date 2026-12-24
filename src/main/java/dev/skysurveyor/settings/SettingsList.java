@@ -440,11 +440,11 @@ public final class SettingsList {
 	}
 
 	private static Option<Accent> accent(Accent accent, String name) {
-		return new Option<>(accent, name, name + " scarf, bow and berries.", accent.rgb);
+		return new Option<>(accent, name, "", accent.rgb);
 	}
 
 	private static Option<Highlight> highlight(Highlight highlight, String name) {
-		return new Option<>(highlight, name, name + " buttons and titles.", highlight.rgb);
+		return new Option<>(highlight, name, "", highlight.rgb);
 	}
 
 	public enum Preview {

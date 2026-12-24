@@ -261,7 +261,7 @@ final class SettingControls {
 				name.child(Parts.space()).child(colour);
 			}
 			part.child(name);
-			part.child(wrapped("§7" + option.tip()).margins(Insets.top(2)));
+			if (!option.tip().isEmpty()) part.child(wrapped("§7" + option.tip()).margins(Insets.top(2)));
 			if (!picked && active) ScreenParts.clickable(part, "setting option", () -> host.apply(s -> choice.set().apply(s, option.value())));
 			options.child(part);
 		}
