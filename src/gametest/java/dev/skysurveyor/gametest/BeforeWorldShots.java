@@ -4,6 +4,8 @@ import java.util.List;
 
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
+import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.progression.Gear;
 import dev.skysurveyor.screen.SurveyorScreen;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
@@ -14,6 +16,7 @@ final class BeforeWorldShots {
 
 	static void run(ClientGameTestContext context) {
 		setScale(context, 2);
+		String gear = context.computeOnClient(mc -> Surveyor.PROGRESSION.gear().toJson().toString());
 		context.runOnClient(mc -> TestMenus.feed("crystaline", false, TestMenus.TUNNEL, List.of(), TestMenus.AT));
 		context.setScreen(() -> SurveyorScreen.settings(null, null));
 		context.waitTicks(20);
@@ -28,5 +31,6 @@ final class BeforeWorldShots {
 		context.waitTicks(10);
 		shot(context, "title-screen-session");
 		context.setScreen(() -> null);
+		UpgradeShots.gear(context, Gear.fromJson(gear));
 	}
 }
