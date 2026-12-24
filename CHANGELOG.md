@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.190
+- Fixed the Setup cost chart showing cheap setups too high.
+- Fixed Recombobulator gains leaving out a Glacial or other reforge.
+
 ## 0.30.0-beta.6 (2026-12-24)
 
 ### Features

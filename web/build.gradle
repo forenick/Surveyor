@@ -1,0 +1,44 @@
+import org.teavm.gradle.api.JSModuleType
+import org.teavm.gradle.api.OptimizationLevel
+
+plugins {
+	id 'java'
+	id 'org.teavm' version '0.17.1'
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	// built by ../gradlew webClasses
+	implementation files('../build/classes/java/main', '../build/resources/main', '../build/classes/java/web')
+	// the version Minecraft 26.2 ships
+	implementation 'com.google.code.gson:gson:2.14.0'
+	implementation teavm.libs.jso
+	compileOnly 'org.teavm:teavm-extension-spi:0.17.1'
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+teavm {
+	js {
+		mainClass = 'dev.skysurveyor.web.WebMain'
+		addedToWebApp = false
+		moduleType = JSModuleType.ES2015
+		obfuscated = true
+		optimization = OptimizationLevel.BALANCED
+		targetFileName = 'model.js'
+	}
+}
+
+tasks.register('site', Copy) {
+	description = 'Puts the calculator in the website, -Psite=<its folder>'
+	from(tasks.named('generateJavaScript')) { include '**/model.js' }
+	from('../data/upgrades-3.json') { rename { 'upgrades.json' } }
+	from('../src/web/resources/skysurveyor/web-sets.json') { rename { 'sets.json' } }
+	from('../build/web/cases.json')
+	into providers.gradleProperty('site').map { "$it/src/calculator" }.orElse(layout.buildDirectory.dir('site').map { it.asFile.path })
+}

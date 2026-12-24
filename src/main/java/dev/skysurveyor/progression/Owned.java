@@ -393,7 +393,7 @@ public final class Owned {
 			On on = u.on();
 			JsonObject data = f.item().data();
 			boolean recombed = number(data, "rarity_upgrades") > 0;
-			int rarity = on.rarity().containsKey(f.item().id()) ? on.rarity().get(f.item().id()) + (recombed ? 1 : 0) : recombed ? 1 : -1;
+			int rarity = on.rarityOn(f.item().id(), recombed);
 			if (on.item()) return item(u, f, recombed, rarity);
 			if (on.level() != null) {
 				double n = number(data, on.level());

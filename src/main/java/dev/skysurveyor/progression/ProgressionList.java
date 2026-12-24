@@ -1198,12 +1198,9 @@ public final class ProgressionList {
 	static final String BOOK_NAME = "Enchanted Book";
 
 	public static int boostLevel(Upgrades all, Map<String, Owned.Answer> shaft) {
-		Upgrades.Game game = all.game();
 		double own = 0;
 		for (Map<String, Double> stats : ownStats(all, shaft)) own += stats.getOrDefault("msb_level", 0.0);
-		// the starting level has a Blue Cheese omelette in it, that comes off before the player's own gear counts
-		int level = game.start().boostLevel() - game.boostItems() + (int) Math.round(own);
-		return Math.clamp(level, 1, game.boostX().length);
+		return all.game().boostLevel(own);
 	}
 
 	private static List<Map<String, Double>> ownStats(Upgrades all, Map<String, Owned.Answer> shaft) {
