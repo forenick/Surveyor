@@ -347,11 +347,22 @@ class CalmNumbersTest {
 	@Test
 	void fourSpawnsOfAnotherStateAreNotEnough() {
 		assertEquals(Source.START, flaskCoins(4, 0, 0).num().source());
-		assertEquals(Source.START, flaskCoins(4, 0, 4).num().source());
 		assertEquals(2_880_000, flaskCoins(4, 2, 0).num().value(), 1e-6);
 		Num own = flaskCoins(4, 0, 5).num();
 		assertEquals(Source.TRACKED, own.source());
 		assertEquals((5 * 1_400_000 + 4 * 2_400_000) / 9.0, own.value(), 1e-6);
+	}
+
+	@Test
+	void ownAndOtherSpawnsReachFiveTogether() {
+		assertEquals(Source.START, flaskCoins(3, 0, 1).num().source());
+		assertEquals(Source.START, flaskCoins(0, 0, 4).num().source());
+		StateNum one = flaskCoins(1, 0, 4);
+		assertEquals(Source.CALCULATED, one.num().source());
+		assertEquals((4 * 1_400_000 + 2_400_000) / 5.0, one.num().value(), 1e-6);
+		assertEquals(4, one.num().basis());
+		assertEquals(List.of(State.NONE), one.from());
+		assertEquals((4 * 1_400_000 + 3 * 2_400_000) / 7.0, flaskCoins(3, 0, 4).num().value(), 1e-6);
 	}
 
 	@Test
