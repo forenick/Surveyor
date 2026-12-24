@@ -1,8 +1,10 @@
 package dev.skysurveyor.money;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 
 import com.google.gson.Gson;
@@ -20,7 +22,8 @@ public record RngMeter(String item, double need, Map<String, Double> xp, double 
 	private static final Gson GSON = new Gson();
 
 	public RngMeter {
-		xp = xp == null ? Map.of() : Map.copyOf(xp);
+		// sorted, so the file reads back the same and isn't taken for a broken one
+		xp = Collections.unmodifiableMap(xp == null ? new TreeMap<>() : new TreeMap<>(xp));
 	}
 
 	static boolean isMenu(TextPatterns patterns, String title) {
@@ -69,16 +72,17 @@ public record RngMeter(String item, double need, Map<String, Double> xp, double 
 
 	private Double price(PriceRules rules) {
 		Double price = rules.each(Part.CORPSES, item);
-		if (price != null) return price;
-		CorpseLootTable.Row row = CorpseType.ORDER.stream().flatMap(type -> CorpseLootTable.defaults().of(type).rows().stream())
-				.filter(r -> r.name().equals(item)).findFirst().orElse(null);
-		return row == null ? null : rules.sell(Part.CORPSES, row.id());
+		return price != null ? price : rules.sell(Part.CORPSES, rowId());
 	}
 
-	// a common item counts in full when it drops, its share of the meter on top would count it twice
-	boolean rare() {
-		return CorpseType.ORDER.stream().map(CorpseLootTable.defaults()::of)
-				.anyMatch(table -> table.rows().stream().anyMatch(row -> row.name().equals(item) && table.rare(row)));
+	boolean picked(String id) {
+		return item != null && id.equals(rowId());
+	}
+
+	// null = not in a loot table, like the Frostbitten Dye
+	private String rowId() {
+		return CorpseType.ORDER.stream().flatMap(type -> CorpseLootTable.defaults().of(type).rows().stream()).filter(row -> row.name().equals(item))
+				.map(CorpseLootTable.Row::id).findFirst().orElse(null);
 	}
 
 	static RngMeter fromJson(String text) {

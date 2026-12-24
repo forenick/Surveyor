@@ -22,6 +22,7 @@ public final class LiveMeterMenu {
 		AbstractContainerScreen<?> shown = GameText.container(client.gui.screen());
 		if (shown == null || !RngMeter.isMenu(TextPatterns.defaults(), TextUtil.toLegacy(shown.getTitle()))) return;
 		RngMeter meter = money.meter();
+		if (meter == null) return;
 		for (Slot slot : shown.getMenu().slots) {
 			if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;
 			meter = meter.read(TextPatterns.defaults(), TextUtil.toLegacy(slot.getItem().getHoverName()), GameText.lore(slot.getItem()));

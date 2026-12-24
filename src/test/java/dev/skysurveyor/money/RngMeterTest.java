@@ -130,8 +130,14 @@ class RngMeterTest {
 		assertEquals(40_000_000, dropped.coins(), 1e-6);
 		assertEquals(dropped.rare().avg() + 88_000, dropped.rateCoins(), 1e-6);
 
+		// common in the Umber table, so without the meter it counts as it drops
 		RngMeter egg = picked("Blue Goblin Egg", 60_000);
-		assertEquals(0, worth(shaft(corpse("Umber", "Blue Goblin Egg")), egg, MoneySettings.DEFAULTS).rare().meter());
+		double each = 1_800_000 * (1 - 1.125 / 100);
+		Worth with = worth(shaft(corpse("Umber", "Blue Goblin Egg")), egg, MoneySettings.DEFAULTS);
+		Worth without = worth(shaft(corpse("Umber", "Blue Goblin Egg")), RngMeter.NONE, MoneySettings.DEFAULTS);
+		assertEquals(each, with.coins(), 1e-6);
+		assertEquals(0, without.rare().dropped());
+		assertEquals(without.rateCoins() - each + 5.5 * 80 / 6_640 * each + 2_750 / 60_000.0 * each, with.rateCoins(), 1e-6);
 	}
 
 	@Test
@@ -150,6 +156,8 @@ class RngMeterTest {
 	@Test
 	void theFileKeepsEverything() {
 		assertEquals(LOCKET, RngMeter.fromJson(LOCKET.toJson()));
+		assertEquals("{\"item\":\"Shattered Locket\",\"need\":2500000.0,\"xp\":{\"Lapis\":500.0,\"Tungsten\":2500.0,\"Umber\":2500.0,\"Vanguard\":25000.0},\"boost\":10.0}",
+				LOCKET.toJson());
 		assertEquals(RngMeter.NONE, RngMeter.fromJson(RngMeter.NONE.toJson()));
 		assertEquals(RngMeter.NONE, RngMeter.fromJson(""));
 	}

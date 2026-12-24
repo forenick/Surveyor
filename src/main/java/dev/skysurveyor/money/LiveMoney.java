@@ -146,7 +146,7 @@ public final class LiveMoney {
 		});
 		Path meterPath = folder.resolve(RngMeter.FILE);
 		io.execute(() -> {
-			RngMeter read = SmallFile.read(meterPath, RngMeter::fromJson, RngMeter.NONE, "RNG meter");
+			RngMeter read = SmallFile.read(meterPath, RngMeter::fromJson, RngMeter::toJson, RngMeter.NONE, "RNG meter");
 			if (read == null) return;
 			meter = read;
 			meterFile = meterPath;
@@ -154,13 +154,14 @@ public final class LiveMoney {
 		});
 	}
 
+	// null until the file is read, or a menu read before that would overwrite it
 	RngMeter meter() {
-		return meter;
+		return meterFile == null ? null : meter;
 	}
 
 	void meter(RngMeter read) {
 		Path file = meterFile;
-		if (file == null || read.equals(meter)) return;
+		if (read.equals(meter)) return;
 		meter = read;
 		changes.incrementAndGet();
 		io.execute(() -> SmallFile.write(file, read.toJson()));

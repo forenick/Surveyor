@@ -37,7 +37,7 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 	}
 
 	public double meterInRate(String corpseType) {
-		return settings.rareAtAvg() && prices.meter().rare() ? meterCoins(corpseType) : 0;
+		return settings.rareAtAvg() ? meterCoins(corpseType) : 0;
 	}
 
 	public Double each(String item) {
