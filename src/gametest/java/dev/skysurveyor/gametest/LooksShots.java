@@ -5,7 +5,6 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 
@@ -52,15 +51,13 @@ final class LooksShots {
 		context.takeScreenshot("looks-settings-scale" + scale);
 		hoverLabel(context, "Menu background");
 		shot(context, "looks-background-scale" + scale);
-		openDrop(context, "Highlight");
-		shot(context, "looks-highlight-drop-scale" + scale);
-		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
-		hoverLabel(context, "Snowman moves");
+		clickLabel(context, "Highlight");
+		shot(context, "looks-highlight-scale" + scale);
+		clickLabel(context, "Snowman moves");
 		shot(context, "looks-help-scale" + scale);
 		parkCursor(context);
-		openDrop(context, "Colour");
-		shot(context, "looks-colour-drop-scale" + scale);
-		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		clickLabel(context, "Colour");
+		shot(context, "looks-colour-scale" + scale);
 		context.waitTicks(5);
 		context.setScreen(() -> null);
 		context.runOnClient(mc -> {

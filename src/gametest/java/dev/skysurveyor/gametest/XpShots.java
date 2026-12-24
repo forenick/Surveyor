@@ -42,6 +42,8 @@ final class XpShots {
 		openHudEditor(context);
 		context.takeScreenshot("hud-mining-xp-scale2");
 		clickButton(context, "+ New box");
+		context.waitTicks(3);
+		clickLabel(context, "Empty box");
 		context.waitTicks(10);
 		parkCursor(context);
 		context.getInput().typeChars("mining");

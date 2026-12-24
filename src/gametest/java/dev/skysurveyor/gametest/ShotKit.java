@@ -191,11 +191,6 @@ final class ShotKit {
 		parkCursor(context);
 	}
 
-	static void openDrop(ClientGameTestContext context, String row) {
-		click(context, child(child(up(label(row), 3), -1), 0), row + " dropdown");
-		context.waitTicks(5);
-	}
-
 	static Finder inList(String text) {
 		return r -> {
 			UIComponent list = lastRootChild().find(r);
@@ -203,12 +198,6 @@ final class ShotKit {
 			LabelComponent plain = findLabel(list, text);
 			return plain != null ? plain : findLabel(list, text + " (default)");
 		};
-	}
-
-	static void pick(ClientGameTestContext context, String row, String option) {
-		openDrop(context, row);
-		click(context, inList(option), option);
-		context.waitTicks(5);
 	}
 
 	static void clickLabel(ClientGameTestContext context, String text) {

@@ -60,7 +60,7 @@ final class FreshShots {
 		clickBox(context, "shaft");
 		context.waitTicks(10);
 		context.takeScreenshot("hud-shaft-box-scale2");
-		clickButton(context, "+ Add line");
+		clickButton(context, "+ Line");
 		context.waitTicks(10);
 		reveal(context, label("Shaft name"), "Shaft name");
 		hoverLabel(context, "Shaft name");
@@ -83,11 +83,6 @@ final class FreshShots {
 		openSettings(context, "In a shaft");
 		context.takeScreenshot("settings-shaft-scale2");
 		openHudEditor(context);
-		clickButton(context, "+ Preset");
-		context.waitTicks(5);
-		context.takeScreenshot("hud-preset-scale2");
-		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		context.waitTicks(5);
 		clickBox(context, null);
 		context.waitTicks(10);
 		context.takeScreenshot("hud-edit-box-scale2");
@@ -106,7 +101,7 @@ final class FreshShots {
 		UpgradeShots.rowsBuilt(context);
 		parkCursor(context);
 		context.takeScreenshot("progression-fresh-some-scale2");
-		if (has(context, label("Pays back"))) throw new AssertionError("the list shows w/ menus left to read");
+		if (has(context, label("▲ Pays back"))) throw new AssertionError("the list shows w/ menus left to read");
 		context.runOnClient(mc -> {
 			Gear gear = Surveyor.PROGRESSION.gear();
 			long now = System.currentTimeMillis();
@@ -121,7 +116,7 @@ final class FreshShots {
 		UpgradeShots.rowsBuilt(context);
 		parkCursor(context);
 		context.takeScreenshot("progression-fresh-done-scale2");
-		if (!has(context, label("Pays back"))) throw new AssertionError("every menu read and still no list");
+		if (!has(context, label("▲ Pays back"))) throw new AssertionError("every menu read and still no list");
 		if (!context.computeOnClient(mc -> Surveyor.PROGRESSION.gear().synced())) throw new AssertionError("not saved as synced");
 		context.setScreen(() -> null);
 	}
