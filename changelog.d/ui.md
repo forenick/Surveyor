@@ -17,3 +17,4 @@
 - Ready-made boxes are under `+ New box` in Edit HUD.
 - A slider for the size of alerts, the entry title and the shaft toast in Edit HUD.
 - HOTM planner chest without a line through the middle in packs that frame the slots.
+- Session review: an open session and the summary in chat say how far you were from your usual Coins / h, as luck and your play.
