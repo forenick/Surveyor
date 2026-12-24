@@ -1,0 +1,2 @@
+- Setup cost chart counts the slower Mining Speed Boost of less Mining Speed.
+- Fixed Recombobulator gains leaving out a Glacial or other reforge.

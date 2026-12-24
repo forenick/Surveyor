@@ -53,6 +53,17 @@ dependencies {
 }
 
 sourceSets.main.java.srcDir "$mcDir/main/java"
+// the website's calculator, not in the jar
+sourceSets {
+	web {
+		compileClasspath += main.compileClasspath + main.output
+		runtimeClasspath += main.runtimeClasspath + main.output
+	}
+	test {
+		compileClasspath += web.output
+		runtimeClasspath += web.output
+	}
+}
 
 processResources {
 	def values = [version: project.version, minecraft: mc, owo: mcProps.owo_range]
@@ -94,6 +105,8 @@ jar {
 [
 	report: ['Report', 'Reads a pasted Surveyor report and works its numbers out again'],
 	progression: ['ProgressionDump', 'Prints the Progression tab of a data folder as text'],
+	webCases: ['WebCases', 'Writes the gear sets and answers the website checks itself against'],
+	webSets: ['WebSetsTool', 'Works out the website\'s gear sets from a data folder'],
 	replay: ['Replay', 'Prints a recording as a timeline and checks it against what the game saw live'],
 ].each { name, tool ->
 	tasks.register(name, JavaExec) {

@@ -335,6 +335,26 @@ class ProgressionTest {
 	}
 
 	@Test
+	void muchLessSpeedAlsoSlowsABoostAtTheCap() {
+		YourNumbers now = r19();
+		assertEquals(4, now.get(NumberId.BOOST_TICKS));
+		YourNumbers little = StatMap.apply(now, Map.of("mining_speed", -100.0), r19Context(), GAME, DATA);
+		assertEquals(4, little.get(NumberId.BOOST_TICKS));
+		YourNumbers much = StatMap.apply(now, Map.of("mining_speed", -5000.0), r19Context(), GAME, DATA);
+		double stat = 120_000 / 11.0 - r19Context().boostGemSpeed() - 5000;
+		assertEquals(120_000 / (stat * GAME.boostX(3) + r19Context().boostGemSpeed()), much.get(NumberId.BOOST_TICKS), 1e-9);
+		YourNumbers weaker = StatMap.apply(now, Map.of("mining_speed", -4000.0, "msb_level", -1.0), r19Context(), GAME, DATA);
+		assertEquals(120_000 / ((stat + 1000) * GAME.boostX(2) + r19Context().boostGemSpeed()), weaker.get(NumberId.BOOST_TICKS), 1e-9);
+	}
+
+	@Test
+	void sharesNeverGoUnderZero() {
+		YourNumbers less = StatMap.apply(r19(), Map.of("gemstone_spread", -40.0, "pristine", -20.0), r19Context(), GAME, DATA);
+		assertEquals(0, less.get(NumberId.SPREAD));
+		assertEquals(0, less.get(NumberId.FLAWED));
+	}
+
+	@Test
 	void fortuneTakenOffInStepsAddsUp() {
 		Valued.Player p = new Valued.Player(mid(), GAME.start().withTunnel(null, 0, 50.0, null, null, null, null), PRICES, GAME, DATA, Rules.State.NONE);
 		Map<String, Double> one = Map.of("tunnel:mining_fortune", -50.0);
