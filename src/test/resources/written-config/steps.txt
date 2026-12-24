@@ -210,6 +210,154 @@ Cosmetics / Your nameplate = Glacite
   cosmetics.plate: "glacite"
 Cosmetics / Your nametag in F5 flipped
   cosmetics.ownTag: true
+Cosmetics / Hat = None
+Cosmetics / Hat = Gem Crown
+  wear.hat: "gemcrown"
+Cosmetics / Hat = Ice Crown
+  wear.hat: "icecrown"
+Cosmetics / Hat = Candle Crown
+  wear.hat: "candelabra"
+Cosmetics / Hat = Twelve Gem Halo
+  wear.hat: "gemhalo"
+Cosmetics / Hat = Backseat Miner
+  wear.hat: "driverrat"
+Cosmetics / Hat = Brain Freeze
+  wear.hat: "frozenhead"
+Cosmetics / Hat = Splitting Headache
+  wear.hat: "pickhead"
+Cosmetics / Hat = Littlefoot's Cousin
+  wear.hat: "rexhat"
+Cosmetics / Hat = Geomancer Hat
+  wear.hat: "geowizard"
+Cosmetics / Hat = Dwarven Heritage
+  wear.hat: "dwarfbeard"
+Cosmetics / Hat = Crystal Horns
+  wear.hat: "crystalhorns"
+Cosmetics / Hat = Lake Diver
+  wear.hat: "diver"
+Cosmetics / Hat = Frost Antlers
+  wear.hat: "iceantlers"
+Cosmetics / Hat = Smelter Goggles
+  wear.hat: "goggles"
+Cosmetics / Hat = Tunnel Ushanka
+  wear.hat: "ushanka"
+Cosmetics / Hat = Propeller Cap
+  wear.hat: "propeller"
+Cosmetics / Hat = Shaft Santa
+  wear.hat: "santalantern"
+Cosmetics / Back = None
+Cosmetics / Back = Crystal Wings
+  wear.back: "gemwings"
+Cosmetics / Back = Icicle Wings
+  wear.back: "icewings"
+Cosmetics / Back = Prospector Pack
+  wear.back: "prospectorpack"
+Cosmetics / Back = Someone's Home
+  wear.back: "minedoor"
+Cosmetics / Back = Canary Cage
+  wear.back: "canarycage"
+Cosmetics / Back = Split Geode
+  wear.back: "geode"
+Cosmetics / Back = Pickaxe Wings
+  wear.back: "pickwings"
+Cosmetics / Back = Gem Thruster
+  wear.back: "jetpack"
+Cosmetics / Back = Fossil Tail
+  wear.back: "bonetail"
+Cosmetics / Back = Long Scarf
+  wear.back: "longscarf"
+Cosmetics / Back = Lantern Pole
+  wear.back: "lanternpole"
+Cosmetics / Back = Long View
+  wear.back: "bigscope"
+Cosmetics / Back = Short Fuse
+  wear.back: "dynamite"
+Cosmetics / Pet = None
+Cosmetics / Pet = Theo
+  wear.pet: "theo"
+Cosmetics / Pet = Lil Lapis Corpse
+  wear.pet: "corpse_lapis"
+Cosmetics / Pet = Lil Umber Corpse
+  wear.pet: "corpse_umber"
+Cosmetics / Pet = Lil Tungsten Corpse
+  wear.pet: "corpse_tungsten"
+Cosmetics / Pet = Lil Vanguard Corpse
+  wear.pet: "corpse_vanguard"
+Cosmetics / Pet = Mole
+  wear.pet: "mole"
+Cosmetics / Pet = Canary
+  wear.pet: "canary"
+Cosmetics / Pet = Cinder
+  wear.pet: "cinder"
+Cosmetics / Pet = Lantern Bat
+  wear.pet: "lanternbat"
+Cosmetics / Pet = Shaft Rat
+  wear.pet: "shaftrat"
+Cosmetics / Pet = Ice Whelp
+  wear.pet: "icewhelp"
+Cosmetics / Pet = Bone Spine
+  wear.pet: "bonespine"
+Cosmetics / Pet = Lil Mammoth
+  wear.pet: "mammoth"
+Cosmetics / Pet = Pet Rock
+  wear.pet: "petrock"
+Cosmetics / Pet = Penguin
+  wear.pet: "penguin"
+Cosmetics / Pet = Shaft Cat
+  wear.pet: "shaftcat"
+Cosmetics / Pet = Night Owl
+  wear.pet: "snowowl"
+Cosmetics / Pet = Snow Pal
+  wear.pet: "snowpal"
+Cosmetics / Pet = Rough Gemhog
+  wear.pet: "hog1"
+Cosmetics / Pet = Flawed Gemhog
+  wear.pet: "hog2"
+Cosmetics / Pet = Fine Gemhog
+  wear.pet: "hog3"
+Cosmetics / Pet = Flawless Gemhog
+  wear.pet: "gemhog"
+Cosmetics / Pet = Perfect Gemhog
+  wear.pet: "hog5"
+Cosmetics / Around you = None
+Cosmetics / Around you = Gem Satellites
+  wear.around: "satellites"
+Cosmetics / Around you = Armillary
+  wear.around: "armillary"
+Cosmetics / Around you = Key Ring
+  wear.around: "keyring"
+Cosmetics / Around you = Three Lanterns
+  wear.around: "lanterns"
+Cosmetics / Around you = Restless Tools
+  wear.around: "toolring"
+Cosmetics / Under you = None
+Cosmetics / Under you = Compass Rose
+  wear.ground: "compassrose"
+Cosmetics / Under you = Gem Garden
+  wear.ground: "gemgarden"
+Cosmetics / Your gem = Amethyst
+Cosmetics / Your gem = Ruby
+  wear.gem: "ruby"
+Cosmetics / Your gem = Amber
+  wear.gem: "amber"
+Cosmetics / Your gem = Topaz
+  wear.gem: "topaz"
+Cosmetics / Your gem = Jade
+  wear.gem: "jade"
+Cosmetics / Your gem = Peridot
+  wear.gem: "peridot"
+Cosmetics / Your gem = Aquamarine
+  wear.gem: "aquamarine"
+Cosmetics / Your gem = Sapphire
+  wear.gem: "sapphire"
+Cosmetics / Your gem = Jasper
+  wear.gem: "jasper"
+Cosmetics / Your gem = Opal
+  wear.gem: "opal"
+Cosmetics / Your gem = Citrine
+  wear.gem: "citrine"
+Cosmetics / Your gem = Onyx
+  wear.gem: "onyx"
 Looks / Menu background highest
   looks.panels: 100
 Looks / Menu background lowest

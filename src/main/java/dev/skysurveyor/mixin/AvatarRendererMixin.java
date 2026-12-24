@@ -15,7 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.util.Guard;
 
-// only adds a badge, a plate and a title to a nametag vanilla already shows, a hidden one stays hidden
+// only adds to a nametag vanilla already shows, a hidden one stays hidden
+// pets and what's around a player too: the pose is at his feet here and doesn't turn with him
 @Mixin(AvatarRenderer.class)
 public abstract class AvatarRendererMixin {
 	// full descriptor, there are bridge methods with the same name
@@ -26,6 +27,7 @@ public abstract class AvatarRendererMixin {
 		Guard.run("nametag badge", () -> state.nameTag = Surveyor.BADGES.decorateNametag(state.nameTag, player.getUUID(),
 				player.getGameProfile().name()));
 		Guard.run("nametag look", () -> Surveyor.COSMETICS.mark(state, player.getUUID(), player.getGameProfile().name()));
+		Guard.run("outfit", () -> Surveyor.WEAR.mark(state, player.getUUID()));
 	}
 
 	@Inject(method = "submitNameDisplay(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;"
@@ -33,5 +35,6 @@ public abstract class AvatarRendererMixin {
 			at = @At("TAIL"), require = 0)
 	private void skysurveyor$look(AvatarRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
 		Guard.run("nametag look draw", () -> Surveyor.COSMETICS.draw(state, pose, collector, camera));
+		Guard.run("outfit draw", () -> Surveyor.WEAR.draw(state, pose, collector));
 	}
 }

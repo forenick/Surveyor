@@ -53,6 +53,7 @@ final class SettingsPreviews {
 
 	private static final int BACKGROUND_HEIGHT = 56;
 	private static final int TAG_LINE = 10;
+	private static final int WEAR_HEIGHT = 130;
 
 	static final class Drawn extends BaseUIComponent {
 		private final Painter painter;
@@ -103,6 +104,14 @@ final class SettingsPreviews {
 			case NAMETAG -> {
 				if (!settings.cosmetics().look().equals(Look.NONE)) nametag(out, settings.cosmetics().look(), font, width);
 				status(out, Surveyor.COSMETICS::lookStatus, font, width);
+			}
+			case WEAR -> {
+				space(out);
+				int wide = Math.min(width, ShaftPicture.WIDE);
+				out.add(new Drawn(wide, WEAR_HEIGHT, (graphics, x, y) -> {
+					ShaftPicture.paint(graphics, "sapphire", x, y, wide, WEAR_HEIGHT);
+					Surveyor.WEAR.preview(graphics, x, y, wide, WEAR_HEIGHT);
+				}));
 			}
 			case SERVER -> status(out, Surveyor.COSMETICS::deleteStatus, font, width);
 			case PORTAL -> {

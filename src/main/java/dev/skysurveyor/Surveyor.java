@@ -65,6 +65,7 @@ import dev.skysurveyor.skills.LiveSkills;
 import dev.skysurveyor.sound.LiveSounds;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.IoThread;
+import dev.skysurveyor.wear.LiveWear;
 
 public class Surveyor implements ClientModInitializer {
 	public static final String MOD_ID = "skysurveyor";
@@ -108,6 +109,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final ChangelogFeed CHANGELOG = new ChangelogFeed(VERSION);
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
 	public static final LiveCosmetics COSMETICS = new LiveCosmetics(SETTINGS, BADGES, Objects.requireNonNullElse(VERSION, "dev"));
+	public static final LiveWear WEAR = new LiveWear(() -> SETTINGS.get().wear().outfit());
 	public static final LiveLooks LOOKS = new LiveLooks(() -> SETTINGS.get().looks());
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);
 	public static final LiveRanOut RAN_OUT = new LiveRanOut(EFFECTS, Surveyor::inMines, () -> SETTINGS.get().mining().isEffectAlert(),

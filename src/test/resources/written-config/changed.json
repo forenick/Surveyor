@@ -155,6 +155,14 @@
     "ownTag": true,
     "plate": "glacite"
   },
+  "wear": {
+    "hat": "santalantern",
+    "back": "dynamite",
+    "pet": "hog5",
+    "around": "toolring",
+    "ground": "gemgarden",
+    "gem": "onyx"
+  },
   "calculator": {
     "typed": {
       "close_call": 0.0,

@@ -405,6 +405,14 @@ class ConfigFileTest {
 				    "unsent": false,
 				    "ownTag": false,
 				    "plate": "none"
+				  },
+				  "wear": {
+				    "hat": "none",
+				    "back": "none",
+				    "pet": "none",
+				    "around": "none",
+				    "ground": "none",
+				    "gem": "amethyst"
 				  }
 				}""", Files.readString(tmp.resolve("config.json")));
 	}

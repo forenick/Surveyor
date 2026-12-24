@@ -49,6 +49,7 @@ final class Hooks {
 	}
 
 	static void register() {
+		WEAR.register();
 		ClientTickEvents.END_CLIENT_TICK.register(Hooks::tick);
 		ClientLifecycleEvents.CLIENT_STARTED.register(Hooks::started);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> stopping());

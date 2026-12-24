@@ -7,13 +7,13 @@ public record Settings(MoneySettings money, JournalSettings journal, SummarySett
 		DevSettings dev, EntryTitleSettings entryTitle, WaypointSettings waypoints, CalculatorSettings calculator, BadgeSettings badges,
 		MiningSettings mining, SoundSettings sounds, TitleSettings titles, JournalLayout journalLayout,
 		LooksSettings looks, PortalSettings portal, SkillSettings skills, UpdateSettings updates, ScreenSettings screen,
-		CosmeticSettings cosmetics) {
+		CosmeticSettings cosmetics, WearSettings wear) {
 	public static final Settings DEFAULTS = new Settings(MoneySettings.DEFAULTS, JournalSettings.DEFAULTS, SummarySettings.DEFAULTS,
 			PersonalBestSettings.DEFAULTS, DevSettings.DEFAULTS, EntryTitleSettings.DEFAULTS,
 			WaypointSettings.DEFAULTS, CalculatorSettings.DEFAULTS, BadgeSettings.DEFAULTS, MiningSettings.DEFAULTS,
 			SoundSettings.DEFAULTS, TitleSettings.DEFAULTS, JournalLayout.DEFAULTS, LooksSettings.DEFAULTS,
 			PortalSettings.DEFAULTS, SkillSettings.DEFAULTS, UpdateSettings.DEFAULTS, ScreenSettings.DEFAULTS,
-			CosmeticSettings.DEFAULTS);
+			CosmeticSettings.DEFAULTS, WearSettings.DEFAULTS);
 
 	public Settings withMoney(MoneySettings value) {
 		return with(this, "money", value);
@@ -89,5 +89,9 @@ public record Settings(MoneySettings money, JournalSettings journal, SummarySett
 
 	public Settings withCosmetics(CosmeticSettings value) {
 		return with(this, "cosmetics", value);
+	}
+
+	public Settings withWear(WearSettings value) {
+		return with(this, "wear", value);
 	}
 }

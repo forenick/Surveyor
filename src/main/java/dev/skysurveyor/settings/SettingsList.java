@@ -2,8 +2,11 @@ package dev.skysurveyor.settings;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.NumberId;
@@ -38,6 +41,9 @@ import dev.skysurveyor.settings.SummarySettings.Position;
 import dev.skysurveyor.settings.SummarySettings.Show;
 import dev.skysurveyor.settings.SummarySettings.Style;
 import dev.skysurveyor.settings.UpdateSettings.Notice;
+import dev.skysurveyor.wear.Gem;
+import dev.skysurveyor.wear.Slot;
+import dev.skysurveyor.wear.Wearable;
 
 public final class SettingsList {
 	public record Section(String name, List<Setting> settings) {
@@ -120,7 +126,24 @@ public final class SettingsList {
 	public static final String SHOW_COSMETICS = "Show cosmetics";
 	public static final String YOUR_TITLE = "Your title";
 	public static final String YOUR_PLATE = "Your nameplate";
+	public static final String HAT = "Hat";
+	public static final String BACK_ITEM = "Back";
+	public static final String PET = "Pet";
+	public static final String AROUND_YOU = "Around you";
+	public static final String UNDER_YOU = "Under you";
+	public static final String YOUR_GEM = "Your gem";
 	public static final String DELETE_MY_DATA = "Delete my data";
+
+	private static Choice<String> wear(String name, String description, Slot slot, Function<WearSettings, String> get,
+			BiFunction<WearSettings, String, WearSettings> set) {
+		List<Option<String>> options = new ArrayList<>(List.of(new Option<>(Wearable.NONE, "None", "")));
+		for (Wearable wearable : Wearable.in(slot)) options.add(new Option<>(wearable.id, wearable.text, ""));
+		return new Choice<>(name, description, options, s -> get.apply(s.wear()), (s, v) -> s.withWear(set.apply(s.wear(), v)));
+	}
+
+	private static List<Option<Gem>> gems() {
+		return Arrays.stream(Gem.values()).map(gem -> new Option<>(gem, gem.text, "", gem.rgb)).toList();
+	}
 
 	// saved with the calculator's typed numbers, not in a section of its own
 	private static Number yellowUpTo(NumberId id, String name, String description, String line) {
@@ -398,7 +421,15 @@ public final class SettingsList {
 											"Everything Surveyor's server has about you.", "Delete", NO_COSMETICS))),
 							new Section("You", List.of(
 									new Toggle("Your nametag in F5", "Your own name, badge, nameplate and title.", "Your own name, badge, nameplate and title.",
-											s -> s.cosmetics().isOwnTag(), (s, v) -> s.withCosmetics(s.cosmetics().withOwnTag(v))))))),
+											s -> s.cosmetics().isOwnTag(), (s, v) -> s.withCosmetics(s.cosmetics().withOwnTag(v))))),
+							new Section("3D", List.of(
+									wear(HAT, "You see it in F5.", Slot.HAT, WearSettings::hat, WearSettings::withHat),
+									wear(BACK_ITEM, "You see it in F5.", Slot.BACK, WearSettings::back, WearSettings::withBack),
+									wear(PET, "You see it in F5.", Slot.PET, WearSettings::pet, WearSettings::withPet),
+									wear(AROUND_YOU, "You see it in F5.", Slot.AROUND, WearSettings::around, WearSettings::withAround),
+									wear(UNDER_YOU, "In F5, once you stand still for 10 seconds.", Slot.GROUND, WearSettings::ground, WearSettings::withGround),
+									new Choice<>(YOUR_GEM, "The colour of everything with a gem in it.", gems(),
+											s -> s.wear().gem(), (s, v) -> s.withWear(s.wear().withGem(v))))))),
 			new Category(LOOKS, "Looks", "painting", "Backgrounds, the highlight colour and the Christmas look.", List.of(
 					new Section("Colours", List.of(
 							new Number("Menu background", "How dark Surveyor's menus are.", "How dark Surveyor's menus are.", "%",
@@ -482,7 +513,7 @@ public final class SettingsList {
 
 	public enum Preview {
 		TOAST, BACKGROUND, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN,
-		NAMETAG, SERVER
+		NAMETAG, SERVER, WEAR
 	}
 
 	// the log settings stay: back at 7 days, the next start would delete logs the player kept
@@ -571,6 +602,7 @@ public final class SettingsList {
 			case CORPSE_WAYPOINTS -> Preview.CORPSE;
 			case READY_ALERT -> Preview.READY;
 			case YOUR_TITLE, YOUR_PLATE -> Preview.NAMETAG;
+			case HAT, BACK_ITEM, PET, AROUND_YOU, UNDER_YOU, YOUR_GEM -> Preview.WEAR;
 			case DELETE_MY_DATA -> Preview.SERVER;
 			case PITY_ALERT -> Preview.PITY;
 			case PORTAL_WAYPOINT -> Preview.PORTAL;

@@ -92,6 +92,7 @@ public class ScreenShots implements FabricClientGameTest {
 			if (wants("overlays")) OverlayShots.run(context);
 			if (wants("badges")) BadgeShots.run(context);
 			if (wants("cosmetics")) CosmeticsShots.run(context);
+			if (wants("wear")) WearShots.run(context);
 		}
 		if (wants("portal")) PortalShots.inWorld(context, world);
 		if (wants("leap")) LeapShots.run(context, world);
