@@ -1,0 +1,2 @@
+- Auto-log also runs in the Crystal Hollows, Deep Caverns and Golemforge.
+- Game logs also hold the zone you're in.

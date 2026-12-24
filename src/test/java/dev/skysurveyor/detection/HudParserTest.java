@@ -34,7 +34,7 @@ class HudParserTest {
 			"§f  §f§!",
 			"§f Late Winter 19t§f§z§fh",
 			"§3 §77:30am §3§3§y",
-			"§b §7 §bGlacite T§b§x§b§bunnels",
+			"§b §7 §bGlacite T§b§x§b§bunnels",
 			"§f      §f§w",
 			"§fCold: §b-1❄§b§v",
 			"§e§ewww.hypixel.ne§e§g§e§et");
@@ -71,6 +71,16 @@ class HudParserTest {
 		assertEquals("Mineshaft", tabList.area(SHAFT_TAB));
 		assertEquals("Golemforge", tabList.area(List.of("§r               §3§lInfo", "§b§lArea: §7Golemforge", "§r Server: §8mini7AJ")));
 		assertNull(tabList.area(List.of("§r               §3§lInfo")));
+	}
+
+	@Test
+	void zoneIsTheScoreboardsOwnText() {
+		assertEquals("Glacite Mineshafts", scoreboard.zone(SHAFT_SCOREBOARD));
+		assertEquals("Glacite Tunnels", scoreboard.zone(TUNNELS_SCOREBOARD));
+		assertEquals("Rampart's Quarry", scoreboard.zone(List.of("§b §7 §bRampart's§b§x§b§b Quarry")));
+		assertNull(scoreboard.zone(List.of("§7 §7 §7None§7§q")), "still loading");
+		assertNull(scoreboard.zone(List.of("§a §7  §b[MVP§c+§b] Steve_1's")), "a guest island names its owner");
+		assertNull(scoreboard.zone(List.of("§a §7 §7♲ §a[VIP§6+§a] Steve_1")), "an ironman guest island too");
 	}
 
 	@Test

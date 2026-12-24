@@ -22,6 +22,7 @@ import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.detection.ShaftEvent.StashTransfer;
 import dev.skysurveyor.detection.ShaftEvent.Supercraft;
+import dev.skysurveyor.detection.ShaftEvent.ZoneChanged;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.mining.TunnelMeter;
 
@@ -41,9 +42,12 @@ public final class OutsideMining {
 	private final TunnelMeter tunnel = new TunnelMeter(Journal.PAUSE_MILLIS);
 	private final Predicate<String> gemBlock;
 	private Owed owed;
+	private ZoneChanged zone;
+	// the zone of the last counted hit: by the time the Sacks message comes the player can be somewhere else
+	private ZoneChanged minedIn;
 
 	// mined before a session ended but not in a Sacks message yet: the next message goes to that session
-	private record Owed(Journal.Session session, long at, long minedAt, Map<String, Long> pristine) {
+	private record Owed(Journal.Session session, long at, long minedAt, Map<String, Long> pristine, ZoneChanged minedIn) {
 	}
 
 	public OutsideMining(TextPatterns patterns, BooleanSupplier inMiningArea, LongFunction<Journal.Session> session,
@@ -56,7 +60,12 @@ public final class OutsideMining {
 	}
 
 	public void onBlockHit(long now) {
-		if (clock.onBlockHit(now)) tunnel.onMined(now);
+		if (clock.onBlockHit(now)) mined(now);
+	}
+
+	private void mined(long now) {
+		tunnel.onMined(now);
+		minedIn = zone;
 	}
 
 	public void onBlockBreak(String block, int spread) {
@@ -64,7 +73,7 @@ public final class OutsideMining {
 	}
 
 	public void onSessionEnd(Journal.Session ended, long now) {
-		owed = clock.lastAt() > sacksAt ? new Owed(ended, now, clock.lastAt(), new LinkedHashMap<>(pristineSinceSacks)) : null;
+		owed = clock.lastAt() > sacksAt ? new Owed(ended, now, clock.lastAt(), new LinkedHashMap<>(pristineSinceSacks), minedIn) : null;
 	}
 
 	public long owedMinedAt() {
@@ -74,7 +83,7 @@ public final class OutsideMining {
 	public void onEvent(ShaftEvent event, long now) {
 		tunnel.onEvent(event, now);
 		if (clock.onEvent(event, now)) {
-			tunnel.onMined(now);
+			mined(now);
 			if (event instanceof PickaxeAbility used) tunnel.onAbility(used.ability());
 		}
 		switch (event) {
@@ -95,6 +104,7 @@ public final class OutsideMining {
 				if (!clock.inShaft()) add(crafted, craft.result());
 			}
 			case StashTransfer transfer -> transferAt = now;
+			case ZoneChanged moved -> zone = moved;
 			case SacksChanged sacks -> onSacks(sacks, now);
 			default -> {
 			}
@@ -167,7 +177,7 @@ public final class OutsideMining {
 		if (current == null) return;
 		long at = late != null ? late.at() : now;
 		listener.accept(new MiningEntry(MiningEntry.VERSION, current.id(), at, Collections.unmodifiableMap(new LinkedHashMap<>(items)), estimated,
-				null).withTunnel(counts));
+				null).withTunnel(counts).withZone(late != null ? late.minedIn() : minedIn));
 	}
 
 	private void emitTail(long now, Map<String, Long> pristine, Owed late) {

@@ -11,6 +11,7 @@ import dev.skysurveyor.detection.ShaftEvent.FossilEssence;
 import dev.skysurveyor.detection.ShaftEvent.PetOut;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
+import dev.skysurveyor.detection.ShaftEvent.ZoneChanged;
 
 // every world change starts a candidate shaft, so what comes in before it is confirmed still counts
 public final class ShaftTracker {
@@ -27,6 +28,8 @@ public final class ShaftTracker {
 	private List<Corpse> corpses = List.of();
 	private boolean inMiningArea;
 	private String area;
+	private String zone;
+	private ZoneChanged told;
 	private String lastBar;
 	private final TextPatterns patterns;
 	private boolean hitsKnown;
@@ -51,6 +54,10 @@ public final class ShaftTracker {
 		return area;
 	}
 
+	public String zone() {
+		return zone;
+	}
+
 	public Shaft current() {
 		return shaft != null && shaft.confirmed ? shaft : null;
 	}
@@ -67,6 +74,8 @@ public final class ShaftTracker {
 		corpses = List.of();
 		inMiningArea = false;
 		area = null;
+		zone = null;
+		told = null;
 		lastBar = null;
 	}
 
@@ -120,6 +129,9 @@ public final class ShaftTracker {
 			if (shaft != null) shaft.setCold(now, newCold);
 			listener.accept(new ColdChanged(newCold));
 		}
+		String newZone = scoreboard.zone(lines);
+		if (newZone != null) zone = newZone;
+		tellZone();
 	}
 
 	public void onTabList(long now, List<String> lines) {
@@ -128,6 +140,7 @@ public final class ShaftTracker {
 			inMiningArea = tabList.inMiningArea(lines);
 			area = tabList.area(lines);
 		}
+		tellZone();
 		if (tabList.inMineshaft(lines)) candidate(now).confirmed = true;
 		String line = pets.tabLine(lines);
 		if (line != null && !line.equals(petLine)) {
@@ -161,6 +174,15 @@ public final class ShaftTracker {
 		if (next.equals(pet)) return;
 		pet = next;
 		listener.accept(new PetOut(next));
+	}
+
+	// after a world change the zone shows before the tab list has the area, and alone it says nothing
+	private void tellZone() {
+		if (area == null) return;
+		ZoneChanged now = new ZoneChanged(area, zone);
+		if (now.equals(told)) return;
+		told = now;
+		listener.accept(now);
 	}
 
 	private Shaft candidate(long now) {

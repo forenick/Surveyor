@@ -23,6 +23,7 @@ import dev.skysurveyor.detection.ShaftEvent.Pristine;
 import dev.skysurveyor.detection.ShaftEvent.SacksChanged;
 import dev.skysurveyor.detection.ShaftEvent.StashTransfer;
 import dev.skysurveyor.detection.ShaftEvent.Supercraft;
+import dev.skysurveyor.detection.ShaftEvent.ZoneChanged;
 import dev.skysurveyor.detection.ShaftTracker;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.mining.MiningMeter;
@@ -54,6 +55,27 @@ class OutsideMiningTest {
 		assertEquals(Map.of("Glacite", 5196L, "Flawed Jade Gemstone", 810L, "Rough Jade Gemstone", 5370L), entry.items());
 		assertEquals(journal.activeSession(now).id(), entry.sessionId());
 		assertEquals(23_300, entry.at());
+	}
+
+	@Test
+	void aLineCarriesTheZoneOfItsLastHit() {
+		event(0, new ZoneChanged("Dwarven Mines", "Glacite Tunnels"));
+		hit(0);
+		hit(20_000);
+		event(21_000, new ZoneChanged("Dwarven Mines", "Dwarven Base Camp"));
+		sacks(23_300, 30, item("Glacite", 5196));
+
+		assertEquals("Dwarven Mines", mining.getFirst().area());
+		assertEquals("Glacite Tunnels", mining.getFirst().zone());
+	}
+
+	@Test
+	void aLineBeforeAnyZoneIsSavedWithoutOne() {
+		hit(0);
+		sacks(3_300, 30, item("Glacite", 5196));
+
+		assertNull(mining.getFirst().area());
+		assertNull(mining.getFirst().zone());
 	}
 
 	@Test

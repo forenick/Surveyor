@@ -23,6 +23,7 @@ import dev.skysurveyor.detection.ShaftEvent.RareDrop;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.detection.ShaftEvent.StashTransfer;
 import dev.skysurveyor.detection.ShaftEvent.WarpFailed;
+import dev.skysurveyor.detection.ShaftEvent.ZoneChanged;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalRun;
@@ -37,10 +38,11 @@ public final class RecordingReplay {
 	public static final Path RECORDINGS = Path.of("..", "Recordings");
 	private static final long SAME_TICK_MILLIS = 50;
 	static final String PET_SINCE = "0.30.0-alpha.95";
+	static final String ZONE_SINCE = "0.31.0-alpha.1";
 	private static final List<String> NO_PET = List.of("0.30.0-beta.1", "0.30.0-beta.2");
 	static final Map<Class<? extends ShaftEvent>, String> NEWER_EVENTS = Map.of(RareDrop.class, "0.25.0-alpha.16",
 			AbilityExpired.class, "0.26.0-alpha.1", WarpFailed.class, "0.26.0-alpha.21", FossilEssence.class, "0.26.0-alpha.22",
-			StashTransfer.class, "0.28.1-alpha.4", PetOut.class, PET_SINCE);
+			StashTransfer.class, "0.28.1-alpha.4", PetOut.class, PET_SINCE, ZoneChanged.class, ZONE_SINCE);
 	static final String SPAWN_RULE_SINCE = "0.28.1-alpha.4";
 	static final String EVERY_HIT_SINCE = "0.30.0-alpha.124";
 	private static final String BETA_WITHOUT_EVERY_HIT = "0.30.0-beta.3";

@@ -1,5 +1,6 @@
 # format: <place> = <tab area>[: <zone>, <zone>]
 # first match wins, so a place with zones sits above the one that takes the rest of its area
+# an entry saved without an area counts as the first place
 # Fossil Research Center and Deep Caverns unconfirmed, both from skyhanni
 Glacite Tunnels = Mineshaft
 Glacite Tunnels = Dwarven Mines: Glacite Tunnels, Dwarven Base Camp, Great Glacite Lake, Fossil Research Center

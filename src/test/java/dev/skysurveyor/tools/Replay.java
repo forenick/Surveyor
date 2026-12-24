@@ -20,6 +20,7 @@ import dev.skysurveyor.ability.AbilityTimer;
 import dev.skysurveyor.ability.BoostHold;
 import dev.skysurveyor.calc.FiestaText;
 import dev.skysurveyor.calc.FreezeClock;
+import dev.skysurveyor.data.MiningPlaces;
 import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.RecordingReplay;
 import dev.skysurveyor.detection.RecordingReplay.EntryRow;
@@ -31,6 +32,7 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.ColdChanged;
 import dev.skysurveyor.detection.ShaftEvent.Pristine;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
+import dev.skysurveyor.detection.ShaftEvent.ZoneChanged;
 import dev.skysurveyor.detection.ShaftTracker;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.effects.Consumable;
@@ -237,6 +239,11 @@ public final class Replay {
 			if (cold) line("cold " + changed.cold() + (shaftEnteredAt < 0 ? "" : ", " + Format.duration(now - shaftEnteredAt) + " inside"));
 			return;
 		}
+		if (event instanceof ZoneChanged moved) {
+			String place = MiningPlaces.defaults().place(moved.area(), moved.zone());
+			line(EventText.of(event) + (place == null ? "" : ", place " + place));
+			return;
+		}
 		line(EventText.of(event));
 	}
 
@@ -265,7 +272,8 @@ public final class Replay {
 	private void printMining(MiningEntry entry) {
 		flushPristine();
 		long items = entry.items().values().stream().mapToLong(Long::longValue).sum();
-		line((entry.estimated() ? "outside shafts, estimated tail: " : "outside shafts: ") + Format.number(items) + " items");
+		line((entry.estimated() ? "outside shafts, estimated tail: " : "outside shafts: ") + Format.number(items) + " items"
+				+ (entry.area() == null ? "" : ", " + entry.place(MiningPlaces.defaults()) + ", zone " + entry.zone()));
 	}
 
 	private void printMiningTotals() {

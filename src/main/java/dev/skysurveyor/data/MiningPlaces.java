@@ -31,6 +31,10 @@ public final class MiningPlaces {
 		return defaults;
 	}
 
+	public String withoutArea() {
+		return rules.isEmpty() ? null : rules.getFirst().place();
+	}
+
 	// null = not a mining place
 	public String place(String area, String zone) {
 		for (Rule rule : rules) {

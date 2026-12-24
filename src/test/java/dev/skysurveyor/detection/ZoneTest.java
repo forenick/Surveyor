@@ -1,0 +1,73 @@
+package dev.skysurveyor.detection;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.google.gson.JsonObject;
+import org.junit.jupiter.api.Test;
+
+import dev.skysurveyor.data.MiningPlaces;
+import dev.skysurveyor.detection.RecordingReplay.Feed;
+import dev.skysurveyor.detection.ShaftEvent.ZoneChanged;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+class ZoneTest {
+	private static final Path GOLEMFORGE = Path.of("src/test/resources/samples/golemforge-2026-12-08.jsonl");
+
+	@Test
+	void theCopperRunIsInTheGolemforge() throws IOException {
+		List<JsonObject> records = RecordingReplay.read(GOLEMFORGE);
+		List<ZoneChanged> zones = new ArrayList<>();
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+			if (event instanceof ZoneChanged moved) zones.add(moved);
+		}, null);
+		// the log's session came from a shaft the sample leaves out
+		feed.run().newSession(RecordingReplay.time(records.get(1)));
+		MiningPlaces places = MiningPlaces.defaults();
+		Map<String, Integer> hits = new LinkedHashMap<>();
+		long lastSacks = 0;
+		for (JsonObject record : records) {
+			feed.accept(record);
+			ShaftTracker tracker = feed.tracker();
+			switch (RecordingReplay.type(record)) {
+				case "block_hit" -> hits.merge(places.place(tracker.area(), tracker.zone()) + ", " + tracker.zone(), 1, Integer::sum);
+				case "chat" -> lastSacks = RecordingReplay.time(record);
+				default -> {
+				}
+			}
+		}
+
+		assertEquals(List.of(zone("Dwarven Mines", "Dwarven Base Camp"), zone("Golemforge", "Golemforge"), zone("Golemforge", "Golemheart Mine"),
+				zone("Golemforge", "Golemforge"), zone("Golemforge", "Copper Mine"), zone("Private Island", "Your Island"), zone("Golemforge", null),
+				zone("Golemforge", "Golemforge"), zone("Golemforge", "Copper Mine"), zone("Golemforge", "Golemforge")), zones);
+		assertEquals(Map.of("Golemforge, Golemheart Mine", 4, "Golemforge, Golemforge", 7, "Golemforge, Copper Mine", 594), hits);
+		assertNotNull(feed.run().activeSession(lastSacks), "a session ran, so only the area kept the copper out");
+		assertEquals(List.of(), feed.mining(), "mining outside the Dwarven Mines isn't counted yet");
+	}
+
+	@Test
+	void aZoneWaitsForTheAreaAndNoneKeepsTheLastOne() {
+		List<ShaftEvent> events = new ArrayList<>();
+		ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), events::add);
+		tracker.onWorldChange(0);
+		tracker.onScoreboard(10, List.of(" \ue067 Glacite Tunnels"));
+		assertEquals(List.of(), events);
+		tracker.onTabList(20, List.of("Area: Dwarven Mines"));
+		tracker.onScoreboard(30, List.of(" \ue067 None"));
+		tracker.onScoreboard(40, List.of(" \ue067 Great Glacite Lake"));
+		tracker.onWorldChange(50);
+		tracker.onTabList(60, List.of("Area: Dwarven Mines"));
+
+		assertEquals(List.of(zone("Dwarven Mines", "Glacite Tunnels"), zone("Dwarven Mines", "Great Glacite Lake"), zone("Dwarven Mines", null)), events);
+	}
+
+	private static ZoneChanged zone(String area, String zone) {
+		return new ZoneChanged(area, zone);
+	}
+}

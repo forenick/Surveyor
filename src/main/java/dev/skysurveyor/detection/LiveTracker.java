@@ -78,7 +78,7 @@ public final class LiveTracker {
 	}
 
 	public boolean inMiningPlace() {
-		return MiningPlaces.defaults().place(tracker.area(), null) != null;
+		return MiningPlaces.defaults().place(tracker.area(), tracker.zone()) != null;
 	}
 
 	public Pet pet() {
