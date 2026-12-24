@@ -114,7 +114,7 @@ public final class LiveProgression {
 			Map<String, Owned.Answer> answers = Owned.of(all, gear).all(Owned.Place.SHAFT, now);
 			Owned.Answer a = answers.get(id);
 			if (a.state() == Owned.State.HAS) from = a.have().tier();
-			gems = ProgressionList.gemsHad(all, answers, id, tier);
+			gems = PowerGems.had(all, answers, id, tier);
 		}
 		goal(new Goal(id, tier, now, 0, false, from, gems));
 	}

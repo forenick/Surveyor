@@ -145,10 +145,11 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		for (String id : upgrade.boosts()) {
 			Upgrade row = all.get(id);
 			Have have = mine.apply(id);
-			if (row == null || have.tier() < 0) continue;
-			Map<String, Double> up = row.recombStats(have.tier(), have.rarity());
+			if (row == null || have.tier() < 0 && have.stats() == null) continue;
+			// another reforge or gem in this row's place gets stronger too
+			Map<String, Double> up = have.tier() < 0 ? row.other(have.stats(), have.rarity(), have.rarity() + 1) : row.recombStats(have.tier(), have.rarity());
 			if (up == null) continue;
-			step(row.stats(have.tier(), have.rarity()), up).forEach((key, x) -> out.merge(key, x, Double::sum));
+			step(have.statsOf(row), up).forEach((key, x) -> out.merge(key, x, Double::sum));
 		}
 		return out;
 	}

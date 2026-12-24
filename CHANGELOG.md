@@ -4,57 +4,53 @@
 
 ## Unreleased
 
-### 0.30.0-alpha.188
-- Auto-log also runs in the Crystal Hollows, Deep Caverns and Golemforge.
-- Game logs also hold the zone you're in.
+### 0.30.0-alpha.191
+- Fixed Progression counting a Relic of Power with all 12 gems Perfect too low (reported by notwil on Discord).
 
-### 0.30.0-alpha.187
+### 0.30.0-alpha.190
+- Fixed the Setup cost chart showing cheap setups too high.
+- Fixed Recombobulator gains leaving out a Glacial or other reforge.
+
+## 0.30.0-beta.6 (2026-12-24)
+
+### Features
+- Changelog button in the journal: what's new in every version, with yours marked and a link to each on GitHub.
+- The button turns green and says Update when a new version is out. New versions in Settings picks if betas count.
+
+### Changes
 - Mine or skip shows after 5 spawns in total, Fiesta and normal ones together.
-
-### 0.30.0-alpha.186
-- Fixed the shaft line in chat sometimes coming without the corpses and the verdict.
-- Marks in the game log save your FPS.
-
-### 0.30.0-alpha.183
-- Both Christmas looks redrawn in cleaner pixel art on Surveyor's own dark box.
-- The village under the boxes is gone, and snow falls inside the boxes.
-
-### 0.30.0-alpha.180
-- New installs start on Insta-sell or NPC as Sell price. Yours stays what it is.
-
-### 0.30.0-alpha.179
-
-#### Calculator
 - One rare corpse drop no longer turns a new player's whole table red.
 - Spawns with a full gem sack or a skipped portal no longer count in your numbers.
 - A spawn after a skipped portal, or one you had already mined for before a restart, shows as not timed.
 - Shaft odds count every gem you spawn on, and go by the last block you mined.
+- Fortune and Pristine on Progression no longer count Glossy Gemstones and Refined Minerals in a Fiesta.
+- New installs start on Insta-sell or NPC as Sell price. Yours stays what it is.
+- Corpse boxes from Organ Donor pings only show on layouts where every corpse spot is known.
+- Both Christmas looks redrawn in cleaner pixel art, with snow inside the boxes and no village under them.
+- Names of your own sound files and session notes stay out of reports.
+- Auto-log also runs in the Crystal Hollows, Deep Caverns and Golemforge.
+- Game logs also hold the zone you're in.
+- Marks in the game log save your FPS.
+
+### Fixes
 - Fixed Extra corpse chance counting shafts you left before the corpse list showed.
 - Fixed Freeze in being minutes too low early in a shaft.
-
-#### Progression
-- Fortune and Pristine no longer count Glossy Gemstones and Refined Minerals in a Fiesta.
 - Fixed What to buy listing a step that adds 0, or stopping early with empty gem slots.
 - Fixed Stats & Equipment not updating gear that is in your loadout.
 - Fixed Powder using one HOTM tree for both shafts and spawning.
-
-#### Journal and coins
+- Fixed small errors in what Fortune steps and active consumables add on Progression.
 - Fixed eaten consumables sometimes missing from the costs (needs the Effects widget in the tab list).
 - Fixed an excluded Vanguard shaft keeping its sale in Coins.
 - Fixed Cold at exit showing 0 after a freeze.
 - Fixed settings, HUD and progression files that a power cut could empty.
 - Fixed journal, coin and XP lines getting lost when another program had the file open.
-
-#### HUD and alerts
-- Corpse boxes from Organ Donor pings only show on layouts where every corpse spot is known.
+- Fixed the shaft line in chat sometimes coming without the corpses and the verdict.
 - Fixed two corpses' pings sometimes boxing an empty spot.
-- Added a missing corpse spot in OPAL_1.
+- Fixed a missing corpse spot in OPAL_1.
 - Fixed the Pity stuck alert after skipping your own portal.
-- Fixed fossil blocks setting the Efficiency.
+- Fixed fossil blocks setting the Efficiency (suggested by gpotato458 on Discord).
 - Fixed an error with very long times in HUD texts.
-
-#### Bug reports
-- Names of your own sound files and session notes stay out of reports.
+- Fixed the Christmas look not starting or stopping at midnight while the game is open.
 - Fixed a report failing on a damaged game log.
 
 ## 0.30.0-beta.5 (2026-12-23)

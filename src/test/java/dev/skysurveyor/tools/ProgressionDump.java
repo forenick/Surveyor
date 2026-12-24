@@ -174,17 +174,17 @@ public final class ProgressionDump {
 		out.append("  ").append(String.join(", ", names)).append('\n');
 	}
 
-	private static JsonObject json(Path file) throws IOException {
+	static JsonObject json(Path file) throws IOException {
 		return JsonParser.parseString(Files.readString(file)).getAsJsonObject();
 	}
 
-	private static Map<String, String> map(JsonObject o, String key) {
+	static Map<String, String> map(JsonObject o, String key) {
 		Map<String, String> out = new HashMap<>();
 		if (o.has(key)) o.getAsJsonObject(key).entrySet().forEach(e -> out.put(e.getKey(), e.getValue().getAsString()));
 		return out;
 	}
 
-	private static <T> List<T> lines(Path file, Class<T> type) throws IOException {
+	static <T> List<T> lines(Path file, Class<T> type) throws IOException {
 		List<T> out = new ArrayList<>();
 		if (!Files.exists(file)) return out;
 		for (String line : Files.readAllLines(file)) {

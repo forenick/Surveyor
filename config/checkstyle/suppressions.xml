@@ -36,8 +36,6 @@
 	<suppress checks="CyclomaticComplexity" files="progression[\\/]ProgressionList\.java$" message="Complexity is 31\b"/>
 	<suppress checks="CyclomaticComplexity" files="progression[\\/]ProgressionList\.java$" message="Complexity is 38\b"/>
 	<suppress checks="CyclomaticComplexity" files="progression[\\/]SetupCost\.java$" message="Complexity is 23\b"/>
-	<suppress checks="CyclomaticComplexity" files="progression[\\/]StatMap\.java$" message="Complexity is 28\b"/>
-	<suppress checks="MethodLength" files="progression[\\/]StatMap\.java$" message="apply length is 93 lines\b"/>
 	<suppress checks="CyclomaticComplexity" files="report[\\/]LiveReport\.java$" message="Complexity is 21\b"/>
 	<suppress checks="CyclomaticComplexity" files="report[\\/]ReportText\.java$" message="Complexity is 23\b"/>
 	<suppress checks="CyclomaticComplexity" files="report[\\/]SessionView\.java$" message="Complexity is 26\b"/>

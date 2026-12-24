@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  Walk into a Glacite Mineshaft and Surveyor tells you if it's worth mining.<br>
+  Go into a Glacite Mineshaft and Surveyor tells you if it's worth mining.<br>
   It keeps a journal of every shaft you enter, and gets its numbers from them.
 </p>
 
@@ -252,6 +252,7 @@ Ideas go in a [feature idea](../../issues/new/choose).
 (MIT), see [NOTICE.md](NOTICE.md). Build it with `./gradlew build` (Java 25).
 
 ### Credits
-Made by [forenick](https://github.com/forenick).
+Made by [forenick](https://github.com/forenick). Surveyor contains AI-generated code. I decide what goes in and test
+every build in game. Contributors choose their own tools.
 
 Glossy Gemstone chance fix by [NotWilcode](https://github.com/NotWilcode).
