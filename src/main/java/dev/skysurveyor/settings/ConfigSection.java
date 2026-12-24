@@ -37,9 +37,11 @@ record ConfigSection<T>(String key, Class<T> type, Function<Settings, T> get, Bi
 			Settings::withPortal, false);
 	static final ConfigSection<SkillSettings> SKILLS = new ConfigSection<>("skills", SkillSettings.class, Settings::skills,
 			Settings::withSkills, true);
+	static final ConfigSection<UpdateSettings> UPDATES = new ConfigSection<>("updates", UpdateSettings.class, Settings::updates,
+			Settings::withUpdates, true);
 	// load order, new ones last
 	static final List<ConfigSection<?>> ALL = List.of(MONEY, JOURNAL, SUMMARY, PERSONAL_BESTS, DEV, ENTRY_TITLE, WAYPOINTS, CALCULATOR, BADGES,
-			MINING, SOUNDS, TITLES, JOURNAL_LAYOUT, LOOKS, PORTAL, SKILLS);
+			MINING, SOUNDS, TITLES, JOURNAL_LAYOUT, LOOKS, PORTAL, SKILLS, UPDATES);
 
 	boolean isDefault(Settings settings) {
 		return of(settings).equals(of(Settings.DEFAULTS));

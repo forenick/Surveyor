@@ -41,7 +41,7 @@ import dev.skysurveyor.screen.SettingsScreen;
 
 final class ShotKit {
 	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls",
-			"looks", "portal", "progression", "cooldown", "xp", "gemprice", "leap", "card", "guard");
+			"looks", "portal", "progression", "cooldown", "xp", "gemprice", "leap", "card", "guard", "changelog");
 	// without this a run at scale 3 or 4 passes and shoots nothing
 	private static final Set<String> SCALE_2_ONLY = Set.of("cooldown", "xp", "gemprice", "overlays", "badges");
 	private static final Set<String> SHOTS = groups();

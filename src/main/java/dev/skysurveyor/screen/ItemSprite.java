@@ -20,6 +20,7 @@ public final class ItemSprite {
 	public static final ItemSprite GOLDEN_PICKAXE = item("golden_pickaxe");
 	public static final ItemSprite EMERALD = item("emerald");
 	public static final ItemSprite ARMOR_STAND = item("armor_stand");
+	public static final ItemSprite BOOK = item("book");
 	public static final ItemSprite SPYGLASS = item("spyglass");
 	public static final ItemSprite UPGRADE = item("netherite_upgrade_smithing_template");
 	public static final ItemSprite COMMAND_BLOCK = cube("command_block_side", "command_block_front", "command_block_side");

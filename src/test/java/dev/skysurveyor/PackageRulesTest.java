@@ -161,6 +161,8 @@ class PackageRulesTest {
 		onlyTheseBreak(to(ROOT).and(from("mixin").negate()).and(use -> !use.live()),
 				"hud/EditHudScreen -> Surveyor",
 				"screen/CardScreen -> Surveyor",
+				"screen/ChangelogRows -> Surveyor",
+				"screen/ChangelogScreen -> Surveyor",
 				"screen/EntryTitleScreen -> Surveyor",
 				"screen/GroupPopup -> Surveyor",
 				"screen/GuideBoxes -> Surveyor",

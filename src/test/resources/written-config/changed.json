@@ -156,6 +156,9 @@
     "averageSpawn": "middle",
     "legacyCells": true
   },
+  "updates": {
+    "notice": "beta"
+  },
   "titles": {
     "texts": {
       "goal.title": "\u00266Done"

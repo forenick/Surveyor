@@ -13,6 +13,7 @@ import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.card.CardClipboard;
 import dev.skysurveyor.card.LiveOwnRank;
+import dev.skysurveyor.changelog.ChangelogFeed;
 import dev.skysurveyor.corpse.LiveCorpses;
 import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.debug.DebugOverlay;
@@ -95,6 +96,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing, ABILITY::view,
 			ABILITY::widgetMissing, DEPLOYABLES::view, GUIDE, SKILLS, PORTAL::ownLeft, ENTRY_COOLDOWN::left, SHAFT_EVENTS::current,
 			Surveyor::fiestaState, PROGRESSION, PROGRESSION_ROWS, VERSION);
+	public static final ChangelogFeed CHANGELOG = new ChangelogFeed(VERSION);
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
 	public static final LiveLooks LOOKS = new LiveLooks(() -> SETTINGS.get().looks());
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);

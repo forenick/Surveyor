@@ -6,12 +6,12 @@ import static dev.skysurveyor.settings.Records.with;
 public record Settings(MoneySettings money, JournalSettings journal, SummarySettings summary, PersonalBestSettings personalBests,
 		DevSettings dev, EntryTitleSettings entryTitle, WaypointSettings waypoints, CalculatorSettings calculator, BadgeSettings badges,
 		MiningSettings mining, SoundSettings sounds, TitleSettings titles, JournalLayout journalLayout,
-		LooksSettings looks, PortalSettings portal, SkillSettings skills) {
+		LooksSettings looks, PortalSettings portal, SkillSettings skills, UpdateSettings updates) {
 	public static final Settings DEFAULTS = new Settings(MoneySettings.DEFAULTS, JournalSettings.DEFAULTS, SummarySettings.DEFAULTS,
 			PersonalBestSettings.DEFAULTS, DevSettings.DEFAULTS, EntryTitleSettings.DEFAULTS,
 			WaypointSettings.DEFAULTS, CalculatorSettings.DEFAULTS, BadgeSettings.DEFAULTS, MiningSettings.DEFAULTS,
 			SoundSettings.DEFAULTS, TitleSettings.DEFAULTS, JournalLayout.DEFAULTS, LooksSettings.DEFAULTS,
-			PortalSettings.DEFAULTS, SkillSettings.DEFAULTS);
+			PortalSettings.DEFAULTS, SkillSettings.DEFAULTS, UpdateSettings.DEFAULTS);
 
 	public Settings withMoney(MoneySettings value) {
 		return with(this, "money", value);
@@ -75,5 +75,9 @@ public record Settings(MoneySettings money, JournalSettings journal, SummarySett
 
 	public Settings withSkills(SkillSettings value) {
 		return with(this, "skills", value);
+	}
+
+	public Settings withUpdates(UpdateSettings value) {
+		return with(this, "updates", value);
 	}
 }

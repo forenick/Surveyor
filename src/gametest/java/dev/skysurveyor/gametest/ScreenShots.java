@@ -57,6 +57,7 @@ public class ScreenShots implements FabricClientGameTest {
 			Surveyor.MONEY.refresh();
 			if (wants("journal")) JournalShots.perScale(context, scale);
 			if (wants("card")) CardShots.perScale(context, scale);
+			if (wants("changelog")) ChangelogShots.perScale(context, scale);
 			if (wants("stats")) StatsShots.perScale(context, scale);
 			if (wants("guide")) GuideShots.perScale(context, scale);
 			if (wants("progression")) ProgressionShots.perScale(context, scale);

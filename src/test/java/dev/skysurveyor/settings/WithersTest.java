@@ -30,7 +30,7 @@ class WithersTest {
 	private static final List<Record> RECORDS = List.of(MoneySettings.DEFAULTS, JournalSettings.DEFAULTS, SummarySettings.DEFAULTS,
 			PersonalBestSettings.DEFAULTS, DevSettings.DEFAULTS, EntryTitleSettings.DEFAULTS, WaypointSettings.DEFAULTS,
 			CalculatorSettings.DEFAULTS, BadgeSettings.DEFAULTS, MiningSettings.DEFAULTS, SoundSettings.DEFAULTS, TitleSettings.DEFAULTS,
-			JournalLayout.DEFAULTS, LooksSettings.DEFAULTS, PortalSettings.DEFAULTS, SkillSettings.DEFAULTS, Settings.DEFAULTS);
+			JournalLayout.DEFAULTS, LooksSettings.DEFAULTS, PortalSettings.DEFAULTS, SkillSettings.DEFAULTS, UpdateSettings.DEFAULTS, Settings.DEFAULTS);
 
 	private static final Map<String, Set<String>> WIDER = Map.of(
 			"MoneySettings.withOwnMetal", Set.of("ownMetal", "campfires", "consumables"),

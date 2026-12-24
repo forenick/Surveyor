@@ -718,7 +718,7 @@ public final class JournalScreen extends OwoScreen {
 		IconButton settings = IconButton.item(Component.literal("Settings"), ItemSprite.COMMAND_BLOCK, b -> minecraft.gui.setScreen(new SettingsScreen(this)));
 		IconButton editHud = IconButton.item(Component.literal("Edit HUD"), ItemSprite.ARMOR_STAND,
 				b -> minecraft.gui.setScreen(new EditHudScreen(this, Surveyor.HUD)));
-		return TopBar.build(font, width, this::tabs, List.of(settings, editHud));
+		return TopBar.build(font, width, this::tabs, List.of(ChangelogScreen.button(this), settings, editHud));
 	}
 
 	private List<ButtonComponent> tabs(boolean wip) {

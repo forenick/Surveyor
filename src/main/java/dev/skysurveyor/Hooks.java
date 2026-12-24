@@ -105,6 +105,7 @@ final class Hooks {
 	private static void started(Minecraft client) {
 		Guard.run("settings + prices start", () -> startFiles(client));
 		Guard.run("badges start", () -> BADGES.start(DataFolder.in(client.gameDirectory.toPath()), version()));
+		Guard.run("changelog start", () -> CHANGELOG.start(DataFolder.in(client.gameDirectory.toPath())));
 		Guard.run("journal start", () -> LIVE_JOURNAL.start(client));
 		Guard.run("hud start", () -> HUD.start(client));
 	}

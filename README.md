@@ -207,6 +207,7 @@ It downloads public lists and sends nothing about you. No API key, no account, n
 | api.eliteskyblock.com | lowest BINs (hysky.de when it's down) | every 30 min at most |
 | raw.githubusercontent.com | badge list | once per start |
 | | upgrade data | once a day |
+| | changelog | once per start, and when you open it |
 
 Prices only update while you mine or open a Surveyor screen. Every download goes through one file,
 [Net.java](src/main/java/dev/skysurveyor/util/Net.java).

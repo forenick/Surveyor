@@ -33,6 +33,7 @@ import dev.skysurveyor.settings.Setting.Unused;
 import dev.skysurveyor.settings.SummarySettings.Position;
 import dev.skysurveyor.settings.SummarySettings.Show;
 import dev.skysurveyor.settings.SummarySettings.Style;
+import dev.skysurveyor.settings.UpdateSettings.Notice;
 
 public final class SettingsList {
 	public record Section(String name, List<Setting> settings) {
@@ -352,7 +353,13 @@ public final class SettingsList {
 									(s, v) -> s.withCalculator(s.calculator().withSetting(NumberId.CLOSE_CALL, v, start(NumberId.CLOSE_CALL))), null, 0, NumberId.CLOSE_CALL),
 							yellowUpTo(NumberId.KEY_CLOSE_CALL, "Yellow up to, on keys", "The same for the key corpse columns.", "The same for the key corpse columns."),
 							level(NumberId.REFINED_MIND, "Your level from Doug's shop at the Carnival."),
-							level(NumberId.GLOSSY_FORTUNE, "Your level of the Scatha Shard attribute."))))),
+							level(NumberId.GLOSSY_FORTUNE, "Your level of the Scatha Shard attribute."))),
+					new Section("Changelog", List.of(
+							new Choice<>("New versions", "When the Changelog button says Update.", List.of(
+									new Option<>(Notice.AUTO, "Like yours", "Betas too while you play a beta."),
+									new Option<>(Notice.FULL, "Full versions", "Only for a full version."),
+									new Option<>(Notice.BETA, "Betas too", "For every new version.")),
+									s -> s.updates().notice(), (s, v) -> s.withUpdates(s.updates().withNotice(v))))))),
 			new Category(BADGES, "Badges", "spyglass", "Icons by the names of Surveyor's developer, contributors and respected miners.", List.of(
 							new Section("Badges", List.of(
 									new Choice<>("Badge place", "Where the badge goes.",
