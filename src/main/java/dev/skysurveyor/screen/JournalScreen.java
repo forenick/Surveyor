@@ -180,11 +180,6 @@ public final class JournalScreen extends OwoScreen {
 	private static final int STATS_RIGHT = 27;
 	private static final int STATS_NARROW = 560;
 	private static final int NARROW_BAR = KeptScroll.GUTTER;
-	private static final int BAR_PADDING = 4;
-	private static final int BAR_GAP = 4;
-	private static final int TAB_SLACK = 40;
-	private static final int LOGO = 16;
-	private static final String TITLE = "Surveyor /sv";
 	private static final int BAR_NAME = 62;
 	private static final int BAR_VALUE = 26;
 	private static final int BAR_ROW_GAP = 4;
@@ -687,7 +682,7 @@ public final class JournalScreen extends OwoScreen {
 		ButtonComponent back = PageBar.button(backText(), null, this::back);
 		bar.left(back);
 		bar.left(arrow("<", sessionIndex < sessions.size() - 1, () -> showSession(sessionIndex + 1)));
-		int room = bar.room() - fixedWidth(back) - 2 * PageBar.SQUARE - 5 * PageBar.GAP;
+		int room = bar.room() - TopBar.fixedWidth(back) - 2 * PageBar.SQUARE - 5 * PageBar.GAP;
 		int widest = sessions.stream().mapToInt(s -> font.width(sessionRange(s, room))).max().orElse(0);
 		LabelComponent date = label("§f" + sessionRange(sessions.get(sessionIndex), room));
 		date.horizontalSizing(Sizing.fixed(widest + 4));
@@ -720,56 +715,15 @@ public final class JournalScreen extends OwoScreen {
 	}
 
 	private FlowLayout topBar() {
-		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		bar.surface(PANEL);
-		bar.padding(Insets.of(BAR_PADDING));
-		bar.gap(BAR_GAP);
-		bar.verticalAlignment(VerticalAlignment.CENTER);
-		FlowLayout title = UIContainers.horizontalFlow(Sizing.fixed(LOGO + 3 + font.width(TITLE)), Sizing.content());
-		title.gap(3);
-		title.verticalAlignment(VerticalAlignment.CENTER);
-		title.margins(Insets.of(0, 0, 2, 8));
-		title.child(logo());
-		title.child(label("§f" + TITLE.replace("/sv", "§7/sv")));
-		List<ButtonComponent> tabs = tabs(true);
+		IconButton settings = IconButton.item(Component.literal("Settings"), ItemSprite.COMMAND_BLOCK, b -> minecraft.gui.setScreen(new SettingsScreen(this)));
 		IconButton editHud = IconButton.item(Component.literal("Edit HUD"), ItemSprite.ARMOR_STAND,
 				b -> minecraft.gui.setScreen(new EditHudScreen(this, Surveyor.HUD)));
-		IconButton settings = IconButton.item(Component.literal("§fSettings"), ItemSprite.COMMAND_BLOCK,
-				b -> minecraft.gui.setScreen(new SettingsScreen(this)));
-		settings.margins(Insets.left(6));
-		List<UIComponent> items = new ArrayList<>(tabs);
-		items.add(settings);
-		items.add(editHud);
-		if (barRoom(items) >= fixedWidth(title) + BAR_GAP) {
-			bar.child(title);
-		} else {
-			if (barRoom(items) < TAB_SLACK) {
-				tabs = tabs(false);
-				items = new ArrayList<>(tabs);
-				items.add(settings);
-				items.add(editHud);
-			}
-			if (barRoom(items) < TAB_SLACK) {
-				settings.text(Component.empty());
-				settings.tooltip(List.of(Component.literal("§fSettings")));
-				editHud.text(Component.empty());
-				editHud.tooltip(List.of(Component.literal("§fEdit HUD")));
-			}
-		}
-		tabs.forEach(bar::child);
-		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-		bar.child(settings);
-		bar.child(editHud);
-		return bar;
+		return TopBar.build(font, width, this::tabs, List.of(settings, editHud));
 	}
 
 	private List<ButtonComponent> tabs(boolean wip) {
 		return List.of(tabButton("Overview", Tab.OVERVIEW), tabButton("Stats", Tab.STATS), tabButton(wip ? "Calculator §7(WIP)" : "Calculator", Tab.GUIDE),
 				tabButton("Progression", Tab.PROGRESSION));
-	}
-
-	private UIComponent logo() {
-		return ItemSprite.SPYGLASS.component();
 	}
 
 	private void back() {
@@ -3066,12 +3020,6 @@ public final class JournalScreen extends OwoScreen {
 		return font.width(start) <= room ? start : day(session.start());
 	}
 
-	private int barRoom(List<UIComponent> items) {
-		int used = 2 * PADDING + 2 * BAR_PADDING + BAR_GAP * items.size();
-		for (UIComponent item : items) used += fixedWidth(item);
-		return width - used;
-	}
-
 	int statsLeftRoom() {
 		return columns().left() - 2 * COLUMN_PADDING;
 	}
@@ -3082,11 +3030,6 @@ public final class JournalScreen extends OwoScreen {
 
 	private int statsRightRoom() {
 		return columns().right() - 2 * COLUMN_PADDING;
-	}
-
-	private static int fixedWidth(UIComponent component) {
-		Insets margins = component.margins().get();
-		return component.horizontalSizing().get().value + margins.left() + margins.right();
 	}
 
 	private static String fine(double value) {
