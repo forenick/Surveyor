@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.GameData;
+import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.review.Line.Kind;
 import dev.skysurveyor.review.ReviewText.Part;
 import dev.skysurveyor.review.SessionReview.NotEnough;
@@ -21,8 +22,12 @@ class ReviewTextTest {
 	private static final double M = 1e6;
 
 	private static Reviewed review(Map<Line, Double> lines) {
+		return review(100 * M, lines);
+	}
+
+	private static Reviewed review(double usual, Map<Line, Double> lines) {
 		double difference = lines.values().stream().mapToDouble(Double::doubleValue).sum();
-		return new Reviewed(100 * M + difference, 100 * M, lines, Fiesta.State.FLASK, 5, 12_420);
+		return new Reviewed(usual + difference, usual, lines, Fiesta.State.FLASK, 5, 12_420);
 	}
 
 	private static ReviewText text(Map<Line, Double> lines) {
@@ -71,6 +76,27 @@ class ReviewTextTest {
 		ReviewText text = text(Map.of(Line.TYPES, 1.04 * M, Line.CHOICE, 1.03 * M, Line.TUNNEL, 1.03 * M));
 		assertEquals(List.of("Luck +1.1M", "Your play +1.0M", "Unexplained +1.0M"), rows(text));
 		assertEquals("§a3.1M / h §7above your usual", text.heading(false));
+	}
+
+	@Test
+	void headingIsTheShownRateMinusTheShownUsual() {
+		Reviewed review = review(124.28 * M, Map.of(Line.TYPES, -14.52 * M, Line.CHOICE, 4.01 * M, Line.TUNNEL, 1.07 * M));
+		assertEquals("114.8M", Coins.format(review.perHour()));
+		assertEquals("124.3M", Coins.format(review.usual()));
+		ReviewText text = ReviewText.of(review);
+		assertEquals("§c9.5M / h §7under your usual", text.heading(false));
+		assertEquals(-95, text.parts().stream().mapToLong(Part::amount).sum());
+	}
+
+	@Test
+	void aboutYourUsualWhenTheShownNumbersAreEqual() {
+		assertEquals("§7About your usual", ReviewText.of(review(99.96 * M, Map.of(Line.TYPES, 0.08 * M))).heading(false));
+	}
+
+	@Test
+	void aRateNotShownInMillionsRoundsTheDifferenceItself() {
+		assertEquals("§a0.1M / h §7above your usual", ReviewText.of(review(0.94 * M, Map.of(Line.TYPES, 0.12 * M))).heading(false));
+		assertEquals("§a1.0M / h §7above your usual", ReviewText.of(review(999.44 * M, Map.of(Line.TYPES, 0.98 * M))).heading(false));
 	}
 
 	@Test

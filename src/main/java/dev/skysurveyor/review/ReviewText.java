@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import dev.skysurveyor.calc.Fiesta;
+import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.review.Line.Kind;
 import dev.skysurveyor.review.SessionReview.NotEnough;
 import dev.skysurveyor.review.SessionReview.Reviewed;
@@ -87,7 +88,7 @@ public record ReviewText(long difference, List<Part> parts, List<Reason> reasons
 	public static ReviewText of(Reviewed review) {
 		List<Map.Entry<Line, Double>> lines = review.lines().entrySet().stream()
 				.sorted(Comparator.comparingDouble((Map.Entry<Line, Double> line) -> Math.abs(line.getValue())).reversed()).toList();
-		long difference = tenths(review.difference());
+		long difference = difference(review);
 		List<Part> parts = new ArrayList<>();
 		amounts(review, difference).forEach((kind, amount) -> parts.add(new Part(kind, amount, rows(lines, kind, amount))));
 		// what isn't explained goes last, whatever its size
@@ -95,6 +96,17 @@ public record ReviewText(long difference, List<Part> parts, List<Reason> reasons
 		List<Reason> reasons = lines.stream().filter(line -> Math.abs(line.getValue()) >= REASON).limit(MOST_REASONS)
 				.map(line -> new Reason(line.getKey(), tenths(line.getValue()))).toList();
 		return new ReviewText(difference, List.copyOf(parts), reasons);
+	}
+
+	// both rates stand above the heading, so it has to be what subtracting them gives
+	private static long difference(Reviewed review) {
+		String rate = Coins.format(review.perHour());
+		String usual = Coins.format(review.usual());
+		return rate.endsWith("M") && usual.endsWith("M") ? shownTenths(rate) - shownTenths(usual) : tenths(review.difference());
+	}
+
+	private static long shownTenths(String millions) {
+		return Math.round(Double.parseDouble(millions.substring(0, millions.length() - 1)) * 10);
 	}
 
 	// each rounded on its own, the one furthest from its rounded value takes what that leaves
