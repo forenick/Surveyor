@@ -129,5 +129,12 @@
   "screen": {
     "folded": false,
     "details": false
+  },
+  "cosmetics": {
+    "online": false,
+    "title": "none",
+    "unsent": false,
+    "ownTag": false,
+    "plate": "none"
   }
 }

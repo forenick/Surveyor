@@ -245,7 +245,11 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		}
 	}
 
-	record Action(String id, String name, String description, String line, String button) implements Setting {
+	record Action(String id, String name, String description, String line, String button, Unused unusedWhen) implements Setting {
+		public Action(String id, String name, String description, String line, String button) {
+			this(id, name, description, line, button, null);
+		}
+
 		public String line(Settings settings) {
 			return line;
 		}
@@ -260,10 +264,6 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 
 		public String defaultText() {
 			return "";
-		}
-
-		public Unused unusedWhen() {
-			return null;
 		}
 
 		public List<String> searchText() {

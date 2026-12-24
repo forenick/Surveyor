@@ -176,8 +176,8 @@ class SettingsListTest {
 
 	@Test
 	void categoryIdsAndOrder() {
-		assertEquals(List.of("money", "shaft", "mining", "journal", "badges", "looks", "dev"), SettingsList.CATEGORIES.stream().map(Category::id).toList());
-		assertEquals(List.of("Coins", "In a shaft", "Mining", "Journal", "Badges", "Looks", "Bug reports"),
+		assertEquals(List.of("money", "shaft", "mining", "journal", "badges", "cosmetics", "looks", "dev"), SettingsList.CATEGORIES.stream().map(Category::id).toList());
+		assertEquals(List.of("Coins", "In a shaft", "Mining", "Journal", "Badges", "Cosmetics", "Looks", "Bug reports"),
 				SettingsList.CATEGORIES.stream().map(Category::name).toList());
 		assertEquals(List.of("dev"), SettingsList.CATEGORIES.stream().filter(Category::apart).map(Category::id).toList());
 		assertEquals("Make a report", category(SettingsList.DEV).settings().getFirst().name());
@@ -201,7 +201,7 @@ class SettingsListTest {
 		for (Category c : SettingsList.CATEGORIES) c.settings().forEach(s -> all.add(s.name()));
 		for (String name : List.of("Ironman", "Gemstone Crystals", "Metal tier", "Keys", "Campfires", "Consumables", "Mine or skip", "Fossil waypoints",
 				"Leap landing", 				"Toast time", "Ability ready alert", "Hold your boost", "Pity stuck alert", "Effect ran out alert",
-				"Deployable alert", "Pause at Base Camp spawn", "Mining numbers from", "Yellow up to", "Badge place", "Make a report",
+				"Deployable alert", "Pause at Base Camp spawn", "Mining numbers from", "Yellow up to", "Badge place", "Show cosmetics", "Your title", "Delete my data", "Make a report",
 				"Game logs folder", "Auto-log", "Keep game logs", "Developer log", "Log screens", "Debug overlay")) {
 			assertTrue(all.contains(name), name);
 			assertNotNull(SettingsList.info(named(name)), name);

@@ -148,6 +148,13 @@
     "folded": false,
     "details": false
   },
+  "cosmetics": {
+    "online": true,
+    "title": "surveyor",
+    "unsent": true,
+    "ownTag": true,
+    "plate": "glacite"
+  },
   "calculator": {
     "typed": {
       "close_call": 0.0,

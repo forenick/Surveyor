@@ -2,17 +2,26 @@ package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import io.wispforest.owo.ui.base.BaseUIComponent;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.OwoUIGraphics;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.User;
 import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.ability.BoostHold;
 import dev.skysurveyor.ability.LiveAbility;
+import dev.skysurveyor.cosmetics.LiveCosmetics;
+import dev.skysurveyor.cosmetics.Look;
+import dev.skysurveyor.cosmetics.Plate;
+import dev.skysurveyor.cosmetics.PlateText;
+import dev.skysurveyor.cosmetics.Title;
 import dev.skysurveyor.deployable.DeployableAlert;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.effects.RanOutAlert;
@@ -43,6 +52,7 @@ final class SettingsPreviews {
 	}
 
 	private static final int BACKGROUND_HEIGHT = 56;
+	private static final int TAG_LINE = 10;
 
 	static final class Drawn extends BaseUIComponent {
 		private final Painter painter;
@@ -90,6 +100,11 @@ final class SettingsPreviews {
 			case LOOKS -> looks(out, settings.looks(), font, width);
 			case READY -> alert(out, settings.mining().isReadyAlert(),
 					LiveAbility.readyText("Mining Speed Boost", settings.titles()), font, width);
+			case NAMETAG -> {
+				if (!settings.cosmetics().look().equals(Look.NONE)) nametag(out, settings.cosmetics().look(), font, width);
+				status(out, Surveyor.COSMETICS::lookStatus, font, width);
+			}
+			case SERVER -> status(out, Surveyor.COSMETICS::deleteStatus, font, width);
 			case PORTAL -> {
 				if (!settings.portal().isShow()) break;
 				space(out);
@@ -113,6 +128,38 @@ final class SettingsPreviews {
 			graphics.fill(x + half + 2, y + 6, x + wide - 6, y + 32, looks.boxColour());
 			graphics.text(font, "§7Shafts: §f8", x + half + 5, y + 9, 0xFFFFFFFF, true);
 			graphics.text(font, "§7Spawn: §f1m 32s", x + half + 5, y + 20, 0xFFFFFFFF, true);
+		}));
+	}
+
+	private static void nametag(List<UIComponent> out, Look look, Font font, int width) {
+		space(out);
+		User user = Minecraft.getInstance().getUser();
+		Component name = CardScreen.nameTag(user.getName(), Surveyor.ownRank(user.getProfileId()), Surveyor.BADGES.list().byUuid(user.getProfileId()), null);
+		out.add(new Drawn(width, 2 * TAG_LINE + 2, (graphics, x, y) -> {
+			int middle = x + width / 2;
+			if (look.title() != Title.NONE) tagLine(graphics, font, LiveCosmetics.line(look.title()), middle, y + 1);
+			if (look.plate() == Plate.NONE) tagLine(graphics, font, name, middle, y + 1 + TAG_LINE);
+			else {
+				int left = middle - font.width(name) / 2;
+				graphics.text(font, PlateText.tag(look.plate(), font.width(name)), left, y + 1 + TAG_LINE, 0xFFFFFFFF, false);
+				graphics.text(font, name, left, y + 1 + TAG_LINE, 0xFFFFFFFF, false);
+			}
+		}));
+	}
+
+	private static void tagLine(OwoUIGraphics graphics, Font font, Component text, int middle, int y) {
+		int wide = font.width(text);
+		int left = middle - wide / 2;
+		graphics.fill(left - 1, y - 1, left + wide, y + 9, TITLE_BACK);
+		graphics.text(font, text, left, y, 0xFFFFFFFF, false);
+	}
+
+	// read every frame, the answer comes from another thread
+	private static void status(List<UIComponent> out, Supplier<String> status, Font font, int width) {
+		space(out);
+		out.add(new Drawn(width, 10, (graphics, x, y) -> {
+			String now = status.get();
+			if (now != null) graphics.text(font, now, x, y + 1, 0xFFFFFFFF, true);
 		}));
 	}
 

@@ -1,7 +1,10 @@
 package dev.skysurveyor.mixin;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.util.Guard;
 
-// only adds a badge to a nametag vanilla already shows, a hidden one stays hidden
+// only adds a badge, a plate and a title to a nametag vanilla already shows, a hidden one stays hidden
 @Mixin(AvatarRenderer.class)
 public abstract class AvatarRendererMixin {
 	// full descriptor, there are bridge methods with the same name
@@ -22,5 +25,13 @@ public abstract class AvatarRendererMixin {
 		if (!(entity instanceof Player player)) return;
 		Guard.run("nametag badge", () -> state.nameTag = Surveyor.BADGES.decorateNametag(state.nameTag, player.getUUID(),
 				player.getGameProfile().name()));
+		Guard.run("nametag look", () -> Surveyor.COSMETICS.mark(state, player.getUUID(), player.getGameProfile().name()));
+	}
+
+	@Inject(method = "submitNameDisplay(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;"
+			+ "Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
+			at = @At("TAIL"), require = 0)
+	private void skysurveyor$look(AvatarRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
+		Guard.run("nametag look draw", () -> Surveyor.COSMETICS.draw(state, pose, collector, camera));
 	}
 }
