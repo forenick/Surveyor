@@ -24,7 +24,7 @@ final class CosmeticsSync {
 	static final long LOGIN_AGAIN = 90L * 24 * 60 * 60_000;
 
 	enum State {
-		NOTHING, SAVING, SAVED, LATER, REFUSED, NO_LOGIN, DELETING, DELETED, NOT_DELETED
+		NOTHING, SAVING, SAVED, LATER, REFUSED, LOCKED, NO_LOGIN, DELETING, DELETED, NOT_DELETED
 	}
 
 	interface Store {
@@ -102,10 +102,10 @@ final class CosmeticsSync {
 		} catch (CosmeticsApi.TurnedOff e) {
 			state = State.NOTHING;
 		} catch (Net.BadStatus e) {
+			State answer = e.status() == 403 ? State.LOCKED : e.status() == 400 ? State.REFUSED : State.LATER;
 			// asking again gives the same answer
-			boolean never = e.status() == 400 || e.status() == 403;
-			if (never) refused = look;
-			failed(never ? State.REFUSED : State.LATER, e);
+			if (answer != State.LATER) refused = look;
+			failed(answer, e);
 		} catch (IOException e) {
 			failed(State.LATER, e);
 		}

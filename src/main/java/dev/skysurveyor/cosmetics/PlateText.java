@@ -8,39 +8,41 @@ import net.minecraft.resources.Identifier;
 
 // a plate is text in a font of its own: letters as wide as the name, then a step back to where the name starts,
 // so it goes wherever text goes
-public final class PlateText {
+final class PlateText {
 	private static final int TILE = 16;
 	private static final int TAG = 0xE100;
 	private static final int LINE = 0xE120;
+	private static final int NEXT_TILE = 0x40;
 	private static final int BACK = 0xE200;
 	private static final int FORWARD = 0xE210;
 	private static final int STEPS = 10;
-	private static final int TAG_ROOM = 5;
-	private static final int LINE_ROOM = 3;
+	static final int TAG_ROOM = 5;
+	static final int LINE_ROOM = 3;
 
 	private PlateText() {
 	}
 
 	// width is what the font says, with the empty column after the last letter
-	static String tag(int width) {
-		return letters(TAG, TAG_ROOM, width - 1 + 2 * TAG_ROOM);
+	static String tag(int width, int tiles) {
+		return letters(TAG, TAG_ROOM, width - 1 + 2 * TAG_ROOM, tiles);
 	}
 
 	// 9 high, a tenth row would touch the next line of chat
 	// its room pushes the rest of the line aside, a space alone is too narrow in some fonts
-	static String line(int width) {
-		return step(FORWARD, LINE_ROOM) + letters(LINE, LINE_ROOM, width - 1 + 2 * LINE_ROOM);
+	static String line(int width, int tiles) {
+		return step(FORWARD, LINE_ROOM) + letters(LINE, LINE_ROOM, width - 1 + 2 * LINE_ROOM, tiles);
 	}
 
 	static String afterLine() {
 		return step(FORWARD, LINE_ROOM);
 	}
 
-	private static String letters(int row, int room, int width) {
+	private static String letters(int row, int room, int width, int tiles) {
 		StringBuilder out = new StringBuilder();
 		out.append(step(BACK, room));
 		letter(out, row);
-		for (int left = width - 2; left > 0; left -= TILE) letter(out, row + Math.min(left, TILE));
+		int tile = 0;
+		for (int left = width - 2; left > 0; left -= TILE) letter(out, row + tile++ % tiles * NEXT_TILE + Math.min(left, TILE));
 		letter(out, row + TILE + 1);
 		out.append(step(BACK, width - room));
 		return out.toString();
@@ -60,16 +62,16 @@ public final class PlateText {
 		return out.toString();
 	}
 
-	public static MutableComponent tag(Plate plate, int width) {
-		return text(plate, tag(width), Style.EMPTY);
+	static MutableComponent tag(Plate plate, int width) {
+		return text(plate, tag(width, plate.tiles), Style.EMPTY);
 	}
 
 	// keeps the hover and click of the name, or the plate would take them away
-	public static MutableComponent line(Plate plate, int width, Style name) {
-		return text(plate, line(width), name);
+	static MutableComponent line(Plate plate, int width, Style name) {
+		return text(plate, line(width, plate.tiles), name);
 	}
 
-	public static MutableComponent afterLine(Plate plate) {
+	static MutableComponent afterLine(Plate plate) {
 		return text(plate, afterLine(), Style.EMPTY);
 	}
 

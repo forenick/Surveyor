@@ -106,6 +106,7 @@ final class CosmeticsShots {
 		BadgeShots.chatShots(context, "-plates", SCALES);
 		BadgeShots.tabShots(context, "-plates", SCALES);
 		setScale(context, 2);
+		drawnPlates(context, players);
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCosmetics(s.cosmetics().withOnline(false))));
 		context.waitTicks(3);
 		context.takeScreenshot("cosmetics-nametags-off");
@@ -119,16 +120,34 @@ final class CosmeticsShots {
 		});
 	}
 
+	// each one on the player in front of you and the one that sneaks, in chat and in the tab list
+	private static void drawnPlates(ClientGameTestContext context, List<Someone> players) {
+		for (Plate plate : Plate.values()) {
+			if (plate == Plate.NONE || plate == Plate.GLACITE) continue;
+			String name = "-" + plate.id.replace('_', '-');
+			context.runOnClient(mc -> Surveyor.COSMETICS.looks(new LookList(List.of(new LookList.Player(BADGED, "Prinses", new Look(Title.SURVEYOR, plate)),
+					new LookList.Player(players.get(1).uuid(), "TunnelRat42", new Look(Title.NONE, plate)),
+					new LookList.Player(players.get(2).uuid(), "NoTitle", new Look(Title.NONE, plate)),
+					new LookList.Player(players.get(3).uuid(), "BehindStone", new Look(Title.NONE, plate))))));
+			// drawn on another thread
+			context.waitTicks(60);
+			context.takeScreenshot("cosmetics-nametags" + name);
+			BadgeShots.chatShots(context, name, SCALES);
+			BadgeShots.tabShots(context, name, SCALES);
+			setScale(context, 2);
+		}
+	}
+
 	private static void own(ClientGameTestContext context) {
 		context.runOnClient(mc -> {
-			Surveyor.SETTINGS.change(s -> s.withCosmetics(s.cosmetics().withOnline(true).onServer(new Look(Title.SURVEYOR, Plate.GLACITE), mc.player.getUUID(), System.currentTimeMillis())));
+			Surveyor.SETTINGS.change(s -> s.withCosmetics(s.cosmetics().withOnline(true).onServer(new Look(Title.SURVEYOR, Plate.SURVEYOR), mc.player.getUUID(), System.currentTimeMillis())));
 			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 			mc.player.setXRot(0);
 		});
 		context.waitTicks(5);
 		context.takeScreenshot("cosmetics-own-off");
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCosmetics(s.cosmetics().withOwnTag(true))));
-		context.waitTicks(5);
+		context.waitTicks(60);
 		context.takeScreenshot("cosmetics-own");
 		context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
 		context.waitTicks(5);
@@ -150,7 +169,7 @@ final class CosmeticsShots {
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCosmetics(CosmeticSettings.DEFAULTS)));
 		openSettings(context, "Cosmetics");
 		context.takeScreenshot("cosmetics-settings-off-scale" + scale);
-		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCosmetics(s.cosmetics().withOnline(true).withTitle(Title.SURVEYOR).withPlate(Plate.GLACITE))));
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCosmetics(s.cosmetics().withOnline(true).withTitle(Title.SURVEYOR).withPlate(Plate.SURVEYOR))));
 		openSettings(context, SettingsList.YOUR_PLATE);
 		context.waitTicks(80);
 		context.takeScreenshot("cosmetics-settings-plate-scale" + scale);

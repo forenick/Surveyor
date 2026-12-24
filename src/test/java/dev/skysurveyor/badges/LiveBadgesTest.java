@@ -58,28 +58,37 @@ class LiveBadgesTest {
 			}
 
 			@Override
-			public Around behind(String name, Component drawn) {
+			public Around behind(String name, Component drawn, Style style, boolean chat) {
 				return name.equals(plated) ? new Around(Component.literal("<" + drawn.getString() + ">"), Component.literal("|")) : null;
 			}
 		};
 	}
 
 	@Test
-	void aPlateGoesRightInFrontOfTheNameAtEveryBadgePlace() {
+	void aPlateGoesBehindLevelRankNameAndBadge() {
 		for (LiveBadges at : List.of(badges, front, beforeName)) at.plates(platesFor("Prinses"));
 		Component line = prinsesLine("Prinses");
-		assertEquals("[338] α [MVP+] <Prinses>Prinses| [ ]: fiesta flask", badges.decorate(line).getString());
-		assertEquals("[ ] [338] α [MVP+] <Prinses>Prinses|: fiesta flask", front.decorate(line).getString());
-		assertEquals("[338] α [MVP+] [ ] <Prinses>Prinses|: fiesta flask", beforeName.decorate(line).getString());
+		assertEquals("<[338] α [MVP+] Prinses [ ]>[338] α [MVP+] Prinses [ ]|: fiesta flask", badges.decorate(line).getString());
+		assertEquals("<[338] α [MVP+] Prinses[ ] >[ ] [338] α [MVP+] Prinses|: fiesta flask", front.decorate(line).getString());
+		assertEquals("<[338] α [MVP+] Prinses[ ] >[338] α [MVP+] [ ] Prinses|: fiesta flask", beforeName.decorate(line).getString());
 	}
 
 	@Test
 	void aPlateWithoutABadge() {
 		front.plates(platesFor("Someone"));
-		assertEquals("[338] α [MVP+] <Someone>Someone|: fiesta flask", front.decorate(prinsesLine("Someone")).getString());
+		assertEquals("<[338] α [MVP+] Someone>[338] α [MVP+] Someone|: fiesta flask", front.decorate(prinsesLine("Someone")).getString());
 		Component other = prinsesLine("Nobody");
 		assertSame(other, front.decorate(other));
-		assertEquals("§8[§3266§8] <§8§b§lSomeone>§8§b§lSomeone|", front.decorateTab(Component.literal("§8[§3266§8] §b§lSomeone")).getString());
+		assertEquals("<§8[§3266§8] §b§lSomeone>§8[§3266§8] §b§lSomeone|", front.decorateTab(Component.literal("§8[§3266§8] §b§lSomeone")).getString());
+	}
+
+	@Test
+	void aPlateLeavesTheChannelAndTheMessageAlone() {
+		badges.plates(platesFor("Prinses"));
+		front.plates(platesFor("Prinses"));
+		assertEquals("Guild > <[MVP+] Prinses [Officer] [ ]>[MVP+] Prinses [ ] [Officer]|: 7 lapis",
+				badges.decorate(Component.literal("Guild > [MVP+] Prinses [Officer]: 7 lapis")).getString());
+		assertEquals("[ ] From <[MVP+] Prinses>[MVP+] Prinses|: hi", front.decorate(Component.literal("From [MVP+] Prinses: hi")).getString());
 	}
 
 	@Test

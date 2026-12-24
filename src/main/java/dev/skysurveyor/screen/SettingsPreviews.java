@@ -20,7 +20,6 @@ import dev.skysurveyor.ability.LiveAbility;
 import dev.skysurveyor.cosmetics.LiveCosmetics;
 import dev.skysurveyor.cosmetics.Look;
 import dev.skysurveyor.cosmetics.Plate;
-import dev.skysurveyor.cosmetics.PlateText;
 import dev.skysurveyor.cosmetics.Title;
 import dev.skysurveyor.deployable.DeployableAlert;
 import dev.skysurveyor.effects.Consumable;
@@ -135,15 +134,17 @@ final class SettingsPreviews {
 		space(out);
 		User user = Minecraft.getInstance().getUser();
 		Component name = CardScreen.nameTag(user.getName(), Surveyor.ownRank(user.getProfileId()), Surveyor.BADGES.list().byUuid(user.getProfileId()), null);
-		out.add(new Drawn(width, 2 * TAG_LINE + 2, (graphics, x, y) -> {
+		int above = look.plate().above();
+		out.add(new Drawn(width, 2 * TAG_LINE + 2 + 2 * above, (graphics, x, y) -> {
 			int middle = x + width / 2;
-			if (look.title() != Title.NONE) tagLine(graphics, font, LiveCosmetics.line(look.title()), middle, y + 1);
-			if (look.plate() == Plate.NONE) tagLine(graphics, font, name, middle, y + 1 + TAG_LINE);
+			int line = y + 1 + TAG_LINE + above;
+			if (look.plate() == Plate.NONE) tagLine(graphics, font, name, middle, line);
 			else {
 				int left = middle - font.width(name) / 2;
-				graphics.text(font, PlateText.tag(look.plate(), font.width(name)), left, y + 1 + TAG_LINE, 0xFFFFFFFF, false);
-				graphics.text(font, name, left, y + 1 + TAG_LINE, 0xFFFFFFFF, false);
+				Surveyor.COSMETICS.drawPlate(graphics, look.plate(), font.width(name), left, line);
+				graphics.text(font, name, left, line, 0xFFFFFFFF, false);
 			}
+			if (look.title() != Title.NONE) tagLine(graphics, font, LiveCosmetics.line(look.title()), middle, line - TAG_LINE - above);
 		}));
 	}
 

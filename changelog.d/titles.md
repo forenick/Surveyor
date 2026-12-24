@@ -1,3 +1,4 @@
 - Cosmetics: pick a title above your name and a nameplate behind it, other players with Surveyor see them (Settings, Cosmetics). Off by default, and `Delete my data` takes everything off our server.
-- Nameplates also show in chat and the tab list.
+- Animated nameplates: First In, Grave Tide, Overgrown, Heart of the Mountain, The Crown and The Old One, each for one very hard milestone.
+- In chat and the tab list a nameplate goes behind level, rank and name.
 - `Your nametag in F5` shows your own name, badge, nameplate and title (Settings, Cosmetics).

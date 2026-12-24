@@ -208,6 +208,20 @@ Cosmetics / Your title = Surveyor
 Cosmetics / Your nameplate = None
 Cosmetics / Your nameplate = Glacite
   cosmetics.plate: "glacite"
+Cosmetics / Your nameplate = The Surveyor
+  cosmetics.plate: "surveyor"
+Cosmetics / Your nameplate = First In
+  cosmetics.plate: "first_in"
+Cosmetics / Your nameplate = Grave Tide
+  cosmetics.plate: "grave_tide"
+Cosmetics / Your nameplate = Overgrown
+  cosmetics.plate: "overgrown"
+Cosmetics / Your nameplate = Heart of the Mountain
+  cosmetics.plate: "mountain"
+Cosmetics / Your nameplate = The Crown
+  cosmetics.plate: "crown"
+Cosmetics / Your nameplate = The Old One
+  cosmetics.plate: "old_one"
 Cosmetics / Your nametag in F5 flipped
   cosmetics.ownTag: true
 Looks / Menu background highest
