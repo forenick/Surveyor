@@ -579,6 +579,22 @@ class ProgressionListTest {
 	}
 
 	@Test
+	void theGemsOfTwoRelicsNeverAddUp() {
+		Gear gear = bag(power("POWER_RELIC", false, "JADE"), relic(false, "AMBER"));
+		step(Map.of("pristine", 1.0), build(gear, MILLION).row("relic_topaz"));
+		step(Map.of("mining_fortune", 15.0), build(gear, MILLION).row("relic_jade"));
+	}
+
+	@Test
+	void gemsMarkedByHandKeepTheOtherNine() {
+		Gear gear = bag(relic(false));
+		gear.mark("relic_amber", 4, NOW + 1);
+		gear.mark("relic_topaz", 4, NOW + 1);
+		gear.mark("relic_jade", 3, NOW + 1);
+		step(Map.of("mining_fortune", 10.0, "mining_speed", 10.0), build(gear, MILLION).row("relic_jade"));
+	}
+
+	@Test
 	void theOrderToAFullRelicAddsUp() {
 		Map<String, Double> total = new HashMap<>();
 		for (ProgressionList.PlanStep s : build(bag(relic(false)), ProgressionListTest::gemPrice).plan()) s.row().valued().step().forEach((key, x) -> total.merge(key, x, Double::sum));

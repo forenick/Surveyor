@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import dev.skysurveyor.progression.Upgrades.Upgrade;
 import dev.skysurveyor.progression.Valued.Have;
@@ -15,6 +16,8 @@ final class PowerGems {
 	static final String PERFECT = "PERFECT";
 	// the Relic's slots without mining stats. with all 12 gems Perfect it's a rarity higher
 	static final List<String> OTHER_SLOTS = List.of("RUBY_0", "SAPPHIRE_0", "AMETHYST_0", "JASPER_0", "OPAL_0", "ONYX_0", "PERIDOT_0", "CITRINE_0", "AQUAMARINE_0");
+	static final List<String> SLOTS = Stream.concat(Stream.of("JADE_0", "AMBER_0", "TOPAZ_0"), OTHER_SLOTS.stream()).toList();
+	static final List<String> QUALITIES = List.of("ROUGH", "FLAWED", "FINE", "FLAWLESS", PERFECT);
 
 	private PowerGems() {
 	}

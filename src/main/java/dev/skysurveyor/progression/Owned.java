@@ -1,6 +1,7 @@
 package dev.skysurveyor.progression;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -87,7 +88,10 @@ public final class Owned {
 	public Answer answer(String id, Place place, long now) {
 		Upgrade u = all.get(id);
 		if (u == null) throw new IllegalArgumentException("No upgrade " + id);
-		return sameSlot(u, first(u, place, now), place, now);
+		Answer a = sameSlot(u, first(u, place, now), place, now);
+		if (!PowerGems.is(u) || a.otherGems()) return a;
+		// a gem marked by hand says nothing about the other nine, the bag still does
+		return a.withOtherGems(sources.stream().map(s -> s.answer(u, place, now)).anyMatch(seen -> seen != null && seen.otherGems()));
 	}
 
 	private Answer first(Upgrade u, Place place, long now) {
@@ -220,12 +224,23 @@ public final class Owned {
 		}
 
 		// an old Ring of Power next to the relic: only the relic's gems count. ids go from low to high
+		// of two the same, the one with the best gems: gems of two items never add up
 		private static List<Found> highest(List<Found> pool, List<String> ids) {
 			int top = -1;
 			for (Found f : pool) top = Math.max(top, f.item() == null ? -1 : ids.indexOf(f.item().id()));
 			if (top < 0) return pool;
 			String id = ids.get(top);
-			return pool.stream().filter(f -> f.item() != null && f.item().id().equals(id)).toList();
+			return pool.stream().filter(f -> f.item() != null && f.item().id().equals(id)).max(Comparator.comparingInt(f -> gemScore(f.item()))).stream().toList();
+		}
+
+		private static int gemScore(Gear.Item item) {
+			JsonObject gems = gems(item);
+			int score = 0;
+			for (String slot : PowerGems.SLOTS) {
+				String quality = quality(gems, slot);
+				if (quality != null) score += PowerGems.QUALITIES.indexOf(quality) + 1;
+			}
+			return score;
 		}
 
 		Checked check(Upgrade u) {
@@ -441,7 +456,7 @@ public final class Owned {
 
 		private Answer gem(Upgrade u, Found f, JsonObject data, boolean recombed, int rarity) {
 			Upgrades.Gem g = u.on().gem();
-			JsonObject gems = data.has("gems") && data.get("gems").isJsonObject() ? data.getAsJsonObject("gems") : new JsonObject();
+			JsonObject gems = gems(f.item());
 			// a universal slot names its gem in <slot>_gem
 			String quality = quality(gems, g.slot());
 			String type = gems.has(g.slot() + "_gem") ? gems.get(g.slot() + "_gem").getAsString() : g.gem();
@@ -461,6 +476,11 @@ public final class Owned {
 			return has(-1, rarity, unlocked, null, recombed, f);
 		}
 
+		private static JsonObject gems(Gear.Item item) {
+			JsonElement gems = item.data().get("gems");
+			return gems != null && gems.isJsonObject() ? gems.getAsJsonObject() : new JsonObject();
+		}
+
 		// two shapes: {quality: PERFECT} or just PERFECT
 		private static String quality(JsonObject gems, String slot) {
 			JsonElement in = gems.get(slot);
@@ -468,8 +488,8 @@ public final class Owned {
 		}
 
 		private static boolean otherGems(Gear.Item item) {
-			if (!item.id().equals(PowerGems.RELIC) || !item.data().has("gems") || !item.data().get("gems").isJsonObject()) return false;
-			JsonObject gems = item.data().getAsJsonObject("gems");
+			if (!item.id().equals(PowerGems.RELIC)) return false;
+			JsonObject gems = gems(item);
 			return PowerGems.OTHER_SLOTS.stream().allMatch(slot -> PowerGems.PERFECT.equals(quality(gems, slot)));
 		}
 
