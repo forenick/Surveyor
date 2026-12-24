@@ -111,6 +111,12 @@ class GearStatsTest {
 	}
 
 	@Test
+	void oneItemCountsInTheGearItsIn() {
+		WebGear drill = NOTHING.with("drill_base", 4).with("drill_lustrous", 0).with("drill_recomb", 0).withPerk("mining_speed", 50);
+		assertEquals(Map.of("mining_speed", 75.0, "mining_fortune", 75.0), GearStats.only(ALL, drill, List.of("drill_lustrous", "drill_recomb")));
+	}
+
+	@Test
 	void whatGoesOnAPieceNeedsThatPiece() {
 		assertEquals(Map.of(), GearStats.of(ALL, NOTHING.with("divan_helmet_jaded", 0).with("scatha_pet_item", 1).with("drill_engine", 4)));
 	}

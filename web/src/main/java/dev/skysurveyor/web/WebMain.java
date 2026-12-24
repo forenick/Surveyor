@@ -1,5 +1,7 @@
 package dev.skysurveyor.web;
 
+import java.util.List;
+
 import com.google.gson.JsonParser;
 import org.teavm.jso.JSExport;
 
@@ -24,6 +26,11 @@ public final class WebMain {
 	@JSExport
 	public static String answer(String asked) {
 		return page.answer(JsonParser.parseString(asked).getAsJsonObject()).toString();
+	}
+
+	@JSExport
+	public static String gives(String asked, String[] ids) {
+		return page.gives(JsonParser.parseString(asked).getAsJsonObject(), List.of(ids)).toString();
 	}
 
 	// NaN = the mod can't read it either

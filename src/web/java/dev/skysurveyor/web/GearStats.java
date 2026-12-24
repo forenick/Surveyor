@@ -23,6 +23,13 @@ public final class GearStats {
 		return sum;
 	}
 
+	// what these upgrades add where they sit, the perks left out
+	static Map<String, Double> only(Upgrades all, WebGear gear, Iterable<String> ids) {
+		Map<String, Double> sum = new LinkedHashMap<>();
+		for (String id : ids) sum = Valued.merge(sum, of(all, all.get(id), gear));
+		return sum;
+	}
+
 	private static Map<String, Double> of(Upgrades all, Upgrade u, WebGear gear) {
 		int tier = gear.tier(u.id());
 		String other = gear.other().get(u.id());

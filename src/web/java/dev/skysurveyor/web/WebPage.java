@@ -2,6 +2,7 @@ package dev.skysurveyor.web;
 
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.google.gson.JsonArray;
@@ -44,9 +45,18 @@ public final class WebPage {
 		JsonObject own = new JsonObject();
 		for (NumberId id : numbers.numbers().keySet()) own.addProperty(id.key(), numbers.get(id));
 		out.add("numbers", own);
-		JsonObject gives = new JsonObject();
-		GearStats.of(upgrades, gear).forEach(gives::addProperty);
-		out.add("gives", gives);
+		out.add("gives", stats(GearStats.of(upgrades, gear)));
+		return out;
+	}
+
+	// what one item gives, with everything on it
+	public JsonObject gives(JsonObject asked, List<String> ids) {
+		return stats(GearStats.only(upgrades, WebGear.read(asked), ids));
+	}
+
+	private static JsonObject stats(Map<String, Double> stats) {
+		JsonObject out = new JsonObject();
+		stats.forEach(out::addProperty);
 		return out;
 	}
 
