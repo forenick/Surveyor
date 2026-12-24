@@ -87,7 +87,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 				if (!key.startsWith(Rules.LEVEL)) minus.put(key, -x * part);
 			});
 			Rules.moved(rules, off).forEach((key, x) -> minus.merge(key, x, Double::sum));
-			return new Player(StatMap.apply(numbers, minus, context, game, data), context, gemPrices, game, data, off);
+			return new Player(StatMap.apply(numbers, minus, context, game, data), context.afterGems(numbers, minus, game), gemPrices, game, data, off);
 		}
 
 		public double point(String stat) {
