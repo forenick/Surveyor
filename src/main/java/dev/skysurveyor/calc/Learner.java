@@ -871,7 +871,7 @@ public final class Learner {
 	static int coinSpawns(Input in, PerState fiesta) {
 		if (fiesta.now() == null) return spawnCoins(in, entry -> true, in.outside()).covered();
 		return Math.max(spawnCoins(in, entry -> entry.fiesta() == null, in.outside()).covered(),
-				spawnCoins(in, entry -> entry.fiesta() != null, in.outside()).covered());
+				spawnCoins(in, entry -> entry.fiesta() != null && fiesta.flasks().stateOf(entry) != null, in.outside()).covered());
 	}
 
 	private static void corpseRules(List<JournalEntry> entries, Map<NumberId, Tracked> tracked, GameData data, Map<NumberId, Mixed> mixes) {

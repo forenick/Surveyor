@@ -3,6 +3,7 @@ package dev.skysurveyor.looks;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import org.junit.jupiter.api.Test;
 
@@ -12,6 +13,7 @@ import dev.skysurveyor.settings.LooksSettings.Style;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LooksPaintTest {
@@ -46,6 +48,19 @@ class LooksPaintTest {
 		assertTrue(els.get(1).hero);
 		assertEquals(4, els.get(0).below.gap());
 		assertEquals(4, els.get(1).above.gap());
+	}
+
+	@Test
+	void autoFollowsTheDay() {
+		Supplier<LocalDate> real = LiveLooks.today;
+		try {
+			LiveLooks.today = () -> LocalDate.of(2026, 12, 31);
+			int december = new LiveLooks(() -> LooksSettings.DEFAULTS).version();
+			LiveLooks.today = () -> LocalDate.of(2027, 1, 1);
+			assertNotEquals(december, new LiveLooks(() -> LooksSettings.DEFAULTS).version());
+		} finally {
+			LiveLooks.today = real;
+		}
 	}
 
 	private static boolean drawn(Buf b, int x, int y) {

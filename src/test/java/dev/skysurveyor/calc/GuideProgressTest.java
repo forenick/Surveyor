@@ -168,6 +168,16 @@ class GuideProgressTest {
 		assertTrue(inCole(entries).spawnsIn());
 	}
 
+	@Test
+	void aFlaskThatRanOutHalfwayDoesntCount() {
+		List<JournalEntry> entries = new ArrayList<>();
+		for (JournalEntry skip : skips(4)) entries.add(EntryBuilder.from(skip).fiesta(true, 0L).build());
+		entries.add(EntryBuilder.from(skips(5).get(4)).durationMillis(600_000).fiesta(true, 300_000L).build());
+		GuideProgress progress = inCole(entries);
+		assertEquals(4, progress.spawns());
+		assertFalse(progress.spawnsIn());
+	}
+
 	private static GuideProgress inCole(List<JournalEntry> entries) {
 		Learner.Input in = input(session(1, entries).mining(coins(entries)).build()).outside(100_000.0).state(Fiesta.State.COLE).build();
 		YourNumbers numbers = Learner.learn(in, DATA);
