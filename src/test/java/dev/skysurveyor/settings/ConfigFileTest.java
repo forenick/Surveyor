@@ -10,6 +10,7 @@ import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import dev.skysurveyor.cosmetics.Title;
 import dev.skysurveyor.hud.EntryTemplate;
 import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.Journal;
@@ -583,6 +584,23 @@ class ConfigFileTest {
 		reloaded.reloadIfChanged();
 		reloaded.save(ConfigSection.SCREEN, new ScreenSettings(false, true), ScreenSettings.DEFAULTS);
 		assertEquals("{\"details\":false,\"later\":7}", JsonParser.parseString(Files.readString(file)).getAsJsonObject().get("screen").toString(), "keys of another version kept");
+	}
+
+	@Test
+	void theTitleComesBack(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.copy(Path.of("src/test/resources/old-saves/0.30.0-alpha.181/config.json"), file);
+		JsonObject before = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		assertEquals(CosmeticSettings.DEFAULTS, config.get().cosmetics(), "off until the player turns it on");
+		config.save(ConfigSection.COSMETICS, config.get().cosmetics(), config.get().cosmetics().withOnline(true).withTitle(Title.SURVEYOR));
+		JsonObject after = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+		assertEquals("{\"online\":true,\"title\":\"surveyor\",\"unsent\":true}", after.remove("cosmetics").toString());
+		assertEquals(before, after, "nothing else changed");
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertTrue(reloaded.get().cosmetics().needsSaving(0));
 	}
 
 	@Test

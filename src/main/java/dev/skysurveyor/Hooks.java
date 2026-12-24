@@ -104,11 +104,13 @@ final class Hooks {
 		Guard.run("hotm outline tick", () -> HOTM_MENU.onTick(client));
 		Guard.run("error notice", () -> errorNotice(client));
 		Guard.run("mining xp tick", SKILLS::onTick);
+		Guard.run("cosmetics tick", COSMETICS::onTick);
 	}
 
 	private static void started(Minecraft client) {
 		Guard.run("settings + prices start", () -> startFiles(client));
 		Guard.run("badges start", () -> BADGES.start(DataFolder.in(client.gameDirectory.toPath()), version()));
+		Guard.run("cosmetics start", COSMETICS::start);
 		Guard.run("changelog start", () -> CHANGELOG.start(DataFolder.in(client.gameDirectory.toPath())));
 		Guard.run("journal start", () -> LIVE_JOURNAL.start(client));
 		Guard.run("hud start", () -> HUD.start(client));
@@ -144,6 +146,7 @@ final class Hooks {
 	private static void stopping() {
 		// quitting ends the shaft you are in, and the game log and journal have to be open to save it
 		Guard.run("quit", TRACKER::onQuit);
+		Guard.run("cosmetics close", COSMETICS::close);
 		Guard.run("recorder stop", () -> RECORDER.stop(true));
 		Guard.run("journal close", LIVE_JOURNAL::close);
 		Guard.run("hud close", HUD::close);

@@ -166,6 +166,11 @@
   "updates": {
     "notice": "beta"
   },
+  "cosmetics": {
+    "online": true,
+    "title": "surveyor",
+    "unsent": true
+  },
   "titles": {
     "texts": {
       "goal.title": "\u00266Done"

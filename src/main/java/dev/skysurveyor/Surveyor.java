@@ -1,5 +1,6 @@
 package dev.skysurveyor;
 
+import java.util.Objects;
 import java.util.UUID;
 
 import net.fabricmc.api.ClientModInitializer;
@@ -15,6 +16,7 @@ import dev.skysurveyor.card.CardClipboard;
 import dev.skysurveyor.card.LiveOwnRank;
 import dev.skysurveyor.changelog.ChangelogFeed;
 import dev.skysurveyor.corpse.LiveCorpses;
+import dev.skysurveyor.cosmetics.LiveCosmetics;
 import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.debug.DebugOverlay;
 import dev.skysurveyor.debug.ErrorNotice;
@@ -105,6 +107,7 @@ public class Surveyor implements ClientModInitializer {
 			Surveyor::fiestaState, PROGRESSION, PROGRESSION_ROWS, VERSION);
 	public static final ChangelogFeed CHANGELOG = new ChangelogFeed(VERSION);
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
+	public static final LiveCosmetics COSMETICS = new LiveCosmetics(SETTINGS, Objects.requireNonNullElse(VERSION, "dev"));
 	public static final LiveLooks LOOKS = new LiveLooks(() -> SETTINGS.get().looks());
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);
 	public static final LiveRanOut RAN_OUT = new LiveRanOut(EFFECTS, Surveyor::inMines, () -> SETTINGS.get().mining().isEffectAlert(),

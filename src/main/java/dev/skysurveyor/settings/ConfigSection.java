@@ -41,9 +41,11 @@ record ConfigSection<T>(String key, Class<T> type, Function<Settings, T> get, Bi
 			Settings::withUpdates, true);
 	static final ConfigSection<ScreenSettings> SCREEN = new ConfigSection<>("screen", ScreenSettings.class, Settings::screen,
 			Settings::withScreen, false);
+	static final ConfigSection<CosmeticSettings> COSMETICS = new ConfigSection<>("cosmetics", CosmeticSettings.class, Settings::cosmetics,
+			Settings::withCosmetics, true);
 	// load order, new ones last
 	static final List<ConfigSection<?>> ALL = List.of(MONEY, JOURNAL, SUMMARY, PERSONAL_BESTS, DEV, ENTRY_TITLE, WAYPOINTS, CALCULATOR, BADGES,
-			MINING, SOUNDS, TITLES, JOURNAL_LAYOUT, LOOKS, PORTAL, SKILLS, UPDATES, SCREEN);
+			MINING, SOUNDS, TITLES, JOURNAL_LAYOUT, LOOKS, PORTAL, SKILLS, UPDATES, SCREEN, COSMETICS);
 
 	boolean isDefault(Settings settings) {
 		return of(settings).equals(of(Settings.DEFAULTS));

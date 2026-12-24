@@ -199,6 +199,14 @@ Badges / Badge place = Before the name
   badges.placement: "before_name"
 Badges / Badge place = After everything
   badges.placement: "after"
+Cosmetics / Show cosmetics flipped
+  cosmetics.online: true
+  cosmetics.title: "none"
+  cosmetics.unsent: false
+Cosmetics / Your title = None
+Cosmetics / Your title = Surveyor
+  cosmetics.title: "surveyor"
+  cosmetics.unsent: true
 Looks / Menu background highest
   looks.panels: 100
 Looks / Menu background lowest

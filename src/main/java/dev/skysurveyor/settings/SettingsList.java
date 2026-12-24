@@ -7,6 +7,7 @@ import java.util.Locale;
 
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.cosmetics.Title;
 import dev.skysurveyor.mining.EntryCooldown;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
@@ -86,11 +87,13 @@ public final class SettingsList {
 	public static final String MINING = "mining";
 	public static final String JOURNAL = "journal";
 	public static final String BADGES = "badges";
+	public static final String COSMETICS = "cosmetics";
 	public static final String LOOKS = "looks";
 	public static final String DEV = "dev";
 	public static final String MAKE_REPORT = "make_report";
 	public static final String OPEN_LOGS = "open_logs";
 	public static final String PER_ITEM = "per_item";
+	public static final String DELETE_DATA = "delete_data";
 
 	public static final String READY_ALERT = "Ability ready alert";
 	public static final String HOLD_BOOST = "Hold your boost";
@@ -113,6 +116,9 @@ public final class SettingsList {
 	public static final String KEYS = "Keys";
 	public static final String CAMPFIRES = "Campfires";
 	public static final String CONSUMABLES = "Consumables";
+	public static final String SHOW_COSMETICS = "Show cosmetics";
+	public static final String YOUR_TITLE = "Your title";
+	public static final String DELETE_MY_DATA = "Delete my data";
 
 	// saved with the calculator's typed numbers, not in a section of its own
 	private static Number yellowUpTo(NumberId id, String name, String description, String line) {
@@ -132,6 +138,7 @@ public final class SettingsList {
 	private static final double YELLOW_MAX = 1e9;
 
 	private static final Unused IRONMAN = new Unused(s -> s.money().isIronman(), "Not used while Ironman is on");
+	private static final Unused NO_COSMETICS = new Unused(s -> !s.cosmetics().isOnline(), "Not used while " + SHOW_COSMETICS + " is off", true);
 	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off", true);
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
 	private static final Unused NO_LEAP = new Unused(s -> !s.waypoints().isLeap(), "Not used while Leap landing is off", true);
@@ -373,6 +380,16 @@ public final class SettingsList {
 													new Option<>(Placement.AFTER, "After everything",
 															"After the name and Hypixel's symbols.")),
 											s -> s.badges().placement(), (s, v) -> s.withBadges(s.badges().withPlacement(v))))))),
+			new Category(COSMETICS, "Cosmetics", "name_tag", "Titles above the names of players with Surveyor.", List.of(
+							new Section("Players with Surveyor", List.of(
+									new Toggle(SHOW_COSMETICS, "See other players' titles and pick your own.", "See other players' titles and pick your own.",
+											s -> s.cosmetics().isOnline(), (s, v) -> s.withCosmetics(s.cosmetics().withOnline(v))),
+									new Choice<>(YOUR_TITLE, "A line above your name.", List.of(
+											new Option<>(Title.NONE, Title.NONE.text, ""),
+											new Option<>(Title.SURVEYOR, Title.SURVEYOR.text, "")),
+											s -> s.cosmetics().title(), (s, v) -> s.withCosmetics(s.cosmetics().withTitle(v)), NO_COSMETICS),
+									new Action(DELETE_DATA, DELETE_MY_DATA, "Everything Surveyor's server has about you.",
+											"Everything Surveyor's server has about you.", "Delete", NO_COSMETICS))))),
 			new Category(LOOKS, "Looks", "painting", "Backgrounds, the highlight colour and the Christmas look.", List.of(
 					new Section("Colours", List.of(
 							new Number("Menu background", "How dark Surveyor's menus are.", "How dark Surveyor's menus are.", "%",
@@ -455,7 +472,8 @@ public final class SettingsList {
 	}
 
 	public enum Preview {
-		TOAST, BACKGROUND, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN
+		TOAST, BACKGROUND, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN,
+		NAMETAG, SERVER
 	}
 
 	// the log settings stay: back at 7 days, the next start would delete logs the player kept
@@ -518,6 +536,10 @@ public final class SettingsList {
 			case "Fractional ticks" -> "For the Calculator and Upgrades. Efficiency in the journal always counts whole ticks.";
 			case "Yellow up to" -> "In the Calculator, the entry title and the HUD. Takes coins too, like 500k.";
 			case "Badge place" -> "Only players with Surveyor see badges.";
+			case SHOW_COSMETICS -> "Gets the list of titles from api.surveyormod.com every 10 minutes. It sends nothing about you until you pick one.";
+			case YOUR_TITLE -> "Your Minecraft account proves it's you, Surveyor never sees your password. Your name, UUID and title go on a public "
+					+ "list. To take it off, pick None: turning cosmetics off only hides titles for you.";
+			case DELETE_MY_DATA -> "Your name, UUID and title. Backups lose them 14 days later.";
 			case "Make a report" -> "Your settings, the calculator, the HUD, errors and mods, plus a session if you pick one. Save it "
 					+ "and send the file to @forenick in a Discord DM or a GitHub issue.";
 			case "Game logs folder" -> "Send the newest one to @forenick on Discord or add it to your GitHub issue.";
@@ -539,6 +561,8 @@ public final class SettingsList {
 			case "Fossil waypoints" -> Preview.WAYPOINT;
 			case CORPSE_WAYPOINTS -> Preview.CORPSE;
 			case READY_ALERT -> Preview.READY;
+			case YOUR_TITLE -> Preview.NAMETAG;
+			case DELETE_MY_DATA -> Preview.SERVER;
 			case PITY_ALERT -> Preview.PITY;
 			case PORTAL_WAYPOINT -> Preview.PORTAL;
 			case HOLD_BOOST -> Preview.HOLD;

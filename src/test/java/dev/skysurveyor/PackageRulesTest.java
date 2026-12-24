@@ -210,7 +210,7 @@ class PackageRulesTest {
 	@Test
 	void settingsUsesOnlyTheTypesItStores() {
 		Set<String> stored = Set.of("Fiesta", "GameData", "Layouts", "LeftOut", "NumberId", "AlertText", "EntryTemplate", "EntryTitle",
-				"Breaks", "JournalEntry", "PersonalBests", "StatsRange", "TrackingTimes", "EntryCooldown", "ItemRules", "SkillLevels", "AlertSound");
+				"Breaks", "JournalEntry", "PersonalBests", "StatsRange", "TrackingTimes", "EntryCooldown", "ItemRules", "SkillLevels", "AlertSound", "Title");
 		onlyTheseBreak(from("settings").and(PackageRulesTest::ours).and(to("util", "data", "detection").negate())
 				.and(use -> !stored.contains(use.type())));
 	}
