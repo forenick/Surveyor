@@ -26,7 +26,12 @@ public final class AutoRecordRule {
 		runAt = now;
 	}
 
-	public Long run(long now, long gap) {
+	// a journal session ends the run: left alive, the run would start a log again after /sv session end
+	public Long session(Long journal, long now, long gap) {
+		if (journal != null) {
+			runId = -1;
+			return journal;
+		}
 		return runId >= 0 && now - runAt <= gap ? runId : null;
 	}
 

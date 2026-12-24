@@ -70,6 +70,30 @@ class OutsideMiningTest {
 	}
 
 	@Test
+	void anAbilityDoesNotMoveAHitToAnotherZone() {
+		event(0, new ZoneChanged("Dwarven Mines", "Glacite Tunnels"));
+		hit(0);
+		event(10_000, new ZoneChanged("Dwarven Mines", "Dwarven Base Camp"));
+		event(11_000, new PickaxeAbility(MiningMeter.BOOST));
+		sacks(23_300, 30, item("Glacite", 5196));
+		assertEquals("Glacite Tunnels", mining.getFirst().zone());
+
+		event(40_000, new PickaxeAbility("Pickobulus"));
+		sacks(53_300, 30, item("Glacite", 300));
+		assertEquals("Dwarven Base Camp", mining.getLast().zone(), "nothing hit since the last message, so the ability says where");
+	}
+
+	@Test
+	void aWorldChangeForgetsTheZone() {
+		event(0, new ZoneChanged("Dwarven Mines", "Glacite Tunnels"));
+		outside.onWorldChange(1_000);
+		hit(2_000);
+		sacks(5_300, 30, item("Glacite", 5196));
+
+		assertNull(mining.getFirst().area());
+	}
+
+	@Test
 	void aLineBeforeAnyZoneIsSavedWithoutOne() {
 		hit(0);
 		sacks(3_300, 30, item("Glacite", 5196));

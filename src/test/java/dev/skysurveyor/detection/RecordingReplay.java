@@ -38,11 +38,10 @@ public final class RecordingReplay {
 	public static final Path RECORDINGS = Path.of("..", "Recordings");
 	private static final long SAME_TICK_MILLIS = 50;
 	static final String PET_SINCE = "0.30.0-alpha.95";
-	static final String ZONE_SINCE = "0.31.0-alpha.1";
 	private static final List<String> NO_PET = List.of("0.30.0-beta.1", "0.30.0-beta.2");
 	static final Map<Class<? extends ShaftEvent>, String> NEWER_EVENTS = Map.of(RareDrop.class, "0.25.0-alpha.16",
 			AbilityExpired.class, "0.26.0-alpha.1", WarpFailed.class, "0.26.0-alpha.21", FossilEssence.class, "0.26.0-alpha.22",
-			StashTransfer.class, "0.28.1-alpha.4", PetOut.class, PET_SINCE, ZoneChanged.class, ZONE_SINCE);
+			StashTransfer.class, "0.28.1-alpha.4", PetOut.class, PET_SINCE);
 	static final String SPAWN_RULE_SINCE = "0.28.1-alpha.4";
 	static final String EVERY_HIT_SINCE = "0.30.0-alpha.124";
 	private static final String BETA_WITHOUT_EVERY_HIT = "0.30.0-beta.3";
@@ -313,13 +312,15 @@ public final class RecordingReplay {
 	public static LiveCheck liveCheck(List<JsonObject> records) {
 		boolean hasLive = records.stream().anyMatch(record -> type(record).equals("start") && record.has("live"));
 		String version = version(records);
+		boolean zones = records.stream().anyMatch(record -> type(record).equals("start") && record.has("zones"));
 		List<Timed> live = new ArrayList<>();
 		List<Timed> replayed = new ArrayList<>();
 		long[] now = {0};
 		boolean[] synced = {false};
 		TextPatterns patterns = patterns(records);
 		ShaftTracker tracker = new ShaftTracker(patterns, event -> {
-			if (synced[0] && knows(version, event)) replayed.add(new Timed(now[0], EventText.of(event)));
+			boolean known = event instanceof ZoneChanged ? zones : knows(version, event);
+			if (synced[0] && known) replayed.add(new Timed(now[0], EventText.of(event)));
 		});
 		long syncedAt = -1;
 		for (JsonObject record : records) {

@@ -263,12 +263,13 @@ public final class LiveJournal {
 		return run.togglePause(System.currentTimeMillis());
 	}
 
-	public void onTick(boolean inMines) {
+	public void onTick(boolean inMines, boolean inPlace) {
 		if (firstRun.check(inMines, saved.complete, run.entryCount())) {
 			Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(FirstRunHint.TEXT));
-			if (settings.get().dev().autoRecord() == DevSettings.AutoRecord.MINING_AREAS) {
-				Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(FirstRunHint.RECORDING));
-			}
+		}
+		if (firstRun.checkLog(inMines || inPlace, saved.complete, run.entryCount())
+				&& settings.get().dev().autoRecord() == DevSettings.AutoRecord.MINING_AREAS) {
+			Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(FirstRunHint.RECORDING));
 		}
 	}
 

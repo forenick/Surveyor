@@ -82,7 +82,7 @@ public final class AutoRecorder {
 
 	private Long session(long now) {
 		Journal.Session session = activeSession.apply(now);
-		return session != null ? session.id() : rule.run(now, gap());
+		return rule.session(session == null ? null : session.id(), now, gap());
 	}
 
 	private long gap() {

@@ -44,14 +44,24 @@ class AutoRecordRuleTest {
 	@Test
 	void miningWithoutASessionIsOneRunUntilTheGap() {
 		AutoRecordRule rule = new AutoRecordRule();
-		assertNull(rule.run(1_000, 900_000));
+		assertNull(rule.session(null, 1_000, 900_000), "no session, nothing mined");
 		rule.mined(1_000, 900_000);
 		rule.mined(600_000, 900_000);
-		assertEquals(1_000L, rule.run(1_500_000, 900_000));
-		assertNull(rule.run(1_500_001, 900_000), "the gap passed");
+		assertEquals(1_000L, rule.session(null, 1_500_000, 900_000));
+		assertNull(rule.session(null, 1_500_001, 900_000), "the gap passed");
 		rule.mined(1_600_000, 900_000);
-		assertEquals(1_600_000L, rule.run(1_600_000, 900_000), "a new run, a new log");
-		assertEquals(Action.START, rule.next(true, false, null, rule.run(1_600_000, 900_000), true, false));
+		assertEquals(1_600_000L, rule.session(null, 1_600_000, 900_000), "a new run, a new log");
+		assertEquals(Action.START, rule.next(true, false, null, rule.session(null, 1_600_000, 900_000), true, false));
+	}
+
+	@Test
+	void aJournalSessionEndsTheRun() {
+		AutoRecordRule rule = new AutoRecordRule();
+		rule.mined(1_000, 900_000);
+		assertEquals(5L, rule.session(5L, 2_000, 900_000));
+		assertNull(rule.session(null, 3_000, 900_000), "/sv session end must not start a log from the older run");
+		rule.mined(4_000, 900_000);
+		assertEquals(4_000L, rule.session(null, 5_000, 900_000));
 	}
 
 	@Test

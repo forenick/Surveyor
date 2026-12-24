@@ -45,6 +45,7 @@ public final class OutsideMining {
 	private ZoneChanged zone;
 	// the zone of the last counted hit: by the time the Sacks message comes the player can be somewhere else
 	private ZoneChanged minedIn;
+	private long hitAt = -1;
 
 	// mined before a session ended but not in a Sacks message yet: the next message goes to that session
 	private record Owed(Journal.Session session, long at, long minedAt, Map<String, Long> pristine, ZoneChanged minedIn) {
@@ -60,11 +61,9 @@ public final class OutsideMining {
 	}
 
 	public void onBlockHit(long now) {
-		if (clock.onBlockHit(now)) mined(now);
-	}
-
-	private void mined(long now) {
+		if (!clock.onBlockHit(now)) return;
 		tunnel.onMined(now);
+		hitAt = now;
 		minedIn = zone;
 	}
 
@@ -83,7 +82,9 @@ public final class OutsideMining {
 	public void onEvent(ShaftEvent event, long now) {
 		tunnel.onEvent(event, now);
 		if (clock.onEvent(event, now)) {
-			mined(now);
+			tunnel.onMined(now);
+			// an ability counts as mining, but a block hit since the last Sacks message knows better where
+			if (hitAt <= sacksAt) minedIn = zone;
 			if (event instanceof PickaxeAbility used) tunnel.onAbility(used.ability());
 		}
 		switch (event) {
@@ -136,6 +137,7 @@ public final class OutsideMining {
 		pristineSinceSacks.clear();
 		crafted.clear();
 		tunnel.onWorldChange();
+		zone = null;
 	}
 
 	private void onSacks(SacksChanged sacks, long now) {
