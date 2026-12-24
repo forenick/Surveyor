@@ -36,6 +36,7 @@ import dev.skysurveyor.hud.HudRenderer;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.screen.SurveyorScreen;
+import dev.skysurveyor.settings.SettingsList;
 
 final class ShotKit {
 	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "progression", "hotm", "settings", "hud", "overlays", "badges", "report", "controls",
@@ -92,7 +93,8 @@ final class ShotKit {
 	}
 
 	static void openSettings(ClientGameTestContext context, String at) {
-		context.setScreen(() -> SurveyorScreen.settings(null, at));
+		String to = SettingsList.CATEGORIES.stream().filter(c -> c.name().equals(at)).map(SettingsList.Category::id).findFirst().orElse(at);
+		context.setScreen(() -> SurveyorScreen.settings(null, to));
 		context.waitTicks(10);
 	}
 
