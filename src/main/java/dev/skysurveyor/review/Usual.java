@@ -68,8 +68,8 @@ final class Usual {
 	final double sold;
 	final double tunnelCoins;
 	final double idle;
-	final double search;
 	final Mined mined;
+	final double flawedPerCorpse;
 	private final Map<Integer, Ticks> ticks = new HashMap<>();
 	final double campfires;
 	final double skipSeconds;
@@ -96,10 +96,10 @@ final class Usual {
 		sold = sum(sessions, Session::sold) / pool.seconds();
 		tunnelCoins = sum(sessions, Session::tunnelCoins) / tunnelSeconds;
 		idle = sum(sessions, Session::idle) / tunnelSeconds;
-		search = average(shafts.stream().filter(shaft -> shaft.search() != null).toList(), Shaft::search);
 
 		List<Shaft> measured = measured(shafts);
 		mined = averageMined(measured);
+		flawedPerCorpse = average(measured, Shaft::flawedPerCorpse);
 		for (int strength : data.strengths()) {
 			List<Shaft> same = measured.stream().filter(shaft -> data.gem(shaft.type()).strength() == strength).toList();
 			if (!same.isEmpty()) ticks.put(strength, new Ticks(average(same, s -> s.mined().ticks()), average(same, s -> s.mined().boostTicks())));
@@ -145,7 +145,7 @@ final class Usual {
 		// ticks differ per gem strength, so they come from ticksOf(). a corpse you open adds its own Pristine
 		return new Mined(average(all, Mined::seconds), average(all, Mined::setup), average(all, Mined::boost), 0, 0, average(all, Mined::efficiency),
 				average(all, Mined::spread), average(all, Mined::gems),
-				average(measured, shaft -> shaft.mined().flawed() - flawedPerCorpse() * CorpseCounts.looted(shaft.corpses())));
+				average(measured, shaft -> shaft.mined().flawed() - shaft.flawedPerCorpse() * CorpseCounts.looted(shaft.corpses())));
 	}
 
 	private static void openedShares(List<Shaft> of, Map<String, Double> shares) {
@@ -179,10 +179,6 @@ final class Usual {
 			averages.put(type, average(of, shaft -> shaft.corpses().containsKey(type) ? shaft.corpses().get(type).total() : 0));
 		}
 		return averages;
-	}
-
-	double flawedPerCorpse() {
-		return data.sharePerCorpse() / 100;
 	}
 
 	double gain(Shaft shaft) {

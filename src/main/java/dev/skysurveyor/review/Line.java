@@ -17,7 +17,6 @@ public enum Line {
 	EARLY(Kind.PLAY),
 	FULL_SACK(Kind.PLAY),
 	BREAKS(Kind.PLAY),
-	SEARCH(Kind.PLAY),
 	SPENT(Kind.PLAY),
 	SPAWN_GEM(Kind.PLAY),
 	SPAWN_TIME(Kind.UNEXPLAINED),

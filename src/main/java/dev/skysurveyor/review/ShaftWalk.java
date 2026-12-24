@@ -76,15 +76,16 @@ final class ShaftWalk {
 			lines.put(Line.DROPS, shaft.drops() - shaft.mined().blocks() * usual.dropsPerBlock);
 			lines.put(Line.CAMPFIRES, shaft.campfires() - usual.campfires);
 		} else {
-			lines.put(rest(shaft, mining), usual.gain(shaft) - chosen - (opened - usualCorpses.coins()));
+			lines.put(rest(shaft, mining, chosen > skipping(corpses)), usual.gain(shaft) - chosen - (opened - usualCorpses.coins()));
 		}
 		return lines;
 	}
 
-	private Line rest(Shaft shaft, boolean mining) {
+	private Line rest(Shaft shaft, boolean mining, boolean worthMining) {
 		if (shaft.stay() == Stay.FULL_SACK) return Line.FULL_SACK;
 		if (!mining) return Line.SKIP_TIME;
-		return shaft.seconds() < EARLY * (usual.mined.seconds() + usual.mined.setup()) ? Line.EARLY : Line.NOT_MEASURED;
+		if (shaft.seconds() >= EARLY * (usual.mined.seconds() + usual.mined.setup())) return Line.NOT_MEASURED;
+		return worthMining ? Line.EARLY : Line.SKIP_TIME;
 	}
 
 	// two changes make more together than apart: forward and backward, averaged, so no step gets all of that
@@ -105,7 +106,7 @@ final class ShaftWalk {
 	private double minedGain(Shaft shaft, double usualOpened, Set<Line> changed) {
 		Mined own = shaft.mined();
 		Mined base = usualMined(shaft.type(), usualOpened);
-		double ownFlawed = usual.mined.flawed() + usual.flawedPerCorpse() * CorpseCounts.looted(shaft.corpses());
+		double ownFlawed = usual.mined.flawed() + shaft.flawedPerCorpse() * CorpseCounts.looted(shaft.corpses());
 		// a corpse you open adds Pristine, that part is your choice. the rest is the dice
 		double flawed = (changed.contains(Line.KEYS) ? ownFlawed : base.flawed()) + (changed.contains(Line.PRISTINE) ? own.flawed() - ownFlawed : 0);
 		Mined speed = changed.contains(Line.SPEED) ? own : base;
@@ -120,7 +121,7 @@ final class ShaftWalk {
 		Mined average = usual.mined;
 		Usual.Ticks ticks = usual.ticksOf(type);
 		return new Mined(average.seconds(), average.setup(), average.boost(), ticks.normal(), ticks.boost(), average.efficiency(), average.spread(),
-				average.gems(), average.flawed() + usual.flawedPerCorpse() * opened);
+				average.gems(), average.flawed() + usual.flawedPerCorpse * opened);
 	}
 
 	private double coins(String type, Mined mined) {

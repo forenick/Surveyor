@@ -16,9 +16,11 @@ import dev.skysurveyor.review.SessionReview.TooShort;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SessionReviewTest {
 	private static final ReviewFixture FIXTURE = ReviewFixture.read();
+	private static final long LEFT_AN_AMBER_EARLY = 1797628899956L;
 
 	@Test
 	void sameReviewsAsThePrototype() {
@@ -64,6 +66,27 @@ class SessionReviewTest {
 				.findFirst().orElseThrow();
 		NotEnough missing = assertInstanceOf(NotEnough.class, SessionReview.of(new ReviewData(data.session(), List.of(last), data.gemPrices())));
 		assertEquals(new NotEnough(data.session().state(), last.seconds(), last.mined()), missing);
+	}
+
+	@Test
+	void theUsualDoesNotLeanOnTheSession() {
+		ReviewData data = reviewed();
+		Session s = data.session();
+		Session slower = new Session(s.id(), s.seconds(), s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), 0, s.shafts().subList(0, 3));
+		Reviewed whole = (Reviewed) SessionReview.of(data);
+		Reviewed fewer = (Reviewed) SessionReview.of(new ReviewData(slower, data.before(), data.gemPrices()));
+		assertEquals(whole.usual(), fewer.usual(), 0.01);
+		assertEquals(fewer.difference(), fewer.lines().values().stream().mapToDouble(Double::doubleValue).sum(), 1);
+	}
+
+	@Test
+	void leavingAShaftNotWorthMiningIsNoEarlyExit() {
+		ReviewData data = FIXTURE.data(FIXTURE.sessions().stream().map(Session::id).toList().indexOf(LEFT_AN_AMBER_EARLY));
+		assertTrue(((Reviewed) SessionReview.of(data)).lines().containsKey(Line.EARLY));
+		Map<String, Double> prices = new HashMap<>(data.gemPrices());
+		prices.put("Amber", 0.0);
+		Reviewed worthless = (Reviewed) SessionReview.of(new ReviewData(data.session(), data.before(), prices));
+		assertEquals(0, worthless.lines().getOrDefault(Line.EARLY, 0.0));
 	}
 
 	@Test

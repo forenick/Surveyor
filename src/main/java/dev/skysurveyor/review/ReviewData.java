@@ -56,9 +56,9 @@ public record ReviewData(Session session, List<Session> before, Map<String, Doub
 	}
 
 	// drops = everything that isn't a mined gem, a corpse, a key or a campfire. mined = null unless stay is MINED
-	// search = seconds mined until the portal spawned, null when it wasn't timed
-	public record Shaft(String type, String layout, Fiesta.State state, Stay stay, double seconds, Double search, String spawnGem,
-			Map<String, CorpseCount> corpses, List<Opened> opened, double gems, double drops, double campfires, Mined mined) {
+	// flawedPerCorpse = Flawed share a corpse you open adds in this shaft
+	public record Shaft(String type, String layout, Fiesta.State state, Stay stay, double seconds, String spawnGem,
+			Map<String, CorpseCount> corpses, List<Opened> opened, double flawedPerCorpse, double gems, double drops, double campfires, Mined mined) {
 		double net() {
 			return gems + drops + campfires + opened.stream().mapToDouble(Opened::net).sum();
 		}

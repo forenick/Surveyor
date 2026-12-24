@@ -47,11 +47,11 @@ public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, Item
 		return SessionReview.of(data(session, journal));
 	}
 
-	// the session is valued like the player sees it, everything before it at that session's prices,
+	// the session is valued like the player sees it, everything before it at the prices of that time,
 	// so a price that moved between two days never looks like luck or play
 	ReviewData data(SessionSummary session, List<SessionSummary> journal) {
 		ShaftValue.Prices known = today == null ? id -> null : today;
-		ShaftValue.Prices then = settings.oldShafts() == OldShafts.THAT_DAY ? ShaftValue.layered(saved(session), known) : known;
+		ShaftValue.Prices then = settings.oldShafts() == OldShafts.THAT_DAY ? ShaftValue.layered(saved(session, journal), known) : known;
 		MoneySettings onePrice = settings.withOldShafts(OldShafts.TODAY);
 		PriceRules rules = new PriceRules(then, onePrice, ids, TextPatterns.defaults());
 		Map<String, Double> gemPrices = new HashMap<>();
@@ -63,11 +63,35 @@ public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, Item
 		return new ReviewData(new Reader(new Valuation(today, settings, ids), today, settings, gemPrices).session(session), earlier, gemPrices);
 	}
 
-	private static Map<String, ItemPrice> saved(SessionSummary session) {
+	// a shaft only saves prices of what dropped in it, so the rest comes from the shaft nearest in time that has one
+	private static Map<String, ItemPrice> saved(SessionSummary session, List<SessionSummary> journal) {
+		Map<String, ItemPrice> own = new HashMap<>();
+		for (MiningEntry entry : session.mining()) if (entry.prices() != null) own.putAll(entry.prices());
+		for (JournalEntry entry : session.entries()) if (entry.prices() != null) own.putAll(entry.prices());
+		// then the session itself is shown at today's prices, so the usual has to be too
+		if (own.isEmpty()) return own;
 		Map<String, ItemPrice> saved = new HashMap<>();
-		for (MiningEntry entry : session.mining()) if (entry.prices() != null) saved.putAll(entry.prices());
-		for (JournalEntry entry : session.entries()) if (entry.prices() != null) saved.putAll(entry.prices());
+		Map<String, Long> away = new HashMap<>();
+		for (SessionSummary other : journal) {
+			if (other.id() == session.id()) continue;
+			for (MiningEntry entry : other.mining()) nearest(saved, away, entry.prices(), distance(session, entry.at()));
+			for (JournalEntry entry : other.entries()) nearest(saved, away, entry.prices(), distance(session, entry.endedAt()));
+		}
+		saved.putAll(own);
 		return saved;
+	}
+
+	private static long distance(SessionSummary session, long at) {
+		return at < session.start() ? session.start() - at : at - session.end();
+	}
+
+	private static void nearest(Map<String, ItemPrice> saved, Map<String, Long> away, Map<String, ItemPrice> prices, long distance) {
+		if (prices == null) return;
+		prices.forEach((id, price) -> {
+			if (distance >= away.getOrDefault(id, Long.MAX_VALUE)) return;
+			saved.put(id, price);
+			away.put(id, distance);
+		});
 	}
 
 	private final class Reader {
@@ -122,8 +146,14 @@ public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, Item
 					: seconds * 1000 >= Learner.SKIPPED_MILLIS ? Stay.PART : Stay.SKIPPED;
 			GameData.Gem spawnGem = GameData.defaults().gemOfBlock(entry.spawnBlock());
 			return new Shaft(entry.shaftType(), entry.shaftId(), Fiesta.of(entry.fiesta(), entry.flaskMillis(), entry.durationMillis()), stay,
-					mined == null ? seconds : mined.seconds() + mined.setup(), entry.searchMillis() == null ? null : entry.searchMillis() / 1000.0,
-					spawnGem == null ? null : spawnGem.code(), CorpseCounts.of(entry), opened, gems, drops, campfires, mined);
+					mined == null ? seconds : mined.seconds() + mined.setup(), spawnGem == null ? null : spawnGem.code(), CorpseCounts.of(entry), opened,
+					flawedPerCorpse(entry), gems, drops, campfires, mined);
+		}
+
+		private static double flawedPerCorpse(JournalEntry entry) {
+			// older shafts have none, those count as the full Golem bonus
+			Double perfection = entry.perfection();
+			return GameData.defaults().sharePerCorpse(perfection != null && perfection >= 0 ? perfection : null) / 100;
 		}
 
 		// null when its gems have no coins to measure with

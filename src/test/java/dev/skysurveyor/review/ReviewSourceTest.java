@@ -18,6 +18,8 @@ import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.Breaks;
+import dev.skysurveyor.journal.EntryBuilder;
+import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
@@ -25,6 +27,7 @@ import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.money.ConsumableUse;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
+import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.money.Sale;
 import dev.skysurveyor.money.Sales;
@@ -39,6 +42,7 @@ import dev.skysurveyor.review.SessionReview.NotEnough;
 import dev.skysurveyor.review.SessionReview.Reviewed;
 import dev.skysurveyor.settings.MoneySettings;
 
+import static dev.skysurveyor.journal.SessionBuilder.session;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -128,6 +132,42 @@ class ReviewSourceTest {
 
 	private static boolean measured(JournalEntry entry) {
 		return Learner.mined(entry) && !entry.sackFull();
+	}
+
+	private static SessionSummary priced(long start, Map<String, ItemPrice> prices) {
+		return session(start, List.of(EntryBuilder.entry(start, start).prices(prices).build())).build();
+	}
+
+	private static ItemPrice offer(double coins) {
+		return new ItemPrice(coins, coins, null);
+	}
+
+	@Test
+	void missingPricesComeFromTheNearestShaft() {
+		long day = 86_400_000;
+		SessionSummary reviewed = priced(10 * day, Map.of("FLAWLESS_JADE_GEM", offer(1)));
+		List<SessionSummary> journal = List.of(priced(13 * day, Map.of("FLAWLESS_JASPER_GEM", offer(2), "FLAWLESS_ONYX_GEM", offer(3))), reviewed,
+				priced(9 * day, Map.of("FLAWLESS_JASPER_GEM", offer(4), "FLAWLESS_JADE_GEM", offer(5))), priced(8 * day, Map.of("FLAWLESS_JASPER_GEM", offer(6))));
+		MoneySettings untaxed = MoneySettings.DEFAULTS.withBazaarTax(0);
+		ReviewSource thatDay = new ReviewSource(id -> offer(7), untaxed, ItemIds.bundled(Map.of()), Excluded.NONE, List.of(), List.of());
+		Map<String, Double> prices = thatDay.data(reviewed, journal).gemPrices();
+		assertEquals(1, prices.get("Jade") * GemYield.RECIPE, 1e-9);
+		assertEquals(4, prices.get("Jasper") * GemYield.RECIPE, 1e-9);
+		assertEquals(3, prices.get("Onyx") * GemYield.RECIPE, 1e-9);
+		assertEquals(7, prices.get("Opal") * GemYield.RECIPE, 1e-9);
+
+		Map<String, Double> nothingSaved = thatDay.data(priced(10 * day, Map.of()), journal).gemPrices();
+		assertEquals(Set.of(7.0 / GemYield.RECIPE), Set.copyOf(nothingSaved.values()));
+		ReviewSource today = new ReviewSource(id -> offer(7), untaxed.withOldShafts(MoneySettings.OldShafts.TODAY), ItemIds.bundled(Map.of()),
+				Excluded.NONE, List.of(), List.of());
+		assertEquals(Set.of(7.0 / GemYield.RECIPE), Set.copyOf(today.data(reviewed, journal).gemPrices().values()));
+	}
+
+	@Test
+	void pristinePerCorpseFollowsThePet() {
+		List<JournalEntry> entries = Stream.of(null, 0.5, 0.0).map(perfection -> EntryBuilder.entry(1, 1).perfection(perfection).build()).toList();
+		List<Shaft> shafts = source(NEWEST, Excluded.NONE, List.of()).data(session(1, entries).build(), List.of()).session().shafts();
+		assertEquals(List.of(0.01, 0.005, 0.0), shafts.stream().map(Shaft::flawedPerCorpse).toList());
 	}
 
 	@Test

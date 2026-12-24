@@ -2,7 +2,6 @@ package dev.skysurveyor.review;
 
 import java.util.EnumMap;
 import java.util.EnumSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -59,27 +58,28 @@ public sealed interface SessionReview {
 		Map<Line, Double> gains = outside(session, usual);
 		for (Shaft shaft : session.shafts()) walk.of(shaft).forEach((line, coins) -> gains.merge(line, coins, Double::sum));
 
-		double usualLuck = (usual.tunnelGlossy - usual.glossyLuck) * session.tunnelSeconds();
+		double luckPerShaft = 0;
 		for (Map.Entry<Line, Double> e : walk.average(usual.shafts).entrySet()) {
-			if (USUAL_LUCK.contains(e.getKey())) usualLuck += shafts * e.getValue();
+			if (USUAL_LUCK.contains(e.getKey())) luckPerShaft += e.getValue();
 			else gains.merge(e.getKey(), -shafts * e.getValue(), Double::sum);
 		}
+		double tunnelLuck = usual.tunnelGlossy - usual.glossyLuck;
+		double usualLuck = (tunnelLuck * usual.tunnelSeconds + luckPerShaft * usual.shafts.size()) / pool.seconds();
+		// more or fewer shafts an hour than usual would carry more or less of that luck, and that part is pace
+		gains.merge(Line.SPAWN_TIME, usualLuck * session.seconds() - tunnelLuck * session.tunnelSeconds() - luckPerShaft * shafts, Double::sum);
 		gains.replaceAll((line, coins) -> coins / hours);
-		double perHour = (usual.rate + usual.spent + usual.sold) * 3600 - usualLuck / hours;
+		double perHour = (usual.rate + usual.spent + usual.sold - usualLuck) * 3600;
 		return new Reviewed(session.perHour(), perHour, gains, session.state(), pool.sessions().size(), pool.seconds());
 	}
 
 	private static Map<Line, Double> outside(Session session, Usual usual) {
 		Map<Line, Double> gains = new EnumMap<>(Line.class);
 		double tunnel = session.tunnelSeconds();
-		List<Double> timed = session.shafts().stream().map(Shaft::search).filter(seconds -> seconds != null).toList();
-		double extraSearch = timed.stream().mapToDouble(Double::doubleValue).sum() - timed.size() * usual.search;
 		double secondsPerShaft = usual.tunnelSeconds / usual.shafts.size();
 		double shaftGain = usual.shafts.stream().mapToDouble(usual::gain).sum() / usual.shafts.size();
 		gains.put(Line.TUNNEL, session.tunnelCoins() - usual.tunnelCoins * tunnel);
 		gains.put(Line.BREAKS, -usual.rate * (session.idle() - usual.idle * tunnel));
-		gains.put(Line.SEARCH, -shaftGain * extraSearch / secondsPerShaft);
-		gains.put(Line.SPAWN_TIME, shaftGain * (session.shafts().size() - (tunnel - extraSearch) / secondsPerShaft));
+		gains.put(Line.SPAWN_TIME, shaftGain * (session.shafts().size() - tunnel / secondsPerShaft));
 		gains.put(Line.SPENT, session.spent() - usual.spent * session.seconds());
 		gains.put(Line.SOLD, session.sold() - usual.sold * session.seconds());
 		gains.put(Line.DROPS, session.tunnelGlossy() - usual.glossyLuck * tunnel);
