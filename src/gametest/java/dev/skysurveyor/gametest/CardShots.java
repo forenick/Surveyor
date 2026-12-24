@@ -23,11 +23,8 @@ import static dev.skysurveyor.gametest.ShotKit.*;
 
 final class CardShots {
 	static void perScale(ClientGameTestContext context, int scale) {
+		SurveyorShots.byDay(context, false);
 		openJournal(context);
-		if (!has(context, label("19:03"))) {
-			skip("card (no 19:03 row)");
-			return;
-		}
 		reveal(context, label("19:03"), "flask session");
 		click(context, label("19:03"), "flask session");
 		context.waitTicks(10);

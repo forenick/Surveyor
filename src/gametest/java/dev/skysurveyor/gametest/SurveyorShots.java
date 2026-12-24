@@ -198,7 +198,7 @@ final class SurveyorShots {
 		context.waitTicks(5);
 	}
 
-	private static void byDay(ClientGameTestContext context, boolean on) {
+	static void byDay(ClientGameTestContext context, boolean on) {
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withJournal(s.journal().withByDay(on))));
 		context.waitTicks(3);
 	}
