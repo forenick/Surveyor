@@ -26,6 +26,7 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.review.ReviewSource;
@@ -499,6 +500,10 @@ public final class LiveMoney {
 
 	public boolean usesSavedPrices(JournalEntry entry) {
 		return Valuation.usesSaved(entry.prices(), settings());
+	}
+
+	public SavedPrices savedPrices(SessionSummary session) {
+		return SavedPrices.of(session, settings());
 	}
 
 	public int unwrittenLines() {

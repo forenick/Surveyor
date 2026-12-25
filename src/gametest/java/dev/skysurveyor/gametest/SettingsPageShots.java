@@ -327,6 +327,12 @@ final class SettingsPageShots {
 		type(context, title, "Typed and closed");
 		context.setScreen(() -> null);
 		check(context, s -> s.titles().title(AlertText.PITY).equals("Typed and closed"), "Closing right after typing lost the title");
+		open(context, SettingsList.PITY_ALERT);
+		clickButton(context, "Reset all");
+		context.waitTicks(3);
+		clickButton(context, "Really reset all?");
+		context.waitTicks(3);
+		must(context, title, "Reset all kept the old title in its box");
 		open(context, SettingsList.DEPLOYABLE_ALERT);
 		click(context, sibling(label("Title text"), 2), "title info");
 		context.waitTicks(3);

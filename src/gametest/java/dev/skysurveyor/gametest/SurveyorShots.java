@@ -4,6 +4,8 @@ import java.util.List;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.LabelComponent;
+import io.wispforest.owo.ui.core.ParentUIComponent;
+import io.wispforest.owo.ui.core.UIComponent;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 import dev.skysurveyor.Surveyor;
@@ -98,6 +100,10 @@ final class SurveyorShots {
 		clickButton(context, "Layout");
 		shot(context, "ui-sessions-layout" + end);
 		clickButton(context, "Day");
+		context.waitTicks(3);
+		UIComponent built = context.computeOnClient(mc -> ((ParentUIComponent) root(mc)).children().getFirst());
+		context.waitTicks(3);
+		if (context.computeOnClient(mc -> ((ParentUIComponent) root(mc)).children().getFirst()) != built) throw new AssertionError("Layout keeps rebuilding the screen");
 		clickButton(context, "Done");
 		shot(context, "ui-sessions-day" + end);
 		clickLabel(context, "4 sessions");
