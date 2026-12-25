@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screens.Screen;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.progression.Gear;
+import dev.skysurveyor.progression.HotmPlans;
 import dev.skysurveyor.progression.HotmTree;
 import dev.skysurveyor.progression.LiveHotmPlans;
 import dev.skysurveyor.progression.Menu;
@@ -61,7 +62,7 @@ final class MenuShots {
 			if (read < 4) throw new AssertionError("only " + read + " of 4 fast pages read");
 			context.waitTicks(5);
 		}
-		hotm(context, scale);
+		if (HotmPlans.ON) hotm(context, scale);
 	}
 
 	private static void hotm(ClientGameTestContext context, int scale) {

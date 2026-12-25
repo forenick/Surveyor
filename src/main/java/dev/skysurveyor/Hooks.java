@@ -32,6 +32,7 @@ import dev.skysurveyor.hud.HudRenderer;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.mining.BlockWatch;
+import dev.skysurveyor.progression.HotmPlans;
 import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.UpgradeFeed;
 import dev.skysurveyor.progression.Upgrades;
@@ -137,7 +138,7 @@ final class Hooks {
 		EFFECTS.start(folder, IO::execute);
 		LEAP.start(folder, IO::execute);
 		PROGRESSION.start(folder, IO::execute);
-		HOTM_PLANS.start(folder, IO::execute);
+		if (HotmPlans.ON) HOTM_PLANS.start(folder, IO::execute);
 		UpgradeFeed.start(folder, version(), () -> client.execute(() -> Guard.run("upgrade data", PROGRESSION::upgradesChanged)));
 	}
 

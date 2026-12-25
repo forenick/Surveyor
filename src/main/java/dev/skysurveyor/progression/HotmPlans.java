@@ -11,6 +11,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 public final class HotmPlans {
+	// off until the planner was tried on Hypixel: no page, no outline, and its file is left alone
+	public static final boolean ON = Boolean.getBoolean("skysurveyor.planner");
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
 	public record Saved(boolean show, Map<String, Integer> levels) {

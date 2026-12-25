@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.201
+- HOTM planner out of the mod again, it comes in a later version.
+
 ### 0.30.0-alpha.196
 - The Calculator opens with your expected coins / h, no shaft picked. Click a picked cell again to go back to it.
 
