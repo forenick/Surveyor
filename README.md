@@ -31,7 +31,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/showcase.gif" alt="Sessions, a session, Stats, Calculator, Upgrades, HOTM and Edit HUD">
+  <img src="docs/showcase.gif" alt="Sessions, a session, Stats, Calculator, Upgrades and Edit HUD">
 </p>
 
 ## The Cool Features
@@ -110,9 +110,9 @@ Saves every shaft automatically:
 </td>
 </tr>
 <tr>
-<td width="50%" valign="top">
+<td colspan="2" valign="top">
 
-<h3>Upgrades</h3>
+<h3><img src="docs/icons/upgrades.png" height="16" alt=""> Upgrades</h3>
 
 - mining upgrades you don't have: what each adds / h, its price and when it pays back
 - what to buy next, each buy valued on top of the ones before it
@@ -120,16 +120,6 @@ Saves every shaft automatically:
 - your coins / h by setup cost, from no gear up to past yours
 - reads your gear, pets, HOTM and attributes from the menus you open
 - set an upgrade as your goal, with the coins left and time left on the HUD
-
-</td>
-<td width="50%" valign="top">
-
-<h3>HOTM</h3>
-
-- plan your Heart of the Mountain: the powder it still needs and what it adds / h
-- `Best tree` fills in the tree that makes you the most from shafts, for your tokens and powder
-- the next perk of your plan gets an outline in the real menu
-- save trees by name and share them with a short code
 
 </td>
 </tr>
@@ -161,7 +151,7 @@ Saves every shaft automatically:
 | <img src="docs/screenshots/sessions.png" alt="Sessions"><br>Sessions | <img src="docs/screenshots/session.png" alt="A session"><br>A session, with luck and your play |
 | <img src="docs/screenshots/stats.png" alt="Stats, Coins"><br>Stats, Coins | <img src="docs/screenshots/stats-shafts.png" alt="Stats, Shafts"><br>Stats, Shafts |
 | <img src="docs/screenshots/calculator.png" alt="Calculator"><br>Calculator | <img src="docs/screenshots/calculator-math.png" alt="Math screen"><br>Math |
-| <img src="docs/screenshots/upgrades.png" alt="Upgrades"><br>Upgrades | <img src="docs/screenshots/hotm.png" alt="HOTM"><br>HOTM |
+| <img src="docs/screenshots/upgrades.png" alt="Upgrades"><br>Upgrades | <img src="docs/screenshots/stats-bests.png" alt="Personal bests"><br>Personal bests |
 | <img src="docs/screenshots/hud-editor.png" alt="Edit HUD"><br>Edit HUD | <img src="docs/screenshots/settings.png" alt="Settings"><br>Settings |
 
 </details>
