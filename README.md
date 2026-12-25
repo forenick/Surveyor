@@ -14,20 +14,7 @@
 </p>
 
 <p align="center">
-  Surveyor is in beta: free, for Fabric on Minecraft 26.2 and 26.3, and not finished yet.<br>
-  New betas, updates and bug reports are on the Discord.
-</p>
-
-<p align="center">
   <b>Surveyor</b>: <i>A person whose job is to measure and record the details of areas of land</i>
-</p>
-
-<p align="center">
-  <a href="#the-cool-features"><b>Features</b></a>&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="#install"><b>Install</b></a>&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="#commands-to-know"><b>Commands</b></a>&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="#is-it-safe"><b>Is it safe?</b></a>&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="#bugs-and-ideas"><b>Bugs and ideas</b></a>
 </p>
 
 <p align="center">
@@ -36,111 +23,18 @@
 
 ## The Cool Features
 
-<table>
-<tr>
-<td width="50%" valign="top">
+Type `/sv` and mess around, that's the easiest way to find out what it does. The big ones:
 
-<h3><img src="docs/icons/session.png" height="16" alt=""> Shaft tracking</h3>
+- Mine, Your call or Skip on your screen when you enter a shaft. After a few shafts it uses your own numbers for that.
+- A journal of every shaft you enter: corpses, loot, mined gems and what it made. It saves by itself.
+- Your coins / h per session, and if that was luck or just you.
+- Upgrades: what to buy next, what it adds / h and how long until it pays itself back.
+- A HUD you can customize however you want. Drag boxes, add lines, change colours, or type your own text.
+- Alerts with your own sounds, f.e. when your pickaxe ability is ready or a potion runs out.
+- A box around the fossil, and around corpses once it knows where they are.
+- Personal bests, and a picture of your session to flex with on Discord.
 
-Saves every shaft automatically:
-- shaft type and layout (type 1, type 2, crystal)
-- corpses, looted or not, and their loot
-- powder, Mayhem buff, cold, campfires and Suspicious Scrap
-- mined gems, from your Sacks
-- spawn time: mining time in the Dwarven Mines until "WOW!" (breaks count as 40 s max)
-- mining efficiency per shaft, with blocks broken, ticks a block, boost and setup time
-- title on entry: shaft type, corpses, fossil and Mayhem buff
-- fossil waypoint: a box around the shaft's fossil
-- chat summary after each shaft
-
-</td>
-<td width="50%" valign="top">
-
-<h3><img src="docs/icons/money.png" height="16" alt=""> Real values</h3>
-
-- coin value per shaft: mined gems, drops, corpse loot, scrap, crystals and Fossil Essence, minus keys and campfires
-- potatoes, Filets, potions and Flasks count as costs of the session
-- Bazaar, lowest BIN or NPC prices
-- each shaft keeps the prices from that day
-- sell price, gem tier and Bazaar tax in `/sv settings`
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-<h3><img src="docs/icons/overview.png" height="16" alt=""> Sessions <code>/sv</code></h3>
-
-- every session with what you mined, its length, shafts, coins and coins / h
-- point at one for its corpse loot, avg spawn and powder, click it for every shaft in it
-- how far you were from your usual coins / h, and how much of that was luck or your play
-- sessions start and end automatically (15 min without mining ends one)
-- session time pauses while you stand on the Base Camp spawn
-- right-drag over sessions or shafts to add them up, group or archive old sessions
-- right-click a shaft to leave it out of your coins
-- `Copy card` makes a picture of your session to share
-
-</td>
-<td width="50%" valign="top">
-
-<h3><img src="docs/icons/stats.png" height="16" alt=""> Stats</h3>
-
-- coins / h and avg spawn of every session in a chart
-- where your coins came from
-- drop chances per corpse type, from your own corpses
-- how often you get each shaft type, with avg coins and efficiency of the ones you mined
-- personal bests, with the session or shaft you did them in
-- range: all-time, last 7 days, last 5 sessions, since the last shaft patch, or the sessions you picked
-
-</td>
-</tr>
-<tr>
-<td colspan="2" valign="top">
-
-<h3><img src="docs/icons/calculator.png" height="16" alt=""> Calculator</h3>
-
-- which gem shafts are worth mining, by Lapis corpses looted, against leaving and spawning the next one
-- green to mine, yellow for your call, grey to skip, plus from how many Lapis you mine it and which key corpses pay
-- every number comes from your own shafts: spawn time, ticks, efficiency, freeze time, corpse odds and more
-- type your own numbers to try another setup
-- efficiency and route length per shaft layout, past shafts against what the list said
-- `Math` shows every sum behind a cell, Copy puts it on your clipboard
-- in a shaft: Mine, Your call or Skip on the entry title, Freeze in, Shaft gain, Campfire gain and Key corpses on the HUD
-
-</td>
-</tr>
-<tr>
-<td colspan="2" valign="top">
-
-<h3><img src="docs/icons/upgrades.png" height="16" alt=""> Upgrades</h3>
-
-- mining upgrades you don't have: what each adds / h, its price and when it pays back
-- what to buy next, each buy valued on top of the ones before it
-- consumables and HOTM powder by what they add / h
-- your coins / h by setup cost, from no gear up to past yours
-- reads your gear, pets, HOTM and attributes from the menus you open
-- set an upgrade as your goal, with the coins left and time left on the HUD
-
-</td>
-</tr>
-<tr>
-<td colspan="2" valign="top">
-
-<h3><img src="docs/icons/settings.png" height="16" alt=""> HUD <code>/sv hud</code></h3>
-
-- starts with six boxes: session, session profit, spawn timer, current shaft, shaft pity and consumables
-- add your own boxes and lines: spawn timer, efficiency, shafts / h, powder, coins, drops, shaft pity, corpses, cold, consumable timers, FPS, ping, TPS and more
-- periods: this shaft, session, today, per hour or all-time
-- colour rules, f.e. spawn timer red above your avg
-- snapping, boxes that stick to each other, ready-made boxes, undo and redo
-- custom text with `&` colour codes and `{tags}`
-- shaft cooldown, portal despawn countdown, Mining XP and your Mining level past 60
-- alerts with your own sounds: pickaxe ability ready, Hold your boost, pity stuck, effects and Will-o'-wisp running out
-- how dark the menus and boxes are, and a Christmas look in December: snow or garland, a snowman and falling snow
-
-</td>
-</tr>
-</table>
+There's a lot more in it. The [docs](https://surveyormod.com/docs/journal/) have all of it.
 
 <details>
 <summary><b>All screenshots</b> (click to open)</summary>
@@ -158,105 +52,36 @@ Saves every shaft automatically:
 
 ## Install
 
-1. Minecraft 26.2 or 26.3 with [Fabric Loader](https://fabricmc.net/use/) 0.20.1+
-2. Put these in your `mods` folder:
-   - [Fabric API](https://modrinth.com/mod/fabric-api) 0.161.0+
-   - [owo-lib](https://modrinth.com/mod/owo-lib) 0.13.1+, only on 26.2 (the 26.3 jar has it built in)
-   - Surveyor from [Releases](../../releases), the jar with `+26.3` in its name for 26.3
+1. Get Minecraft 26.2 or 26.3 with [Fabric Loader](https://fabricmc.net/use/) 0.20.1+
+2. Put [Surveyor](../../releases) and [Fabric API](https://modrinth.com/mod/fabric-api) in your `mods` folder. On 26.2 you also need [owo-lib](https://modrinth.com/mod/owo-lib), on 26.3 take the Surveyor jar with `+26.3` in its name
 3. Join Hypixel and type `/sv`
 
-Coming from the older private mod ShaftJournal? Remove the old jar. Your data and hotkey will move over automatically.
+It's still a beta, so things can break. If they do, tell me!
 
-## Commands to know
+## Is it safe?
 
-| Command | Opens |
-| --- | --- |
-| `/sv` | Surveyor (`/surveyor` and `/sj` work too) |
-| `/sv settings` | settings |
-| `/sv hud` | Edit HUD |
-| `/sv session new` | starts a new session |
-| `/sv session end` | ends your session, with a summary in chat |
-| `/sv session pause` | pauses your session |
-| `/sv calc` | quick calculator, for sums with your HUD values |
-| `/sv bug` or `/sv report` | bug report |
+Surveyor reads what your game already gets and draws its own screens. By itself it never sends chat, commands or clicks. Hypixel hasn't approved it, so like any mod there, you use it at your own risk.
 
-Surveyor and the quick calculator can also get a hotkey in Controls, under Surveyor.
+Three things do a bit more than reading:
 
-## More info
+- Menu buttons: a button on the Upgrades page opens a game menu like `/pets`. Only when you click it.
+- Boxes through walls: only for fossils and corpses, and it's not ESP. The spots come from my own list of shaft layouts, or it's a corpse you already saw. You can turn them off.
+- Block early entry: stops your click on Enter Mineshaft while the cooldown runs, so you don't waste your portal. Off by default.
 
-### Is it safe?
-Surveyor reads what your game already receives and draws its own screens, HUD and waypoints. By itself it never
-sends chat, commands, clicks or packets. It doesn't press keys for you or click inside menus, and it has no ESP or
-x-ray.
+It sends nothing about you, and your data stays on your PC unless you send it yourself. What it downloads and saves exactly is in [Safety and your data](https://surveyormod.com/docs/safety/), and the code behind it in [ARCHITECTURE.md](ARCHITECTURE.md#safety).
 
-Three things go further than reading:
+## Bugs and ideas
 
-| What | How it works |
-|---|---|
-| Menu buttons | A button on the Upgrades page opens a game menu for you, like `/pets` or `/hotm`. One click sends that one command. Nothing else in Surveyor sends anything to Hypixel. |
-| Block early entry | Stops your click on Enter Mineshaft while the shaft cooldown runs, so you don't waste your portal. Off by default, and it stops no other click. |
-| Fossil and corpse waypoints | These show through walls. Fossils and possible corpse spots come from Surveyor's own list of shaft layouts. A spot on it gets a corpse box once your Organ Donor pings, or the number of corpses left, prove there is one. Any other box is for a corpse you already had in plain sight, and it stays until you loot it. You can turn both off in Settings. |
+Found a bug? Type `/sv bug` in game and send me the file, as a [bug report](../../issues/new/choose) or in a Discord DM to @forenick. You see everything that's in it before you save it.
 
-Everything else it draws in the world is hidden behind blocks. Badges are added next to names, and the Christmas look
-can change the scoreboard's background, but Surveyor never hides or changes the game's text. The code behind each
-of these is in [ARCHITECTURE.md](ARCHITECTURE.md#safety).
+Got an idea? Drop it on the [Discord](https://discord.gg/5zt9YnW44d) or [here on GitHub](../../issues/new/choose). A lot of what's in Surveyor came from players.
 
-It downloads public lists and sends nothing about you. No API key, no account, no other hosts:
+## Credits
 
-| From | What | How often |
-|---|---|---|
-| api.hypixel.net | Bazaar prices | every 5 min at most |
-| | mayor | every 10 min at most |
-| | item list | once a week |
-| api.eliteskyblock.com | lowest BINs (hysky.de when it's down) | every 30 min at most |
-| raw.githubusercontent.com | badge list | once per start |
-| | upgrade data | once a day |
-| | changelog | once per start, and when you open it |
-
-Prices only update while you mine or open a Surveyor screen. Every download goes through one file,
-[Net.java](src/main/java/dev/skysurveyor/util/Net.java).
-
-Release jars are built by GitHub from this source, and each release lists the jar's SHA-256. To check a jar:
-`gh attestation verify skysurveyor-<version>.jar --repo forenick/Surveyor`
-
-### Badges
-Surveyor's developer, contributors and respected miners get a small badge after their name in chat, the tab list,
-nametags and menus. Where it goes is in Settings, Badges.
-
-### Your data
-Saved in `.minecraft/skysurveyor/`. Nothing leaves your PC unless you send it. Updates keep your old data. BUT, it
-is never a bad idea to keep a local backup.
-
-Surveyor keeps a week of game logs of your mining (50 MB at most) for bug reports. Names are masked. You can turn
-it off in Settings, Bug reports.
-
-| In a game log | Not in it |
-|---|---|
-| game messages Surveyor reads (drops, Sacks, shaft and corpse lines, pet swaps) | player chat |
-| messages with a mining word it doesn't know yet | every other message |
-| the scoreboard and tab list lines it reads (cold, server, zone, pet, effects, corpses, stats) | your purse and bank, other players in the tab list |
-| the action bar while it shows Mining XP | |
-| blocks you mined, your mining gear | your position, menus you open |
-| what Surveyor detected, your Surveyor settings | |
-
-The Developer log (Settings, Bug reports, off by default) is the full one for hunting a bug. It adds every game
-message, your position, name tags near you, your held item and menus you open. Player chat is left out.
-
-### Bugs and ideas
-For a bug, make a report in game: `/sv bug`, or Settings, Bug reports, Make a report. Pick what it's about, add a
-line if you like and press Save report. A folder opens with the file: send it in a [bug report](../../issues/new/choose)
-or a Discord DM to @forenick. You see everything before it's saved, and names are masked.
-
-Settings, Bug reports also checks the usual setup problems for you (tab list widgets, Sacks messages, prices).
-
-Ideas go in a [feature idea](../../issues/new/choose).
-
-### License
-[LGPL-3.0](LICENSE). Item IDs come from [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO)
-(MIT), see [NOTICE.md](NOTICE.md). Build it with `./gradlew build` (Java 25).
-
-### Credits
 Made by [forenick](https://github.com/forenick). Surveyor contains AI-generated code. I decide what goes in and test
 every build in game. Contributors choose their own tools.
 
 Glossy Gemstone chance fix by [NotWilcode](https://github.com/NotWilcode).
+
+[LGPL-3.0](LICENSE). Item IDs come from [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO)
+(MIT), see [NOTICE.md](NOTICE.md). Build it with `./gradlew build` (Java 25).
