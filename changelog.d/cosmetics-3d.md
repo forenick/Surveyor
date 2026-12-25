@@ -1,1 +1,3 @@
-- 3D cosmetics on your own player in F5: 17 hats, 13 back items, 23 pets, things around you and under you, in 12 gem colours (Settings, Cosmetics, 3D). Only you see them for now.
+- New Locker page: see every nameplate, title, hat, back item and pet, try it on your player (drag to turn, scroll to zoom) and see what unlocks it.
+- 3D cosmetics on your own player in F5: 17 hats, 13 back items, 23 pets, things around you and under you, in 12 gem colours. Only you see them for now.
+- Your title and nameplate moved from Settings to the Locker.

@@ -19,7 +19,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import dev.skysurveyor.Surveyor;
-import dev.skysurveyor.settings.SettingsList;
 import dev.skysurveyor.settings.WearSettings;
 import dev.skysurveyor.wear.Gem;
 import dev.skysurveyor.wear.Outfit;
@@ -46,7 +45,6 @@ final class WearShots {
 		rows(context, "around", 4.2, 180, Slot.AROUND);
 		moods(context);
 		own(context);
-		for (int scale : SCALES) settings(context, scale);
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withWear(WearSettings.DEFAULTS)));
 		setScale(context, 2);
 	}
@@ -121,7 +119,7 @@ final class WearShots {
 
 	private static void own(ClientGameTestContext context) {
 		context.runOnClient(mc -> {
-			Surveyor.SETTINGS.change(s -> s.withWear(new WearSettings("icecrown", "gemwings", "gemhog", "satellites", "gemgarden", Gem.AMETHYST)));
+			Surveyor.SETTINGS.change(s -> s.withWear(new WearSettings("icecrown", "gemwings", "gemhog", "satellites", "gemgarden", Gem.AMETHYST, false)));
 			mc.player.setXRot(20);
 		});
 		context.waitTicks(10);
@@ -142,16 +140,5 @@ final class WearShots {
 			mc.options.setCameraType(CameraType.FIRST_PERSON);
 			mc.player.setXRot(0);
 		});
-	}
-
-	private static void settings(ClientGameTestContext context, int scale) {
-		setScale(context, scale);
-		openSettings(context, SettingsList.HAT);
-		context.waitTicks(20);
-		context.takeScreenshot("wear-settings-scale" + scale);
-		openSettings(context, SettingsList.PET);
-		context.waitTicks(20);
-		context.takeScreenshot("wear-settings-pet-scale" + scale);
-		context.setScreen(() -> null);
 	}
 }

@@ -10,9 +10,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegist
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.Entity;
@@ -32,7 +34,9 @@ public final class LiveWear {
 	// a player is drawn this much smaller than his model
 	private static final float PLAYER = 0.9375f;
 	private static final double PET_IN_PREVIEW = 0.85;
-	private static final int TURN_MILLIS = 9000;
+	private static final float FROM_ABOVE = -0.16f;
+	private static final float NECK = 24;
+	private static final float HEAD_TOP = 33;
 	// a pet this close to the camera would fill the screen
 	private static final double TOO_CLOSE = 1.2;
 
@@ -41,6 +45,7 @@ public final class LiveWear {
 
 	private final Supplier<Outfit> own;
 	private final Shapes shapes = new Shapes();
+	private final WearPictures pictures = new WearPictures();
 	// by the object itself: entities are equal when their id is, and the server gives an id out again
 	private final Map<Entity, Company> company = new MapMaker().weakKeys().makeMap();
 	private Map<UUID, Outfit> others = Map.of();
@@ -93,12 +98,13 @@ public final class LiveWear {
 				(float) Math.clamp((close - TOO_CLOSE) / 0.6, 0, 1), with.grown()));
 	}
 
-	// you with everything on, slowly turning round. outside a world there's no player to draw
-	public void preview(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
+	// you in an outfit, yaw 0 looks at your face. pixel = size of a pixel of the skin, feet = how far down you are,
+	// false outside a world: no player to draw there
+	public boolean preview(GuiGraphicsExtractor graphics, Outfit outfit, int x, int y, int width, int height, float yaw, float pixel, float feet) {
 		Minecraft minecraft = Minecraft.getInstance();
-		if (minecraft.player == null) return;
-		if (!(minecraft.getEntityRenderDispatcher().extractEntity(minecraft.player, 1) instanceof AvatarRenderState state)) return;
-		Outfit outfit = own.get();
+		if (minecraft.player == null) return false;
+		float partialTick = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		if (!(minecraft.getEntityRenderDispatcher().extractEntity(minecraft.player, partialTick) instanceof AvatarRenderState state)) return false;
 		Shape pet = shapes.get(outfit.pet());
 		state.setData(WORN, outfit.isEmpty() ? null : outfit);
 		state.setData(NEAR, new Near(PET_IN_PREVIEW, pet != null && pet.flies ? 1.2 : 0, 0, 0, 0, 1, 1));
@@ -110,9 +116,31 @@ public final class LiveWear {
 		state.bodyRot = 0;
 		state.yRot = 0;
 		state.xRot = 0;
-		float turn = (float) (Util.getMillis() % TURN_MILLIS) / TURN_MILLIS * Mth.TWO_PI;
-		Quaternionf rotation = new Quaternionf().rotateZ(Mth.PI).rotateX(-0.2f).rotateY(turn);
-		graphics.entity(state, height / 3.4f, new Vector3f(0, 1.15f, 0), rotation, null, x, y, x + width, y + height);
+		float block = pixel / PIXEL / PLAYER;
+		Quaternionf rotation = new Quaternionf().rotateZ(Mth.PI).rotateX(FROM_ABOVE).rotateY((yaw + 180) * Mth.DEG_TO_RAD);
+		graphics.entity(state, block, new Vector3f(0, (feet - height / 2f) / block, 0), rotation, null, x, y, x + width, y + height);
+		return true;
+	}
+
+	// the top of your head or of your hat, in pixels of the skin from the floor
+	public float top(Outfit outfit) {
+		Shape hat = shapes.get(outfit.hat());
+		return hat == null ? HEAD_TOP : Math.max(HEAD_TOP, NECK + hat.top * hat.scale);
+	}
+
+	// a still of it, on its place as soon as it's painted
+	public void picture(GuiGraphicsExtractor graphics, Wearable wearable, Gem gem, int x, int y, int width, int height, int colour) {
+		int scale = Minecraft.getInstance().getWindow().getGuiScale();
+		Identifier texture = pictures.get(wearable, gem, width * scale, height * scale, Util.getMillis());
+		if (texture != null) graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, width, height, width, height, colour);
+	}
+
+	public void onTick() {
+		pictures.clean(Util.getMillis());
+	}
+
+	public void close() {
+		pictures.close();
 	}
 
 	public void draw(AvatarRenderState state, PoseStack pose, SubmitNodeCollector collector) {

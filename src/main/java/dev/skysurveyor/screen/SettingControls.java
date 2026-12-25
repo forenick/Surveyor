@@ -85,11 +85,8 @@ final class SettingControls {
 		box.child(about(info));
 		if (info != null) box.child(fold(unfolded.info, "§7" + info));
 		box.child(unused);
-		// a hat list is longer than the panel, below it you wouldn't see what you pick
-		boolean first = SettingsList.preview(setting) == Preview.WEAR;
-		if (first) box.child(preview.margins(Insets.bottom(TOP)));
 		controls();
-		if (!first) box.child(preview);
+		box.child(preview);
 		if (!texts.isEmpty()) titleText();
 		refresh();
 	}

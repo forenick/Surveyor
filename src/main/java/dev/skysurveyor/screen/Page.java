@@ -47,6 +47,11 @@ interface Page {
 		return null;
 	}
 
+	// stands right of the list without a panel around it, for a page without an answer
+	default UIComponent beside(Metrics look, int height) {
+		return null;
+	}
+
 	// behind Details, at most this many next to each other
 	default int detailColumns() {
 		return 3;

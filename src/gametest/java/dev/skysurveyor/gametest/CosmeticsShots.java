@@ -170,9 +170,6 @@ final class CosmeticsShots {
 		openSettings(context, "Cosmetics");
 		context.takeScreenshot("cosmetics-settings-off-scale" + scale);
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCosmetics(s.cosmetics().withOnline(true).withTitle(Title.SURVEYOR).withPlate(Plate.SURVEYOR))));
-		openSettings(context, SettingsList.YOUR_PLATE);
-		context.waitTicks(80);
-		context.takeScreenshot("cosmetics-settings-plate-scale" + scale);
 		openSettings(context, SettingsList.DELETE_MY_DATA);
 		context.takeScreenshot("cosmetics-settings-delete-scale" + scale);
 		context.setScreen(() -> null);

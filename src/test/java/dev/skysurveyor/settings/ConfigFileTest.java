@@ -412,7 +412,8 @@ class ConfigFileTest {
 				    "pet": "none",
 				    "around": "none",
 				    "ground": "none",
-				    "gem": "amethyst"
+				    "gem": "amethyst",
+				    "unlocked": false
 				  }
 				}""", Files.readString(tmp.resolve("config.json")));
 	}

@@ -201,7 +201,7 @@ class SettingsListTest {
 		for (Category c : SettingsList.CATEGORIES) c.settings().forEach(s -> all.add(s.name()));
 		for (String name : List.of("Ironman", "Gemstone Crystals", "Metal tier", "Keys", "Campfires", "Consumables", "Mine or skip", "Fossil waypoints",
 				"Leap landing", 				"Toast time", "Ability ready alert", "Hold your boost", "Pity stuck alert", "Effect ran out alert",
-				"Deployable alert", "Pause at Base Camp spawn", "Mining numbers from", "Yellow up to", "Badge place", "Show cosmetics", "Your title", "Delete my data", "Make a report",
+				"Deployable alert", "Pause at Base Camp spawn", "Mining numbers from", "Yellow up to", "Badge place", "Show cosmetics", "Delete my data", "Make a report",
 				"Game logs folder", "Auto-log", "Keep game logs", "Developer log", "Log screens", "Debug overlay")) {
 			assertTrue(all.contains(name), name);
 			assertNotNull(SettingsList.info(named(name)), name);

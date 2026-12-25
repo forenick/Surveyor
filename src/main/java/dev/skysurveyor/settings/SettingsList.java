@@ -2,16 +2,11 @@ package dev.skysurveyor.settings;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.BiFunction;
-import java.util.function.Function;
 
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.NumberId;
-import dev.skysurveyor.cosmetics.Plate;
-import dev.skysurveyor.cosmetics.Title;
 import dev.skysurveyor.mining.EntryCooldown;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
@@ -41,9 +36,6 @@ import dev.skysurveyor.settings.SummarySettings.Position;
 import dev.skysurveyor.settings.SummarySettings.Show;
 import dev.skysurveyor.settings.SummarySettings.Style;
 import dev.skysurveyor.settings.UpdateSettings.Notice;
-import dev.skysurveyor.wear.Gem;
-import dev.skysurveyor.wear.Slot;
-import dev.skysurveyor.wear.Wearable;
 
 public final class SettingsList {
 	public record Section(String name, List<Setting> settings) {
@@ -124,26 +116,8 @@ public final class SettingsList {
 	public static final String CAMPFIRES = "Campfires";
 	public static final String CONSUMABLES = "Consumables";
 	public static final String SHOW_COSMETICS = "Show cosmetics";
-	public static final String YOUR_TITLE = "Your title";
-	public static final String YOUR_PLATE = "Your nameplate";
-	public static final String HAT = "Hat";
-	public static final String BACK_ITEM = "Back";
-	public static final String PET = "Pet";
-	public static final String AROUND_YOU = "Around you";
-	public static final String UNDER_YOU = "Under you";
-	public static final String YOUR_GEM = "Your gem";
+	public static final String UNLOCK_ALL = "Unlock the whole Locker";
 	public static final String DELETE_MY_DATA = "Delete my data";
-
-	private static Choice<String> wear(String name, String description, Slot slot, Function<WearSettings, String> get,
-			BiFunction<WearSettings, String, WearSettings> set) {
-		List<Option<String>> options = new ArrayList<>(List.of(new Option<>(Wearable.NONE, "None", "")));
-		for (Wearable wearable : Wearable.in(slot)) options.add(new Option<>(wearable.id, wearable.text, ""));
-		return new Choice<>(name, description, options, s -> get.apply(s.wear()), (s, v) -> s.withWear(set.apply(s.wear(), v)));
-	}
-
-	private static List<Option<Gem>> gems() {
-		return Arrays.stream(Gem.values()).map(gem -> new Option<>(gem, gem.text, "", gem.rgb)).toList();
-	}
 
 	// saved with the calculator's typed numbers, not in a section of its own
 	private static Number yellowUpTo(NumberId id, String name, String description, String line) {
@@ -407,27 +381,15 @@ public final class SettingsList {
 											s -> s.badges().placement(), (s, v) -> s.withBadges(s.badges().withPlacement(v))))))),
 			new Category(COSMETICS, "Cosmetics", "name_tag", "Titles and nameplates of players with Surveyor.", List.of(
 							new Section("Players with Surveyor", List.of(
-									new Toggle(SHOW_COSMETICS, "See other players' titles and nameplates, and pick your own.", "See other players' titles and nameplates, and pick your own.",
+									new Toggle(SHOW_COSMETICS, "See other players' titles and nameplates, and show them yours.", "See other players' titles and nameplates, and show them yours.",
 											s -> s.cosmetics().isOnline(), (s, v) -> s.withCosmetics(s.cosmetics().withOnline(v))),
-									new Choice<>(YOUR_TITLE, "A line above your name.", List.of(
-											new Option<>(Title.NONE, Title.NONE.text, ""),
-											new Option<>(Title.SURVEYOR, Title.SURVEYOR.text, "")),
-											s -> s.cosmetics().title(), (s, v) -> s.withCosmetics(s.cosmetics().withTitle(v)), NO_COSMETICS),
-									new Choice<>(YOUR_PLATE, "Behind your name, also in chat and the tab list.", Arrays.stream(Plate.values()).map(p -> new Option<>(p, p.text, p.milestone)).toList(),
-											s -> s.cosmetics().plate(), (s, v) -> s.withCosmetics(s.cosmetics().withPlate(v)), NO_COSMETICS),
 									new Action(DELETE_DATA, DELETE_MY_DATA, "Everything Surveyor's server has about you.",
 											"Everything Surveyor's server has about you.", "Delete", NO_COSMETICS))),
 							new Section("You", List.of(
 									new Toggle("Your nametag in F5", "Your own name, badge, nameplate and title.", "Your own name, badge, nameplate and title.",
-											s -> s.cosmetics().isOwnTag(), (s, v) -> s.withCosmetics(s.cosmetics().withOwnTag(v))))),
-							new Section("3D", List.of(
-									wear(HAT, "You see it in F5.", Slot.HAT, WearSettings::hat, WearSettings::withHat),
-									wear(BACK_ITEM, "You see it in F5.", Slot.BACK, WearSettings::back, WearSettings::withBack),
-									wear(PET, "You see it in F5.", Slot.PET, WearSettings::pet, WearSettings::withPet),
-									wear(AROUND_YOU, "You see it in F5.", Slot.AROUND, WearSettings::around, WearSettings::withAround),
-									wear(UNDER_YOU, "In F5, once you stand still for 10 seconds.", Slot.GROUND, WearSettings::ground, WearSettings::withGround),
-									new Choice<>(YOUR_GEM, "The colour of everything with a gem in it.", gems(),
-											s -> s.wear().gem(), (s, v) -> s.withWear(s.wear().withGem(v))))))),
+											s -> s.cosmetics().isOwnTag(), (s, v) -> s.withCosmetics(s.cosmetics().withOwnTag(v))),
+									new Toggle(UNLOCK_ALL, "For testing, goes away before the release.", "For testing, goes away before the release.",
+											s -> s.wear().isUnlocked(), (s, v) -> s.withWear(s.wear().withUnlocked(v))))))),
 			new Category(LOOKS, "Looks", "painting", "Backgrounds, the highlight colour and the Christmas look.", List.of(
 					new Section("Colours", List.of(
 							new Number("Menu background", "How dark Surveyor's menus are.", "How dark Surveyor's menus are.", "%",
@@ -511,7 +473,7 @@ public final class SettingsList {
 
 	public enum Preview {
 		TOAST, BACKGROUND, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN,
-		NAMETAG, SERVER, WEAR
+		SERVER
 	}
 
 	// the log settings stay: back at 7 days, the next start would delete logs the player kept
@@ -574,9 +536,9 @@ public final class SettingsList {
 			case "Fractional ticks" -> "For the Calculator and Upgrades. Efficiency in the journal always counts whole ticks.";
 			case "Yellow up to" -> "In the Calculator, the entry title and the HUD. Takes coins too, like 500k.";
 			case "Badge place" -> "Only players with Surveyor see badges.";
-			case SHOW_COSMETICS -> "Gets the list of looks from api.surveyormod.com every 10 minutes. It sends nothing about you until you pick one.";
-			case YOUR_TITLE, YOUR_PLATE -> "Your Minecraft account proves it's you, Surveyor never sees your password. Your name, UUID and what you pick go on a public "
-					+ "list. To take it off, pick None: turning cosmetics off only hides them for you.";
+			case SHOW_COSMETICS -> "Gets the list of looks from api.surveyormod.com every 10 minutes. It sends nothing about you until you put on a "
+						+ "nameplate or a title in the Locker: then your name, UUID and those two go on a public list. Your Minecraft account "
+						+ "proves it's you, Surveyor never sees your password. Take them off to leave the list, turning this off only hides them for you.";
 			case DELETE_MY_DATA -> "Your name, UUID and what you picked. Backups lose them 14 days later.";
 			case "Make a report" -> "Your settings, the calculator, the HUD, errors and mods, plus a session if you pick one. Save it "
 					+ "and send the file to @forenick in a Discord DM or a GitHub issue.";
@@ -599,8 +561,6 @@ public final class SettingsList {
 			case "Fossil waypoints" -> Preview.WAYPOINT;
 			case CORPSE_WAYPOINTS -> Preview.CORPSE;
 			case READY_ALERT -> Preview.READY;
-			case YOUR_TITLE, YOUR_PLATE -> Preview.NAMETAG;
-			case HAT, BACK_ITEM, PET, AROUND_YOU, UNDER_YOU, YOUR_GEM -> Preview.WEAR;
 			case DELETE_MY_DATA -> Preview.SERVER;
 			case PITY_ALERT -> Preview.PITY;
 			case PORTAL_WAYPOINT -> Preview.PORTAL;

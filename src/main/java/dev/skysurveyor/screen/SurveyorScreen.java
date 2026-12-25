@@ -66,6 +66,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		pages.put(NavPage.CALCULATOR, new CalculatorPage(this));
 		pages.put(NavPage.UPGRADES, new UpgradesPage(this));
 		pages.put(NavPage.HOTM, new HotmPage(this));
+		pages.put(NavPage.LOCKER, new LockerPage(this));
 		pages.put(NavPage.CHANGELOG, new ChangelogPage(this));
 		pages.put(NavPage.SETTINGS, settings);
 	}
@@ -146,6 +147,8 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		boolean plain = page.answer() == null;
 		int side = look.wide() && !plain ? look.card() + look.gap() : 0;
 		int nav = folded() ? 0 : Sidebar.width(font, look) + look.gap();
+		UIComponent beside = page.beside(look, height - 2 * look.margin());
+		if (beside != null) side = beside.horizontalSizing().get().value + look.gap();
 		int main = width - 2 * look.margin() - nav - side;
 		mainWidth = main;
 		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fill(100));
@@ -153,7 +156,9 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		if (!folded()) body.child(Sidebar.build(font, look, open, this::go, this::fold));
 		answer = null;
 		body.child(middle(page, main));
-		if (side > 0) {
+		if (beside != null) {
+			body.child(beside);
+		} else if (side > 0) {
 			answer = AnswerView.cardFrame(look);
 			body.child(answer);
 		}
@@ -321,6 +326,12 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 	public void openPickedStats() {
 		stats.showPicked();
 		go(NavPage.STATS);
+	}
+
+	@Override
+	public void openSetting(String name) {
+		settings.open(name);
+		go(NavPage.SETTINGS);
 	}
 
 	private void open(long session, JournalEntry shaft) {

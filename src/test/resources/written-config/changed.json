@@ -153,15 +153,16 @@
     "title": "surveyor",
     "unsent": true,
     "ownTag": true,
-    "plate": "old_one"
+    "plate": "surveyor"
   },
   "wear": {
-    "hat": "santalantern",
-    "back": "dynamite",
-    "pet": "hog5",
+    "hat": "ushanka",
+    "back": "prospectorpack",
+    "pet": "theo",
     "around": "toolring",
     "ground": "gemgarden",
-    "gem": "onyx"
+    "gem": "onyx",
+    "unlocked": true
   },
   "calculator": {
     "typed": {

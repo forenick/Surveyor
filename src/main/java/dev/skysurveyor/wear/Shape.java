@@ -26,6 +26,8 @@ final class Shape {
 
 	final float scale;
 	final boolean flies;
+	// its highest point at rest, in its own pixels
+	final float top;
 	final boolean clear;
 	final boolean glows;
 	final List<Part> parts = new ArrayList<>();
@@ -46,6 +48,7 @@ final class Shape {
 		}
 		clear = parts.stream().flatMap(p -> p.sides().stream()).anyMatch(Side::clear);
 		glows = parts.stream().flatMap(p -> p.sides().stream()).anyMatch(Side::glows);
+		top = bounds(pose(0, 0))[1].y;
 	}
 
 	static Shape parse(String json) {
@@ -132,5 +135,23 @@ final class Shape {
 			pose[i] = turn(matrix.translate(place[0], place[1], place[2]), turn[0], turn[1], turn[2]).scale(size[0], size[1], size[2]);
 		}
 		return pose;
+	}
+
+	// its lowest and its highest corner, in its own pixels
+	Vector3f[] bounds(Matrix4f[] pose) {
+		Vector3f low = new Vector3f(Float.POSITIVE_INFINITY);
+		Vector3f high = new Vector3f(Float.NEGATIVE_INFINITY);
+		Vector3f point = new Vector3f();
+		for (int i = 0; i < pose.length; i++) {
+			for (Side side : parts.get(i).sides()) {
+				float[] c = side.corners();
+				for (int v = 0; v < c.length; v += 5) {
+					pose[i].transformPosition(c[v], c[v + 1], c[v + 2], point);
+					low.min(point);
+					high.max(point);
+				}
+			}
+		}
+		return new Vector3f[] {low, high};
 	}
 }

@@ -106,6 +106,7 @@ final class Hooks {
 		Guard.run("error notice", () -> errorNotice(client));
 		Guard.run("mining xp tick", SKILLS::onTick);
 		Guard.run("cosmetics tick", COSMETICS::onTick);
+		Guard.run("wear tick", WEAR::onTick);
 	}
 
 	private static void started(Minecraft client) {
@@ -148,6 +149,7 @@ final class Hooks {
 		// quitting ends the shaft you are in, and the game log and journal have to be open to save it
 		Guard.run("quit", TRACKER::onQuit);
 		Guard.run("cosmetics close", COSMETICS::close);
+		Guard.run("wear close", WEAR::close);
 		Guard.run("recorder stop", () -> RECORDER.stop(true));
 		Guard.run("journal close", LIVE_JOURNAL::close);
 		Guard.run("hud close", HUD::close);
