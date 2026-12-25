@@ -4,40 +4,40 @@
 
 ## Unreleased
 
-### 0.30.0-alpha.192
+## 0.30.0-beta.7 (2026-12-25)
+
+### Features
+
+#### New look
 - New look for the whole mod: pages in a sidebar, one list, and what it comes down to on the right.
-- Overview is now called Sessions, Progression is Upgrades, and HOTM has its own page.
-- The sidebar stays folded and an open session keeps its Details open if you left them that way.
-- The session list shows fewer columns by default. Columns you picked yourself stay.
-- Point at a session to see what you mined, its corpse loot and its numbers.
-- The Calculator shows a picture of the shaft you picked.
+- Overview is now called Sessions and Progression is Upgrades. Changelog has its own page.
 - Looks settings for how dark the menus and HUD boxes are, and the highlight colour.
+- The sidebar stays folded and an open session keeps its Details open if you left them that way.
+
+#### Sessions and Stats
+- Session review: an open session and the summary in chat say how far you were from your usual Coins / h, as luck and your play.
+- Point at a session to see what you mined, its corpse loot and its numbers.
 - Stats has pages for Coins, Shafts and Personal bests, also for just the sessions you picked.
 - Point at a personal best to see its session or shaft.
-- Settings has one line per setting, with its controls and preview on the right.
-- Changelog has its own page in the sidebar.
+
+#### Edit HUD
+- One panel instead of a toolbar and a panel, with all your boxes in a list. It moves to the other side when the box you picked is under it.
+- A slider for the size of alerts, the entry title and the shaft toast.
+
+### Changes
+- The session list shows fewer columns by default. Columns you picked yourself stay.
+- The Calculator opens with your expected coins / h, no shaft picked. Click a picked cell again to go back to it.
+- The Calculator shows a picture of the shaft you picked.
 - Upgrades shows the picked upgrade's gain, price and payback on the right.
 - Owned upgrades are listed per item.
-- HOTM has the planner's chest where `/hotm` opens, with the plan and your saved trees beside it.
-- The Math screen, reports and the smaller screens follow the menu background setting too.
-- HOTM planner title readable in packs with a see-through chest.
-- Edit HUD has one panel instead of a toolbar and a panel, with all your boxes in a list. It moves to the other side when the box you picked is under it.
 - Ready-made boxes are under `+ New box` in Edit HUD.
-- A slider for the size of alerts, the entry title and the shaft toast in Edit HUD.
-- HOTM planner chest without a line through the middle in packs that frame the slots.
-- Session review: an open session and the summary in chat say how far you were from your usual Coins / h, as luck and your play.
-- Fixed too low gains for a gem or reforge you marked as not owned on a recombobulated piece.
-- HOTM planner: plan your Heart of the Mountain, see the powder it still needs and what it adds an hour ([#4](https://github.com/forenick/Surveyor/pull/4), suggested by @NotWilcode).
-- `Best tree` fills in the tree that makes you the most from shafts, for your tokens and powder.
-- The next perk of your plan gets an outline in the Heart of the Mountain menu.
-- Save HOTM trees by name and share them with a short code.
+- Settings has one line per setting, with its controls and preview on the right.
 
-### 0.30.0-alpha.191
-- Fixed Progression counting a Relic of Power with all 12 gems Perfect too low (reported by notwil on Discord).
-
-### 0.30.0-alpha.190
+### Fixes
+- Fixed Upgrades counting a Relic of Power with all 12 gems Perfect too low (reported by notwil on Discord).
 - Fixed the Setup cost chart showing cheap setups too high.
 - Fixed Recombobulator gains leaving out a Glacial or other reforge.
+- Fixed too low gains for a gem or reforge you marked as not owned on a recombobulated piece.
 
 ## 0.30.0-beta.6 (2026-12-24)
 

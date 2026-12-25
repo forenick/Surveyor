@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.progression.Gear;
+import dev.skysurveyor.progression.HotmPlans;
 import dev.skysurveyor.screen.SurveyorScreen;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
@@ -21,6 +22,7 @@ final class BeforeWorldShots {
 		context.setScreen(() -> SurveyorScreen.settings(null, null));
 		context.waitTicks(20);
 		for (String page : List.of("Sessions", "Stats", "Calculator", "Upgrades", "HOTM", "Settings")) {
+			if (page.equals("HOTM") && !HotmPlans.ON) continue;
 			clickButton(context, page);
 			context.waitTicks(20);
 			shot(context, "title-screen-" + page.toLowerCase(java.util.Locale.ROOT));

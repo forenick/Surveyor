@@ -33,6 +33,7 @@ import dev.skysurveyor.settings.SettingsList;
 import dev.skysurveyor.settings.SettingsList.Category;
 import dev.skysurveyor.settings.SettingsList.Section;
 import dev.skysurveyor.settings.SettingsView;
+import dev.skysurveyor.settings.UpdateSettings;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.wrapped;
@@ -65,6 +66,7 @@ final class SettingsPage implements Page, SettingsHost {
 	private Settings settings = Surveyor.SETTINGS.get();
 	private List<Setting> shown = List.of();
 	private String highlight;
+	private UpdateSettings.Notice notice;
 	private SettingControls.Unfolded unfolded = new SettingControls.Unfolded();
 	private SettingControls controls;
 	private Metrics look;
@@ -115,6 +117,7 @@ final class SettingsPage implements Page, SettingsHost {
 		settings = Surveyor.SETTINGS.get();
 		shown = view.shown(settings);
 		highlight = ScreenLook.on();
+		notice = settings.updates().notice();
 	}
 
 	@Override
@@ -200,6 +203,8 @@ final class SettingsPage implements Page, SettingsHost {
 		if (resetArmed) {
 			resetArmed = false;
 			apply(SettingsList::resetAll);
+			// the title boxes keep their old text otherwise
+			host.rebuild(true);
 		} else {
 			resetArmed = true;
 		}
@@ -428,7 +433,7 @@ final class SettingsPage implements Page, SettingsHost {
 	}
 
 	private void changed() {
-		if (!view.shown(settings).equals(shown) || !ScreenLook.on().equals(highlight)) {
+		if (!view.shown(settings).equals(shown) || !ScreenLook.on().equals(highlight) || settings.updates().notice() != notice) {
 			host.rebuild(true);
 			return;
 		}

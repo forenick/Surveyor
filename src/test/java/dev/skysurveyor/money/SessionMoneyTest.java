@@ -578,4 +578,14 @@ class SessionMoneyTest {
 		}
 		assertTrue(checked > 5, "old saves checked " + checked);
 	}
+
+	@Test
+	void savedPricesCountMiningOutsideShaftsToo() {
+		MiningEntry outside = new MiningEntry(MiningEntry.VERSION, START, START + 30_000, Map.of(), false, PRICES);
+		JournalEntry old = EntryBuilder.entry().sessionId(START).enteredAt(START + 60_000).durationMillis(60_000).build();
+		SessionSummary mixed = session(START, List.of(old)).mining(List.of(outside)).build();
+		assertEquals(new SavedPrices(START + 30_000, START + 30_000, false), SavedPrices.of(mixed, FINE));
+		assertNull(SavedPrices.of(session(START, List.of(old)).build(), FINE));
+		assertNull(SavedPrices.of(mixed, FINE.withOldShafts(MoneySettings.OldShafts.TODAY)));
+	}
 }
