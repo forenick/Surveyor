@@ -210,12 +210,8 @@ public final class LiveBadges {
 		NameFinder.Spot spot = names.find(pieces.texts(), placement.get());
 		if (spot != null) {
 			BadgeList.Holder holder = known.holder(badges, spot.name());
-			List<Added> added = new ArrayList<>();
-			if (holder != null) added.add(Added.badge(spot, holder));
-			// at the same place the badge goes first, or the plate would end up behind the badge
-			if (names == chat || names == tab || names == members) {
-				added.addAll(spot.lead() ? added.size() : 0, plate(pieces, names.find(pieces.texts(), Placement.BEFORE_NAME)));
-			}
+			Added badge = holder == null ? null : Added.badge(spot, holder);
+			List<Added> added = withPlate(pieces, names.tag(pieces.texts()), names.find(pieces.texts(), Placement.BEFORE_NAME), badge, names == chat);
 			return added.isEmpty() ? message : rebuild(pieces, added);
 		}
 		if (names != chat) return message;
@@ -227,17 +223,19 @@ public final class LiveBadges {
 		return found.isEmpty() ? message : rebuild(pieces, found);
 	}
 
-	private List<Added> plate(Pieces pieces, NameFinder.Spot spot) {
-		String text = pieces.texts().get(spot.piece());
-		int start = text.indexOf(spot.name(), spot.at());
-		if (start < 0) return List.of();
-		// with the codes in front of the name, a bold one is wider
-		int end = start + spot.name().length();
-		String name = spot.carry() + text.substring(spot.at(), end);
-		Plates.Around plate = plates.behind(spot.name(), Component.literal(name).setStyle(pieces.styles().get(spot.piece())));
-		if (plate == null) return List.of();
-		NameFinder.Spot behind = new NameFinder.Spot(spot.name(), spot.piece(), end, NameFinder.carry(text.substring(0, end)), false);
-		return List.of(new Added(spot, plate.before()), new Added(behind, plate.after()));
+	private List<Added> withPlate(Pieces pieces, NameFinder.Tag tag, NameFinder.Spot name, Added badge, boolean chat) {
+		List<Added> added = new ArrayList<>();
+		if (badge != null) added.add(badge);
+		if (tag == null || plates.version() == null) return added;
+		boolean holds = badge != null && tag.holds(badge.spot());
+		Component drawn = rebuild(pieces.cut(tag), List.of());
+		if (holds) drawn = Component.empty().append(drawn).append(badge.what());
+		Plates.Around plate = plates.behind(name.name(), drawn, pieces.styles().get(name.piece()), chat);
+		if (plate == null) return added;
+		boolean first = badge != null && tag.after(badge.spot());
+		added.add(first ? 1 : 0, new Added(tag.from(), plate.before()));
+		added.add(first || holds ? 2 : 1, new Added(tag.to(), plate.after()));
+		return added;
 	}
 
 	private record Added(NameFinder.Spot spot, Component what) {
@@ -276,6 +274,18 @@ public final class LiveBadges {
 			texts.add(text);
 			styles.add(style);
 			whole.add(part);
+		}
+
+		// the same pieces with only the tag left in them
+		Pieces cut(NameFinder.Tag tag) {
+			NameFinder.Spot from = tag.from();
+			NameFinder.Spot to = tag.to();
+			Pieces out = new Pieces(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+			for (int i = from.piece(); i <= to.piece(); i++) {
+				String text = i == to.piece() ? texts.get(i).substring(0, to.at()) : texts.get(i);
+				out.add(i == from.piece() ? from.carry() + text.substring(from.at()) : text, styles.get(i), whole.get(i));
+			}
+			return out;
 		}
 	}
 

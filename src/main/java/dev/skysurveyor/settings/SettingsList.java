@@ -413,9 +413,7 @@ public final class SettingsList {
 											new Option<>(Title.NONE, Title.NONE.text, ""),
 											new Option<>(Title.SURVEYOR, Title.SURVEYOR.text, "")),
 											s -> s.cosmetics().title(), (s, v) -> s.withCosmetics(s.cosmetics().withTitle(v)), NO_COSMETICS),
-									new Choice<>(YOUR_PLATE, "Behind your name, also in chat and the tab list.", List.of(
-											new Option<>(Plate.NONE, Plate.NONE.text, ""),
-											new Option<>(Plate.GLACITE, Plate.GLACITE.text, "")),
+									new Choice<>(YOUR_PLATE, "Behind your name, also in chat and the tab list.", Arrays.stream(Plate.values()).map(p -> new Option<>(p, p.text, p.milestone)).toList(),
 											s -> s.cosmetics().plate(), (s, v) -> s.withCosmetics(s.cosmetics().withPlate(v)), NO_COSMETICS),
 									new Action(DELETE_DATA, DELETE_MY_DATA, "Everything Surveyor's server has about you.",
 											"Everything Surveyor's server has about you.", "Delete", NO_COSMETICS))),

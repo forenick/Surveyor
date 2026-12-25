@@ -12,16 +12,23 @@ import java.util.function.UnaryOperator;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.Util;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityAttachment;
 import net.minecraft.world.entity.player.ProfilePublicKey;
 
 import dev.skysurveyor.badges.LiveBadges;
 import dev.skysurveyor.badges.Plates;
+import dev.skysurveyor.cosmetics.art.Drawing;
 import dev.skysurveyor.settings.CosmeticSettings;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.util.Guard;
@@ -37,6 +44,7 @@ public final class LiveCosmetics {
 	private final CosmeticsSync sync;
 	private final ExecutorService worker = Threads.single("Surveyor cosmetics");
 	private final AtomicBoolean busy = new AtomicBoolean();
+	private final PlatePictures pictures = new PlatePictures();
 
 	public LiveCosmetics(LiveSettings settings, LiveBadges badges, String version) {
 		this.settings = settings;
@@ -73,6 +81,7 @@ public final class LiveCosmetics {
 	}
 
 	public void onTick() {
+		pictures.clean(Util.getMillis());
 		if (sync.due(System.currentTimeMillis())) run(() -> sync.round(System.currentTimeMillis()));
 	}
 
@@ -82,6 +91,7 @@ public final class LiveCosmetics {
 	}
 
 	public void close() {
+		pictures.close();
 		net.close();
 		worker.shutdownNow();
 	}
@@ -135,6 +145,7 @@ public final class LiveCosmetics {
 			case SAVING -> "§7Saving...";
 			case SAVED -> "§aOthers see it within 10 minutes";
 			case LATER -> "§cServer not reached, trying again soon";
+			case LOCKED -> "§cYou don't have this one yet, others don't see it";
 			case REFUSED -> "§cThe server refused this";
 			case NO_LOGIN -> "§cMinecraft account login failed";
 			default -> null;
@@ -172,12 +183,20 @@ public final class LiveCosmetics {
 		}
 
 		@Override
-		public Around behind(String name, Component drawn) {
+		public Around behind(String name, Component drawn, Style style, boolean chat) {
 			boolean own = name.equalsIgnoreCase(Minecraft.getInstance().getUser().getName());
 			Plate plate = shown(own ? self() : badges.known().owner(name, sync.looks().named(name))).plate();
 			if (plate == Plate.NONE) return null;
-			return new Around(PlateText.line(plate, Minecraft.getInstance().font.width(drawn), drawn.getStyle()), PlateText.afterLine(plate));
+			int width = Minecraft.getInstance().font.width(drawn);
+			// the game would break the line in the middle of the plate
+			if (chat && width + 2 * PlateText.LINE_ROOM > chatWidth()) return null;
+			return new Around(PlateText.line(plate, width, style), PlateText.afterLine(plate));
 		}
+	}
+
+	private static double chatWidth() {
+		Options options = Minecraft.getInstance().options;
+		return ChatComponent.getWidth(options.chatWidth().get()) / options.chatScale().get();
 	}
 
 	public void mark(AvatarRenderState state, UUID player, String name) {
@@ -196,6 +215,19 @@ public final class LiveCosmetics {
 	}
 
 	public void draw(AvatarRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
-		NametagLook.draw(state, pose, collector, camera);
+		NametagLook.draw(state, pose, collector, camera, pictures);
+	}
+
+	// x and y are where the name starts
+	public void drawPlate(GuiGraphicsExtractor graphics, Plate plate, int width, int x, int y) {
+		PlatePictures.Picture picture = plate.drawing == null ? null : pictures.get(plate.drawing, width - 1 + 2 * PlateText.TAG_ROOM, Util.getMillis());
+		if (picture == null) {
+			graphics.text(Minecraft.getInstance().font, PlateText.tag(plate, width), x, y, 0xFFFFFFFF, false);
+			return;
+		}
+		int frame = Drawing.frame(Util.getMillis());
+		int wide = Drawing.wide(picture.width());
+		graphics.blit(RenderPipelines.GUI_TEXTURED, picture.texture(), x + (width - 1 - wide) / 2, y - 1 - Drawing.ABOVE, Drawing.left(picture.width(), frame), Drawing.top(frame),
+				wide, Drawing.HIGH, wide * Drawing.DETAIL, Drawing.HIGH * Drawing.DETAIL, Drawing.sheetWide(picture.width()), Drawing.sheetHigh(), -1);
 	}
 }

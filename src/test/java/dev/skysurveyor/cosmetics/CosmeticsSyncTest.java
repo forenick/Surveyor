@@ -226,13 +226,14 @@ class CosmeticsSyncTest {
 		round(NOW + CosmeticsSync.PICKING);
 		duringSave = () -> {
 		};
-		assertEquals(CosmeticsSync.State.REFUSED, sync.state());
+		assertEquals(CosmeticsSync.State.LOCKED, sync.state());
 		meStatus = 200;
 		round(NOW + CosmeticsSync.PICKING);
 		assertFalse(settings.isUnsent());
-		meStatus = 403;
+		meStatus = 400;
 		pick(Title.SURVEYOR);
 		round(NOW + CosmeticsSync.PICKING);
+		assertEquals(CosmeticsSync.State.REFUSED, sync.state());
 		asked.clear();
 		assertFalse(sync.due(NOW + CosmeticsSync.LIST_EVERY - 1));
 	}
