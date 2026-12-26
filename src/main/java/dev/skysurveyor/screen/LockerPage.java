@@ -87,7 +87,7 @@ final class LockerPage implements Page, LockerDetails.Host {
 
 	private String count() {
 		if (locker.isSearching()) return "§7" + locker.items(settings).size() + " found";
-		List<LockerItem> all = locker.place().items();
+		List<LockerItem> all = locker.place().items().stream().filter(item -> !item.isSoon()).toList();
 		long owned = all.stream().filter(item -> Locker.isOwned(item, settings)).count();
 		String title = host.look().folds() ? "" : "§f" + locker.place().text + "  ";
 		return title + "§7" + owned + (host.wide() ? " of " + all.size() + " owned" : "/" + all.size());

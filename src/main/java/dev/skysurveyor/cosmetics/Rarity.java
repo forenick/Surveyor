@@ -8,7 +8,9 @@ public enum Rarity {
 	EPIC("Epic", '5'),
 	LEGENDARY("Legendary", '6'),
 	MYTHIC("Mythic", 'd'),
-	SPECIAL("Special", 'c');
+	SPECIAL("Special", 'c'),
+	// not out yet, last so the Locker puts it after everything you can get
+	SOON("Coming soon", '7');
 
 	public final String text;
 	public final char colour;

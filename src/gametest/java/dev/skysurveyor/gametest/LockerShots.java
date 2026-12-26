@@ -39,17 +39,17 @@ final class LockerShots {
 		locked(context, end);
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withWear(s.wear().withUnlocked(true))));
 		context.waitTicks(5);
-		equip(context, Place.HAT, "driverrat");
+		equip(context, Place.HAT, "gemcrown");
 		painted(context, "locker-hats" + end);
 		equip(context, Place.BACK, "gemwings");
 		painted(context, "locker-back" + end);
 		turn(context);
 		painted(context, "locker-turned" + end);
-		equip(context, Place.PET, "hog3");
+		equip(context, Place.PET, "icewhelp");
 		painted(context, "locker-pets" + end);
-		equip(context, Place.AROUND, "satellites");
+		equip(context, Place.AROUND, "keyring");
 		painted(context, "locker-around" + end);
-		equip(context, Place.GROUND, "gemgarden");
+		equip(context, Place.GROUND, "compassrose");
 		painted(context, "locker-ground" + end);
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCosmetics(s.cosmetics().withPlate(Plate.MOUNTAIN).withTitle(Title.SURVEYOR))));
 		click(context, id(Place.PLATE.name()), "nameplates");
@@ -61,8 +61,11 @@ final class LockerShots {
 
 	private static void locked(ClientGameTestContext context, String end) {
 		click(context, id(Place.PET.name()), "pets");
-		click(context, id("hog2"), "a locked pet");
+		click(context, id("shaftcat"), "a locked pet");
 		painted(context, "locker-locked" + end);
+		reveal(context, id("hog2"), "a pet that is coming soon");
+		click(context, id("hog2"), "a pet that is coming soon");
+		painted(context, "locker-soon" + end);
 		clickButton(context, "Locked");
 		clickButton(context, "All");
 		if (!Surveyor.SETTINGS.get().wear().pet().equals("none")) throw new AssertionError("A locked pet was put on");

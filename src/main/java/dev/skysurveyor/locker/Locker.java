@@ -1,5 +1,7 @@
 package dev.skysurveyor.locker;
 
+import java.time.LocalDate;
+import java.time.Month;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
@@ -66,7 +68,11 @@ public final class Locker {
 
 	// nothing says yet what a player has done, so only the free ones are open
 	public static boolean isOwned(LockerItem item, Settings settings) {
-		return item.isFree() || settings.wear().isUnlocked();
+		return isOwned(item, settings, LocalDate.now().getMonth());
+	}
+
+	static boolean isOwned(LockerItem item, Settings settings, Month now) {
+		return !item.isSoon() && (item.isFree(now) || settings.wear().isUnlocked());
 	}
 
 	public List<LockerItem> items(Settings settings) {
@@ -74,7 +80,11 @@ public final class Locker {
 		List<LockerItem> from = isSearching()
 				? Arrays.stream(Place.values()).flatMap(p -> p.items().stream()).filter(i -> i.text().toLowerCase(Locale.ROOT).contains(typed)).toList()
 				: place.items();
-		return filter == Filter.ALL ? from : from.stream().filter(item -> isOwned(item, settings) == (filter == Filter.OWNED)).toList();
+		return switch (filter) {
+			case ALL -> from;
+			case OWNED -> from.stream().filter(item -> isOwned(item, settings)).toList();
+			case LOCKED -> from.stream().filter(item -> !item.isSoon() && !isOwned(item, settings)).toList();
+		};
 	}
 
 	// what the player in the preview has there: tried on, else worn, else null

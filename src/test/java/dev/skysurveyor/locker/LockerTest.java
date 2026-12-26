@@ -1,5 +1,6 @@
 package dev.skysurveyor.locker;
 
+import java.time.Month;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -67,7 +68,7 @@ class LockerTest {
 
 	@Test
 	void whatIsOnComesOffAlsoWhenItIsLocked() {
-		locker.pick(item(Place.PET, "gemhog"), UNLOCKED);
+		locker.pick(item(Place.PET, "icewhelp"), UNLOCKED);
 		Settings on = locker.equip(UNLOCKED);
 		Settings locked = on.withWear(on.wear().withUnlocked(false));
 		assertNull(Place.PET.worn(locker.equip(locked)));
@@ -87,25 +88,49 @@ class LockerTest {
 
 	@Test
 	void pickingWhatYouWearIsNotTrying() {
-		locker.pick(item(Place.HAT, "propeller"), NEW);
-		Settings on = locker.equip(NEW);
+		locker.pick(item(Place.HAT, "propeller"), UNLOCKED);
+		Settings on = locker.equip(UNLOCKED);
 		locker.pick(item(Place.HAT, "ushanka"), on);
 		locker.pick(item(Place.HAT, "propeller"), on);
 		assertFalse(locker.isTrying());
 	}
 
 	@Test
+	void comingSoonIsLastAndForNobody() {
+		LockerItem diver = item(Place.HAT, "diver");
+		assertTrue(diver.isSoon());
+		assertTrue(Place.HAT.items().getLast().isSoon());
+		locker.pick(diver, UNLOCKED);
+		assertSame(Wearable.LAKE_DIVER, locker.outfit(UNLOCKED).hat(), "you can try it on");
+		assertEquals(UNLOCKED, locker.equip(UNLOCKED));
+		for (Filter filter : List.of(Filter.OWNED, Filter.LOCKED)) {
+			locker.filter(filter);
+			assertFalse(locker.items(NEW).contains(diver));
+			assertFalse(locker.items(UNLOCKED).contains(diver));
+		}
+	}
+
+	@Test
+	void shaftSantaIsFreeInDecember() {
+		LockerItem santa = item(Place.HAT, "santalantern");
+		assertTrue(Locker.isOwned(santa, NEW, Month.DECEMBER));
+		assertFalse(Locker.isOwned(santa, NEW, Month.JANUARY));
+		assertFalse(Locker.isOwned(item(Place.HAT, "propeller"), NEW, Month.DECEMBER));
+	}
+
+	@Test
 	void filterAndSearch() {
-		int hats = Place.HAT.items().size();
-		assertEquals(hats, locker.items(NEW).size());
+		locker.open(Place.PLATE);
+		int plates = Place.PLATE.items().size();
+		assertEquals(plates, locker.items(NEW).size());
 		locker.filter(Filter.OWNED);
-		assertEquals(List.of("propeller"), locker.items(NEW).stream().map(LockerItem::id).toList());
-		assertEquals(hats, locker.items(UNLOCKED).size());
+		assertEquals(List.of("glacite"), locker.items(NEW).stream().map(LockerItem::id).toList());
+		assertEquals(plates, locker.items(UNLOCKED).size());
 		locker.filter(Filter.LOCKED);
-		assertEquals(hats - 1, locker.items(NEW).size());
+		assertEquals(plates - 1, locker.items(NEW).size());
 		locker.filter(Filter.ALL);
 		locker.find(" CROWN");
-		assertEquals(List.of("crown", "gemcrown", "icecrown", "candelabra"), locker.items(NEW).stream().map(LockerItem::id).toList());
+		assertEquals(List.of("crown", "icecrown", "candelabra", "gemcrown"), locker.items(NEW).stream().map(LockerItem::id).toList());
 		locker.open(Place.BACK);
 		assertFalse(locker.isSearching(), "a place shows all of its things again");
 	}

@@ -20,6 +20,8 @@ final class LockerTile extends BaseUIComponent {
 	private static final int PICKED = 0xFFFFFFFF;
 	private static final int INSIDE = 0x90000000;
 	private static final int MARK_ROOM = 3;
+	private static final String SOON = "Soon";
+	private static final int SOON_TEXT = 0xFFC8C8C8;
 
 	// own = your own name, a nameplate is drawn around it
 	record State(boolean owned, boolean worn, boolean picked, Component own, Gem gem) {
@@ -56,6 +58,7 @@ final class LockerTile extends BaseUIComponent {
 		LockerPaint.tile(graphics, font, item, state.own(), state.gem(), x, y, width, picture);
 		if (!bright) LockerPaint.shade(graphics, x, y, width, picture);
 		if (state.worn()) LockerPaint.worn(graphics, x + width - LockerPaint.WORN_WIDE - MARK_ROOM, y + MARK_ROOM);
+		else if (item.isSoon()) graphics.text(font, SOON, x + width - font.width(SOON) - MARK_ROOM, y + MARK_ROOM, SOON_TEXT, true);
 		else if (!state.owned()) LockerPaint.lock(graphics, x + width - LockerPaint.LOCK_WIDE - MARK_ROOM, y + MARK_ROOM);
 		int line = LockerPaint.colour(item.rarity());
 		if (!bright) line = 0x60000000 | line & 0xFFFFFF;

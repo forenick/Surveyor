@@ -85,7 +85,7 @@ final class LockerDetails {
 
 	private FlowLayout title(LockerItem item) {
 		// the name and its colour say enough when there is no room for both
-		if (sizes.isSmall()) return Parts.pair("§" + item.rarity().colour + ScreenParts.clip(font, item.text(), inner), "");
+		if (sizes.isSmall() || item.isSoon()) return Parts.pair("§" + item.rarity().colour + ScreenParts.clip(font, item.text(), inner), "");
 		int room = inner - font.width(item.rarity().text) - 2 * GAP;
 		return Parts.pair("§" + item.rarity().colour + ScreenParts.clip(font, item.text(), room), "§7" + item.rarity().text);
 	}
@@ -94,7 +94,7 @@ final class LockerDetails {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(MARK_GAP);
 		row.child(new Mark(owned));
-		LabelComponent text = label("§f" + (item.isFree() ? "Free for everyone" : item.milestone()));
+		LabelComponent text = label("§f" + item.asks());
 		text.horizontalSizing(Sizing.fixed(inner - LockerPaint.WORN_WIDE - MARK_GAP));
 		return row.child(text);
 	}
