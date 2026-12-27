@@ -215,7 +215,8 @@ meter.screen                ^(?:RNG Meter|Frozen Corpses RNG Meter|Frozen Corpse
 meter.item                  ^Frozen Corpses RNG Meter$
 meter.xp                    ^(?<types>[A-Za-z/]+) Corpse: (?<xp>\d[\d,]*) XP$
 meter.picked                ^Selected Drop$
-meter.progress              ^\s*\d[\d,]*/(?<need>\d[\d,]*(?:\.\d+)?[kKmMbB]?)$
+meter.progress              ^\s*(?<now>\d[\d,]*)/(?<need>\d[\d,]*(?:\.\d+)?[kKmMbB]?)$
+meter.stored                ^Frozen Corpse XP: (?<xp>\d[\d,]*)/\d[\d,]*(?:\.\d+)?[kKmMbB]?$
 meter.boost                 ^Your RNG Meter fills \+(?<percent>\d+(?:\.\d+)?)% faster\.$
 meter.boost_on              ^Enabled: Yes$
 

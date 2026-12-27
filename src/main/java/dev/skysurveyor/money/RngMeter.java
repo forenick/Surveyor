@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 
@@ -11,15 +12,21 @@ import com.google.gson.Gson;
 
 import dev.skysurveyor.data.CorpseLootTable;
 import dev.skysurveyor.data.CorpseType;
+import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.money.ShaftValue.Part;
 
 // every corpse fills the Frozen Corpse RNG meter a bit, so it's worth that share of the picked item
 // item null = never picked one. boost = the percent the Pity X attribute adds
-public record RngMeter(String item, double need, Map<String, Double> xp, double boost) {
+// stored, selected null = not seen in the menu yet. selected false = item is the last pick, reset since
+public record RngMeter(String item, double need, Map<String, Double> xp, double boost, Double stored, Boolean selected) {
 	public static final String FILE = "rng-meter.json";
 	public static final RngMeter NONE = new RngMeter(null, 0, Map.of(), 0);
 	private static final Gson GSON = new Gson();
+
+	public RngMeter(String item, double need, Map<String, Double> xp, double boost) {
+		this(item, need, xp, boost, null, null);
+	}
 
 	public RngMeter {
 		// sorted, so the file reads back the same and isn't taken for a broken one
@@ -38,7 +45,11 @@ public record RngMeter(String item, double need, Map<String, Double> xp, double 
 			Matcher m = patterns.match("meter.boost", line);
 			if (m == null) continue;
 			boolean on = lines.stream().anyMatch(l -> patterns.matches("meter.boost_on", l));
-			return new RngMeter(item, need, xp, on ? Double.parseDouble(m.group("percent")) : 0);
+			return new RngMeter(item, need, xp, on ? Double.parseDouble(m.group("percent")) : 0, stored, selected);
+		}
+		for (String line : lines) {
+			Matcher m = patterns.match("meter.stored", line);
+			if (m != null) return new RngMeter(item, need, xp, boost, (double) TextPatterns.number(m.group("xp")), selected);
 		}
 		return this;
 	}
@@ -47,6 +58,7 @@ public record RngMeter(String item, double need, Map<String, Double> xp, double 
 		Map<String, Double> each = new HashMap<>();
 		String picked = null;
 		double full = 0;
+		Double now = stored;
 		for (int i = 0; i < lines.size(); i++) {
 			String line = lines.get(i);
 			Matcher m = patterns.match("meter.xp", line);
@@ -57,18 +69,62 @@ public record RngMeter(String item, double need, Map<String, Double> xp, double 
 			} else if ((m = patterns.match("meter.progress", line)) != null) {
 				Double amount = VanguardSales.amount(m.group("need"));
 				full = amount == null ? 0 : amount;
+				now = (double) TextPatterns.number(m.group("now"));
 			}
 		}
 		if (each.isEmpty()) return this;
 		// the last pick stays after a reset, the meter keeps filling and players put the drop back later
-		return picked == null || full <= 0 ? new RngMeter(item, need, each, boost) : new RngMeter(picked, full, each, boost);
+		return picked == null || full <= 0 ? new RngMeter(item, need, each, boost, now, false) : new RngMeter(picked, full, each, boost, now, true);
+	}
+
+	// opening the menu corrects this: the reset is the rule of the other RNG meters, unconfirmed for corpses
+	RngMeter looted(CorpseLoot loot) {
+		if (stored == null) return this;
+		double now = stored;
+		boolean dropped = loot.items().stream().anyMatch(drop -> drop.item().equals(item));
+		if (dropped && Boolean.TRUE.equals(selected)) now = now >= need ? now - need : 0;
+		return new RngMeter(item, need, xp, boost, now + each(loot.type()), selected);
+	}
+
+	public double each(String corpseType) {
+		return xp.getOrDefault(corpseType, 0.0) * (1 + boost / 100);
+	}
+
+	public Double share() {
+		return stored == null || item == null || need <= 0 ? null : stored / need;
+	}
+
+	public boolean vanguardOnly() {
+		String id = rowId();
+		return id != null && CorpseType.ORDER.stream().filter(type -> !type.equals(CorpseType.VANGUARD.label()))
+				.noneMatch(type -> CorpseLootTable.defaults().of(type).rows().stream().anyMatch(row -> row.id().equals(id)));
+	}
+
+	MeterSwitch.Pace pace(Map<String, Integer> looted, double extraRoll) {
+		if (item == null || need <= 0 || !vanguardOnly()) return null;
+		String vanguard = CorpseType.VANGUARD.label();
+		CorpseLootTable.Table table = CorpseLootTable.defaults().of(vanguard);
+		double weight = table.rows().stream().filter(row -> row.id().equals(rowId())).mapToInt(CorpseLootTable.Row::weight).sum();
+		double others = looted.entrySet().stream().filter(type -> !type.getKey().equals(vanguard)).mapToDouble(type -> each(type.getKey()) * type.getValue()).sum();
+		int vanguards = Math.max(1, looted.getOrDefault(vanguard, 0));
+		return new MeterSwitch.Pace(each(vanguard) / need, others / vanguards / need, weight / table.totalWeight(), table.averageRolls() + extraRoll);
+	}
+
+	// stored XP moves with every corpse and changes no coins, so the value caches stay
+	boolean sameCoins(RngMeter other) {
+		return Objects.equals(item, other.item) && need == other.need && boost == other.boost && xp.equals(other.xp);
 	}
 
 	double coins(String corpseType, PriceRules rules) {
-		Double each = xp.get(corpseType);
-		if (item == null || need <= 0 || each == null) return 0;
+		if (item == null || need <= 0) return 0;
 		Double price = price(rules);
-		return price == null ? 0 : each * (1 + boost / 100) / need * price;
+		return price == null ? 0 : each(corpseType) / need * price;
+	}
+
+	// the meter XP these coins stand for, null without a price
+	public Double xpOf(double coins, PriceRules rules) {
+		Double price = item == null || rules == null ? null : price(rules);
+		return price == null || price <= 0 ? null : coins * need / price;
 	}
 
 	private Double price(PriceRules rules) {

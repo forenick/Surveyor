@@ -17,7 +17,9 @@ public enum AlertText {
 	COOLDOWN_OVER("cooldown_over", SettingsList.COOLDOWN_ALERT, "Over", "&aShaft cooldown over", "", null),
 	COOLDOWN_WAIT("cooldown_wait", SettingsList.COOLDOWN_ALERT, "Wait", "&cWait {time}", "&7Shaft cooldown", "{time}"),
 	LEVEL_UP("level_up", SettingsList.LEVEL_UP_ALERT, "", "&3&lMINING {level}", "", "{level}"),
-	COUNTDOWN("countdown", SettingsList.COUNTDOWN_ALERT, "", "&e{seconds}", "", "{seconds}");
+	COUNTDOWN("countdown", SettingsList.COUNTDOWN_ALERT, "", "&e{seconds}", "", "{seconds}"),
+	METER_PICK("meter_pick", SettingsList.METER_ALERT, "Pick", "&dPick {drop}", "&7On your corpse RNG meter", "{drop}"),
+	METER_OFF("meter_off", SettingsList.METER_ALERT, "Take off", "&dTake off {drop}", "&7From your corpse RNG meter", "{drop}");
 
 	private final String id;
 	private final String setting;

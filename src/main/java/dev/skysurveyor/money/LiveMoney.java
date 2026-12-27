@@ -155,15 +155,16 @@ public final class LiveMoney {
 	}
 
 	// null until the file is read, or a menu read before that would overwrite it
-	RngMeter meter() {
+	public RngMeter meter() {
 		return meterFile == null ? null : meter;
 	}
 
 	void meter(RngMeter read) {
 		Path file = meterFile;
-		if (read.equals(meter)) return;
+		if (file == null || read.equals(meter)) return;
+		boolean coins = !read.sameCoins(meter);
 		meter = read;
-		changes.incrementAndGet();
+		if (coins) changes.incrementAndGet();
 		io.execute(() -> SmallFile.write(file, read.toJson()));
 	}
 
@@ -488,7 +489,7 @@ public final class LiveMoney {
 	private ShaftValue.Prices prices(PriceBook book) {
 		if (book.isEmpty()) return null;
 		ShaftValue.Prices prices = book::get;
-		return prices.withMeter(meter);
+		return prices.withMeter(counted());
 	}
 
 	public Valuation recording(Map<String, ItemPrice> prices, Map<String, String> names) {
@@ -507,7 +508,11 @@ public final class LiveMoney {
 			if (price != null) prices.put(id, price);
 			return price;
 		};
-		return noted.withMeter(meter);
+		return noted.withMeter(counted());
+	}
+
+	private RngMeter counted() {
+		return settings().countsMeter() ? meter : RngMeter.NONE;
 	}
 
 	private ItemIds recordedIds(Map<String, String> names) {

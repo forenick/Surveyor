@@ -49,7 +49,7 @@ class RngMeterTest {
 	}
 
 	private static RngMeter picked(String item, double need) {
-		return new RngMeter(item, need, LOCKET.xp(), LOCKET.boost());
+		return new RngMeter(item, need, LOCKET.xp(), LOCKET.boost(), LOCKET.stored(), true);
 	}
 
 	private static JournalEntry shaft(CorpseLoot... loots) {
@@ -66,7 +66,7 @@ class RngMeterTest {
 
 	@Test
 	void readsTheMenus() {
-		assertEquals(new RngMeter("Shattered Locket", 2_500_000, Map.of("Lapis", 500.0, "Umber", 2_500.0, "Tungsten", 2_500.0, "Vanguard", 25_000.0), 10), LOCKET);
+		assertEquals(new RngMeter("Shattered Locket", 2_500_000, Map.of("Lapis", 500.0, "Umber", 2_500.0, "Tungsten", 2_500.0, "Vanguard", 25_000.0), 10, 1_282_450.0, true), LOCKET);
 		for (String title : List.of("§rRNG Meter", "§rFrozen Corpses RNG Meter", "§rFrozen Corpse Milestones", "§r(11/12) Attribute Menu")) {
 			assertTrue(RngMeter.isMenu(PATTERNS, title), title);
 		}
@@ -92,9 +92,50 @@ class RngMeterTest {
 	@Test
 	void aResetKeepsTheLastPick() {
 		RngMeter reset = LOCKET.read(PATTERNS, NAME, LORE.subList(0, 14));
-		assertEquals(LOCKET, reset);
+		assertEquals(new RngMeter(LOCKET.item(), LOCKET.need(), LOCKET.xp(), LOCKET.boost(), 1_282_450.0, false), reset);
+		assertTrue(reset.sameCoins(LOCKET));
 		assertEquals(642_400, rules(reset, MoneySettings.DEFAULTS).meterCoins("Umber"), 1e-6);
-		assertEquals(LOCKET, LOCKET.read(PATTERNS, NAME, LORE.subList(0, 16)), "a drop without the XP it needs");
+		assertEquals(reset, LOCKET.read(PATTERNS, NAME, LORE.subList(0, 16)), "a drop without the XP it needs");
+	}
+
+	@Test
+	void theDropsShowTheXpWithNothingPicked() {
+		RngMeter none = LOCKET.read(PATTERNS, NAME, LORE.subList(0, 14));
+		List<String> plate = List.of("§7Odds: §9Rare §7(4.5519%)", "", "§7Frozen Corpse XP: §d1,284,100§5/§d60,000", "", "§eClick to select!");
+		RngMeter read = none.read(PATTERNS, "§9Refined Umber", plate);
+		assertEquals(1_284_100, read.stored());
+		assertEquals(false, read.selected());
+	}
+
+	// 1,282,450 to 1,284,100 between two menus, with three Lapis corpses looted
+	@Test
+	void corpsesFillIt() {
+		RngMeter filled = LOCKET;
+		for (int i = 0; i < 3; i++) filled = filled.looted(corpse("Lapis", "Suspicious Scrap"));
+		assertEquals(1_284_100, filled.stored(), 1e-6);
+		assertEquals(1_282_450 + 27_500, LOCKET.looted(corpse("Vanguard", "Suspicious Scrap")).stored(), 1e-6);
+		assertTrue(filled.sameCoins(LOCKET));
+		RngMeter unseen = new RngMeter("Shattered Locket", 2_500_000, LOCKET.xp(), 10);
+		assertEquals(unseen, unseen.looted(corpse("Lapis", "Suspicious Scrap")));
+	}
+
+	@Test
+	void theDropItselfEmptiesIt() {
+		CorpseLoot vanguard = corpse("Vanguard", "Shattered Locket");
+		assertEquals(27_500, LOCKET.looted(vanguard).stored(), 1e-6);
+		RngMeter off = new RngMeter(LOCKET.item(), LOCKET.need(), LOCKET.xp(), 10, 1_282_450.0, false);
+		assertEquals(1_309_950, off.looted(vanguard).stored(), 1e-6);
+		RngMeter full = new RngMeter(LOCKET.item(), LOCKET.need(), LOCKET.xp(), 10, 2_600_000.0, true);
+		assertEquals(127_500, full.looted(vanguard).stored(), 1e-6);
+	}
+
+	@Test
+	void paceFromYourCorpses() {
+		MeterSwitch.Pace pace = LOCKET.pace(Map.of("Lapis", 100, "Umber", 10, "Vanguard", 2), 0.4);
+		assertEquals(27_500 / 2.5e6, pace.vanguard(), 1e-12);
+		assertEquals((55_000 + 27_500) / 2 / 2.5e6, pace.others(), 1e-12);
+		assertEquals(6.9, pace.rolls(), 1e-12);
+		assertNull(picked("Skeleton Key", 1_250_000).pace(Map.of(), 0));
 	}
 
 	@Test
@@ -170,9 +211,11 @@ class RngMeterTest {
 	@Test
 	void theFileKeepsEverything() {
 		assertEquals(LOCKET, RngMeter.fromJson(LOCKET.toJson()));
-		assertEquals("{\"item\":\"Shattered Locket\",\"need\":2500000.0,\"xp\":{\"Lapis\":500.0,\"Tungsten\":2500.0,\"Umber\":2500.0,\"Vanguard\":25000.0},\"boost\":10.0}",
+		assertEquals("{\"item\":\"Shattered Locket\",\"need\":2500000.0,\"xp\":{\"Lapis\":500.0,\"Tungsten\":2500.0,\"Umber\":2500.0,\"Vanguard\":25000.0},\"boost\":10.0,\"stored\":1282450.0,\"selected\":true}",
 				LOCKET.toJson());
 		assertEquals(RngMeter.NONE, RngMeter.fromJson(RngMeter.NONE.toJson()));
+		String before = "{\"item\":\"Shattered Locket\",\"need\":2500000.0,\"xp\":{\"Lapis\":500.0},\"boost\":10.0}";
+		assertEquals(before, RngMeter.fromJson(before).toJson(), "a file from before the stored XP");
 		assertEquals(RngMeter.NONE, RngMeter.fromJson(""));
 	}
 }

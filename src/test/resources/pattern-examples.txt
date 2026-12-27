@@ -188,6 +188,7 @@ meter.item|Frozen Corpses RNG Meter
 meter.xp|Umber/Tungsten Corpse: 2,500 XP
 meter.picked|Selected Drop
 meter.progress|1,282,450/2.5M
+meter.stored|Frozen Corpse XP: 1,282,450/12,000
 meter.boost|Your RNG Meter fills +10% faster.
 meter.boost_on|Enabled: Yes
 log.keep| Pristine: 2

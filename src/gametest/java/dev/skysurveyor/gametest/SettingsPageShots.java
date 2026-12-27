@@ -53,6 +53,7 @@ final class SettingsPageShots {
 		searching(context, end, narrow);
 		reset(context, end);
 		titles(context, end);
+		MeterShots.settings(context, end);
 		otherScreens(context, end, narrow);
 		opening(context, narrow);
 		if (narrow) folding(context, scale, end);
@@ -410,7 +411,7 @@ final class SettingsPageShots {
 		return context.computeOnClient(mc -> Surveyor.SETTINGS.get());
 	}
 
-	private static void open(ClientGameTestContext context, String at) {
+	static void open(ClientGameTestContext context, String at) {
 		context.setScreen(() -> SurveyorScreen.settings(null, at));
 		context.waitTicks(5);
 	}

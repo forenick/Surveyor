@@ -11,6 +11,8 @@ import dev.skysurveyor.ability.LiveAbility;
 import dev.skysurveyor.badges.LiveBadges;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.LiveGuide;
+import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.card.CardClipboard;
 import dev.skysurveyor.card.LiveOwnRank;
 import dev.skysurveyor.changelog.ChangelogFeed;
@@ -43,6 +45,7 @@ import dev.skysurveyor.mining.BlockWatch;
 import dev.skysurveyor.mining.LiveEntryCooldown;
 import dev.skysurveyor.mining.LivePityStall;
 import dev.skysurveyor.mining.LiveSwapDrill;
+import dev.skysurveyor.money.LiveMeter;
 import dev.skysurveyor.money.LiveMeterMenu;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.LiveTradeMenu;
@@ -134,6 +137,8 @@ public class Surveyor implements ClientModInitializer {
 	static final LiveOwnRank OWN_RANK = new LiveOwnRank(SETTINGS);
 	static final LiveTradeMenu TRADE_MENU = new LiveTradeMenu(MONEY);
 	static final LiveMeterMenu METER_MENU = new LiveMeterMenu(MONEY);
+	public static final LiveMeter METER = new LiveMeter(MONEY, JOURNAL::allEntries, Surveyor::extraRoll, () -> SETTINGS.get().mining(),
+			ENTRY_TITLE::running, ALERT_TITLE, IO);
 	static final LivePatterns PATTERNS = new LivePatterns(IO, RECORDER::onPatterns);
 	static final Keys KEYS = new Keys();
 	static final BlockWatch BLOCKS = new BlockWatch(Hooks::blockBroken);
@@ -164,6 +169,11 @@ public class Surveyor implements ClientModInitializer {
 	private static Owned.Place gearPlace() {
 		if (TRACKER.currentShaft() != null) return Owned.Place.SHAFT;
 		return TRACKER.inMiningArea() ? Owned.Place.TUNNELS : null;
+	}
+
+	private static double extraRoll() {
+		YourNumbers yours = GUIDE.cachedNumbers();
+		return yours == null ? 0 : yours.get(NumberId.EXTRA_ROLL);
 	}
 
 	static boolean inMines() {

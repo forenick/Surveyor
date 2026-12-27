@@ -279,7 +279,8 @@ class ConfigFileTest {
 				    "upgradePrices": "insta_buy",
 				    "rareDrops": "at_avg",
 				    "vanguardSales": false,
-				    "vanguardMinutes": 3
+				    "vanguardMinutes": 3,
+				    "rngMeter": true
 				  },
 				  "journal": {
 				    "byDay": false,
@@ -338,7 +339,9 @@ class ConfigFileTest {
 				    "blockEarlyEntry": false,
 				    "levelUpAlert": true,
 				    "countdownAlert": false,
-				    "countdownSeconds": 5
+				    "countdownSeconds": 5,
+				    "meterAlert": true,
+				    "meterTiming": "full"
 				  },
 				  "sounds": {
 				    "ready": "pling",
@@ -360,7 +363,9 @@ class ConfigFileTest {
 				    "levelUp": "level_up",
 				    "levelUpVolume": 80,
 				    "countdown": "harp",
-				    "countdownVolume": 80
+				    "countdownVolume": 80,
+				    "meter": "pling",
+				    "meterVolume": 80
 				  },
 				  "looks": {
 				    "look": "auto",

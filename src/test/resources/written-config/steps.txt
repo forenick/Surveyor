@@ -46,6 +46,8 @@ Coins / Goal reached alert flipped
 Coins / Rare corpse drops in Coins / h = At their avg
 Coins / Rare corpse drops in Coins / h = As dropped
   money.rareDrops: "as_dropped"
+Coins / Count the RNG meter flipped
+  money.rngMeter: false
 Coins / Vanguard sales flipped
   money.vanguardSales: true
 Coins / Vanguard sales / Within highest
@@ -125,6 +127,11 @@ Mining / Shaft cooldown / Length lowest
   mining.cooldownSeconds: 1
 Mining / Block early entry flipped
   mining.blockEarlyEntry: true
+Mining / RNG meter alert flipped
+  mining.meterAlert: false
+Mining / RNG meter alert / When = Meter full
+Mining / RNG meter alert / When = Best timing
+  mining.meterTiming: "best"
 Mining / Mining level up flipped
   mining.levelUpAlert: false
 Mining / Swap drill alert flipped
@@ -352,6 +359,10 @@ sound countdown
   sounds.countdown: "bell"
 volume countdown
   sounds.countdownVolume: 44
+sound meter
+  sounds.meter: "bell"
+volume meter
+  sounds.meterVolume: 45
 portal
   portal.line: false
   portal.lineColor: "#80112233"

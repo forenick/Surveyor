@@ -25,6 +25,7 @@ import dev.skysurveyor.mining.EfficiencyStats;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.money.RngMeter;
 import dev.skysurveyor.skills.XpRoad;
 import dev.skysurveyor.util.Format;
 
@@ -99,7 +100,18 @@ record StatsParts(Metrics look, JournalData data, JournalData.Stats range, boole
 			}
 			part.child(row);
 		}
+		meter(part);
 		return part;
+	}
+
+	private void meter(FlowLayout part) {
+		JournalData.Money money = data.money(range);
+		Double perHour = money.rare() == null || money.rare().meter() <= 0 ? null : JournalStats.perHour(money.rare().meter(), money.moneyMillis());
+		RngMeter meter = Surveyor.MONEY.meter();
+		if (perHour == null || meter == null) return;
+		Double best = Surveyor.SETTINGS.get().mining().isBestMeterTiming() ? Surveyor.METER.best() : null;
+		FlowLayout row = value(part, "RNG meter", CoinBreakdown.coins(perHour) + " §7/ h");
+		tip(row, StatsText.meter(meter, meter.xpOf(perHour, Surveyor.MONEY.rules()), best));
 	}
 
 	List<FlowLayout> shafts() {
