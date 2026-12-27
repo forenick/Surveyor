@@ -74,7 +74,9 @@ public record RngMeter(String item, double need, Map<String, Double> xp, double 
 		}
 		if (each.isEmpty()) return this;
 		// the last pick stays after a reset, the meter keeps filling and players put the drop back later
-		return picked == null || full <= 0 ? new RngMeter(item, need, each, boost, now, false) : new RngMeter(picked, full, each, boost, now, true);
+		if (picked != null && full > 0) return new RngMeter(picked, full, each, boost, now, true);
+		// the same drop without its XP is a line we can't read, not a reset
+		return new RngMeter(item, need, each, boost, now, picked != null && picked.equals(item) ? selected : Boolean.FALSE);
 	}
 
 	// opening the menu corrects this: the reset is the rule of the other RNG meters, unconfirmed for corpses

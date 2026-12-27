@@ -24,8 +24,9 @@ class MeterSwitchTest {
 
 	@Test
 	void otherCorpsesBringItCloserToHalf() {
-		assertEquals(0.5275, best(20_000, 6.5), 0.0001);
-		assertEquals(0.5135, best(100_000, 6.5), 0.0001);
+		assertEquals(0.5398, best(2_750, 6.5), 0.0001);
+		assertEquals(0.5269, best(20_000, 6.5), 0.0001);
+		assertEquals(0.5134, best(100_000, 6.5), 0.0001);
 		assertEquals(0.5084, best(386_000, 6.5), 0.0001);
 	}
 

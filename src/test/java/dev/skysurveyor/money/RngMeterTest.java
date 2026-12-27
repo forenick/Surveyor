@@ -95,7 +95,9 @@ class RngMeterTest {
 		assertEquals(new RngMeter(LOCKET.item(), LOCKET.need(), LOCKET.xp(), LOCKET.boost(), 1_282_450.0, false), reset);
 		assertTrue(reset.sameCoins(LOCKET));
 		assertEquals(642_400, rules(reset, MoneySettings.DEFAULTS).meterCoins("Umber"), 1e-6);
-		assertEquals(reset, LOCKET.read(PATTERNS, NAME, LORE.subList(0, 16)), "a drop without the XP it needs");
+		assertEquals(LOCKET, LOCKET.read(PATTERNS, NAME, LORE.subList(0, 16)), "its XP line can't be read");
+		List<String> none = LORE.subList(0, 16).stream().map(line -> line.replace("Shattered Locket", "None")).toList();
+		assertEquals(reset, LOCKET.read(PATTERNS, NAME, none));
 	}
 
 	@Test

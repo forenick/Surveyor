@@ -46,6 +46,7 @@ final class StatsPage implements Page {
 	private final Font font = Minecraft.getInstance().font;
 	private final StatsBests bests;
 	private View view = View.COINS;
+	private int meterShown;
 	private boolean onlyPicked;
 
 	StatsPage(PageHost host, JournalData data, SessionsPage sessions) {
@@ -80,6 +81,7 @@ final class StatsPage implements Page {
 
 	@Override
 	public void beforeBuild() {
+		meterShown = Surveyor.METER.changes();
 		if (picked() == 0) onlyPicked = false;
 		bests.beforeBuild(range());
 	}
@@ -211,6 +213,11 @@ final class StatsPage implements Page {
 	@Override
 	public void tick() {
 		bests.tick();
+	}
+
+	@Override
+	public boolean stale() {
+		return meterShown != Surveyor.METER.changes();
 	}
 
 	@Override

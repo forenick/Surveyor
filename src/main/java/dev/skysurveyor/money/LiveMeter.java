@@ -4,13 +4,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
 
-import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.CorpseLooted;
@@ -24,7 +24,7 @@ import dev.skysurveyor.settings.MiningSettings;
 import dev.skysurveyor.sound.AlertSound;
 
 public final class LiveMeter {
-	private record Solved(MeterSwitch.Pace pace, Double share) {
+	private record Solved(Double share) {
 	}
 
 	private final LiveMoney money;
@@ -36,8 +36,8 @@ public final class LiveMeter {
 	private final Executor background;
 	private volatile Solved solved;
 	private MeterSwitch.Pace asked;
-	private boolean reminded;
-	private boolean waiting;
+	private final MeterReminder reminder = new MeterReminder();
+	private final AtomicInteger changes = new AtomicInteger();
 
 	public LiveMeter(LiveMoney money, Supplier<List<JournalEntry>> entries, DoubleSupplier extraRoll, Supplier<MiningSettings> settings,
 			BooleanSupplier titleBusy, AlertTitle title, Executor background) {
@@ -53,41 +53,38 @@ public final class LiveMeter {
 	public void onEvent(ShaftEvent event) {
 		switch (event) {
 			case ShaftEntered entered -> {
-				reminded = false;
-				waiting = false;
-				best();
+				reminder.entered(entered.shaft().corpses());
+				timing();
 			}
-			case ShaftLeft left -> waiting = false;
-			case CorpsesChanged changed -> {
-				if (reminded || changed.corpses().stream().noneMatch(corpse -> !corpse.looted() && isVanguard(corpse.type()))) return;
-				reminded = true;
-				waiting = true;
-			}
+			case ShaftLeft left -> reminder.left();
+			case CorpsesChanged changed -> reminder.corpses(changed.corpses());
 			case CorpseLooted looted -> looted(looted.loot());
 			default -> {
 			}
 		}
 	}
 
-	private static boolean isVanguard(String type) {
-		return CorpseType.VANGUARD.label().equals(type);
-	}
-
 	private void looted(CorpseLoot loot) {
-		if (isVanguard(loot.type())) waiting = false;
 		RngMeter before = money.meter();
 		if (before == null) return;
 		RngMeter after = before.looted(loot);
 		money.meter(after);
-		if (settings.get().isMeterAlert()) alert(MeterAdvice.afterLoot(before, after, timing()), after);
+		changes.incrementAndGet();
+		reminder.looted(loot.type(), before, after, timing());
 	}
 
 	// the entry title sits in the same spot, so this one comes after it
 	public void onTick() {
-		if (!waiting || titleBusy.getAsBoolean()) return;
-		waiting = false;
+		if (!reminder.due() || titleBusy.getAsBoolean()) return;
 		RngMeter meter = money.meter();
-		if (meter != null && settings.get().isMeterAlert()) alert(MeterAdvice.of(meter, timing()), meter);
+		if (meter == null || !settings.get().isMeterAlert()) return;
+		Double best = timing();
+		alert(reminder.next(meter, best, settings.get().isBestMeterTiming() && asked != null && solved == null), meter);
+	}
+
+	// goes up when the meter fills or the best point is worked out
+	public int changes() {
+		return changes.get();
 	}
 
 	private void alert(MeterAdvice advice, RngMeter meter) {
@@ -108,7 +105,10 @@ public final class LiveMeter {
 		if (pace == null) return null;
 		if (!pace.equals(asked)) {
 			asked = pace;
-			background.execute(() -> solved = new Solved(pace, MeterSwitch.best(pace)));
+			background.execute(() -> {
+				solved = new Solved(MeterSwitch.best(pace));
+				changes.incrementAndGet();
+			});
 		}
 		Solved now = solved;
 		return now == null ? null : now.share();

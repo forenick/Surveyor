@@ -67,10 +67,13 @@ public final class MeterSwitch {
 
 	// the average worth once this Vanguard and the corpses up to the next one filled the meter
 	private double[] after(double[] worth) {
-		double stay = pace.others <= 0 ? 0 : Math.exp(-1 / (pace.others * STEPS));
+		// exponential gaps, with the worth on a straight line between two steps so their average stays exact
+		double gap = pace.others * STEPS;
+		double stay = gap <= 0 ? 0 : Math.exp(-1 / gap);
+		double near = gap <= 0 ? 0 : gap * (1 - stay) - stay;
 		double[] filled = new double[size];
 		filled[size - 1] = worth[size - 1];
-		for (int i = size - 2; i >= 0; i--) filled[i] = (1 - stay) * worth[i] + stay * filled[i + 1];
+		for (int i = size - 2; i >= 0; i--) filled[i] = (1 - stay - near) * worth[i] + near * worth[i + 1] + stay * filled[i + 1];
 		double step = pace.vanguard * STEPS;
 		int whole = (int) step;
 		double part = step - whole;

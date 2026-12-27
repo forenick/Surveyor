@@ -19,7 +19,6 @@ final class MeterShots {
 	static void perScale(ClientGameTestContext context, int scale) {
 		timing(context, MeterTiming.BEST);
 		context.setScreen(() -> null);
-		context.runOnClient(mc -> Surveyor.METER.onEvent(new ShaftEvent.ShaftEntered(null)));
 		context.waitFor(mc -> Surveyor.METER.best() != null);
 		context.runOnClient(mc -> Surveyor.METER.onEvent(new ShaftEvent.CorpsesChanged(List.of(new Corpse("Vanguard", false)))));
 		context.waitTicks(10);
