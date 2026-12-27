@@ -30,6 +30,7 @@ import dev.skysurveyor.journal.LootSummary;
 import dev.skysurveyor.journal.Picked;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.money.SavedPrices;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.review.SessionReview.NotEnough;
@@ -235,7 +236,7 @@ final class SessionPage implements Page, ShaftList.Host {
 
 	private FlowLayout review(Metrics look, SessionSummary session, Worth worth, int width) {
 		return switch (data.review(session, worth.perHour())) {
-			case Reviewed review -> block.reviewed(look, review, session.entries().stream().noneMatch(Surveyor.MONEY::usesSavedPrices), width);
+			case Reviewed review -> block.reviewed(look, review, Surveyor.MONEY.savedPrices(session) == null, width);
 			case NotEnough missing -> ReviewBlock.notEnough(missing);
 			case null, default -> null;
 		};
@@ -274,11 +275,11 @@ final class SessionPage implements Page, ShaftList.Host {
 	}
 
 	private static String prices(SessionSummary session) {
-		List<JournalEntry> saved = session.entries().stream().filter(Surveyor.MONEY::usesSavedPrices).toList();
-		if (saved.isEmpty()) return "Today's prices";
-		if (saved.size() < session.entries().size()) return "Saved and today's prices";
-		String from = day(saved.getFirst().endedAt()) + " " + clock(saved.getFirst().endedAt());
-		String to = day(saved.getLast().endedAt()) + " " + clock(saved.getLast().endedAt());
+		SavedPrices saved = Surveyor.MONEY.savedPrices(session);
+		if (saved == null) return "Today's prices";
+		if (!saved.all()) return "Saved and today's prices";
+		String from = day(saved.from()) + " " + clock(saved.from());
+		String to = day(saved.to()) + " " + clock(saved.to());
 		return "Prices from " + from + (from.equals(to) ? "" : " to " + to);
 	}
 
@@ -301,10 +302,8 @@ final class SessionPage implements Page, ShaftList.Host {
 		for (CardNumber number : CardNumber.ALL) {
 			if (SHOWN_ELSEWHERE.contains(number.id())) continue;
 			part.child(LayoutCard.line(number.label(), new Switch(shown.contains(number.id()), false, on -> {
-				List<String> ids = new ArrayList<>(saved().cardList());
-				if (on) ids.add(number.id());
-				else ids.remove(number.id());
-				change(saved().withCard(ids));
+				List<String> ids = saved().cardList();
+				change(saved().withCard(on ? LayoutEdit.show(ids, number.id(), ids.size()) : LayoutEdit.hide(ids, number.id())));
 				host.rebuild(true);
 			}), SWITCH_ROW));
 		}

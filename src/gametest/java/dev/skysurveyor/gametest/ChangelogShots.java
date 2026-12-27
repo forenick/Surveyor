@@ -12,8 +12,10 @@ import dev.skysurveyor.changelog.Changelog;
 import dev.skysurveyor.changelog.Release;
 import dev.skysurveyor.changelog.Version;
 import dev.skysurveyor.screen.SurveyorScreen;
+import dev.skysurveyor.settings.UpdateSettings;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
+import static dev.skysurveyor.gametest.UpgradeShots.must;
 
 final class ChangelogShots {
 	private static final String NEWER = "9.0.0";
@@ -41,7 +43,21 @@ final class ChangelogShots {
 		context.setScreen(SurveyorScreen::new);
 		context.waitTicks(20);
 		shot(context, "changelog-update-scale" + scale);
+		notice(context, known, yours);
 		show(context, before);
+	}
+
+	private static void notice(ClientGameTestContext context, List<Release> known, Version yours) {
+		List<Release> beta = new ArrayList<>(known);
+		beta.addFirst(new Release(Version.parse(NEWER + "-beta.1"), LocalDate.of(2026, 12, 28), List.of()));
+		show(context, new Changelog(beta, yours, true));
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withUpdates(s.updates().withNotice(UpdateSettings.Notice.BETA))));
+		openSettings(context, "New versions");
+		must(context, button("Update"), "No Update while a newer beta is out");
+		clickLabel(context, "Full versions");
+		context.waitTicks(5);
+		must(context, button("Changelog"), "Update stayed after picking full versions only");
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withUpdates(s.updates().withNotice(UpdateSettings.Notice.AUTO))));
 	}
 
 	private static void show(ClientGameTestContext context, Changelog log) {

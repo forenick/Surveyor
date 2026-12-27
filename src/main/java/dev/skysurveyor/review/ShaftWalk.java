@@ -9,6 +9,7 @@ import java.util.Set;
 
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.ShaftModel;
+import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.review.ReviewData.Mined;
@@ -91,7 +92,8 @@ final class ShaftWalk {
 	private Line rest(Shaft shaft, boolean mining, boolean worthMining) {
 		if (shaft.stay() == Stay.UNMEASURED) return Line.NOT_MEASURED;
 		if (shaft.stay() == Stay.FULL_SACK) return Line.FULL_SACK;
-		if (!mining) return Line.SKIP_TIME;
+		// mined metal has no usual to compare with
+		if (!mining) return shaft.stayed() && Ladder.metalOf(shaft.type()) != null ? Line.NOT_MEASURED : Line.SKIP_TIME;
 		if (shaft.seconds() >= EARLY * (usual.mined.seconds() + usual.mined.setup())) return Line.NOT_MEASURED;
 		return worthMining ? Line.EARLY : Line.SKIP_TIME;
 	}

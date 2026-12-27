@@ -152,8 +152,6 @@ final class SessionsPage implements Page {
 
 	@Override
 	public UIComponent list(Metrics look, int width, int height) {
-		builtLayout = saved();
-		byDay = byDaySetting();
 		FlowLayout out = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
 		started(out);
 		out.child(data.sessions().isEmpty() ? empty(width) : list.build(look, width, average()));
@@ -264,6 +262,9 @@ final class SessionsPage implements Page {
 	// a session that's gone since the last look can't stay picked
 	@Override
 	public void beforeBuild() {
+		// on a small screen Layout takes the list's place, and then list() never runs
+		builtLayout = saved();
+		byDay = byDaySetting();
 		picked.retain(data.sessions().stream().map(SessionSummary::id).toList());
 	}
 

@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.progression.Gear;
+import dev.skysurveyor.progression.HotmPlans;
 import dev.skysurveyor.screen.SurveyorScreen;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
@@ -29,6 +30,7 @@ final class FreshShots {
 			clickButton(context, "Upgrades");
 			UpgradeShots.rowsBuilt(context);
 			context.takeScreenshot("progression-fresh-scale" + scale);
+			if (!HotmPlans.ON) continue;
 			clickButton(context, "HOTM");
 			context.waitTicks(10);
 			context.takeScreenshot("hotm-fresh-scale" + scale);

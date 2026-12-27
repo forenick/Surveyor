@@ -203,6 +203,18 @@ class SessionReviewTest {
 	}
 
 	@Test
+	void minedMetalIsNoQuickSkip() {
+		ReviewData data = reviewed();
+		GameData game = GameData.defaults();
+		Usual usual = new Usual(data.session(), Usual.Pool.of(data.session(), data.before()), data.before(), game);
+		ShaftWalk walk = new ShaftWalk(usual, data.gemPrices(), game, YELLOW_UP_TO);
+		Shaft s = data.session().shafts().getFirst();
+		Shaft metal = new Shaft("TUNG", "TUNG_1", s.state(), Stay.PART, 600, null, Map.of(), List.of(), 0, 0, 40_000_000, 0, null);
+		assertFalse(walk.of(metal).containsKey(Line.SKIP_TIME));
+		assertTrue(walk.of(metal).get(Line.NOT_MEASURED) > 0);
+	}
+
+	@Test
 	void anUnmeasuredShaftWasNotLeftEarly() {
 		ReviewData data = reviewed();
 		GameData game = GameData.defaults();
