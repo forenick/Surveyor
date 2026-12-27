@@ -15,7 +15,7 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.money.ShaftValue.Part;
 
 // every corpse fills the Frozen Corpse RNG meter a bit, so it's worth that share of the picked item
-// item null = nothing picked. boost = the percent the Pity X attribute adds
+// item null = never picked one. boost = the percent the Pity X attribute adds
 public record RngMeter(String item, double need, Map<String, Double> xp, double boost) {
 	public static final String FILE = "rng-meter.json";
 	public static final RngMeter NONE = new RngMeter(null, 0, Map.of(), 0);
@@ -60,7 +60,8 @@ public record RngMeter(String item, double need, Map<String, Double> xp, double 
 			}
 		}
 		if (each.isEmpty()) return this;
-		return picked == null || full <= 0 ? new RngMeter(null, 0, each, boost) : new RngMeter(picked, full, each, boost);
+		// the last pick stays after a reset, the meter keeps filling and players put the drop back later
+		return picked == null || full <= 0 ? new RngMeter(item, need, each, boost) : new RngMeter(picked, full, each, boost);
 	}
 
 	double coins(String corpseType, PriceRules rules) {

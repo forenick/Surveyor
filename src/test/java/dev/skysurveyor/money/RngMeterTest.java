@@ -81,12 +81,26 @@ class RngMeterTest {
 	}
 
 	@Test
-	void nothingPickedCountsNothing() {
-		RngMeter none = LOCKET.read(PATTERNS, NAME, LORE.subList(0, 14));
+	void neverPickedCountsNothing() {
+		RngMeter none = RngMeter.NONE.read(PATTERNS, "§6Pity X", PITY).read(PATTERNS, NAME, LORE.subList(0, 14));
 		assertNull(none.item());
 		assertEquals(10, none.boost());
 		assertEquals(0, rules(none, MoneySettings.DEFAULTS).meterCoins("Umber"));
 		assertEquals(0, rules(none, MoneySettings.DEFAULTS).meterInRate("Umber"));
+	}
+
+	@Test
+	void aResetKeepsTheLastPick() {
+		RngMeter reset = LOCKET.read(PATTERNS, NAME, LORE.subList(0, 14));
+		assertEquals(LOCKET, reset);
+		assertEquals(642_400, rules(reset, MoneySettings.DEFAULTS).meterCoins("Umber"), 1e-6);
+		assertEquals(LOCKET, LOCKET.read(PATTERNS, NAME, LORE.subList(0, 16)), "a drop without the XP it needs");
+	}
+
+	@Test
+	void anotherPickReplacesTheLast() {
+		List<String> key = LORE.stream().map(line -> line.replace("Shattered Locket", "Skeleton Key").replace("2.5M", "1.25M")).toList();
+		assertEquals(picked("Skeleton Key", 1_250_000), LOCKET.read(PATTERNS, NAME, LORE.subList(0, 14)).read(PATTERNS, NAME, key));
 	}
 
 	@Test
