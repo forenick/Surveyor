@@ -199,8 +199,6 @@ Badges / Badge place = Before the name
   badges.placement: "before_name"
 Badges / Badge place = After everything
   badges.placement: "after"
-Cosmetics / Show cosmetics flipped
-  cosmetics.online: true
 Cosmetics / Your nametag in F5 flipped
   cosmetics.ownTag: true
 Cosmetics / Unlock the whole Locker flipped
@@ -271,6 +269,8 @@ Bug reports / Log screens flipped
   dev.recordScreens: false
 Bug reports / Debug overlay flipped
   dev.debugOverlay: true
+show cosmetics
+  cosmetics.online: true
 spawn chart line
   journal.spawnChart: "line"
 coin chart line

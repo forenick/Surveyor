@@ -12,6 +12,8 @@ import static dev.skysurveyor.settings.Records.with;
 // unsent = picked here and not on the server yet. player = whose look it is, two accounts can share this file
 // sentAt = when we last logged in for it, or took it over from the server
 public record CosmeticSettings(Boolean online, Title title, Boolean unsent, UUID player, Long sentAt, Boolean ownTag, Plate plate) {
+	// off until titles and nameplates come out: out of the Locker and Settings, nothing drawn or sent
+	public static final boolean NAMES = Boolean.getBoolean("skysurveyor.names");
 	public static final CosmeticSettings DEFAULTS = new CosmeticSettings(null, null, null, null, null, null, null);
 
 	public CosmeticSettings {

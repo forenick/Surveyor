@@ -147,6 +147,20 @@ public final class SettingsList {
 	private static final Unused AUTO_OFF = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, "Not used while Auto-log is off");
 	private static final Unused SLIM = new Unused(s -> !s.dev().isFullLog(), "Not used while the Developer log is off");
 
+	private static List<Section> cosmetics() {
+		String tag = CosmeticSettings.NAMES ? "Your own name, badge, nameplate and title." : "Your own name and badge.";
+		Section you = new Section("You", List.of(
+				new Toggle("Your nametag in F5", tag, tag, s -> s.cosmetics().isOwnTag(), (s, v) -> s.withCosmetics(s.cosmetics().withOwnTag(v))),
+				new Toggle(UNLOCK_ALL, "For testing, goes away before the release.", "For testing, goes away before the release.",
+						s -> s.wear().isUnlocked(), (s, v) -> s.withWear(s.wear().withUnlocked(v)))));
+		if (!CosmeticSettings.NAMES) return List.of(you);
+		return List.of(new Section("Players with Surveyor", List.of(
+				new Toggle(SHOW_COSMETICS, "See other players' titles and nameplates, and show them yours.", "See other players' titles and nameplates, and show them yours.",
+						s -> s.cosmetics().isOnline(), (s, v) -> s.withCosmetics(s.cosmetics().withOnline(v))),
+				new Action(DELETE_DATA, DELETE_MY_DATA, "Everything Surveyor's server has about you.",
+						"Everything Surveyor's server has about you.", "Delete", NO_COSMETICS))), you);
+	}
+
 	public static final List<Category> CATEGORIES = List.of(
 			new Category(MONEY, "Coins", "gold_nugget", "How your drops count as coins.", List.of(
 					new Section("Profile", List.of(
@@ -379,17 +393,8 @@ public final class SettingsList {
 													new Option<>(Placement.AFTER, "After everything",
 															"After the name and Hypixel's symbols.")),
 											s -> s.badges().placement(), (s, v) -> s.withBadges(s.badges().withPlacement(v))))))),
-			new Category(COSMETICS, "Cosmetics", "name_tag", "Titles and nameplates of players with Surveyor.", List.of(
-							new Section("Players with Surveyor", List.of(
-									new Toggle(SHOW_COSMETICS, "See other players' titles and nameplates, and show them yours.", "See other players' titles and nameplates, and show them yours.",
-											s -> s.cosmetics().isOnline(), (s, v) -> s.withCosmetics(s.cosmetics().withOnline(v))),
-									new Action(DELETE_DATA, DELETE_MY_DATA, "Everything Surveyor's server has about you.",
-											"Everything Surveyor's server has about you.", "Delete", NO_COSMETICS))),
-							new Section("You", List.of(
-									new Toggle("Your nametag in F5", "Your own name, badge, nameplate and title.", "Your own name, badge, nameplate and title.",
-											s -> s.cosmetics().isOwnTag(), (s, v) -> s.withCosmetics(s.cosmetics().withOwnTag(v))),
-									new Toggle(UNLOCK_ALL, "For testing, goes away before the release.", "For testing, goes away before the release.",
-											s -> s.wear().isUnlocked(), (s, v) -> s.withWear(s.wear().withUnlocked(v))))))),
+			new Category(COSMETICS, "Cosmetics", "name_tag", CosmeticSettings.NAMES ? "Titles and nameplates of players with Surveyor." : "Your nametag and the Locker.",
+					cosmetics()),
 			new Category(LOOKS, "Looks", "painting", "Backgrounds, the highlight colour and the Christmas look.", List.of(
 					new Section("Colours", List.of(
 							new Number("Menu background", "How dark Surveyor's menus are.", "How dark Surveyor's menus are.", "%",

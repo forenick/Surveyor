@@ -23,6 +23,8 @@ public enum Place {
 	AROUND("Around you"),
 	GROUND("Under you");
 
+	public static final List<Place> SHOWN = Arrays.stream(values()).filter(place -> CosmeticSettings.NAMES || !place.isShared()).toList();
+
 	public final String text;
 	private List<LockerItem> items;
 

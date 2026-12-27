@@ -8,10 +8,12 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.cosmetics.Look;
 import dev.skysurveyor.cosmetics.Plate;
 import dev.skysurveyor.cosmetics.Title;
 import dev.skysurveyor.locker.Locker.Filter;
 import dev.skysurveyor.settings.Settings;
+import dev.skysurveyor.settings.SettingsList;
 import dev.skysurveyor.wear.Wearable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -40,6 +42,16 @@ class LockerTest {
 			items.forEach(i -> all.add(i.what()));
 		}
 		assertEquals(Plate.values().length + Title.values().length - 2 + Wearable.values().length, all.size());
+	}
+
+	@Test
+	void titlesAndNameplatesStayOutOfSight() {
+		assertEquals(List.of(Place.HAT, Place.BACK, Place.PET, Place.AROUND, Place.GROUND), Place.SHOWN);
+		Settings saved = Place.PLATE.wear(Place.TITLE.wear(NEW, item(Place.TITLE, "surveyor")), item(Place.PLATE, "crown"));
+		assertSame(Look.NONE, locker.look(saved), "one picked before isn't on the preview");
+		for (String name : List.of("Show cosmetics", "Delete my data")) {
+			assertTrue(SettingsList.CATEGORIES.stream().flatMap(c -> c.settings().stream()).noneMatch(s -> s.name().equals(name)), name);
+		}
 	}
 
 	@Test
@@ -77,13 +89,13 @@ class LockerTest {
 	@Test
 	void triedOnStaysWhileYouLookAround() {
 		locker.pick(item(Place.HAT, "propeller"), NEW);
-		locker.open(Place.PLATE);
-		locker.pick(item(Place.PLATE, "crown"), NEW);
+		locker.open(Place.PET);
+		locker.pick(item(Place.PET, "icewhelp"), NEW);
 		assertSame(Wearable.PROPELLER_CAP, locker.outfit(NEW).hat());
-		assertSame(Plate.CROWN, locker.look(NEW).plate());
+		assertSame(Wearable.ICE_WHELP, locker.outfit(NEW).pet());
 		locker.backToYours();
 		assertNull(locker.outfit(NEW).hat());
-		assertSame(Plate.NONE, locker.look(NEW).plate());
+		assertNull(locker.outfit(NEW).pet());
 	}
 
 	@Test
@@ -130,7 +142,7 @@ class LockerTest {
 		assertEquals(plates - 1, locker.items(NEW).size());
 		locker.filter(Filter.ALL);
 		locker.find(" CROWN");
-		assertEquals(List.of("crown", "icecrown", "candelabra", "gemcrown"), locker.items(NEW).stream().map(LockerItem::id).toList());
+		assertEquals(List.of("icecrown", "candelabra", "gemcrown"), locker.items(NEW).stream().map(LockerItem::id).toList());
 		locker.open(Place.BACK);
 		assertFalse(locker.isSearching(), "a place shows all of its things again");
 	}

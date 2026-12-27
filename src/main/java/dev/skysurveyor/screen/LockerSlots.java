@@ -31,7 +31,7 @@ final class LockerSlots {
 	static FlowLayout of(Locker locker, Settings settings, LockerSizes sizes, Font font, Component own, Consumer<Place> open) {
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fixed(sizes.slots()), Sizing.content());
 		column.gap(LockerSizes.GAP);
-		for (Place place : Place.values()) {
+		for (Place place : Place.SHOWN) {
 			Row row = new Row(place, locker, settings, sizes, font, own);
 			row.id(place.name());
 			ScreenParts.clickable(row, "locker place", () -> open.accept(place));

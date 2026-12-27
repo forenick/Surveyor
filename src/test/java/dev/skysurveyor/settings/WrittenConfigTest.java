@@ -119,6 +119,7 @@ class WrittenConfigTest {
 			for (Setting setting : category.settings()) add(steps, category.name(), setting);
 		}
 
+		steps.add(new Step("show cosmetics", s -> s.withCosmetics(s.cosmetics().withOnline(true))));
 		steps.add(new Step("spawn chart line", s -> s.withJournal(s.journal().withSpawnChart(JournalSettings.ChartType.LINE))));
 		steps.add(new Step("coin chart line", s -> s.withJournal(s.journal().withCoinChart(JournalSettings.ChartType.LINE))));
 		steps.add(new Step("stats range", s -> s.withJournal(s.journal().withStatsRange(StatsRange.LAST_7_DAYS))));

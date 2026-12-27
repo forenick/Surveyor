@@ -2,7 +2,6 @@ package dev.skysurveyor.locker;
 
 import java.time.LocalDate;
 import java.time.Month;
-import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -11,6 +10,7 @@ import java.util.Map;
 import dev.skysurveyor.cosmetics.Look;
 import dev.skysurveyor.cosmetics.Plate;
 import dev.skysurveyor.cosmetics.Title;
+import dev.skysurveyor.settings.CosmeticSettings;
 import dev.skysurveyor.settings.Settings;
 import dev.skysurveyor.wear.Outfit;
 import dev.skysurveyor.wear.Wearable;
@@ -78,7 +78,7 @@ public final class Locker {
 	public List<LockerItem> items(Settings settings) {
 		String typed = find.strip().toLowerCase(Locale.ROOT);
 		List<LockerItem> from = isSearching()
-				? Arrays.stream(Place.values()).flatMap(p -> p.items().stream()).filter(i -> i.text().toLowerCase(Locale.ROOT).contains(typed)).toList()
+				? Place.SHOWN.stream().flatMap(p -> p.items().stream()).filter(i -> i.text().toLowerCase(Locale.ROOT).contains(typed)).toList()
 				: place.items();
 		return switch (filter) {
 			case ALL -> from;
@@ -126,6 +126,7 @@ public final class Locker {
 	}
 
 	public Look look(Settings settings) {
+		if (!CosmeticSettings.NAMES) return Look.NONE;
 		LockerItem title = shown(Place.TITLE, settings);
 		LockerItem plate = shown(Place.PLATE, settings);
 		return new Look(title == null ? Title.NONE : (Title) title.what(), plate == null ? Plate.NONE : (Plate) plate.what());

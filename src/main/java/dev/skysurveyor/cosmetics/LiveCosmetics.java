@@ -64,8 +64,12 @@ public final class LiveCosmetics {
 					throw new IllegalStateException(e);
 				}
 			}
-		}, new CosmeticsApi(net, LiveCosmetics::loginKey, () -> settings.get().cosmetics().isOnline()), LiveCosmetics::self);
+		}, new CosmeticsApi(net, LiveCosmetics::loginKey, this::isOnline), LiveCosmetics::self);
 		badges.plates(new NamePlates());
+	}
+
+	private boolean isOnline() {
+		return CosmeticSettings.NAMES && settings.get().cosmetics().isOnline();
 	}
 
 	private static UUID self() {
@@ -82,7 +86,7 @@ public final class LiveCosmetics {
 
 	public void onTick() {
 		pictures.clean(Util.getMillis());
-		if (sync.due(System.currentTimeMillis())) run(() -> sync.round(System.currentTimeMillis()));
+		if (isOnline() && sync.due(System.currentTimeMillis())) run(() -> sync.round(System.currentTimeMillis()));
 	}
 
 	public void delete() {
@@ -166,10 +170,9 @@ public final class LiveCosmetics {
 	}
 
 	private Look shown(UUID player) {
-		CosmeticSettings now = settings.get().cosmetics();
-		if (!now.isOnline()) return Look.NONE;
+		if (!isOnline()) return Look.NONE;
 		// your own from the settings and not the list, so a new pick shows at once
-		return self().equals(player) ? now.look() : sync.looks().look(player);
+		return self().equals(player) ? settings.get().cosmetics().look() : sync.looks().look(player);
 	}
 
 	private record Version(LookList looks, Look own) {
@@ -178,8 +181,7 @@ public final class LiveCosmetics {
 	private final class NamePlates implements Plates {
 		@Override
 		public Object version() {
-			CosmeticSettings now = settings.get().cosmetics();
-			return now.isOnline() ? new Version(sync.looks(), now.look()) : null;
+			return isOnline() ? new Version(sync.looks(), settings.get().cosmetics().look()) : null;
 		}
 
 		@Override

@@ -51,12 +51,16 @@ final class LockerShots {
 		painted(context, "locker-around" + end);
 		equip(context, Place.GROUND, "compassrose");
 		painted(context, "locker-ground" + end);
+		if (CosmeticSettings.NAMES) names(context, end);
+		context.setScreen(() -> null);
+	}
+
+	private static void names(ClientGameTestContext context, String end) {
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCosmetics(s.cosmetics().withPlate(Plate.MOUNTAIN).withTitle(Title.SURVEYOR))));
 		click(context, id(Place.PLATE.name()), "nameplates");
 		painted(context, "locker-plates" + end);
 		click(context, id(Place.TITLE.name()), "titles");
 		painted(context, "locker-titles" + end);
-		context.setScreen(() -> null);
 	}
 
 	private static void locked(ClientGameTestContext context, String end) {
