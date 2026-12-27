@@ -55,7 +55,7 @@ final class WearShots {
 			List<Outfit> outfits = new ArrayList<>();
 			for (Wearable w : all.subList(from, Math.min(all.size(), from + IN_A_ROW))) outfits.add(wearing(w, Gem.values()[outfits.size() * 2]));
 			List<RemotePlayer> fakes = stand(context, outfits, away, yaw);
-			context.waitTicks(8);
+			context.waitTicks(slot == Slot.PET ? 25 : 8);
 			context.takeScreenshot("wear-" + name + "-" + (from / IN_A_ROW + 1));
 			leave(context, fakes);
 		}
@@ -81,6 +81,7 @@ final class WearShots {
 				fake.snapTo(mc.player.getX() + (outfits.size() - 1) * 0.9 - i * 1.8, mc.player.getY(), mc.player.getZ() + away, yaw, 0);
 				fake.setYHeadRot(yaw);
 				fake.setYBodyRot(yaw);
+				fake.setOnGround(true);
 				mc.level.addEntity(fake);
 				fakes.add(fake);
 				worn.put(uuid, outfits.get(i));

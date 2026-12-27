@@ -16,8 +16,7 @@ final class ShapeDraw {
 	private ShapeDraw() {
 	}
 
-	static void draw(Shape shape, String picture, double seconds, float walk, PoseStack pose, SubmitNodeCollector collector, int light) {
-		Matrix4f[] parts = shape.pose(seconds, walk);
+	static void draw(Shape shape, String picture, Matrix4f[] parts, PoseStack pose, SubmitNodeCollector collector, int light) {
 		Identifier texture = texture(picture);
 		collector.submitCustomGeometry(pose, RenderTypes.entityCutout(texture), (at, buffer) -> sides(shape, parts, Sides.SOLID, at, buffer, light));
 		if (shape.clear) {

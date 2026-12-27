@@ -18,7 +18,7 @@ class ShapeTest {
 	private static final String BOX = """
 			{"width":16,"height":16,"scale":1,"parts":[
 			{"name":"a","pivot":[0,10,0],"turn":[0,0,0],"parent":-1,"moves":[["rz",90,1,0,"sin"]],"boxes":[]},
-			{"name":"b","pivot":[0,2,0],"turn":[0,0,0],"parent":0,"walks":true,"moves":[["px",4,1,0,"sin"]],
+			{"name":"b","pivot":[0,2,0],"turn":[0,0,0],"parent":0,"moves":[["px",4,1,0,"sin"]],
 			"boxes":[[0,0,0,2,4,6,2,4,6,0,0,0,1,2,3,[[0,0,0],[2,0,1],[0,4,2],[6,4,3],0,[0,10,0]]]]}]}""";
 
 	@Test
@@ -71,10 +71,9 @@ class ShapeTest {
 	@Test
 	void partsMoveWithTheirParent() {
 		Shape shape = Shape.parse(BOX);
-		near(new Vector3f(0, 12, 0), shape.pose(0, 1)[1]);
+		near(new Vector3f(0, 12, 0), shape.pose(0)[1]);
 		// a quarter turn to the left puts b at the left of a, and its own step of 4 points up then
-		near(new Vector3f(-2, 14, 0), shape.pose(0.25, 1)[1]);
-		near(new Vector3f(-2, 10, 0), shape.pose(0.25, 0)[1]);
+		near(new Vector3f(-2, 14, 0), shape.pose(0.25)[1]);
 	}
 
 	private static void near(Vector3f expected, Matrix4f pose) {

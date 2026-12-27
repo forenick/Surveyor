@@ -1,6 +1,8 @@
 package dev.skysurveyor.wear;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -10,16 +12,19 @@ import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegist
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.EntityRenderState.ShadowPiece;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -33,14 +38,17 @@ public final class LiveWear {
 	private static final float PIXEL = 1f / 16;
 	// a player is drawn this much smaller than his model
 	private static final float PLAYER = 0.9375f;
-	private static final double PET_IN_PREVIEW = 0.85;
 	private static final float FROM_ABOVE = -0.16f;
 	private static final float NECK = 24;
 	private static final float HEAD_TOP = 33;
 	// a pet this close to the camera would fill the screen
 	private static final double TOO_CLOSE = 1.2;
 
-	private record Near(double x, double y, double z, float yaw, float walk, float petSize, float grown) {
+	private record Near(Beside pet, float grown) {
+	}
+
+	// a pet as it is this frame, from the player's feet
+	private record Beside(Shape shape, Matrix4f[] parts, double x, double y, double z, float yaw, float size, int light, float shadow, List<ShadowPiece> under) {
 	}
 
 	private final Supplier<Outfit> own;
@@ -48,6 +56,8 @@ public final class LiveWear {
 	private final WearPictures pictures = new WearPictures();
 	// by the object itself: entities are equal when their id is, and the server gives an id out again
 	private final Map<Entity, Company> company = new MapMaker().weakKeys().makeMap();
+	private ClientLevel level;
+	private final PetPreview preview = new PetPreview();
 	private Map<UUID, Outfit> others = Map.of();
 
 	public LiveWear(Supplier<Outfit> own) {
@@ -90,12 +100,31 @@ public final class LiveWear {
 			return;
 		}
 		if (!state.hasPose(Pose.STANDING) && !state.hasPose(Pose.CROUCHING)) return;
-		Shape pet = shapes.get(outfit.pet());
-		Company with = company.computeIfAbsent(entity, e -> new Company());
-		with.move(state.ageInTicks / 20.0, state.x, state.y, state.z, state.bodyRot, pet != null && pet.flies);
-		double close = minecraft.gameRenderer.mainCamera().position().distanceTo(new Vec3(with.x(), with.y() + 0.3, with.z()));
-		state.setData(NEAR, new Near(with.x() - state.x, with.y() - state.y, with.z() - state.z, with.yaw(), with.walk(),
-				(float) Math.clamp((close - TOO_CLOSE) / 0.6, 0, 1), with.grown()));
+		LiveFloor floor = new LiveFloor(entity.level());
+		Company with = company.computeIfAbsent(entity, e -> new Company(floor, new Random()));
+		with.move(state.ageInTicks / 20.0, state.x, state.y, state.z, state.bodyRot + state.yRot, entity.onGround(), shapes.get(outfit.pet()));
+		state.setData(NEAR, new Near(beside(with.pet(), state, floor), with.grown()));
+	}
+
+	private static Beside beside(Pet pet, AvatarRenderState state, LiveFloor floor) {
+		if (pet == null) return null;
+		Minecraft minecraft = Minecraft.getInstance();
+		PetBody body = pet.body;
+		double y = body.seenY();
+		double close = minecraft.gameRenderer.mainCamera().position().distanceTo(new Vec3(body.x, y + 0.3, body.z));
+		float size = pet.size() * (float) Math.clamp((close - TOO_CLOSE) / 0.6, 0, 1);
+		if (size <= 0) return null;
+		List<ShadowPiece> under = minecraft.options.entityShadows().get() ? floor.shadow(body.x, y, body.z, pet.shadow * size) : List.of();
+		return new Beside(pet.shape, pet.pose(state.ageInTicks / 20.0), body.x - state.x, y - state.y, body.z - state.z, (float) body.yaw, size,
+				floor.light(body.x, y, body.z), pet.shadow * size, under);
+	}
+
+	private Beside tried(Shape shape, AvatarRenderState state) {
+		double seconds = state.ageInTicks / 20.0;
+		Pet pet = preview.at(seconds, shape);
+		if (pet == null) return null;
+		PetBody body = pet.body;
+		return new Beside(shape, pet.pose(seconds), body.x, body.seenY(), body.z, (float) body.yaw, pet.size(), state.lightCoords, 0, List.of());
 	}
 
 	// you in an outfit, yaw 0 looks at your face. pixel = size of a pixel of the skin, feet = how far down you are,
@@ -105,9 +134,8 @@ public final class LiveWear {
 		if (minecraft.player == null) return false;
 		float partialTick = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		if (!(minecraft.getEntityRenderDispatcher().extractEntity(minecraft.player, partialTick) instanceof AvatarRenderState state)) return false;
-		Shape pet = shapes.get(outfit.pet());
 		state.setData(WORN, outfit.isEmpty() ? null : outfit);
-		state.setData(NEAR, new Near(PET_IN_PREVIEW, pet != null && pet.flies ? 1.2 : 0, 0, 0, 0, 1, 1));
+		state.setData(NEAR, new Near(tried(shapes.get(outfit.pet()), state), 1));
 		state.shadowPieces.clear();
 		state.outlineColor = 0;
 		state.pose = Pose.STANDING;
@@ -136,6 +164,12 @@ public final class LiveWear {
 	}
 
 	public void onTick() {
+		// a pet knows the world it walks in, and that one would stay in memory after you left
+		ClientLevel now = Minecraft.getInstance().level;
+		if (now != level) {
+			level = now;
+			company.clear();
+		}
 		pictures.clean(Util.getMillis());
 	}
 
@@ -149,22 +183,34 @@ public final class LiveWear {
 		if (near == null || outfit == null) return;
 		// the game draws someone who sneaks a bit lower, the floor stays where it is
 		double floor = state.isCrouching ? state.scale * 2 / 16.0 : 0;
-		if (near.petSize() > 0) draw(outfit.pet(), outfit.gem(), near.petSize(), near, near.x(), near.y() + floor, near.z(), state, pose, collector);
-		draw(outfit.around(), outfit.gem(), PLAYER, near, 0, floor, 0, state, pose, collector);
-		if (near.grown() > 0) draw(outfit.ground(), outfit.gem(), PLAYER * near.grown(), near, 0, floor, 0, state, pose, collector);
+		if (near.pet() != null) pet(near.pet(), outfit.pet().picture(outfit.gem()), floor, pose, collector);
+		draw(outfit.around(), outfit.gem(), PLAYER, floor, state, pose, collector);
+		if (near.grown() > 0) draw(outfit.ground(), outfit.gem(), PLAYER * near.grown(), floor, state, pose, collector);
 	}
 
-	private void draw(Wearable wearable, Gem gem, float size, Near near, double x, double y, double z, AvatarRenderState state, PoseStack pose,
-			SubmitNodeCollector collector) {
+	private static void pet(Beside pet, String picture, double floor, PoseStack pose, SubmitNodeCollector collector) {
+		pose.pushPose();
+		try {
+			pose.translate(pet.x(), pet.y() + floor, pet.z());
+			if (!pet.under().isEmpty()) collector.submitShadow(pose, pet.shadow(), pet.under());
+			McCompat.rotate(pose, new Quaternionf().rotationY(-pet.yaw() * Mth.DEG_TO_RAD));
+			float pixel = pet.size() * pet.shape().scale * PIXEL;
+			pose.scale(pixel, pixel, pixel);
+			ShapeDraw.draw(pet.shape(), picture, pet.parts(), pose, collector, pet.light());
+		} finally {
+			pose.popPose();
+		}
+	}
+
+	private void draw(Wearable wearable, Gem gem, float size, double floor, AvatarRenderState state, PoseStack pose, SubmitNodeCollector collector) {
 		Shape shape = shapes.get(wearable);
 		if (shape == null) return;
 		pose.pushPose();
 		try {
-			pose.translate(x, y, z);
-			if (wearable.slot == Slot.PET) McCompat.rotate(pose, new Quaternionf().rotationY(-near.yaw() * Mth.DEG_TO_RAD));
+			pose.translate(0, floor, 0);
 			float pixel = size * shape.scale * PIXEL;
 			pose.scale(pixel, pixel, pixel);
-			ShapeDraw.draw(shape, wearable.picture(gem), state.ageInTicks / 20.0, near.walk(), pose, collector, state.lightCoords);
+			ShapeDraw.draw(shape, wearable.picture(gem), shape.pose(state.ageInTicks / 20.0), pose, collector, state.lightCoords);
 		} finally {
 			pose.popPose();
 		}

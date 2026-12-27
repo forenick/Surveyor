@@ -1,3 +1,4 @@
 - New Locker page: see every nameplate, title, hat, back item and pet, try it on your player (drag to turn, scroll to zoom) and see what unlocks it.
 - 3D cosmetics on your own player in F5: 13 hats, 6 back items, 15 pets, things around you and under you, and 22 more coming soon. Only you see them for now.
 - Your title and nameplate moved from Settings to the Locker.
+- Pets walk, run and climb on their own legs, stay on the ground when you jump, and look around, sit or lie down when you stand still.

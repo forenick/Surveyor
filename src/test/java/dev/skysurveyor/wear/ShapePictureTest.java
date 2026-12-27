@@ -16,7 +16,7 @@ class ShapePictureTest {
 	private static final int HIGH = 40;
 	// a cube of 8 whose front has the left half of the picture and its other sides the right half
 	private static final String CUBE = """
-			{"width":16,"height":8,"scale":1,"parts":[{"pivot":[0,0,0],"turn":[0,0,0],"parent":-1,"moves":[],
+			{"width":16,"height":8,"scale":1,"parts":[{"name":"cube","pivot":[0,0,0],"turn":[0,0,0],"parent":-1,"moves":[],
 			"boxes":[[-4,0,-4,8,8,8,8,8,8,0,0,0,0,0,0,[[0,0,0],[8,0,0],[8,0,0],[8,0,0],[8,0,0],[8,0,0]]]]}]}""";
 
 	private static int[] cube(int front, int rest, float yaw) {

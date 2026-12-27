@@ -68,8 +68,8 @@ final class WearPictures {
 	// a shop dummy's: plain, with two eyes so you see where its front is
 	private static Model head() {
 		String side = "[8,0,0]";
-		Shape shape = Shape.parse("{\"width\":16,\"height\":8,\"scale\":1,\"parts\":[{\"pivot\":[0,0,0],\"turn\":[0,0,0],\"parent\":-1,\"moves\":[],"
-				+ "\"boxes\":[[-4,0,-4,8,8,8,8,8,8,0,0,0,0,0,0,[[0,0,0]," + String.join(",", side, side, side, side, side) + "]]]}]}");
+		Shape shape = Shape.parse("{\"width\":16,\"height\":8,\"scale\":1,\"parts\":[{\"name\":\"head\",\"pivot\":[0,0,0],"
+				+ "\"turn\":[0,0,0],\"parent\":-1,\"moves\":[],\"boxes\":[[-4,0,-4,8,8,8,8,8,8,0,0,0,0,0,0,[[0,0,0]," + String.join(",", side, side, side, side, side) + "]]]}]}");
 		int[] argb = new int[16 * 8];
 		for (int i = 0; i < argb.length; i++) argb[i] = i / 16 == 4 && (i % 16 == 1 || i % 16 == 2 || i % 16 == 5 || i % 16 == 6) ? 0xFF3A3A40 : 0xFFA9A6A2;
 		return new Model(shape, new Pixels(16, 8, argb), null);

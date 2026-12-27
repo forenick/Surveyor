@@ -61,6 +61,6 @@ final class WornLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		// the game's models have y down and the front at -z
 		float pixel = shape.scale / 16;
 		pose.scale(pixel, -pixel, -pixel);
-		ShapeDraw.draw(shape, wearable.picture(gem), state.ageInTicks / 20.0, 1, pose, collector, light);
+		ShapeDraw.draw(shape, wearable.picture(gem), shape.pose(state.ageInTicks / 20.0), pose, collector, light);
 	}
 }

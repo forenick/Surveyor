@@ -69,7 +69,7 @@ final class ShapePicture {
 		List<Placed> clear = new ArrayList<>();
 		for (Model model : models) {
 			Shape shape = model.shape();
-			Matrix4f[] pose = shape.pose(MOMENT, 0);
+			Matrix4f[] pose = shape.pose(MOMENT);
 			for (Matrix4f part : pose) part.scaleLocal(shape.scale);
 			Vector3f[] bounds = shape.bounds(pose);
 			low.min(bounds[0]);

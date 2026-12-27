@@ -2,6 +2,7 @@ package dev.skysurveyor.wear;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -20,12 +21,48 @@ final class Shape {
 	record Side(float[] corners, Vector3f normal, boolean clear, boolean glows) {
 	}
 
-	// walks = only moves while the pet does
-	record Part(float[] pivot, float[] turn, int parent, List<Move> moves, boolean walks, List<Side> sides) {
+	record Part(String name, float[] pivot, float[] turn, int parent, List<Move> moves, List<Side> sides) {
+		// how far it goes down, back and ahead of its pivot, in its own pixels
+		float down() {
+			return reach(1, -1);
+		}
+
+		float back() {
+			return reach(2, -1);
+		}
+
+		float ahead() {
+			return reach(2, 1);
+		}
+
+		private float reach(int axis, int way) {
+			float far = 0;
+			for (Side side : sides) {
+				for (int v = axis; v < side.corners().length; v += 5) far = Math.max(far, side.corners()[v] * way);
+			}
+			return far;
+		}
+	}
+
+	// one part on its way: where it hangs, how it's turned in degrees and how big it is
+	static final class Joint {
+		final float[] place;
+		final float[] turn;
+		final float[] size = {1, 1, 1};
+
+		private Joint(Part part) {
+			place = part.pivot().clone();
+			turn = part.turn().clone();
+		}
+	}
+
+	interface Mover {
+		void move(int part, Joint joint);
 	}
 
 	final float scale;
-	final boolean flies;
+	// null for what isn't a pet
+	final Gait gait;
 	// its highest point at rest, in its own pixels
 	final float top;
 	final boolean clear;
@@ -34,7 +71,7 @@ final class Shape {
 
 	private Shape(JsonObject json) {
 		scale = json.get("scale").getAsFloat();
-		flies = json.has("flies");
+		gait = json.has("gait") ? Gait.valueOf(json.get("gait").getAsString().toUpperCase(Locale.ROOT)) : null;
 		float width = json.get("width").getAsFloat();
 		float height = json.get("height").getAsFloat();
 		for (JsonElement element : json.getAsJsonArray("parts")) {
@@ -43,12 +80,12 @@ final class Shape {
 			for (JsonElement move : part.getAsJsonArray("moves")) moves.add(Move.parse(move.getAsJsonArray()));
 			List<Side> sides = new ArrayList<>();
 			for (JsonElement box : part.getAsJsonArray("boxes")) addBox(sides, box.getAsJsonArray(), width, height);
-			parts.add(new Part(floats(part.getAsJsonArray("pivot"), 0), floats(part.getAsJsonArray("turn"), 0), part.get("parent").getAsInt(), moves,
-					part.has("walks"), sides));
+			parts.add(new Part(part.get("name").getAsString(), floats(part.getAsJsonArray("pivot"), 0), floats(part.getAsJsonArray("turn"), 0),
+					part.get("parent").getAsInt(), moves, sides));
 		}
 		clear = parts.stream().flatMap(p -> p.sides().stream()).anyMatch(Side::clear);
 		glows = parts.stream().flatMap(p -> p.sides().stream()).anyMatch(Side::glows);
-		top = bounds(pose(0, 0))[1].y;
+		top = bounds(pose(0))[1].y;
 	}
 
 	static Shape parse(String json) {
@@ -119,20 +156,24 @@ final class Shape {
 		}
 	}
 
-	// where every part is at this moment. walk goes from 0, standing, to 1
-	Matrix4f[] pose(double seconds, float walk) {
+	// where every part is at this moment
+	Matrix4f[] pose(double seconds) {
+		return pose(seconds, new Matrix4f(), (part, joint) -> {
+		});
+	}
+
+	// with more on top of its own moves, whole is for all of it together
+	Matrix4f[] pose(double seconds, Matrix4f whole, Mover mover) {
 		Matrix4f[] pose = new Matrix4f[parts.size()];
 		for (int i = 0; i < pose.length; i++) {
 			Part part = parts.get(i);
-			float[] place = part.pivot().clone();
-			float[] turn = part.turn().clone();
-			float[] size = {1, 1, 1};
+			Joint joint = new Joint(part);
 			for (Move move : part.moves()) {
-				float by = move.at(seconds) * (part.walks() ? walk : 1);
-				(move.kind() == 't' ? turn : move.kind() == 'p' ? place : size)[move.axis()] += by;
+				(move.kind() == 't' ? joint.turn : move.kind() == 'p' ? joint.place : joint.size)[move.axis()] += move.at(seconds);
 			}
-			Matrix4f matrix = part.parent() < 0 ? new Matrix4f() : new Matrix4f(pose[part.parent()]);
-			pose[i] = turn(matrix.translate(place[0], place[1], place[2]), turn[0], turn[1], turn[2]).scale(size[0], size[1], size[2]);
+			mover.move(i, joint);
+			Matrix4f matrix = new Matrix4f(part.parent() < 0 ? whole : pose[part.parent()]).translate(joint.place[0], joint.place[1], joint.place[2]);
+			pose[i] = turn(matrix, joint.turn[0], joint.turn[1], joint.turn[2]).scale(joint.size[0], joint.size[1], joint.size[2]);
 		}
 		return pose;
 	}
