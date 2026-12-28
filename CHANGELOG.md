@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.9
+- Badges in /guild list, /party list, lobby chat and every other line from the game that names someone.
+- Fixed efficiency going over 100% on the first blocks.
+- Fixed a HUD box going back to its old size when you click another box.
+
 ### 0.31.0-alpha.8
 - New Locker page: see every hat, back item and pet, try it on your player (drag to turn, scroll to zoom) and see what unlocks it.
 - 3D cosmetics on your own player in F5: 13 hats, 6 back items, 15 pets, things around you and under you, and 22 more coming soon. Only you see them for now.

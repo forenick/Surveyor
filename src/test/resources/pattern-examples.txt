@@ -92,6 +92,7 @@ badge.island|           Island
 badge.member|Steve_1
 badge.friends|-----------------------------------------------------\n                           Friends (Page 1 of 4) >>
 badge.friend|Steve_1 is currently offline
+badge.anywhere|[MVP+] Steve_1 ●  [VIP] Steve_2 ●  
 badge.lore|Seller: [MVP+] Steve_1
 badge.lore| for 26k coins by [MVP+] Steve_1
 badge.lore|Trading with [MVP+] Steve_1.

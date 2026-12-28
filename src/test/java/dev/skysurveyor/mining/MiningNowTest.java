@@ -50,6 +50,13 @@ class MiningNowTest {
 	}
 
 	@Test
+	void neverOverAHundred() {
+		long end = mine(0, 30, 10, 8);
+		assertEquals(100L, now.percent(end));
+		assertEquals(1.0, now.track(end).getLast());
+	}
+
+	@Test
 	void hubBlocksDontCount() {
 		mines = false;
 		long end = mine(0, 50, 8, 8);

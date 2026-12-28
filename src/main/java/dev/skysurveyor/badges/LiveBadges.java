@@ -52,6 +52,7 @@ public final class LiveBadges {
 	private final NameFinder tab = NameFinder.tab(TextPatterns.defaults());
 	private final NameFinder lore = NameFinder.lore(TextPatterns.defaults());
 	private final NameFinder friends = NameFinder.friends(TextPatterns.defaults());
+	private final NameFinder anywhere = NameFinder.anywhere(TextPatterns.defaults());
 	private final NameFinder island = NameFinder.island(TextPatterns.defaults());
 	private final NameFinder members = NameFinder.member(TextPatterns.defaults());
 	private boolean inIsland;
@@ -219,6 +220,11 @@ public final class LiveBadges {
 		for (NameFinder.Spot line : friends.findLines(pieces.texts(), placement.get(), "badge.friends")) {
 			BadgeList.Holder holder = known.holder(badges, line.name());
 			if (holder != null) found.add(Added.badge(line, holder));
+		}
+		if (found.isEmpty()) {
+			for (NameFinder.Spot name : anywhere.findAll(pieces.texts(), placement.get(), word -> known.holder(badges, word) != null)) {
+				found.add(Added.badge(name, known.holder(badges, name.name())));
+			}
 		}
 		return found.isEmpty() ? message : rebuild(pieces, found);
 	}

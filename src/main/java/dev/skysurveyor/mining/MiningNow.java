@@ -136,7 +136,7 @@ public final class MiningNow {
 		long start = now - stats.millis();
 		Double efficiency = (inShaft ? shaft : loop).window(Math.max(start, now - WINDOW_MILLIS), now, stats.block(), stats.ticks(), stats.boostTicks());
 		if (efficiency != null) {
-			points.add(efficiency);
+			points.add(capped(efficiency));
 			if (points.size() > MAX_POINTS) points.removeFirst();
 			lastPoint = now;
 		}
@@ -147,6 +147,12 @@ public final class MiningNow {
 		MiningStats stats = current(now);
 		if (stats == null || stats.blocks() < HUD_MIN_BLOCKS) return null;
 		Double efficiency = Efficiency.of(stats);
-		return efficiency == null ? null : Math.round(efficiency * 100);
+		return efficiency == null ? null : Math.round(capped(efficiency) * 100);
+	}
+
+	// a block now and then breaks a tick early, on few blocks that adds up to more than nonstop
+	// only for the HUD: the calculator leaves out a saved shaft that is over
+	private static double capped(double efficiency) {
+		return Math.min(1, efficiency);
 	}
 }

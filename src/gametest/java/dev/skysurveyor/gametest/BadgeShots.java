@@ -92,6 +92,8 @@ final class BadgeShots {
 				chat.addClientSystemMessage(Component.literal("§8[§3266§8] §a[VIP] TunnelRat42§f: gg"));
 				chat.addClientSystemMessage(Surveyor.BADGES.decorate(Component.literal("§dFrom §b[MVP§a+§b] Prinses§7: the cold timer works now")));
 				chat.addClientSystemMessage(Surveyor.BADGES.decorate(Component.literal("§9Party §8> §b[MVP§a+§b] Prinses§f: warping in 5")));
+				chat.addClientSystemMessage(Surveyor.BADGES.decorate(Component.literal(
+						"§b[MVP§0+§b] TunnelRat42§c ●  §b[MVP§c+§b] Prinses§a ●  §a[VIP] IceCrawler_§c ●  §b[MVP§9+§b] KowawaBungle§c ●  ")));
 				chat.addClientSystemMessage(Surveyor.BADGES.decorate(prinsesAllChat()));
 			});
 			context.waitTicks(5);
