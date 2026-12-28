@@ -22,12 +22,12 @@ final class PlayersShots {
 
 	static void perScale(ClientGameTestContext context, int scale) {
 		openJournal(context);
-		list(context, null);
+		setBoard(context, null);
 		clickButton(context, "Players");
 		shot(context, "players-none-scale" + scale);
-		list(context, board(null));
+		setBoard(context, board(null));
 		shot(context, "players-not-listed-scale" + scale);
-		list(context, board(context.computeOnClient(mc -> mc.getUser().getName())));
+		setBoard(context, board(context.computeOnClient(mc -> mc.getUser().getName())));
 		shot(context, "players-scale" + scale);
 		if (has(context, button("Details"))) {
 			clickButton(context, "Details");
@@ -56,7 +56,7 @@ final class PlayersShots {
 		openSettings(context, "Coleweight leaderboard");
 		shot(context, "settings-coleweight-scale" + scale);
 		hud(context, scale);
-		list(context, null);
+		setBoard(context, null);
 		context.setScreen(() -> null);
 	}
 
@@ -86,18 +86,18 @@ final class PlayersShots {
 		return new WeightBoard(System.currentTimeMillis(), Map.of(), rows);
 	}
 
-	private static void list(ClientGameTestContext context, WeightBoard board) {
+	private static void setBoard(ClientGameTestContext context, WeightBoard board) {
 		context.runOnClient(mc -> {
 			try {
 				Field feed = Surveyor.COLEWEIGHT.getClass().getDeclaredField("feed");
 				feed.setAccessible(true);
-				Object live = feed.get(Surveyor.COLEWEIGHT);
-				Field nextAt = live.getClass().getDeclaredField("nextAt");
+				Object boardFeed = feed.get(Surveyor.COLEWEIGHT);
+				Field nextAt = boardFeed.getClass().getDeclaredField("nextAt");
 				nextAt.setAccessible(true);
-				nextAt.set(live, Long.MAX_VALUE);
-				Field list = live.getClass().getDeclaredField("board");
-				list.setAccessible(true);
-				list.set(live, board);
+				nextAt.set(boardFeed, Long.MAX_VALUE);
+				Field boardField = boardFeed.getClass().getDeclaredField("board");
+				boardField.setAccessible(true);
+				boardField.set(boardFeed, board);
 			} catch (ReflectiveOperationException e) {
 				throw new IllegalStateException(e);
 			}

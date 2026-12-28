@@ -651,7 +651,11 @@ public final class LiveHud {
 		boolean modScreen = modScreenOpen();
 		// before the return, or the time spent in the editor would count once it closes
 		if (toast != null) toastClock.tick(Util.getMillis(), modScreen);
-		if (client.gui.hud.isHidden() || client.gui.screen() instanceof EditHudScreen) return;
+		if (client.gui.hud.isHidden() || client.gui.screen() instanceof EditHudScreen) {
+			// else the list keeps being asked for with nothing showing it
+			standingDrawn = false;
+			return;
+		}
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
 		HudLook look = HudRenderer.look();

@@ -85,11 +85,10 @@ final class PlayersPage implements Page {
 	public Answer answer() {
 		if (board == null) return null;
 		Row row = shown();
-		Double pace = coleweight.pace();
 		if (row == null) return new Answer(YOU + coleweight.name(), "", "", "§7Not in the top " + Format.number(board.rows().size()), "");
 		boolean own = isYou(row);
 		String side = "§7" + PlayersText.place(row.place());
-		String line = own && pace != null ? "§f" + PlayersText.perHour(pace) : "";
+		String line = own && you.pace() != null ? "§f" + PlayersText.perHour(you.pace()) : "";
 		return new Answer((own ? YOU : "§f") + row.name(), side, "§f" + PlayersText.weight(row.weight()), line, "");
 	}
 

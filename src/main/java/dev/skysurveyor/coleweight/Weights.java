@@ -15,20 +15,19 @@ import dev.skysurveyor.util.Resources;
 
 // Coleweight = every amount divided by its own cost, added up
 public final class Weights {
-	private static final String FILE = "/skysurveyor/coleweight.txt";
+	private static final List<String> LINES = Resources.lines("/skysurveyor/coleweight.txt");
 	private static final String XP = "Mining Experience";
 	private static final String POWDER = "Glacite Powder";
 	private static final String GEMS = "Gemstone";
-	private static Weights defaults;
 
 	private final double perXp;
 	private final double perPowder;
 	private final double perFine;
 	private final Map<String, Double> perItem = new HashMap<>();
 
-	private Weights(List<String> lines, Map<String, Double> newer) {
+	Weights(Map<String, Double> newer) {
 		Map<String, Double> costs = new HashMap<>();
-		for (String line : lines) {
+		for (String line : LINES) {
 			int eq = line.indexOf('=');
 			if (eq < 0 || line.startsWith("#")) continue;
 			String name = line.substring(0, eq).strip();
@@ -47,17 +46,6 @@ public final class Weights {
 		perItem.put(item, weight);
 		Ladder.Step step = Ladder.compactsInto(item);
 		if (step != null && !step.keepsInput()) addItem(step.into(), weight * step.per());
-	}
-
-	public static synchronized Weights defaults() {
-		if (defaults == null) defaults = of(Map.of());
-		return defaults;
-	}
-
-	static Weights of(Map<String, Double> newer) {
-		List<String> lines = Resources.lines(FILE);
-		if (lines == null) throw new IllegalStateException(FILE + " missing");
-		return new Weights(lines, newer);
 	}
 
 	// only what was mined: unconfirmed whether gems from corpses count for the collection
@@ -84,10 +72,20 @@ public final class Weights {
 		return weight;
 	}
 
-	public double session(List<JournalEntry> shafts, List<MiningEntry> outside, Long xp) {
-		double weight = xp == null ? 0 : xp(xp);
-		for (JournalEntry shaft : shafts) weight += shaft(shaft);
-		for (MiningEntry mined : outside) weight += outside(mined);
+	public double session(List<JournalEntry> shafts, List<MiningEntry> outside) {
+		return since(Long.MIN_VALUE, shafts, outside);
+	}
+
+	public double since(long at, List<JournalEntry> shafts, List<MiningEntry> outside) {
+		double weight = 0;
+		for (JournalEntry shaft : shafts) weight += shaft(shaft) * after(at, shaft.enteredAt(), shaft.endedAt());
+		for (MiningEntry mined : outside) weight += mined.at() >= at ? outside(mined) : 0;
 		return weight;
+	}
+
+	// a shaft that was going on counts for the part of its time after it, when each gem came isn't saved
+	static double after(long at, long start, long end) {
+		if (at <= start) return 1;
+		return at >= end ? 0 : (double) (end - at) / (end - start);
 	}
 }

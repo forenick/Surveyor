@@ -82,6 +82,10 @@ public final class LiveSettings {
 		return config != null && config.readCleanly(ConfigSection.BADGES.key());
 	}
 
+	public boolean skillsReadCleanly() {
+		return config != null && config.readCleanly(ConfigSection.SKILLS.key());
+	}
+
 	public void reloadIfChanged() {
 		if (config != null) config.reloadIfChanged();
 	}

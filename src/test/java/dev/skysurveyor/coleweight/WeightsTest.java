@@ -12,7 +12,7 @@ import dev.skysurveyor.journal.MiningEntry;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class WeightsTest {
-	private static final Weights WEIGHTS = Weights.defaults();
+	private static final Weights WEIGHTS = new Weights(Map.of());
 
 	private static JournalEntry shaft(String json) {
 		return new Gson().fromJson("{\"loots\":[]," + json + "}", JournalEntry.class);
@@ -49,13 +49,23 @@ class WeightsTest {
 
 	@Test
 	void aSession() {
-		assertEquals(3, WEIGHTS.session(List.of(shaft("\"exitPowder\":700000")), List.of(mined("Umber", 65_000)), 2_400_000L), 1e-9);
-		assertEquals(0, WEIGHTS.session(List.of(), List.of(), null));
+		assertEquals(2, WEIGHTS.session(List.of(shaft("\"exitPowder\":700000")), List.of(mined("Umber", 65_000))), 1e-9);
+		assertEquals(0, WEIGHTS.session(List.of(), List.of()));
+	}
+
+	@Test
+	void sinceTheListLastChanged() {
+		List<JournalEntry> shafts = List.of(shaft("\"enteredAt\":1000,\"durationMillis\":400,\"exitPowder\":700000"));
+		List<MiningEntry> outside = List.of(mined("Umber", 65_000));
+		assertEquals(2, WEIGHTS.since(1, shafts, outside), 1e-9);
+		assertEquals(1, WEIGHTS.since(2, shafts, outside), 1e-9);
+		assertEquals(0.25, WEIGHTS.since(1300, shafts, outside), 1e-9, "the list came in with a quarter of the shaft to go");
+		assertEquals(0, WEIGHTS.since(1400, shafts, outside));
 	}
 
 	@Test
 	void newerCosts() {
-		Weights newer = Weights.of(Map.of("Gemstone", 2_900_000.0, "Glacite", 160_000.0));
+		Weights newer = new Weights(Map.of("Gemstone", 2_900_000.0, "Glacite", 160_000.0));
 		assertEquals(0.5, newer.outside(mined("Rough Jade Gemstone", 1_450_000)), 1e-9);
 		assertEquals(0.5, newer.outside(mined("Enchanted Glacite", 500)), 1e-9);
 		assertEquals(1, newer.xp(2_400_000), 1e-9);

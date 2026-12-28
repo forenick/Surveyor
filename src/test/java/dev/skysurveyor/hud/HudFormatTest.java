@@ -30,6 +30,7 @@ class HudFormatTest {
 		assertEquals("999.9k", HudFormat.format(Kind.INTEGER, 1, 999_949L));
 		assertEquals("1.0M", HudFormat.format(Kind.INTEGER, 1, 999_950L), "not 1000.0k");
 		assertEquals("43436", HudFormat.format(Kind.INTEGER, 2, 43_436L));
+		assertEquals("2,880.4", HudFormat.format(Kind.DECIMAL, 0, 2880.42));
 		assertEquals("19.4", HudFormat.format(Kind.DECIMAL, 0, 19.42));
 		assertEquals("19", HudFormat.format(Kind.DECIMAL, 1, 19.42));
 		assertEquals("19.42", HudFormat.format(Kind.DECIMAL, 2, 19.42));

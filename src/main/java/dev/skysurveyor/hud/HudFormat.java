@@ -199,6 +199,6 @@ public final class HudFormat {
 	}
 
 	private static String one(double value) {
-		return Format.decimal(value);
+		return String.format(Locale.ROOT, "%,.1f", value);
 	}
 }

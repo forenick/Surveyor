@@ -2,6 +2,7 @@ package dev.skysurveyor.coleweight;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 import dev.skysurveyor.detection.Shaft;
@@ -13,7 +14,6 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.skills.LiveSkills;
-import dev.skysurveyor.util.Net;
 import dev.skysurveyor.util.RemoteText;
 import dev.skysurveyor.util.Threads;
 
@@ -28,13 +28,13 @@ public final class LiveColeweight {
 	private final Supplier<String> name;
 	private BoardFeed feed;
 	private WeightBoard weighed;
-	private Weights weights = Weights.defaults();
+	private Weights weights = new Weights(Map.of());
 	private WeightBoard ownFrom;
-	private WeightBoard.Row own;
-	private final Kept inShaft = new Kept();
-	private final Kept inSession = new Kept();
-	private final Kept gained = new Kept();
-	private final Kept pace = new Kept();
+	private WeightBoard.Row ownRow;
+	private final Kept shaftKept = new Kept();
+	private final Kept sessionKept = new Kept();
+	private final Kept gainedKept = new Kept();
+	private final Kept paceKept = new Kept();
 
 	public LiveColeweight(JournalRun journal, LiveSkills skills, LiveSettings settings, Supplier<Shaft> shaft, Supplier<String> name) {
 		this.journal = journal;
@@ -45,7 +45,7 @@ public final class LiveColeweight {
 	}
 
 	public void start(Path folder, String version) {
-		feed = new BoardFeed(() -> RemoteText.get(BoardFeed.source(Net.OWN_SERVER), version, MAX_BYTES), folder.resolve(BoardFeed.CACHE),
+		feed = new BoardFeed(() -> RemoteText.get(BoardFeed.LIST, version, MAX_BYTES), folder.resolve(BoardFeed.CACHE),
 				task -> Threads.daemon("Surveyor Coleweight").newThread(task).start());
 	}
 
@@ -55,7 +55,8 @@ public final class LiveColeweight {
 
 	// for as long as something on screen needs the list
 	public void wanted() {
-		if (on() && feed != null) feed.wanted(System.currentTimeMillis());
+		// the setting reads as on until the file is read, and someone may have turned it off
+		if (on() && settings.skillsReadCleanly() && feed != null) feed.wanted(System.currentTimeMillis());
 	}
 
 	public WeightBoard board() {
@@ -74,58 +75,62 @@ public final class LiveColeweight {
 		WeightBoard board = board();
 		if (board != null && board != weighed) {
 			weighed = board;
-			weights = Weights.of(board.costs());
+			weights = new Weights(board.costs());
 		}
 		return weights;
 	}
 
 	public double session(SessionSummary session) {
-		return weights().session(session.entries(), session.mining(), skills.session(session.id()));
+		return weights().session(session.entries(), session.mining()) + xp(session.id());
 	}
 
 	// the running one, with the shaft you're in
 	public double session(long id, List<JournalEntry> shafts, List<MiningEntry> mined) {
 		Weights by = weights();
-		Long xp = skills.session(id);
-		return inSession.get(() -> by.session(shafts, mined, null), by, shafts, mined) + (xp == null ? 0 : by.xp(xp)) + inShaft();
+		return sessionKept.get(() -> by.session(shafts, mined), by, shafts, mined) + xp(id) + inShaft();
+	}
+
+	private double xp(long session) {
+		Long xp = skills.session(session);
+		return xp == null ? 0 : weights().xp(xp);
 	}
 
 	private double inShaft() {
 		Shaft now = shaft.get();
 		if (now == null) return 0;
 		Weights by = weights();
-		return inShaft.get(() -> by.shaft(JournalEntry.of(now, 0, null, TextPatterns.defaults())), by, now, now.version());
+		return shaftKept.get(() -> by.shaft(JournalEntry.of(now, 0, null, TextPatterns.defaults())), by, now, now.version());
 	}
 
 	// null = not on the list
 	public Standing standing() {
 		WeightBoard board = board();
-		WeightBoard.Row own = board == null ? null : own(board);
-		if (own == null) return null;
+		WeightBoard.Row row = board == null ? null : own(board);
+		if (row == null) return null;
 		Weights by = weights();
-		long since = own.since();
-		double mined = gained.get(() -> by.session(journal.allEntries().stream().filter(e -> e.endedAt() >= since).toList(),
-				journal.allMining().stream().filter(e -> e.at() >= since).toList(), null),
-				by, since, journal.entryCount(), journal.miningCount(), journal.views());
-		return Standing.of(board, own, mined + by.xp(skills.since(since)) + inShaft(), pace());
+		long since = row.since();
+		double mined = gainedKept.get(() -> by.since(since, journal.allEntries(), journal.allMining()), by, since, journal.entryCount(), journal.miningCount(), journal.views());
+		Shaft now = shaft.get();
+		double running = now == null ? 0 : inShaft() * Weights.after(since, now.enteredAt(), System.currentTimeMillis());
+		return Standing.of(board, row, mined + by.xp(skills.since(since)) + running, pace());
 	}
 
 	private WeightBoard.Row own(WeightBoard board) {
 		if (board != ownFrom) {
 			ownFrom = board;
-			own = board.find(name.get());
+			ownRow = board.find(name.get());
 		}
-		return own;
+		return ownRow;
 	}
 
 	// Coleweight an hour over your last sessions, null before the first one
 	public Double pace() {
 		Weights by = weights();
-		double perHour = pace.get(() -> {
+		double perHour = paceKept.get(() -> {
 			List<SessionSummary> last = journal.sessions().stream().limit(PACE_SESSIONS).toList();
 			Double rate = JournalStats.perHour(last.stream().mapToDouble(this::session).sum(), last.stream().mapToLong(SessionSummary::rateMillis).sum());
 			return rate == null ? 0 : rate;
-		}, by, journal.entryCount(), journal.views());
+		}, by, journal.entryCount(), journal.miningCount(), journal.breakCount(), journal.views());
 		return perHour > 0 ? perHour : null;
 	}
 

@@ -517,8 +517,8 @@ public final class SettingsList {
 					+ "Titles only come with your portal up.";
 			case BLOCK_EARLY_ENTRY -> "Only that button in the Glacite Mineshaft menu. Close and Esc still work.";
 			case LEVEL_UP_ALERT -> "Levels past 60 follow SkyHanni's overflow rule. The game shows its own title up to 60.";
-			case COLEWEIGHT_LIST -> "Gets the list from api.surveyormod.com, at most once an hour and only while something shows it. It sends "
-					+ "nothing about you. The list is from ninjune.dev.";
+			case COLEWEIGHT_LIST -> "Gets the list from api.surveyormod.com, only while something shows it. It sends nothing about you. "
+					+ "The list is from ninjune.dev.";
 			case "Pause at Base Camp spawn" -> "/sv session pause pauses anywhere.";
 			case "Break after" -> "Counts for sessions from this version on.";
 			case "New session after" -> "Sessions you already have stay as they are.";
