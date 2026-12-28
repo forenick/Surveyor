@@ -17,9 +17,8 @@ import dev.skysurveyor.data.SkyblockItems;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.TextPatterns;
 
-// every corpse fills the Frozen Corpse RNG meter a bit, so it's worth that share of the picked item
-// item null = never picked one. boost = the percent the Pity X attribute adds
-// stored, selected null = not seen in the menu yet. selected false = item is the last pick, reset since
+// a corpse is worth its share of the picked item. boost = the percent the Pity X attribute adds
+// null = never picked or not seen in the menu yet. selected false = item is the last pick, reset since
 public record RngMeter(String item, double need, Map<String, Double> xp, double boost, Double stored, Boolean selected) {
 	public static final String FILE = "rng-meter.json";
 	public static final RngMeter NONE = new RngMeter(null, 0, Map.of(), 0);
