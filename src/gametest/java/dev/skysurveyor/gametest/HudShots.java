@@ -296,6 +296,8 @@ final class HudShots {
 		shot(context, "hud-value-tip-scale2");
 		click(context, first(TextBoxComponent.class), "value search");
 		context.getInput().typeChars("coin");
+		// a row of before the search was here, its tip may not show
+		context.getInput().setCursorPos(1150, 800);
 		shot(context, "hud-value-search-scale2");
 		backspace(context, 4);
 		context.waitTicks(3);

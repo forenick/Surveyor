@@ -1,5 +1,6 @@
 package dev.skysurveyor.gametest;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -39,6 +40,7 @@ final class SurveyorShots {
 		looks(context, end);
 		picking(context, scale, end);
 		layout(context, end);
+		manyGems(context, scale, end);
 		openSession(context, scale, end);
 		if (scale > 2) keptDetails(context);
 		else archivedInStats(context);
@@ -75,6 +77,12 @@ final class SurveyorShots {
 		drag(context, label(clock(sessions().get(1).start())), label(clock(sessions().get(3).start())));
 		if (scale > 2) clickButton(context, "Details");
 		shot(context, "ui-sessions-picked" + end);
+		if (scale == 2) {
+			clickButton(context, "Layout");
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitTicks(3);
+			shown(context, button("Archive 3"), "the picked sessions after Esc on Layout");
+		}
 		clickButton(context, "Group");
 		context.getInput().typeChars("Peridot evening");
 		shot(context, "ui-sessions-group" + end);
@@ -109,6 +117,23 @@ final class SurveyorShots {
 		clickLabel(context, "4 sessions");
 		shot(context, "ui-sessions-day-open" + end);
 		byDay(context, false);
+	}
+
+	private static void manyGems(ClientGameTestContext context, int scale, String end) {
+		List<JournalEntry> before = context.computeOnClient(mc -> Surveyor.JOURNAL.entries());
+		JournalEntry mined = before.stream().filter(e -> e.gems() != null && e.gems().fineEquivalent() > 100).findFirst().orElseThrow();
+		List<JournalEntry> shafts = new ArrayList<>(before);
+		long session = before.getLast().enteredAt() + 86_400_000L;
+		for (String gem : List.of("Jasper", "Ruby", "Opal", "Topaz", "Aquamarine")) {
+			shafts.add(TestJournal.ofGem(mined, gem, session, session + (shafts.size() - before.size() + 1) * 900_000L));
+		}
+		context.runOnClient(mc -> TestJournal.showShafts(shafts));
+		context.waitTicks(10);
+		shown(context, label("+3"), "the count of the other gems");
+		if (scale == 2) for (String column : List.of("Length", "Shafts", "Coins", "Coins / h")) shown(context, label(column), column);
+		shot(context, "ui-sessions-gems" + end);
+		context.runOnClient(mc -> TestJournal.showShafts(before));
+		context.waitTicks(10);
 	}
 
 	private static void openSession(ClientGameTestContext context, int scale, String end) {

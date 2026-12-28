@@ -326,8 +326,10 @@ final class SessionsPage implements Page {
 
 	@Override
 	public boolean stepBack() {
-		if (!layout.close() && picked.isEmpty()) return false;
-		picked.clear();
+		if (!layout.close()) {
+			if (picked.isEmpty()) return false;
+			picked.clear();
+		}
 		host.rebuild(true);
 		return true;
 	}

@@ -43,6 +43,7 @@ final class ValueList {
 	private FlowLayout mineGroup;
 	private String mineSource;
 	private final List<Chip> formatChips = new ArrayList<>();
+	private final List<UIComponent> tipped = new ArrayList<>();
 	private boolean formatsOff;
 
 	ValueList(EditorPanel host, AdvancedPage page) {
@@ -140,8 +141,17 @@ final class ValueList {
 		return QuickValues.now(value, range, target, host.data(), true);
 	}
 
+	private void tip(UIComponent c, String text) {
+		host.tip(c, text);
+		tipped.add(c);
+	}
+
 	private void fill() {
 		if (content == null) return;
+		// removed rows keep their bounds, so without this their tips would still show
+		tipped.forEach(host::untip);
+		tipped.clear();
+		if (mineGroup != null) mineGroup.children().forEach(host::untip);
 		content.clearChildren();
 		formatChips.clear();
 		mineGroup = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -155,7 +165,7 @@ final class ValueList {
 			for (HudValue value : shown) {
 				HoverRow row = new HoverRow();
 				QuickValues.row(row, host.font(), "§f{" + value.tag() + "}", "§7" + now(value, value.defaultRange(), null), inner);
-				host.tip(row, QuickValues.tip(value, "{" + value.tag() + "}", false));
+				tip(row, QuickValues.tip(value, "{" + value.tag() + "}", false));
 				row.mouseDown().subscribe((click, doubled) -> {
 					page.typeValue(value.tag());
 					return true;
@@ -165,7 +175,7 @@ final class ValueList {
 					FlowLayout options = optionRow();
 					for (String target : value.targets()) {
 						Chip chip = new Chip(":" + target, RANGE_TEXT, () -> page.typeOption(value, target));
-						host.tip(chip, "{" + value.tag() + ":" + target + "}: " + value.targetName(target) + ". Now "
+						tip(chip, "{" + value.tag() + ":" + target + "}: " + value.targetName(target) + ". Now "
 								+ now(value, value.defaultRange(), target));
 						options.child(chip);
 					}
@@ -175,7 +185,7 @@ final class ValueList {
 					FlowLayout options = optionRow();
 					for (HudValue.Range range : value.ranges()) {
 						Chip chip = new Chip(":" + range.tagName(), RANGE_TEXT, () -> page.typeOption(value, range.tagName()));
-						host.tip(chip, "{" + value.tag() + ":" + range.tagName() + "}: " + range.description()
+						tip(chip, "{" + value.tag() + ":" + range.tagName() + "}: " + range.description()
 								+ ". Now " + now(value, range, null));
 						options.child(chip);
 					}
@@ -189,7 +199,7 @@ final class ValueList {
 						Chip chip = new Chip(":" + format, FORMAT_TEXT, () -> {
 							if (!host.typingRules()) page.typeOption(value, format);
 						});
-						host.tip(chip, "{" + value.tag() + ":" + format + "} shows as "
+						tip(chip, "{" + value.tag() + ":" + format + "} shows as "
 								+ HudFormat.example(value.kind(), i, HudBoxText.suffix(value, value.defaultRange()))
 								+ ". Formats don't matter in rules.");
 						formatChips.add(chip);
@@ -219,6 +229,7 @@ final class ValueList {
 
 	private void fillMine(String text) {
 		mineSource = text;
+		mineGroup.children().forEach(host::untip);
 		mineGroup.clearChildren();
 		List<String> tags = HudBoxText.numberTags(text);
 		if (tags.isEmpty()) return;
