@@ -2,7 +2,6 @@ package dev.skysurveyor.hud;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.money.MeterAdvice;
@@ -30,7 +29,7 @@ final class MeterRows {
 		String color = share >= 1 ? "a" : off ? "7" : "d";
 		rows.add(row((off ? "§7" : "§d") + meter.item(), off ? "§8off" : ""));
 		rows.add(row("§f" + Format.number(Math.round(meter.stored())) + "§7/" + HudFormat.format(HudValue.Kind.INTEGER, 1, meter.need()),
-				view.gain() != null ? gain(view.gain()) : (share >= 1 ? "§a" : "§f") + percent(share)));
+				view.gain() != null ? gain(view.gain()) : (share >= 1 ? "§a" : "§f") + RngMeter.percent(share)));
 		rows.add(new HudRow(null, new HudGraph.Bar(share, HudColor.argb(color), view.mark(), WIDTH)));
 		if (view.advice() != null) rows.add(row("§d" + (view.advice() == MeterAdvice.PICK ? "Pick it now" : "Take it off now"), ""));
 		if (share < 1) {
@@ -39,8 +38,9 @@ final class MeterRows {
 			left(rows, meter, CorpseType.VANGUARD, "Vanguards");
 		}
 		if (view.chance() != null) {
-			String name = meter.item().substring(meter.item().lastIndexOf(' ') + 1);
-			rows.add(row("§7" + name + " chance", "§f" + (view.chance() >= 1 ? "100%" : percent(view.chance()))));
+			String item = meter.item().replaceFirst(" \\(.*", "");
+			String name = item.substring(item.lastIndexOf(' ') + 1);
+			rows.add(row("§7" + name + " chance", "§f" + (view.chance() >= 1 ? "100%" : RngMeter.percent(view.chance()))));
 		} else if (view.inHere() != null) {
 			rows.add(row("§7In here", view.inHere() > 0 ? gain(view.inHere()) : "§8all looted"));
 		}
@@ -56,12 +56,7 @@ final class MeterRows {
 
 	static String text(MeterView view) {
 		Double share = view == null ? null : view.meter().share();
-		return share == null ? HudFormat.MISSING : percent(share);
-	}
-
-	// rounded down, 100% means it's really full
-	private static String percent(double share) {
-		return String.format(Locale.ROOT, "%.1f%%", Math.floor(share * 1000) / 10);
+		return share == null ? HudFormat.MISSING : RngMeter.percent(share);
 	}
 
 	private static String gain(double xp) {

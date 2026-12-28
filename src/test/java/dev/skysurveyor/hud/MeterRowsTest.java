@@ -49,6 +49,12 @@ class MeterRowsTest {
 	}
 
 	@Test
+	void aBookIsNamedShort() {
+		RngMeter book = new RngMeter("Enchanted Book (Ice Cold I)", 60_000, XP, 10, 60_000.0, true);
+		assertEquals("Book chance|100%", rows(book, null, null, VANGUARD).getLast());
+	}
+
+	@Test
 	void saysWhatToDo() {
 		assertEquals("Take it off now|", rows(locket(1_518_100.0, true), 0.5084, null, List.of()).get(3));
 		assertFalse(rows(locket(1_518_100.0, true), null, null, List.of()).contains("Take it off now|"));

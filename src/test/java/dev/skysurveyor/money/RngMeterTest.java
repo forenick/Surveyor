@@ -145,6 +145,36 @@ class RngMeterTest {
 	}
 
 	@Test
+	void aBookCountsByEitherName() {
+		for (String name : List.of("Ice Cold I", "Enchanted Book (Ice Cold I)")) {
+			List<String> book = LORE.stream().map(line -> line.replace("Shattered Locket", name).replace("2.5M", "60,000")).toList();
+			RngMeter read = RngMeter.NONE.read(PATTERNS, NAME, book);
+			assertEquals("Enchanted Book (Ice Cold I)", read.item());
+			assertTrue(read.picked("ENCHANTMENT_ICE_COLD_1"));
+			assertEquals(read, read.read(PATTERNS, NAME, book));
+		}
+	}
+
+	// in no loot table, but the menu has it
+	@Test
+	void theDyeCountsOnce() {
+		RngMeter dye = picked("Frostbitten Dye", 5_000_000);
+		ShaftValue.Prices prices = ShaftValue.Prices.of(id -> id.equals("DYE_FROSTBITTEN") ? new ItemPrice(null, null, 245_000_000.0) : PRICES.get(id), dye);
+		assertEquals(134_750, new PriceRules(prices, MoneySettings.DEFAULTS, IDS, PATTERNS).meterCoins("Umber"), 1e-6);
+		Worth dropped = new SessionMoney(new Valuation(prices, MoneySettings.DEFAULTS, IDS), Excluded.NONE)
+				.of(JournalStats.sessions(List.of(shaft(corpse("Umber", "Frostbitten Dye")))).getFirst());
+		assertEquals(245_000_000, dropped.rare().dropped(), 1e-6);
+		assertFalse(dye.vanguardOnly());
+	}
+
+	@Test
+	void percentLikeTheMenu() {
+		assertEquals("51.3%", RngMeter.percent(1_282_450 / 2.5e6));
+		assertEquals("99.9%", RngMeter.percent(2_499_900 / 2.5e6));
+		assertEquals("100.0%", RngMeter.percent(1));
+	}
+
+	@Test
 	void anAttributeTurnedOffGivesNoBoost() {
 		List<String> off = PITY.stream().filter(line -> !line.contains("Enabled")).toList();
 		assertEquals(0, LOCKET.read(PATTERNS, "§6Pity X", off).boost());

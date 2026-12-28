@@ -116,7 +116,7 @@ final class StatsText {
 		List<String> tip = new ArrayList<>(List.of("§fRNG meter", "§7" + meter.item() + (meter.off() ? ", not picked now" : "")));
 		Double share = meter.share();
 		if (share != null) {
-			tip.add("§7Filled §f" + Format.number(Math.round(meter.stored())) + " §7of " + brief(meter.need()) + ", §f" + Format.decimal(share * 100) + "%");
+			tip.add("§7Filled §f" + Format.number(Math.round(meter.stored())) + " §7of " + brief(meter.need()) + ", §f" + RngMeter.percent(share));
 		}
 		if (xpPerHour != null) {
 			tip.add("§7XP §f" + Format.number(Math.round(xpPerHour)) + " / h");

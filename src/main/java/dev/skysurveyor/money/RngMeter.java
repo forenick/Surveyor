@@ -3,6 +3,7 @@ package dev.skysurveyor.money;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
@@ -12,6 +13,7 @@ import com.google.gson.Gson;
 
 import dev.skysurveyor.data.CorpseLootTable;
 import dev.skysurveyor.data.CorpseType;
+import dev.skysurveyor.data.SkyblockItems;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.TextPatterns;
 
@@ -64,7 +66,7 @@ public record RngMeter(String item, double need, Map<String, Double> xp, double 
 			if (m != null) {
 				for (String type : m.group("types").split("/")) each.put(type, (double) TextPatterns.number(m.group("xp")));
 			} else if (patterns.matches("meter.picked", line) && i + 1 < lines.size()) {
-				picked = lines.get(i + 1).replaceFirst("^\\p{Co}\\s*", "");
+				picked = lootName(lines.get(i + 1).replaceFirst("^\\p{Co}\\s*", ""));
 			} else if ((m = patterns.match("meter.progress", line)) != null) {
 				Double amount = VanguardSales.amount(m.group("need"));
 				full = amount == null ? 0 : amount;
@@ -76,6 +78,12 @@ public record RngMeter(String item, double need, Map<String, Double> xp, double 
 		if (picked != null && full > 0) return new RngMeter(picked, full, each, boost, now, true);
 		// the same drop without its XP is a line we can't read, not a reset
 		return new RngMeter(item, need, each, boost, now, picked != null && picked.equals(item) ? selected : Boolean.FALSE);
+	}
+
+	// other meters show a picked book by its enchant alone, a corpse drops it as Enchanted Book (...)
+	private static String lootName(String picked) {
+		String book = "Enchanted Book (" + picked + ")";
+		return CorpseLootTable.defaults().id(book) == null ? picked : book;
 	}
 
 	// opening the menu corrects this: the reset is the rule of the other RNG meters, unconfirmed for corpses
@@ -93,6 +101,12 @@ public record RngMeter(String item, double need, Map<String, Double> xp, double 
 
 	public Double share() {
 		return stored == null || item == null || need <= 0 ? null : stored / need;
+	}
+
+	// 100% only when it's really full
+	public static String percent(double share) {
+		double percent = Math.round(share * 1000) / 10.0;
+		return String.format(Locale.ROOT, "%.1f%%", share < 1 ? Math.min(99.9, percent) : percent);
 	}
 
 	public boolean off() {
@@ -148,7 +162,10 @@ public record RngMeter(String item, double need, Map<String, Double> xp, double 
 	}
 
 	boolean picked(String id) {
-		return id.equals(rowId());
+		String row = rowId();
+		if (row != null) return id.equals(row);
+		SkyblockItems.Info known = SkyblockItems.defaults().get(item);
+		return known != null && id.equals(known.id());
 	}
 
 	// null = not in a loot table, like the Frostbitten Dye
