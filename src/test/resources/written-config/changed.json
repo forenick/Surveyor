@@ -128,7 +128,8 @@
     "board": false,
     "panels": 40,
     "boxes": 10,
-    "highlight": "pink"
+    "highlight": "pink",
+    "hideSnowrider": true
   },
   "portal": {
     "show": false,

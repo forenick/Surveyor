@@ -149,7 +149,7 @@ final class CalculatorTable {
 			String next = r + 1 < worth.rows().size() ? worth.rows().get(r + 1).gem().code() : null;
 			String code = row.gem().code();
 			boolean lit = code.equals(litCode);
-			CalculatorTips.Row line = new CalculatorTips.Row(look.row(), !preview, false);
+			CalculatorTips.Row line = new CalculatorTips.Row(look.row(), !preview);
 			line.surface(lit ? Parts.ROW.and(Surface.flat(LIT)) : Parts.ROW);
 			for (Col col : cols) {
 				boolean picked = lit && col.kind() == Kind.LAPIS && col.lapis() == pickedLapis;
@@ -160,7 +160,8 @@ final class CalculatorTable {
 					line.edges.add(new CalculatorTips.Row.Edge(box, col.lapis() == ShaftModel.MAX_LAPIS || !checks.outlined(code, col.lapis() + 1),
 							next == null || !checks.outlined(next, col.lapis())));
 				}
-				if (!preview) clickable(box, "calculator pick", () -> pick.accept(code, col.kind() == Kind.LAPIS ? col.lapis() : pickedLapis));
+				int lapis = col.kind() == Kind.LAPIS ? col.lapis() : litCode == null ? CalculatorParts.usualLapis(row) : pickedLapis;
+				if (!preview) clickable(box, "calculator pick", () -> pick.accept(code, lapis));
 				line.child(box);
 			}
 			into.child(line);
@@ -172,7 +173,7 @@ final class CalculatorTable {
 		UIComponent text = label(cell.text());
 		FlowLayout box = col.kind() == Kind.NAME ? table.cell(col.column(), UIComponents.item(icons.stack(GemYield.fineName(row.gem().name()))), text) : table.cell(col.column(), text);
 		if (cell.state() != null) {
-			if (legacy) box.surface(CalculatorTips.tile(cell.state(), false));
+			if (legacy) box.surface(CalculatorTips.tile(cell.state()));
 			else if (col.kind() == Kind.LAPIS && cell.state() != Verdict.State.SKIP) box.surface(fill(cell.state() == Verdict.State.MINE ? MINE : CALL));
 		}
 		if (!cell.tip().isEmpty()) tip(box, cell.tip());

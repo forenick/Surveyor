@@ -4,340 +4,183 @@
 
 ## Unreleased
 
-### 0.30.0-alpha.192
+## 0.30.0 (2026-12-28)
+
+### Features
+
+#### New look
 - New look for the whole mod: pages in a sidebar, one list, and what it comes down to on the right.
-- Overview is now called Sessions, Progression is Upgrades, and HOTM has its own page.
-- The sidebar stays folded and an open session keeps its Details open if you left them that way.
-- The session list shows fewer columns by default. Columns you picked yourself stay.
-- Point at a session to see what you mined, its corpse loot and its numbers.
-- The Calculator shows a picture of the shaft you picked.
+- Overview is now called Sessions.
 - Looks settings for how dark the menus and HUD boxes are, and the highlight colour.
-- Stats has pages for Coins, Shafts and Personal bests, also for just the sessions you picked.
-- Point at a personal best to see its session or shaft.
-- Settings has one line per setting, with its controls and preview on the right.
-- Changelog has its own page in the sidebar.
-- Upgrades shows the picked upgrade's gain, price and payback on the right.
-- Owned upgrades are listed per item.
-- HOTM has the planner's chest where `/hotm` opens, with the plan and your saved trees beside it.
-- The Math screen, reports and the smaller screens follow the menu background setting too.
-- HOTM planner title readable in packs with a see-through chest.
-- Edit HUD has one panel instead of a toolbar and a panel, with all your boxes in a list. It moves to the other side when the box you picked is under it.
-- Ready-made boxes are under `+ New box` in Edit HUD.
-- A slider for the size of alerts, the entry title and the shaft toast in Edit HUD.
-- HOTM planner chest without a line through the middle in packs that frame the slots.
-- Session review: an open session and the summary in chat say how far you were from your usual Coins / h, as luck and your play.
-- Fixed too low gains for a gem or reforge you marked as not owned on a recombobulated piece.
-- HOTM planner: plan your Heart of the Mountain, see the powder it still needs and what it adds an hour ([#4](https://github.com/forenick/Surveyor/pull/4), suggested by @NotWilcode).
-- `Best tree` fills in the tree that makes you the most from shafts, for your tokens and powder.
-- The next perk of your plan gets an outline in the Heart of the Mountain menu.
-- Save HOTM trees by name and share them with a short code.
+- Setting to hide your own Snowrider rune in first person, off by default.
+- Changelog page: what's new in every version. It says Update when a new version is out, and New versions in Settings picks if betas count.
 
-### 0.30.0-alpha.191
-- Fixed Progression counting a Relic of Power with all 12 gems Perfect too low (reported by notwil on Discord).
-
-### 0.30.0-alpha.190
-- Fixed the Setup cost chart showing cheap setups too high.
-- Fixed Recombobulator gains leaving out a Glacial or other reforge.
-
-## 0.30.0-beta.6 (2026-12-24)
-
-### Features
-- Changelog button in the journal: what's new in every version, with yours marked and a link to each on GitHub.
-- The button turns green and says Update when a new version is out. New versions in Settings picks if betas count.
-
-### Changes
-- Mine or skip shows after 5 spawns in total, Fiesta and normal ones together.
-- One rare corpse drop no longer turns a new player's whole table red.
-- Spawns with a full gem sack or a skipped portal no longer count in your numbers.
-- A spawn after a skipped portal, or one you had already mined for before a restart, shows as not timed.
-- Shaft odds count every gem you spawn on, and go by the last block you mined.
-- Fortune and Pristine on Progression no longer count Glossy Gemstones and Refined Minerals in a Fiesta.
-- New installs start on Insta-sell or NPC as Sell price. Yours stays what it is.
-- Corpse boxes from Organ Donor pings only show on layouts where every corpse spot is known.
-- Both Christmas looks redrawn in cleaner pixel art, with snow inside the boxes and no village under them.
-- Names of your own sound files and session notes stay out of reports.
-- Auto-log also runs in the Crystal Hollows, Deep Caverns and Golemforge.
-- Game logs also hold the zone you're in.
-- Marks in the game log save your FPS.
-
-### Fixes
-- Fixed Extra corpse chance counting shafts you left before the corpse list showed.
-- Fixed Freeze in being minutes too low early in a shaft.
-- Fixed What to buy listing a step that adds 0, or stopping early with empty gem slots.
-- Fixed Stats & Equipment not updating gear that is in your loadout.
-- Fixed Powder using one HOTM tree for both shafts and spawning.
-- Fixed small errors in what Fortune steps and active consumables add on Progression.
-- Fixed eaten consumables sometimes missing from the costs (needs the Effects widget in the tab list).
-- Fixed an excluded Vanguard shaft keeping its sale in Coins.
-- Fixed Cold at exit showing 0 after a freeze.
-- Fixed settings, HUD and progression files that a power cut could empty.
-- Fixed journal, coin and XP lines getting lost when another program had the file open.
-- Fixed the shaft line in chat sometimes coming without the corpses and the verdict.
-- Fixed two corpses' pings sometimes boxing an empty spot.
-- Fixed a missing corpse spot in OPAL_1.
-- Fixed the Pity stuck alert after skipping your own portal.
-- Fixed fossil blocks setting the Efficiency (suggested by gpotato458 on Discord).
-- Fixed an error with very long times in HUD texts.
-- Fixed the Christmas look not starting or stopping at midnight while the game is open.
-- Fixed a report failing on a damaged game log.
-
-## 0.30.0-beta.5 (2026-12-23)
-
-### Features
-
-#### Journal
-- Vanguard shafts show what you sold them for, in the journal and on the card (reported by pyr3__ on Discord).
-- Vanguard sales count items you get in the trade, like a gemstone (reported by pyr3__ on Discord).
-- A shaft's efficiency shows red when it's 15% or more under your usual (suggested by gpotato458 on Discord).
-
-#### Calculator and Progression
-- Both count fractional mining ticks, with a setting to turn it off.
-- Click a column on Progression to sort by it (suggested by gpotato458 on Discord).
-
-#### HUD and alerts
-- Gem price for the HUD and entry title: the shaft's gem at your Gem tier (suggested by pyr3__ on Discord).
-
-### Changes
-- Archive session shows on your running session too, greyed out until you end it (reported by lionix__ on Discord).
-- A trade where you give items away doesn't count as a Vanguard sale.
-- Calculator hovers name the wiki or a measurement as their source.
-- More room inside the picked cell's border with legacy cells (reported by definetlynotray on Discord).
-- The leap landing ring shows where your slide ends, not where you first touch the ground.
-- A Surveyor screen that hits an error closes and no longer crashes the game.
-- Removed /sv pause, /sv bug report and /sv debug info. /sv session pause and /sv report do the same.
-- New mod icon with a thin dark edge.
-
-### Fixes
-- Fixed Progression showing Surveyor and Core of the Mountain 9 as worth too much.
-- Fixed a red -0.0k on Progression for a loss under 50 coins.
-- Fixed the leap arc and landing ring being off while you walk, strafe, jump or sneak, or under a low ceiling like on ice (reported by pimentoenjoyer on Discord).
-- Fixed entry title lines sometimes sitting off-centre (reported by lionix__ on Discord).
-- Fixed typed text getting lost when you close the settings, entry title or portal screen right after.
-- Fixed a setting jumping back right after you changed it.
-- Fixed the HUD layout being replaced when the HUD editor was opened right at startup.
-- Fixed settings and progression changes getting lost when you quit during a slow download or report.
-- Fixed a bug report showing Saved or Text copied when the file couldn't be saved.
-
-## 0.30.0-beta.4 (2026-12-20)
-
-### Features
-
-#### Calculator
-- Three views instead of folds: Shafts, Your numbers and Past shafts.
-- Click a cell for how it adds up, its layouts and the math, in a panel on the right.
-- Mine from sits next to the shaft's name, and only the cells worth mining are filled in.
-- Your numbers says in words where each value comes from.
-- One bar under the tabs, the same on every tab, with Range, Edit layout, Show archived and the < > of a session.
-- The hints and How it works are behind the ? in that bar, a lot shorter.
-- A small button at the bottom left brings back the old cell look.
-- A grey ? on cells your sessions don't agree on, the hover says why ([#8](https://github.com/forenick/Surveyor/issues/8), suggested by @myracull).
-- Hover a cell to see each layout of that gem.
-- Says when your last shaft changed 10 or more cells, and which number did it.
-- A `Without Dec 16` row when one session or shaft decides 20 or more cells, click it to see the table without it.
-- Leave a session or shaft out of the Calculator and put it back later. The journal, Stats and You made keep it.
-- "You made" next to Green shafts: your Coins / h from the Stats tab, over the Calculator's range.
-- A dropdown on Average spawn puts it back to the middle of your spawn times.
-- Leaves out a tracked number that can't be right, like 83% Pristine, and gives it a red mark.
-
-#### Sessions
-- Copy card on a session: an image of it to share.
-- `/sv session end` ends your session, with its length, coins and Coins / h in chat (suggested by blaccex on Discord).
-- Session names on the Overview (suggested by blaccex on Discord).
-- Session notes (suggested by pokeflame123 on Discord).
-- Session groups with a name, colour and note, a click on the group's bar adds them up.
-- Flask lines beside a session's shafts, a click adds them up against the rest (suggested by pyr3__ on Discord).
-
-#### Progression
-- Coins / h by setup cost chart on Upgrades, from no gear up past your setup, with a dot for you.
-- Click your dot to see what your setup is worth, by piece.
-- Hover a step on the chart to see what it buys and which items share it.
-- Century Cakes in the consumables, free, and off the list while you have them on.
-- Eating a Century Cake starts a 48 h timer that runs offline too.
-
-#### HUD and alerts
-- The pickaxe ability line has its own colours for the name and the time.
-- `{ability_name}` and `{ability_time}` for custom text.
-- Ability countdown alert: 5, 4, 3, 2, 1 before your pickaxe ability is ready.
-- Leaping and Silk-Edge Sword landing spot, off by default (suggested by pimentoenjoyer on Discord).
-- The drop list shows your consumables and Vanguard sales, so it adds up to your coins.
-
-#### Bug reports
-- Developer log setting for the full game log, off by default. `/sv log start` writes that one too.
-- Reports say which session or shaft changes your Calculator the most, and which game logs are Developer logs.
-
-### Changes
-
-#### Calculator
-- "Leaving is worth" is now called Green shafts, the number a cell is measured against Best loop (reported by pyr3__ on Discord).
-- A shaft shows yellow up to 5% of its coins over leaving, was 500k. Takes coins too, like 500k.
-- Mining numbers come from your newest 5 mined shafts that have them, in the same Fiesta state.
-- A new Fiesta state starts from your other states and moves to its own numbers bit by bit.
-- Glossy Gemstones and Refined Minerals in Other drops count as your average over every shaft in that Fiesta state.
-- Coins per spawn counts as yours from 5 spawns with tunnel drops of their own, in a Fiesta state from 10 (was 20).
-- Coins per spawn counts Glossy Gemstones and Refined Minerals by their own chance, with or without a Fiesta Flask.
-- Average spawn is the average of the same spawns as Coins per spawn.
-- Time per skip counts from your first skip, the starting value fills the rest until 10.
-- Layout odds move from even to yours over 20 shafts of a gem.
-- One shaft with odd ticks no longer changes your mining speed. New gear counts once 3 of your newest 5 mined shafts show it.
-- Shafts with a full sack, over 50% Pristine or a Fiesta Flask that wasn't saved stay out of your numbers.
-- The list and the Math screen stay grey until both your spawn and mining numbers are in, and say so when they can't be worked out.
-- Past shafts uses today's prices, like the rest of the Calculator.
-
-#### Game logs
-- Game logs only hold the game lines Surveyor reads: no position, name tags, held items, menus, player chat, profile ID or item IDs.
-- Log screens only counts for the Developer log.
-
-#### Prices and Fiesta
-- Price downloads wait longer after each failure, up to an hour.
-- Mining Fiesta turns on at the first Glossy Gemstone or Refined Mineral you mine after a mayor switch.
-- Keys, campfires and consumables each have their own cost setting.
-
-#### Progression
-- Ice Cold costs the cheapest way to combine lower books (reported by definetlynotray on Discord).
-- Goal progress counts consumables and sales from before your first shaft.
-
-### Fixes
-- Fixed Titanium and Mithril counting twice once your sacks compact them, also Coal, Iron and Redstone (reported by nainteeth on Discord).
-- Fixed Hard Stone counting wrong when your sacks make Concentrated Stone.
-- Fixed mining right before a shaft sometimes counting for that shaft.
-- Fixed a consumable used before you set a goal counting against it.
-- Fixed Progression asking for upgrades your armor already has when it has an animated dye (reported by j_d11 on Discord).
-- Fixed What to buy adding up Fortune upgrades in a row wrong.
-- Fixed Amber Necklace, Ancient Cloak and Amethyst Gauntlet showing as their Titanium tier in Progression.
-- Fixed Glossy Gemstones and Refined Minerals moved from your stash to your sacks turning Mining Fiesta on.
-- Fixed a broken lowest BIN answer replacing the prices you had.
-- Fixed a Fiesta Flask, potato or filet not counting when you switched slots right after using it.
-- Fixed a consumable counting as used after a drop or a world switch right after a click.
-- Fixed opening `/effects` not correcting the consumable timers.
-- Fixed left-out shafts counting in the coins of the Not mined row.
-- Fixed picked shafts in a session leaving the time after your last shaft out of the rest.
-- Fixed the bug report waiting forever when your Calculator numbers can't be worked out.
-- Fixed one broken shaft or price throwing off your Calculator numbers.
-- Fixed Coins per spawn counting what you mined before a shaft with no spawn time.
-- Fixed Coins per spawn during Mining Fiesta being too low when worked out from spawns without Fiesta.
-- Fixed the Calculator's share of shafts worth mining going by the gem's average, not by layout like the HUD.
-- Fixed a setting you typed right before closing the screen not saving.
-- Fixed indented settings losing their first letters after a search.
-- Fixed game logs leaving out a hit on the same block twice in a row.
-- Small Calculator fixes.
-
-## 0.30.0-beta.3 (2026-12-16)
-
-### Features
-
-#### Progression
-- Asks you to open each game menu once before it shows your upgrades.
-- The HOTM level an upgrade needs, in red when yours is too low.
-- A forged drill keeps everything that's on yours, with its gems and reforge at the new rarity.
-- A drill a few steps up costs every forge from yours.
-- Talisman, Ring and Artifact of Power count with the gems in them, as steps to the Relic.
-- Efficiency I to V and Fortune III show as Free.
-- Upgrades with gems in their price say so, like Relic of Power with Perfect gems.
-
-#### Calculator
-- Pristine per corpse, from your own Glacite Golem.
-
-### Changes
-- The pickaxe ability timer counts down without the Pickaxe Ability widget, from the second use.
-
-### Fixes
-- Fixed Progression not reading your pets or Accessory Bag when they fit on one page.
-- Fixed Progression missing pages you turn or close fast.
-- Fixed SkyBlock Leveling counting as read after one of its two Consumables pages.
-- Fixed Progression valuing a Legendary Scatha above an Epic one, both give 100 Gemstone Fortune now (reported by bugz0 on Discord).
-- Fixed a Rare Scatha's Gemstone Fortune not counting.
-- Fixed Relic of Power adding stats your Artifact already gives.
-- Fixed the Mining Fortune of the first Polarvoid Book.
-- Fixed a drill goal getting cheaper when you forge one on the way.
-- Fixed Sapphire and Amber shafts showing too low in the Calculator once you broke more blocks there than the simulated route has.
-- Fixed crystal shafts showing too low in the Calculator after you left a few just before the cold.
-- Fixed the key corpse line counting Pristine on a shaft you skip.
-- Fixed the pickaxe ability timer saying ready too early after a shaft reset your cooldown.
-- Fixed the portal label missing while no shaft cooldown runs.
-- Fixed the Mining level past 60 showing too low (reported by pyr3__ on Discord).
-
-## 0.30.0-beta.2 (2026-12-15)
-
-### Features
-
-#### Progression
-- Upgrades go up in steps: Common to Legendary Scatha and Glacite Golem, Glacite, Yog and Sorrow armor before Divan's, Haste Ring, and Titanium Talisman to Relic.
-- Your pet counts at its own rarity and level. The list shows what leveling it adds, and its value comes off the next one.
-- Upgrades no menu has shown yet are in All upgrades as Not seen, which you can mark as owned or not.
-- What to buy skips things you would replace right away, and adds the gems and reforge of a piece once it's bought.
-
-#### Bug reports
-- Report button on an upgrade, and bug reports have the Progression tab.
-
-### Changes
-- Progression counts one armor set for spawning and the Mineshaft.
-
-### Fixes
-- Fixed armor, reforges and accessories the list didn't know hiding upgrades.
-- Fixed the Recombobulator for the Relic of Power missing from the list.
-- Fixed the price of Relic of Power, Sapphire Cloak and Jade Belt leaving parts out.
-- Fixed clicking an upgrade in What to buy opening another level of it.
-- Fixed Quick Claw for a Glacite Golem you don't have.
-
-## 0.30.0-beta.1 (2026-12-15)
-
-### Features
-
-#### Progression
-- Progression tab: the mining upgrades you don't have, what each adds / h and when it pays back.
+#### Upgrades
+- Upgrades page: the mining upgrades you don't have, what each adds / h and when it pays back.
 - What to buy: the order to buy them in, each one valued on top of the ones before it.
-- All upgrades, or the cheapest Pristine, Fortune, Speed or Cold Resistance. Upgrades that lose coins / h are under Not worth it.
-- Upgrades that only reach a step together, like a full step of Cold Resistance, show as one row.
-- Consumables page: Pristine Potato, Filet O' Fortune and Cold Resistance potion by coins / h after their cost.
-- Powder page: HOTM perks by what the next level adds / h, per powder.
-- Reads your gear, drills, pets, HOTM, attributes and SkyBlock Leveling from the menus you open. Update from buttons open the right menu.
-- Right-click an upgrade to mark it as owned.
-- Set an upgrade as your goal: coins made since, Saved already and time left, with Goal, Goal left and Goal time left on the HUD and a title when you reach it.
+- All upgrades, or the cheapest Pristine, Fortune, Speed, Cooldown or Cold Resistance. Click a column to sort by it (suggested by gpotato458 on Discord).
+- Reads your gear, drills, pets, HOTM, attributes and SkyBlock Leveling from the menus you open, with buttons that open the right one.
+- Mark an upgrade as owned or not owned yourself.
+- Consumables: Pristine Potato, Filet O' Fortune, Cold Resistance potion and Century Cakes by coins / h after their cost.
+- Powder: HOTM perks by what the next level adds / h, per powder.
+- Owned: what you have, per item.
+- Coins / h by setup cost chart, with a dot for you. Click the dot to see what your setup is worth.
+- Set an upgrade as your goal: coins made since and time left, on the HUD too, with a title when you reach it.
 - Upgrade prices setting: Insta-buy or Buy order.
 - Upgrade data updates without a mod update.
 
-#### Shafts
-- Shaft cooldown: a timer till you can enter a new shaft, on the HUD, the portal label and the Glacite Mineshaft menu, with a title when it's over.
-- Block early entry: Enter Mineshaft does nothing while the shaft cooldown runs (off by default).
-- Portal despawn countdown: `{despawn}` in the portal label and a Portal despawns in HUD value.
-- Corpse boxes show without pings when every spot left must hold a corpse, like all three in a crystal shaft.
-- A found corpse box shows its type when every corpse left is the same type.
+#### Calculator
+- Three views: Shafts, Your numbers and Past shafts, with a picture of the shaft you picked.
+- Opens with your expected coins / h, next to what you made. Click a cell for how it adds up and its layouts.
+- Mine from sits next to the shaft's name, and only the cells worth mining are filled in. A small button brings back the old cell look.
+- Your numbers says in words where each value comes from.
+- Counts fractional mining ticks, with a setting to turn it off.
+- Pristine per corpse, from your own Glacite Golem.
+- A grey ? on cells your sessions don't agree on ([#8](https://github.com/forenick/Surveyor/issues/8), suggested by @myracull).
+- Says when your last shaft changed 10 or more cells, and which number did it.
+- Shows when one session or shaft decides a lot of cells, with the table without it.
+- Leave a session or shaft out of the Calculator and put it back later.
+- A dropdown on Average spawn puts it back to the middle of your spawn times.
+- Leaves out a tracked number that can't be right, like 83% Pristine, and gives it a red mark.
+- Refined Mind and Glossy Fortune levels in Settings, for Glossy Gemstones during the Mining Fiesta ([#7](https://github.com/forenick/Surveyor/pull/7), suggested by @NotWilcode).
+- Common drops only option for Key corpse loot.
+
+#### Sessions and Stats
+- Session review: an open session and the summary in chat say how far you were from your usual Coins / h, as luck and your play.
+- Point at a session to see what you mined, its corpse loot and its numbers.
+- Stats has pages for Coins, Shafts and Personal bests, also for just the sessions you picked.
+- Point at a personal best to see its session or shaft.
+- Copy card on a session: an image of it to share.
+- `/sv session end` ends your session, with its length, coins and Coins / h in chat (suggested by blaccex on Discord).
+- Session names (suggested by blaccex on Discord) and notes (suggested by pokeflame123 on Discord).
+- Session groups with a name, colour and note, a click on the group's bar adds them up.
+- Fiesta Flask and Mining Fiesta marks on sessions that had them.
+- Flask lines beside a session's shafts, a click adds them up against the rest (suggested by pyr3__ on Discord).
+- A shaft's efficiency shows red when it's 15% or more under your usual (suggested by gpotato458 on Discord).
 
 #### Coins
 - Per item prices: pick Insta-sell, Sell offer, NPC or Best per part or per drop.
 - Drops can be left out of coins, like Glossy Gemstones as Ironman.
-- Vanguard sales setting: coins from trades a few minutes after a Vanguard shaft count as session coins (off by default).
+- Vanguard sales setting: a trade a few minutes after a Vanguard shaft counts as session coins, and the shaft shows what you sold it for (off by default, reported by pyr3__ on Discord).
 - Metal tier Plate: mined Umber and Tungsten count as plates.
+- Keys, campfires and consumables each have their own cost setting.
+
+#### Shafts
+- Shaft cooldown: a timer till you can enter a new shaft, on the HUD, the portal label and the Glacite Mineshaft menu, with a title when it's over.
+- Block early entry: Enter Mineshaft does nothing while the shaft cooldown runs (off by default).
+- Portal despawn countdown for the portal label and the HUD.
+- Corpse boxes show without pings when every spot left must hold a corpse, like all three in a crystal shaft.
+- A found corpse box shows its type when every corpse left is the same type.
+- Leaping and Silk-Edge Sword landing spot, off by default (suggested by pimentoenjoyer on Discord).
 
 #### Mining XP
-- Mining XP on the HUD and the Stats tab: XP / h, session XP, Mining level past 60 and time to the next level.
+- Mining XP on the HUD and Stats: XP / h, session XP, Mining level past 60 and time to the next level.
 - Title for each Mining level past 60.
 
-#### Calculator
-- Refined Mind and Glossy Fortune levels in Settings, for Glossy Gemstones during the Mining Fiesta ([#7](https://github.com/forenick/Surveyor/pull/7), suggested by @NotWilcode).
-- Common drops only option for Key corpse loot, and its hover shows what most corpses give.
-
-#### Journal
-- Fiesta Flask and Mining Fiesta marks on Overview sessions that had them, with their shafts in the hover.
-
-#### HUD
-- Alert titles and the entry title can be moved and sized in Edit HUD.
+#### HUD and alerts
+- Edit HUD has one panel with all your boxes in a list. It moves to the other side when the box you picked is under it.
+- Alert titles, the entry title and the shaft toast can be moved and sized in Edit HUD.
+- Ability countdown alert: 5, 4, 3, 2, 1 before your pickaxe ability is ready.
+- The pickaxe ability line has its own colours, and `{ability_name}` and `{ability_time}` for custom text.
+- Gem price for the HUD and entry title: the shaft's gem at your Gem tier (suggested by pyr3__ on Discord).
+- The drop list shows your consumables and Vanguard sales, so it adds up to your coins.
 
 #### Bug reports
 - Save report saves one file to send and opens its folder.
-- Bug reports can leave out the session, and do unless they're about a wrong number or something not noticed.
+- Report button on an upgrade.
+- Reports say which session or shaft changes your Calculator the most.
+- Developer log setting for the full game log, off by default. `/sv log start` writes that one too.
 
 ### Changes
+
+#### Sessions
+- The session list shows fewer columns by default. Columns you picked yourself stay.
+- Archive session shows on your running session too, greyed out until you end it (reported by lionix__ on Discord).
+- Mine or skip shows after 5 spawns in total, Fiesta and normal ones together.
+
+#### Calculator
+- "Leaving is worth" is gone, a cell is measured against Best loop (reported by pyr3__ on Discord).
+- A shaft shows yellow up to 5% of its coins over leaving, was 500k. Takes coins too, like 500k.
+- Mining numbers come from your newest 5 mined shafts in the same Fiesta state. New gear counts once 3 of them show it.
+- A new Fiesta state starts from your other states and moves to its own numbers bit by bit.
+- Coins per spawn and Other drops count Glossy Gemstones and Refined Minerals at your average or their own chance.
+- Coins per spawn counts as yours from 5 spawns, Time per skip from your first skip.
+- Average spawn is the average of the same spawns as Coins per spawn.
+- Layout odds move from even to yours over 20 shafts of a gem.
+- Shaft odds count every gem you spawn on, and go by the last block you mined.
+- Spawns and shafts with a full sack, over 50% Pristine or a skipped portal stay out of your numbers.
+- One rare corpse drop no longer turns a new player's whole table red.
+- Past shafts uses today's prices, like the rest of the Calculator.
+
+#### Coins
 - Rare corpse drops count at their average in Coins / h, with a setting to count them as dropped.
 - Pristine Potato and Filet O' Fortune cost Brynmor's price, also for Ironman.
+- New installs start on Insta-sell or NPC as Sell price. Yours stays what it is.
+- Mining Fiesta turns on at the first Glossy Gemstone or Refined Mineral you mine after a mayor switch.
+
+#### HUD and looks
+- The pickaxe ability timer counts down without the Pickaxe Ability widget, from the second use.
+- Corpse boxes from Organ Donor pings only show on layouts where every corpse spot is known.
+- Both Christmas looks redrawn in cleaner pixel art, with snow inside the boxes and no village under them.
+- Settings has one line per setting, with its controls and preview on the right.
+- New mod icon with a thin dark edge.
+
+#### Game logs and reports
+- Game logs only hold the game lines Surveyor reads: no position, name tags, held items, menus, player chat, profile ID or item IDs.
+- Auto-log also runs in the Crystal Hollows, Deep Caverns and Golemforge.
+- Names of your own sound files and session notes stay out of reports.
+- Bug reports can leave out the session, and do unless they're about a wrong number or something not noticed.
+- A Surveyor screen that hits an error closes and no longer crashes the game.
+- Removed `/sv pause`, `/sv bug report` and `/sv debug info`. `/sv session pause` and `/sv report` do the same.
 
 ### Fixes
-- Fixed a corpse box going away when you stand right next to the corpse.
-- Fixed a Cold Resistance potion costing a full brew in session costs, it's a third.
-- Fixed Pristine and Gems per block in the Calculator when your sacks compact Rough gems.
-- Fixed shafts mined with a full gem sack lowering your gems per block.
+
+#### Sessions and Stats
+- Fixed Cold at exit showing 0 after a freeze.
+- Fixed left-out shafts counting in the coins of the Not mined row.
+- Fixed picked shafts in a session leaving the time after your last shaft out of the rest.
+- Fixed the shaft line in chat sometimes coming without the corpses and the verdict.
+- Fixed journal, coin and XP lines getting lost when another program had the file open.
+
+#### Calculator
+- Fixed Pristine and Gems per block when your sacks compact Rough gems.
+- Fixed Sapphire and Amber shafts showing too low once you broke more blocks there than the simulated route has.
+- Fixed crystal shafts showing too low after you left a few just before the cold.
+- Fixed the share of shafts worth mining going by the gem's average, not by layout like the HUD.
+- Fixed Coins per spawn counting what you mined before a shaft with no spawn time.
+- Fixed Coins per spawn during Mining Fiesta being too low when worked out from spawns without Fiesta.
+- Fixed Extra corpse chance counting shafts you left before the corpse list showed.
 - Fixed Lapis corpse averages using Flawed Peridot instead of Fine.
-- Small fixes on the settings, Edit HUD and bug report screens.
+- Fixed Freeze in being minutes too low early in a shaft.
+- Fixed one broken shaft or price throwing off your numbers.
+
+#### Coins
+- Fixed Titanium and Mithril counting twice once your sacks compact them, also Coal, Iron and Redstone (reported by nainteeth on Discord).
+- Fixed Hard Stone counting wrong when your sacks make Concentrated Stone.
+- Fixed mining right before a shaft sometimes counting for that shaft.
+- Fixed a Cold Resistance potion costing a full brew in session costs, it's a third.
+- Fixed a Fiesta Flask, potato or filet not counting when you switched slots right after using it, or counting after a drop or world switch.
+- Fixed a broken lowest BIN answer replacing the prices you had.
+
+#### HUD and alerts
+- Fixed the pickaxe ability timer saying ready too early after a shaft reset your cooldown.
+- Fixed the Pity stuck alert after skipping your own portal.
+- Fixed fossil blocks setting the Efficiency (suggested by gpotato458 on Discord).
+- Fixed a corpse box going away when you stand right next to the corpse.
+- Fixed two corpses' pings sometimes boxing an empty spot.
+- Fixed a missing corpse spot in OPAL_1.
+- Fixed entry title lines sometimes sitting off-centre (reported by lionix__ on Discord).
+- Fixed opening `/effects` not correcting the consumable timers.
+- Fixed the Christmas look not starting or stopping at midnight while the game is open.
+- Fixed an error with very long times in HUD texts.
+
+#### Settings and reports
+- Fixed settings and HUD files that a power cut could empty.
+- Fixed the HUD layout being replaced when the HUD editor was opened right at startup.
+- Fixed typed text and settings getting lost when you close a screen or quit right after.
+- Fixed a setting jumping back right after you changed it.
+- Fixed the bug report waiting forever when your Calculator numbers can't be worked out.
+- Small Calculator, Edit HUD, settings and bug report fixes.
 
 ## 0.29.1 (2026-12-09)
 

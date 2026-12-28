@@ -39,14 +39,6 @@ final class CalculatorParts {
 		return Surveyor.SETTINGS.get().calculator().minedShafts().count();
 	}
 
-	static ShaftModel.Row usual(ShaftModel.Guide worth) {
-		ShaftModel.Row most = null;
-		for (ShaftModel.Row row : worth.rows()) {
-			if (most == null || most.perFine() == null && row.perFine() != null || row.perFine() != null && row.chance() > most.chance()) most = row;
-		}
-		return most;
-	}
-
 	static int usualLapis(ShaftModel.Row row) {
 		return row.mineFrom() == null ? 2 : row.mineFrom();
 	}

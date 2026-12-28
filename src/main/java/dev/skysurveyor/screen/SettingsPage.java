@@ -33,6 +33,7 @@ import dev.skysurveyor.settings.SettingsList;
 import dev.skysurveyor.settings.SettingsList.Category;
 import dev.skysurveyor.settings.SettingsList.Section;
 import dev.skysurveyor.settings.SettingsView;
+import dev.skysurveyor.settings.UpdateSettings;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.wrapped;
@@ -65,6 +66,7 @@ final class SettingsPage implements Page, SettingsHost {
 	private Settings settings = Surveyor.SETTINGS.get();
 	private List<Setting> shown = List.of();
 	private String highlight;
+	private UpdateSettings.Notice notice;
 	private SettingControls.Unfolded unfolded = new SettingControls.Unfolded();
 	private SettingControls controls;
 	private Metrics look;
@@ -115,6 +117,7 @@ final class SettingsPage implements Page, SettingsHost {
 		settings = Surveyor.SETTINGS.get();
 		shown = view.shown(settings);
 		highlight = ScreenLook.on();
+		notice = settings.updates().notice();
 	}
 
 	@Override
@@ -200,6 +203,8 @@ final class SettingsPage implements Page, SettingsHost {
 		if (resetArmed) {
 			resetArmed = false;
 			apply(SettingsList::resetAll);
+			// the title boxes keep their old text otherwise
+			host.rebuild(true);
 		} else {
 			resetArmed = true;
 		}
@@ -239,9 +244,10 @@ final class SettingsPage implements Page, SettingsHost {
 		List<UIComponent> parts = new ArrayList<>();
 		if (dev()) checkRows(parts);
 		if (view.searching()) editHudHint(parts);
+		Setting picked = picked();
 		for (Section section : view.sections(settings)) {
 			parts.add(section(section.name(), parts.isEmpty()));
-			for (Setting setting : section.settings()) settingRow(parts, setting);
+			for (Setting setting : section.settings()) settingRow(parts, setting, setting == picked);
 		}
 		if (parts.isEmpty()) parts.add(wrapped("§7No settings match \"" + view.query().strip() + "\"").margins(Insets.top(FIRST)));
 		if (!view.searching() && view.category().id().equals(SettingsList.MONEY)) prices(parts);
@@ -260,11 +266,10 @@ final class SettingsPage implements Page, SettingsHost {
 		if (typed.length() >= 3 && "edit hud /sv hud".contains(typed)) parts.add(wrapped("§7Edit HUD is on the left. /sv hud opens it too.").margins(Insets.top(FIRST)));
 	}
 
-	private void settingRow(List<UIComponent> parts, Setting setting) {
+	private void settingRow(List<UIComponent> parts, Setting setting, boolean on) {
 		boolean child = setting.isChild() && !view.searching();
 		SettingRow row = new SettingRow(setting, this, look, listWidth - (child ? INDENT : 0), () -> pick(setting), () -> toggled(setting));
 		if (child) row.margins(Insets.left(INDENT));
-		boolean on = setting == picked();
 		row.refresh(settings, on);
 		rows.add(row);
 		parts.add(row);
@@ -289,7 +294,8 @@ final class SettingsPage implements Page, SettingsHost {
 		box.padding(Insets.of(0, look.cellPad(), look.cellPad(), look.cellPad()));
 		box.margins(Insets.left(row.margins().get().left()));
 		details(look, inner).forEach(box::child);
-		if (!buttons().isEmpty()) box.child(Parts.buttons(buttons(), inner).margins(Insets.top(look.cellPad())));
+		List<ButtonComponent> buttons = buttons();
+		if (!buttons.isEmpty()) box.child(Parts.buttons(buttons, inner).margins(Insets.top(look.cellPad())));
 		fold = box;
 		parts.add(box);
 	}
@@ -428,7 +434,7 @@ final class SettingsPage implements Page, SettingsHost {
 	}
 
 	private void changed() {
-		if (!view.shown(settings).equals(shown) || !ScreenLook.on().equals(highlight)) {
+		if (!view.shown(settings).equals(shown) || !ScreenLook.on().equals(highlight) || settings.updates().notice() != notice) {
 			host.rebuild(true);
 			return;
 		}

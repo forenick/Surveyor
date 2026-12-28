@@ -298,8 +298,8 @@ final class SessionList {
 	}
 
 	private int minedWidth(List<MinedGems> mined) {
-		int width = 0;
-		for (MinedGems gems : mined) width += ItemSprite.SIZE + 2 * ICON_GAP + GEM_GAP + font.width(amount(gems));
+		int width = font.width(MinedGems.more(mined));
+		for (MinedGems gems : MinedGems.inRow(mined)) width += ItemSprite.SIZE + 2 * ICON_GAP + GEM_GAP + font.width(amount(gems));
 		return width;
 	}
 
@@ -308,12 +308,13 @@ final class SessionList {
 		FlowLayout out = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		out.verticalAlignment(VerticalAlignment.CENTER);
 		out.gap(ICON_GAP);
-		for (MinedGems gems : mined) {
+		for (MinedGems gems : MinedGems.inRow(mined)) {
 			out.child(UIComponents.item(icons.stack(GemYield.fineName(gems.gem()))));
 			UIComponent text = label(amount(gems));
 			text.margins(Insets.right(GEM_GAP));
 			out.child(text);
 		}
+		if (!MinedGems.more(mined).isEmpty()) out.child(label(MinedGems.more(mined)));
 		return out;
 	}
 

@@ -179,8 +179,11 @@ public record ReviewText(long difference, List<Part> parts, List<Reason> reasons
 	}
 
 	private static String chat(Part part) {
-		String amount = part.kind() == Kind.UNEXPLAINED ? "§f" + amount(part.amount()) : coloured(part.amount());
-		return part.kind().name().toLowerCase(Locale.ROOT) + " " + amount;
+		return part.kind().name().toLowerCase(Locale.ROOT) + " " + amount(part);
+	}
+
+	public static String amount(Part part) {
+		return part.kind() == Kind.UNEXPLAINED ? "§f" + amount(part.amount()) : coloured(part.amount());
 	}
 
 	public static String amount(long tenths) {

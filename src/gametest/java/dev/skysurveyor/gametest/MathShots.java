@@ -85,6 +85,7 @@ final class MathShots {
 	}
 
 	static void states(ClientGameTestContext context) {
+		clickCell(context, "Peridot", 2);
 		CalculatorSettings before = context.computeOnClient(mc -> Surveyor.SETTINGS.get().calculator());
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withRange(StatsRange.LAST_7_DAYS))));
 		context.waitTicks(20);

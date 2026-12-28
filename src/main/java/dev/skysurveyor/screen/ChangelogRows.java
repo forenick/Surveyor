@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -85,11 +84,7 @@ final class ChangelogRows {
 		if (log.isYours(release)) row.child(label((newer(log) == null ? "§a" : "§e") + "Your version"));
 		row.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 		if (release.date() != null) row.child(label("§7" + DATE.format(release.date())));
-		row.mouseDown().subscribe((event, doubled) -> {
-			if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
-			Guard.run("changelog version", () -> flip(release.version()));
-			return true;
-		});
+		ScreenParts.clickable(row, "changelog version", () -> flip(release.version()));
 		return row;
 	}
 

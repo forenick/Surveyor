@@ -68,7 +68,7 @@ final class GoalStrip {
 		if (bar > 0) strip.child(bar(bar, status == null || status.fraction() == null ? 0 : status.fraction()));
 		strip.child(label(have));
 		if (!time.isEmpty()) strip.child(label(time));
-		strip.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+		strip.child(Parts.space());
 		strip.child(PackButton.sized(clear, BUTTON_PAD, b -> Guard.run("progression clear goal", () -> {
 			Surveyor.PROGRESSION.clearGoal();
 			cleared.run();

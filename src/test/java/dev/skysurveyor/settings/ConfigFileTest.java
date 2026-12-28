@@ -378,7 +378,8 @@ class ConfigFileTest {
 				    "board": true,
 				    "panels": 80,
 				    "boxes": 50,
-				    "highlight": "yellow"
+				    "highlight": "yellow",
+				    "hideSnowrider": false
 				  },
 				  "portal": {
 				    "show": true,

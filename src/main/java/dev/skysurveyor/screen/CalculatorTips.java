@@ -23,7 +23,6 @@ import dev.skysurveyor.util.Format;
 
 
 final class CalculatorTips {
-	private static final int LINE = 0x0AFFFFFF;
 	private static final int OUTLINE = 0xFFFFFFFF;
 	private static final int OLD_MINE = 0x601D7A2A;
 	private static final int OLD_CALL = 0x606A5D13;
@@ -50,18 +49,15 @@ final class CalculatorTips {
 		}
 
 		final List<Edge> edges = new ArrayList<>();
-		private final boolean lined;
 
-		Row(int height, boolean clicks, boolean lined) {
+		Row(int height, boolean clicks) {
 			super(Sizing.fill(100), Sizing.fixed(height), ROW);
-			this.lined = lined;
 			if (!clicks) cursorStyle(CursorStyle.NONE);
 		}
 
 		@Override
 		public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
 			super.draw(graphics, mouseX, mouseY, partialTicks, delta);
-			if (lined) graphics.fill(x, y + height - 1, x + width, y + height, LINE);
 			for (Edge edge : edges) {
 				UIComponent c = edge.cell();
 				int right = c.x() + c.width();
@@ -78,14 +74,13 @@ final class CalculatorTips {
 		return List.of("§f" + row.gem().name() + ", " + GuideText.lapis(lapis), "§7" + why.text(System.currentTimeMillis()));
 	}
 
-	static Surface tile(Verdict.State state, boolean edged) {
+	static Surface tile(Verdict.State state) {
 		int colour = legacyColour(state);
 		return (graphics, c) -> {
 			int left = c.x() + OLD_INSET;
 			int right = c.x() + c.width() - OLD_INSET;
 			int bottom = c.y() + c.height() - 1;
 			graphics.fill(left, c.y(), right, bottom, colour);
-			if (edged) graphics.drawRectOutline(left - 1, c.y() - 1, right - left + 2, bottom - c.y() + 2, OUTLINE);
 		};
 	}
 

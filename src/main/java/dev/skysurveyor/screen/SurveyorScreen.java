@@ -152,7 +152,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		body.gap(look.gap());
 		if (!folded()) body.child(Sidebar.build(font, look, open, this::go, this::fold));
 		answer = null;
-		body.child(middle(page, main));
+		body.child(middle(page, main, plain));
 		if (side > 0) {
 			answer = AnswerView.cardFrame(look);
 			body.child(answer);
@@ -166,10 +166,9 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		fresh = true;
 	}
 
-	private FlowLayout middle(Page page, int width) {
+	private FlowLayout middle(Page page, int width, boolean plain) {
 		FlowLayout middle = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.fill(100));
 		middle.gap(look.gap());
-		boolean plain = page.answer() == null;
 		int room = height - 2 * look.margin();
 		ViewBar bar = new ViewBar(font, this);
 		page.bar(bar);
@@ -227,11 +226,12 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 			return;
 		}
 		List<ButtonComponent> buttons = new ArrayList<>(page.stripButtons());
-		if (page.answer() != null) {
+		Answer said = page.answer();
+		if (said != null) {
 			if (buttons.isEmpty()) buttons.add(Parts.button("Details", details, this::clickDetails));
 			buttons.add(helpButton());
 		}
-		AnswerView.strip(answer, page.answer(), folded() ? new FoldButton(open.label, this::fold) : null, buttons, font, mainWidth, page::stripPart);
+		AnswerView.strip(answer, said, folded() ? new FoldButton(open.label, this::fold) : null, buttons, font, mainWidth, page::stripPart);
 	}
 
 	private ButtonComponent helpButton() {

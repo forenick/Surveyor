@@ -205,6 +205,7 @@ final class GuideBoxes {
 
 	void clear() {
 		fields.clear();
+		unread.clear();
 	}
 
 	void saveTyped() {

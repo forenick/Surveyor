@@ -12,6 +12,7 @@
 		"ClientPacketListenerMixin",
 		"EntryClickMixin",
 		"HudSidebarMixin",
+		"LevelExtractorMixin",
 		"MultiPlayerGameModeMixin",
 		"PlayerTabOverlayAccessor",
 		"PlayerTabOverlayMixin",

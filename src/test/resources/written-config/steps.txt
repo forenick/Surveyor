@@ -219,6 +219,8 @@ Looks / Highlight = Aqua
   looks.highlight: "aqua"
 Looks / Highlight = Pink
   looks.highlight: "pink"
+Looks / Hide my Snowrider rune flipped
+  looks.hideSnowrider: true
 Looks / Christmas look = Auto
 Looks / Christmas look = On
   looks.look: "on"
