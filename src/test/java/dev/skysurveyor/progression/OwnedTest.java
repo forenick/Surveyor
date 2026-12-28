@@ -669,6 +669,8 @@ class OwnedTest {
 		Answer marked = answer(gear, "divan_leggings_jade_0", Place.SHAFT);
 		assertEquals(State.NONE, marked.state());
 		assertEquals(seen.have().rarity(), marked.have().rarity());
+		gear.mark("divan_leggings_jade_0", 4, NOW + 1);
+		assertEquals(seen.have(), answer(gear, "divan_leggings_jade_0", Place.SHAFT).have());
 		gear.mark("divan_leggings", -1, NOW + 1);
 		assertEquals(-1, answer(gear, "divan_leggings_jade_0", Place.SHAFT).have().rarity());
 	}

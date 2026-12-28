@@ -8,7 +8,6 @@ import java.util.Objects;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.GameData;
-import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.card.ShareCard;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.Journal;
@@ -187,7 +186,7 @@ final class JournalData {
 		SessionMoney sessionMoney = Surveyor.MONEY.sessionMoney();
 		MoneyStats money = sessionMoney.breakdown(stats.sessions(), stats.entries(), stats.mining());
 		List<Worth> worths = stats.stats().oldestFirst().stream().map(sessionMoney::of).toList();
-		List<JournalEntry> minedEntries = stats.entries().stream().filter(Learner::mined).toList();
+		List<JournalEntry> minedEntries = StatsText.mined(stats.entries());
 		MoneyStats mined = sessionMoney.breakdown(minedEntries, List.of());
 		Worth range = sessionMoney.of(stats.sessions());
 		Money fresh = new Money(changes, money, sessionMoney.tax(stats.entries(), stats.mining(), money), worths, mined,

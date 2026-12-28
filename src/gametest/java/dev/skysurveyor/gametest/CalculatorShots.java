@@ -137,6 +137,7 @@ final class CalculatorShots {
 		shot(context, NAME + "number-unread" + end);
 		click(context, sibling(label("Setup"), 3), "unread reset");
 		lists(context, end);
+		type(context, numberBox("Setup"), "lots");
 		if (narrow) {
 			clickButton(context, "Details");
 			shot(context, NAME + "numbers-details" + end);
@@ -146,6 +147,7 @@ final class CalculatorShots {
 		clickButton(context, "Really?");
 		context.waitTicks(20);
 		if (typed(context, "setup") || typed(context, "boost") || has(context, button("Reset all"))) throw new AssertionError("Reset all left a typed number");
+		if (has(context, r -> boxWith(r, "lots"))) throw new AssertionError("Reset all left text it couldn't read");
 		if (narrow) clickButton(context, "Details");
 		else pastRow(context);
 	}

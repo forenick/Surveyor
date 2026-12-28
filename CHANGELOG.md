@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.213
+- Fixed a session with three or more gems pushing columns out of the Sessions list.
+- Fixed too low gains for a gem or reforge you marked as owned on a recombobulated piece.
+- Fixed Esc with Layout open also dropping the sessions you picked.
+- Small Calculator, Edit HUD and session page fixes.
+
 ### 0.30.0-alpha.211
 - Setting to hide your own Snowrider rune in first person, under Looks. Off by default.
 

@@ -14,6 +14,7 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.screen.SurveyorScreen;
+import dev.skysurveyor.settings.JournalLayout;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
 
@@ -71,6 +72,12 @@ final class SessionWalk {
 		hoverLabel(context, "Outside shafts");
 		shot(context, "ui-walk-outside" + end);
 		parkCursor(context);
+		JournalLayout layout = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout());
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withJournalLayout(layout.withShafts(List.of("inside", "corpses")))));
+		context.waitTicks(5);
+		shown(context, label("Outside shafts"), "outside row without Mined and Coins");
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withJournalLayout(layout)));
+		context.waitTicks(5);
 	}
 
 	private static void shift(ClientGameTestContext context, String end) {

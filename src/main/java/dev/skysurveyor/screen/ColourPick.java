@@ -36,10 +36,6 @@ final class ColourPick {
 		return of.get().applyAsInt(host.settings());
 	}
 
-	boolean isOpen() {
-		return picker != null;
-	}
-
 	ColorPickerComponent open(int width) {
 		picker = new ColorPickerComponent();
 		picker.horizontalSizing(Sizing.fixed(width));
@@ -53,11 +49,6 @@ final class ColourPick {
 			shown.accept(pending);
 		});
 		return picker;
-	}
-
-	void close() {
-		flush();
-		picker = null;
 	}
 
 	// the settings with the colour that isn't saved yet

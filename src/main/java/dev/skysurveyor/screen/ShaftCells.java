@@ -53,13 +53,8 @@ final class ShaftCells {
 			case "spawn" -> entry.searchMillis();
 			case "inside" -> entry.durationMillis();
 			case "corpses" -> {
-				int looted = 0;
-				int total = 0;
-				for (CorpseCount count : CorpseCounts.of(entry).values()) {
-					looted += count.looted();
-					total += count.total();
-				}
-				yield looted * 1000L + total;
+				Map<String, CorpseCount> counts = CorpseCounts.of(entry);
+				yield CorpseCounts.looted(counts) * 1000L + CorpseCounts.total(counts);
 			}
 			case "powder" -> JournalStats.powder(entry);
 			case "mined" -> entry.gems() != null ? (Comparable<?>) entry.gems().fineEquivalent()

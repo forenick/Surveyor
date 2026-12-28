@@ -79,6 +79,14 @@ class HotmTreeTest {
 	}
 
 	@Test
+	void renamedPerkOnAClearedTreeIsStillRead() throws IOException {
+		Gear gear = new Gear();
+		JsonObject menu = JsonParser.parseString(cleared().toString().replace("Core of the Mountain", "Heart of the Hill")).getAsJsonObject();
+		OwnedTest.feed(gear, menu, NOW);
+		assertTrue(gear.allTrees().get("crystaline").perks().get("Heart of the Hill").bought() > 0);
+	}
+
+	@Test
 	void halfLoadedMenuIsNotAClearedTree() throws IOException {
 		for (int missing : new int[] {52, 31}) {
 			Gear gear = fed();

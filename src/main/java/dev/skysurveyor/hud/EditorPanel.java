@@ -14,6 +14,7 @@ import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.container.ScrollContainer;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Positioning;
@@ -469,16 +470,15 @@ final class EditorPanel {
 
 	List<FormattedCharSequence> tipAt(int x, int y) {
 		if (menu.isOpen()) return menu.contains(x, y) ? ScreenParts.pick(menu.tips(), x, y, c -> true) : null;
-		boolean inScroll = built.scroll.isInBoundingBox(x, y);
-		return ScreenParts.pick(built.tips, x, y, c -> inScroll || !inside(c, built.body));
+		return ScreenParts.pick(built.tips, x, y, c -> inView(c, x, y));
 	}
 
-	// rows scrolled out of the panel keep their bounds
-	private static boolean inside(UIComponent c, UIComponent parent) {
-		for (UIComponent up = c; up != null; up = up.parent()) {
-			if (up == parent) return true;
+	// rows scrolled out of a list keep their bounds
+	private static boolean inView(UIComponent c, int x, int y) {
+		for (UIComponent up = c.parent(); up != null; up = up.parent()) {
+			if (up instanceof ScrollContainer<?> && !up.isInBoundingBox(x, y)) return false;
 		}
-		return false;
+		return true;
 	}
 
 	boolean over(double x, double y) {

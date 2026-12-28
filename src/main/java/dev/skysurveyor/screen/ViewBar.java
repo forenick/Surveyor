@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
-import java.util.function.Supplier;
+import java.util.function.IntFunction;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -81,35 +81,32 @@ final class ViewBar {
 	}
 
 	private ButtonComponent list() {
-		String on = views.get(view);
-		return dropdown(font, host, "views", on, List.of(on), () -> {
-			FlowLayout list = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
-			int wide = Dropdown.width(0, font, views);
-			for (int i = 0; i < views.size(); i++) {
-				int at = i;
-				list.child(Dropdown.item(Sizing.fixed(wide), Dropdown.ITEM, Dropdown.itemText(views.get(i), i == view, false), () -> {
-					host.dropdown().close();
-					pick.accept(at);
-				}));
-			}
-			return new Choices(list, views.size(), wide);
-		});
+		return dropdown(font, host, "views", views.get(view), views, view, pick, null);
 	}
 
-	record Choices(FlowLayout list, int items, int width) {
-	}
-
-	static ButtonComponent dropdown(Font font, PageHost host, String key, String text, List<String> labels, Supplier<Choices> choices) {
+	// on = the marked name, -1 for none. tip can be null
+	static ButtonComponent dropdown(Font font, PageHost host, String key, String text, List<String> names, int on, IntConsumer pick,
+			IntFunction<List<String>> tip) {
 		PackButton[] self = new PackButton[1];
 		self[0] = Parts.button(text + Dropdown.ARROW, () -> {
 			Dropdown.Anchor anchor = Dropdown.Anchor.of(self[0]);
 			host.dropdown().toggle(key, self[0], () -> {
-				Choices open = choices.get();
-				return Dropdown.under(open.list(), open.items(), open.width(), anchor, host.screen().height, host.margin());
+				FlowLayout list = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
+				int wide = Dropdown.width(0, font, names);
+				for (int i = 0; i < names.size(); i++) {
+					int at = i;
+					FlowLayout item = Dropdown.item(Sizing.fixed(wide), Dropdown.ITEM, Dropdown.itemText(names.get(i), i == on, false), () -> {
+						host.dropdown().close();
+						pick.accept(at);
+					});
+					if (tip != null) ScreenParts.tip(item, tip.apply(i));
+					list.child(item);
+				}
+				return Dropdown.under(list, names.size(), wide, anchor, host.screen().height, host.margin());
 			});
 		});
 		self[0].litWhile(() -> host.dropdown().isOpen(key));
-		self[0].horizontalSizing(Sizing.fixed(Dropdown.buttonWidth(font, labels, BUTTON_PAD)));
+		self[0].horizontalSizing(Sizing.fixed(Dropdown.buttonWidth(font, List.of(text), BUTTON_PAD)));
 		return self[0];
 	}
 
@@ -118,20 +115,9 @@ final class ViewBar {
 		List<StatsRange> ranges = new ArrayList<>(List.of(StatsRange.values()));
 		if (picked > 0) ranges.add(null);
 		List<String> names = ranges.stream().map(range -> rangeName(range, picked)).toList();
-		String shown = rangeName(on, picked);
-		return dropdown(font, host, "range", shown, List.of(shown), () -> {
-			FlowLayout list = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
-			int wide = Dropdown.width(0, font, names);
-			for (int i = 0; i < names.size(); i++) {
-				StatsRange range = ranges.get(i);
-				FlowLayout item = Dropdown.item(Sizing.fixed(wide), Dropdown.ITEM, Dropdown.itemText(names.get(i), range == on, false), () -> {
-					host.dropdown().close();
-					pick.accept(range);
-				});
-				ScreenParts.tip(item, List.of("§f" + names.get(i), "§7" + (range == null ? "The sessions you picked on Sessions" : range.description())));
-				list.child(item);
-			}
-			return new Choices(list, names.size(), wide);
+		return dropdown(font, host, "range", rangeName(on, picked), names, ranges.indexOf(on), i -> pick.accept(ranges.get(i)), i -> {
+			StatsRange range = ranges.get(i);
+			return List.of("§f" + names.get(i), "§7" + (range == null ? "The sessions you picked on Sessions" : range.description()));
 		});
 	}
 

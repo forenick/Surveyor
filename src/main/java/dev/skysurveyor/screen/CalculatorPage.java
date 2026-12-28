@@ -216,7 +216,7 @@ final class CalculatorPage implements Page {
 		}
 		// the answer says what is left out
 		if (checks.previewing()) return;
-		FlowLayout check = checks.notice(false, view == View.SHAFTS, room);
+		FlowLayout check = checks.notice(view == View.SHAFTS, room);
 		if (check == null) return;
 		check.margins(Insets.left(pad));
 		out.child(check);

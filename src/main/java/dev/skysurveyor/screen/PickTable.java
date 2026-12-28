@@ -51,10 +51,6 @@ final class PickTable<K> {
 		picked.together(together);
 	}
 
-	List<K> order() {
-		return order;
-	}
-
 	K pressed() {
 		return pressed;
 	}
