@@ -7,11 +7,13 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
 
 import dev.skysurveyor.detection.CorpseLoot;
+import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.CorpseLooted;
 import dev.skysurveyor.detection.ShaftEvent.CorpsesChanged;
@@ -24,11 +26,14 @@ import dev.skysurveyor.settings.MiningSettings;
 import dev.skysurveyor.sound.AlertSound;
 
 public final class LiveMeter {
+	private static final long GAIN_MILLIS = 3000;
+
 	private record Solved(Double share) {
 	}
 
 	private final LiveMoney money;
 	private final Supplier<List<JournalEntry>> entries;
+	private final IntSupplier entryCount;
 	private final DoubleSupplier extraRoll;
 	private final Supplier<MiningSettings> settings;
 	private final BooleanSupplier titleBusy;
@@ -38,11 +43,16 @@ public final class LiveMeter {
 	private MeterSwitch.Pace asked;
 	private final MeterReminder reminder = new MeterReminder();
 	private final AtomicInteger changes = new AtomicInteger();
+	private Map<String, Integer> counts = Map.of();
+	private int counted;
+	private double gained;
+	private long gainedAt;
 
-	public LiveMeter(LiveMoney money, Supplier<List<JournalEntry>> entries, DoubleSupplier extraRoll, Supplier<MiningSettings> settings,
+	public LiveMeter(LiveMoney money, Supplier<List<JournalEntry>> entries, IntSupplier entryCount, DoubleSupplier extraRoll, Supplier<MiningSettings> settings,
 			BooleanSupplier titleBusy, AlertTitle title, Executor background) {
 		this.money = money;
 		this.entries = entries;
+		this.entryCount = entryCount;
 		this.extraRoll = extraRoll;
 		this.settings = settings;
 		this.titleBusy = titleBusy;
@@ -70,6 +80,8 @@ public final class LiveMeter {
 		RngMeter after = before.looted(loot);
 		money.meter(after);
 		changes.incrementAndGet();
+		gained = after.each(loot.type());
+		gainedAt = System.currentTimeMillis();
 		reminder.looted(loot.type(), before, after, timing());
 	}
 
@@ -85,6 +97,14 @@ public final class LiveMeter {
 	// goes up when the meter fills or the best point is worked out
 	public int changes() {
 		return changes.get();
+	}
+
+	// null until the saved meter is read
+	public MeterView view(Shaft shaft, long now) {
+		RngMeter meter = money.meter();
+		if (meter == null) return null;
+		return MeterView.of(meter, timing(), now - gainedAt < GAIN_MILLIS ? gained : null, shaft == null ? List.of() : shaft.corpses(),
+				extraRoll.getAsDouble());
 	}
 
 	private void alert(MeterAdvice advice, RngMeter meter) {
@@ -115,10 +135,14 @@ public final class LiveMeter {
 	}
 
 	private Map<String, Integer> looted() {
-		Map<String, Integer> counts = new HashMap<>();
-		for (JournalEntry entry : entries.get()) {
-			for (CorpseLoot loot : entry.loots()) counts.merge(loot.type(), 1, Integer::sum);
+		if (entryCount.getAsInt() == counted) return counts;
+		List<JournalEntry> all = entries.get();
+		Map<String, Integer> now = new HashMap<>();
+		for (JournalEntry entry : all) {
+			for (CorpseLoot loot : entry.loots()) now.merge(loot.type(), 1, Integer::sum);
 		}
+		counted = all.size();
+		counts = now;
 		return counts;
 	}
 }

@@ -77,7 +77,8 @@ public final class HudDefaults {
 				new Preset("Performance", "FPS, ping and TPS", HudDefaults::performanceBox),
 				new Preset("Consumables", "Time left on the Pristine Potato, Filet O' Fortune, Cold Resistance potion, Fiesta Flask and "
 						+ "your Will-o'-wisp or lantern. A line only shows while it's on", HudDefaults::consumablesBox),
-				new Preset("Pity", "Shaft pity from the tab list, with a bar", HudDefaults::pityBox));
+				new Preset("Pity", "Shaft pity from the tab list, with a bar", HudDefaults::pityBox),
+				new Preset("RNG meter", "How full your corpse RNG meter is and what fills the rest", HudDefaults::meterBox));
 	}
 
 	private static Box sessionBox() {
@@ -103,6 +104,12 @@ public final class HudDefaults {
 		line.valueColor = "b";
 		pity.lines.add(line);
 		return pity;
+	}
+
+	private static Box meterBox() {
+		Box box = box("rng_meter", "RNG meter", false, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.MIDDLE, 0);
+		box.lines.add(new Line(HudValue.RNG_METER));
+		return box;
 	}
 
 	private static Box shaftBox() {

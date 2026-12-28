@@ -157,6 +157,10 @@ public final class HudRenderer {
 				int filled = bar.filled(width);
 				graphics.fill(x, y, x + width, y + bar.height(), HudGraph.Bar.TRACK);
 				if (filled > 0) graphics.fill(x, y, x + filled, y + bar.height(), bar.argb());
+				if (bar.mark() != null) {
+					int at = x + (int) Math.round(bar.mark() * width);
+					graphics.fill(at, y - 1, at + 1, y + bar.height() + 1, 0xFFFFFFFF);
+				}
 			}
 			case HudGraph.Chart chart -> {
 				int w = chart.width();

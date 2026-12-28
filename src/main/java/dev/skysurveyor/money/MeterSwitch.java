@@ -24,13 +24,17 @@ public final class MeterSwitch {
 	private MeterSwitch(Pace pace) {
 		this.pace = pace;
 		size = STEPS + 2 + (int) (STEPS * (pace.vanguard + LONGEST_GAP * pace.others));
-		plain = atLeastOne(pace.chance);
+		plain = atLeastOne(pace.chance, pace.rolls);
 		picked = new double[STEPS];
-		for (int i = 0; i < STEPS; i++) picked[i] = atLeastOne(pace.chance * (1 + 2.0 * i / STEPS));
+		for (int i = 0; i < STEPS; i++) picked[i] = atLeastOne(pace.chance * boost((double) i / STEPS), pace.rolls);
 	}
 
-	private double atLeastOne(double chance) {
-		return 1 - Math.pow(1 - Math.min(1, chance), pace.rolls);
+	static double boost(double share) {
+		return 1 + 2 * share;
+	}
+
+	static double atLeastOne(double chance, double rolls) {
+		return 1 - Math.pow(1 - Math.min(1, chance), rolls);
 	}
 
 	// null = no such point, the meter fills in one go

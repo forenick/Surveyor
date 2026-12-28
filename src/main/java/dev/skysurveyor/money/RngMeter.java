@@ -105,11 +105,27 @@ public record RngMeter(String item, double need, Map<String, Double> xp, double 
 	MeterSwitch.Pace pace(Map<String, Integer> looted, double extraRoll) {
 		if (item == null || need <= 0 || !vanguardOnly()) return null;
 		String vanguard = CorpseType.VANGUARD.label();
-		CorpseLootTable.Table table = CorpseLootTable.defaults().of(vanguard);
-		double weight = table.rows().stream().filter(row -> row.id().equals(rowId())).mapToInt(CorpseLootTable.Row::weight).sum();
 		double others = looted.entrySet().stream().filter(type -> !type.getKey().equals(vanguard)).mapToDouble(type -> each(type.getKey()) * type.getValue()).sum();
 		int vanguards = Math.max(1, looted.getOrDefault(vanguard, 0));
-		return new MeterSwitch.Pace(each(vanguard) / need, others / vanguards / need, weight / table.totalWeight(), table.averageRolls() + extraRoll);
+		return new MeterSwitch.Pace(each(vanguard) / need, others / vanguards / need, odds(vanguard), rolls(vanguard, extraRoll));
+	}
+
+	// null = this corpse doesn't have the item, or the wiki has no weight for it
+	Double chance(String corpseType, double extraRoll) {
+		Double share = share();
+		if (share == null || odds(corpseType) <= 0) return null;
+		boolean on = !Boolean.FALSE.equals(selected);
+		if (on && share >= 1) return 1.0;
+		return MeterSwitch.atLeastOne(odds(corpseType) * (on ? MeterSwitch.boost(share) : 1), rolls(corpseType, extraRoll));
+	}
+
+	private double odds(String corpseType) {
+		CorpseLootTable.Table table = CorpseLootTable.defaults().of(corpseType);
+		return table.rows().stream().filter(row -> row.id().equals(rowId())).mapToDouble(CorpseLootTable.Row::weight).sum() / table.totalWeight();
+	}
+
+	private static double rolls(String corpseType, double extraRoll) {
+		return CorpseLootTable.defaults().of(corpseType).averageRolls() + extraRoll;
 	}
 
 	// stored XP moves with every corpse and changes no coins, so the value caches stay
