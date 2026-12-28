@@ -484,6 +484,10 @@ public final class JournalRun {
 		return JournalStats.sessions(entries(), mining(0), breaks(), times.get().breakMillis(), book);
 	}
 
+	public int allCount() {
+		return entries.size();
+	}
+
 	public List<JournalEntry> allEntries() {
 		return List.copyOf(entries);
 	}

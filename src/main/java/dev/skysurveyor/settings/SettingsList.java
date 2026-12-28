@@ -18,6 +18,7 @@ import dev.skysurveyor.settings.LooksSettings.Accent;
 import dev.skysurveyor.settings.LooksSettings.Highlight;
 import dev.skysurveyor.settings.LooksSettings.Look;
 import dev.skysurveyor.settings.LooksSettings.Snow;
+import dev.skysurveyor.settings.MiningSettings.MeterTiming;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
 import dev.skysurveyor.settings.MoneySettings.MetalTier;
@@ -86,11 +87,13 @@ public final class SettingsList {
 	public static final String MINING = "mining";
 	public static final String JOURNAL = "journal";
 	public static final String BADGES = "badges";
+	public static final String COSMETICS = "cosmetics";
 	public static final String LOOKS = "looks";
 	public static final String DEV = "dev";
 	public static final String MAKE_REPORT = "make_report";
 	public static final String OPEN_LOGS = "open_logs";
 	public static final String PER_ITEM = "per_item";
+	public static final String DELETE_DATA = "delete_data";
 
 	public static final String READY_ALERT = "Ability ready alert";
 	public static final String HOLD_BOOST = "Hold your boost";
@@ -103,6 +106,8 @@ public final class SettingsList {
 	public static final String COOLDOWN_ALERT = "Shaft cooldown";
 	public static final String BLOCK_EARLY_ENTRY = "Block early entry";
 	public static final String LEVEL_UP_ALERT = "Mining level up";
+	public static final String METER_ALERT = "RNG meter alert";
+	public static final String COUNT_METER = "Count the RNG meter";
 	public static final String COLEWEIGHT_LIST = "Coleweight leaderboard";
 	public static final String ENTRY_TITLE = "Entry title";
 	public static final String ENTRY_TITLE_PANEL = "entryTitle";
@@ -114,6 +119,9 @@ public final class SettingsList {
 	public static final String KEYS = "Keys";
 	public static final String CAMPFIRES = "Campfires";
 	public static final String CONSUMABLES = "Consumables";
+	public static final String SHOW_COSMETICS = "Show cosmetics";
+	public static final String UNLOCK_ALL = "Unlock the whole Locker";
+	public static final String DELETE_MY_DATA = "Delete my data";
 
 	// saved with the calculator's typed numbers, not in a section of its own
 	private static Number yellowUpTo(NumberId id, String name, String description, String line) {
@@ -133,6 +141,7 @@ public final class SettingsList {
 	private static final double YELLOW_MAX = 1e9;
 
 	private static final Unused IRONMAN = new Unused(s -> s.money().isIronman(), "Not used while Ironman is on");
+	private static final Unused NO_COSMETICS = new Unused(s -> !s.cosmetics().isOnline(), "Not used while " + SHOW_COSMETICS + " is off", true);
 	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off", true);
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
 	private static final Unused NO_LEAP = new Unused(s -> !s.waypoints().isLeap(), "Not used while Leap landing is off", true);
@@ -141,6 +150,20 @@ public final class SettingsList {
 	private static final Unused NO_AUTO = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, null, true);
 	private static final Unused AUTO_OFF = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, "Not used while Auto-log is off");
 	private static final Unused SLIM = new Unused(s -> !s.dev().isFullLog(), "Not used while the Developer log is off");
+
+	private static List<Section> cosmetics() {
+		String tag = CosmeticSettings.NAMES ? "Your own name, badge, nameplate and title." : "Your own name and badge.";
+		Section you = new Section("You", List.of(
+				new Toggle("Your nametag in F5", tag, tag, s -> s.cosmetics().isOwnTag(), (s, v) -> s.withCosmetics(s.cosmetics().withOwnTag(v))),
+				new Toggle(UNLOCK_ALL, "For testing, goes away before the release.", "For testing, goes away before the release.",
+						s -> s.wear().isUnlocked(), (s, v) -> s.withWear(s.wear().withUnlocked(v)))));
+		if (!CosmeticSettings.NAMES) return List.of(you);
+		return List.of(new Section("Players with Surveyor", List.of(
+				new Toggle(SHOW_COSMETICS, "See other players' titles and nameplates, and show them yours.", "See other players' titles and nameplates, and show them yours.",
+						s -> s.cosmetics().isOnline(), (s, v) -> s.withCosmetics(s.cosmetics().withOnline(v))),
+				new Action(DELETE_DATA, DELETE_MY_DATA, "Everything Surveyor's server has about you.",
+						"Everything Surveyor's server has about you.", "Delete", NO_COSMETICS))), you);
+	}
 
 	public static final List<Category> CATEGORIES = List.of(
 			new Category(MONEY, "Coins", List.of(
@@ -203,6 +226,9 @@ public final class SettingsList {
 									new Option<>(RareDrops.AT_AVG, "At their avg", "Each corpse counts its average rare loot."),
 									new Option<>(RareDrops.AS_DROPPED, "As dropped", "What each corpse really dropped.")),
 									s -> s.money().rareDrops(), (s, v) -> s.withMoney(s.money().withRareDrops(v))),
+							new Toggle(COUNT_METER, "Each corpse counts its share of your picked drop.",
+									"Each corpse counts its share of your picked drop.",
+									s -> s.money().countsMeter(), (s, v) -> s.withMoney(s.money().withRngMeter(v))),
 							new Toggle("Vanguard sales", "Coins from trades after a Vanguard shaft count.",
 									"Coins from trades after a Vanguard shaft count.",
 									s -> s.money().vanguardSalesOn(), (s, v) -> s.withMoney(s.money().withVanguardSales(v)), null, null,
@@ -298,6 +324,14 @@ public final class SettingsList {
 							new Toggle(BLOCK_EARLY_ENTRY, "Enter Mineshaft does nothing while the cooldown runs.",
 									"Enter Mineshaft does nothing while the cooldown runs.",
 									s -> s.mining().isBlockEarlyEntry(), (s, v) -> s.withMining(s.mining().withBlockEarlyEntry(v))))),
+					new Section("Corpses", List.of(
+							new Toggle(METER_ALERT, "A title when to pick or take off your RNG meter drop.",
+									"A title when to pick or take off your RNG meter drop.",
+									s -> s.mining().isMeterAlert(), (s, v) -> s.withMining(s.mining().withMeterAlert(v)), null, null, null, null,
+									new Choice<>("When", "When the title shows.", List.of(
+											new Option<>(MeterTiming.FULL, "Meter full", "In a Vanguard shaft with a full meter and no drop picked."),
+											new Option<>(MeterTiming.BEST, "Best timing", "Also when to take the drop off and put it back.")),
+											s -> s.mining().meterTiming(), (s, v) -> s.withMining(s.mining().withMeterTiming(v)))))),
 					new Section("Mining XP", List.of(
 							new Toggle(LEVEL_UP_ALERT, "A title and sound for each Mining level past 60.",
 									"A title and sound for each Mining level past 60.",
@@ -377,6 +411,7 @@ public final class SettingsList {
 													new Option<>(Placement.AFTER, "After everything",
 															"After the name and Hypixel's symbols.")),
 											s -> s.badges().placement(), (s, v) -> s.withBadges(s.badges().withPlacement(v))))))),
+			new Category(COSMETICS, "Cosmetics", cosmetics()),
 			new Category(LOOKS, "Looks", List.of(
 					new Section("Colours", List.of(
 							new Number("Menu background", "How dark Surveyor's menus are.", "How dark Surveyor's menus are.", "%",
@@ -462,7 +497,8 @@ public final class SettingsList {
 	}
 
 	public enum Preview {
-		TOAST, BACKGROUND, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN
+		TOAST, BACKGROUND, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN,
+		SERVER, METER
 	}
 
 	// the log settings stay: back at 7 days, the next start would delete logs the player kept
@@ -516,6 +552,11 @@ public final class SettingsList {
 			case COOLDOWN_ALERT -> "An early Enter click wastes your portal. The game doesn't say how long it is, 30s is a guess. "
 					+ "Titles only come with your portal up.";
 			case BLOCK_EARLY_ENTRY -> "Only that button in the Glacite Mineshaft menu. Close and Esc still work.";
+			case COUNT_METER -> "In Coins / h, the Calculator and Upgrades, never in totals. Open the Frozen Corpses RNG Meter menu once "
+					+ "with a drop picked, and the Attribute Menu page with Pity X for its extra XP. Coins / h needs rare drops at their avg.";
+			case METER_ALERT -> "Only for a drop just Vanguards have, like the Shattered Locket. A picked drop has better odds, but "
+					+ "dropping before the meter is full resets it. Best timing works out from your corpses when that costs more, "
+					+ "about 51 to 55% full. The reset is the wiki's rule for RNG meters, not confirmed for corpses.";
 			case LEVEL_UP_ALERT -> "Levels past 60 follow SkyHanni's overflow rule. The game shows its own title up to 60.";
 			case COLEWEIGHT_LIST -> "Gets the list from api.surveyormod.com, only while something shows it. It sends nothing about you. "
 					+ "The list is from ninjune.dev.";
@@ -527,6 +568,10 @@ public final class SettingsList {
 			case "Fractional ticks" -> "For the Calculator and Upgrades. Efficiency in the journal always counts whole ticks.";
 			case "Yellow up to" -> "In the Calculator, the entry title and the HUD. Takes coins too, like 500k.";
 			case "Badge place" -> "Only players with Surveyor see badges.";
+			case SHOW_COSMETICS -> "Gets the list of looks from api.surveyormod.com every 10 minutes. It sends nothing about you until you put on a "
+						+ "nameplate or a title in the Locker: then your name, UUID and those two go on a public list. Your Minecraft account "
+						+ "proves it's you, Surveyor never sees your password. Take them off to leave the list, turning this off only hides them for you.";
+			case DELETE_MY_DATA -> "Your name, UUID and what you picked. Backups lose them 14 days later.";
 			case "Make a report" -> "Your settings, the calculator, the HUD, errors and mods, plus a session if you pick one. Save it "
 					+ "and send the file to @forenick in a Discord DM or a GitHub issue.";
 			case "Game logs folder" -> "Send the newest one to @forenick on Discord or add it to your GitHub issue.";
@@ -548,6 +593,7 @@ public final class SettingsList {
 			case "Fossil waypoints" -> Preview.WAYPOINT;
 			case CORPSE_WAYPOINTS -> Preview.CORPSE;
 			case READY_ALERT -> Preview.READY;
+			case DELETE_MY_DATA -> Preview.SERVER;
 			case PITY_ALERT -> Preview.PITY;
 			case PORTAL_WAYPOINT -> Preview.PORTAL;
 			case HOLD_BOOST -> Preview.HOLD;
@@ -558,6 +604,7 @@ public final class SettingsList {
 			case COOLDOWN_ALERT -> Preview.COOLDOWN;
 			case LEVEL_UP_ALERT -> Preview.LEVEL_UP;
 			case COUNTDOWN_ALERT -> Preview.COUNTDOWN;
+			case METER_ALERT -> Preview.METER;
 			case "Menu background", "HUD background", "Highlight" -> Preview.BACKGROUND;
 			case "Christmas look", "Style", "Colour", "Falling snow", "Snowman moves", "Opacity", "HUD boxes", "Scoreboard" -> Preview.LOOKS;
 			default -> null;

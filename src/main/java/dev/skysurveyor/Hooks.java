@@ -51,6 +51,7 @@ final class Hooks {
 	}
 
 	static void register() {
+		WEAR.register();
 		ClientTickEvents.END_CLIENT_TICK.register(Hooks::tick);
 		ClientLifecycleEvents.CLIENT_STARTED.register(Hooks::started);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> stopping());
@@ -94,6 +95,8 @@ final class Hooks {
 		Guard.run("journal tick", () -> LIVE_JOURNAL.tick(atSpawn(client), flaskRunning()));
 		Guard.run("consumables tick", () -> MONEY.tickConsumables(runningSession(System.currentTimeMillis()), c -> EFFECTS.left(c) != null));
 		Guard.run("vanguard trade menu", () -> TRADE_MENU.onTick(client));
+		Guard.run("rng meter menu", () -> METER_MENU.onTick(client));
+		Guard.run("rng meter alert", METER::onTick);
 		Guard.run("debug overlay tick", () -> DEBUG_OVERLAY.onTick(client));
 		Guard.run("pending chat", () -> PATTERNS.onTick(client));
 		Guard.run("fossil waypoint tick", () -> FOSSIL_WAYPOINT.tick(client));
@@ -106,11 +109,14 @@ final class Hooks {
 		Guard.run("hotm outline tick", () -> HOTM_MENU.onTick(client));
 		Guard.run("error notice", () -> errorNotice(client));
 		Guard.run("mining xp tick", SKILLS::onTick);
+		Guard.run("cosmetics tick", COSMETICS::onTick);
+		Guard.run("wear tick", WEAR::onTick);
 	}
 
 	private static void started(Minecraft client) {
 		Guard.run("settings + prices start", () -> startFiles(client));
 		Guard.run("badges start", () -> BADGES.start(DataFolder.in(client.gameDirectory.toPath()), version()));
+		Guard.run("cosmetics start", COSMETICS::start);
 		Guard.run("changelog start", () -> CHANGELOG.start(DataFolder.in(client.gameDirectory.toPath())));
 		Guard.run("journal start", () -> LIVE_JOURNAL.start(client));
 		Guard.run("hud start", () -> HUD.start(client));
@@ -149,6 +155,8 @@ final class Hooks {
 	private static void stopping() {
 		// quitting ends the shaft you are in, and the game log and journal have to be open to save it
 		Guard.run("quit", TRACKER::onQuit);
+		Guard.run("cosmetics close", COSMETICS::close);
+		Guard.run("wear close", WEAR::close);
 		Guard.run("recorder stop", () -> RECORDER.stop(true));
 		Guard.run("journal close", LIVE_JOURNAL::close);
 		Guard.run("hud close", HUD::close);
@@ -178,6 +186,7 @@ final class Hooks {
 		TRACKER.addListener("checks event", CHECKS::onEvent);
 		TRACKER.addListener("pity stall event", PITY_STALL::onEvent);
 		TRACKER.addListener("swap drill event", SWAP_DRILL::onEvent);
+		TRACKER.addListener("rng meter event", METER::onEvent);
 	}
 
 	private static void chat() {

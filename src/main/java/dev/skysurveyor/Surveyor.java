@@ -1,5 +1,6 @@
 package dev.skysurveyor;
 
+import java.util.Objects;
 import java.util.UUID;
 
 import net.fabricmc.api.ClientModInitializer;
@@ -11,11 +12,14 @@ import dev.skysurveyor.ability.LiveAbility;
 import dev.skysurveyor.badges.LiveBadges;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.LiveGuide;
+import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.card.CardClipboard;
 import dev.skysurveyor.card.LiveOwnRank;
 import dev.skysurveyor.changelog.ChangelogFeed;
 import dev.skysurveyor.coleweight.LiveColeweight;
 import dev.skysurveyor.corpse.LiveCorpses;
+import dev.skysurveyor.cosmetics.LiveCosmetics;
 import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.debug.DebugOverlay;
 import dev.skysurveyor.debug.ErrorNotice;
@@ -25,6 +29,7 @@ import dev.skysurveyor.debug.LiveEventLog;
 import dev.skysurveyor.debug.LivePatterns;
 import dev.skysurveyor.deployable.LiveDeployables;
 import dev.skysurveyor.detection.LiveTracker;
+import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.ShaftEventWatch;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.effects.Consumable;
@@ -45,8 +50,11 @@ import dev.skysurveyor.mining.BlockWatch;
 import dev.skysurveyor.mining.LiveEntryCooldown;
 import dev.skysurveyor.mining.LivePityStall;
 import dev.skysurveyor.mining.LiveSwapDrill;
+import dev.skysurveyor.money.LiveMeter;
+import dev.skysurveyor.money.LiveMeterMenu;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.LiveTradeMenu;
+import dev.skysurveyor.money.MeterView;
 import dev.skysurveyor.portal.LivePortal;
 import dev.skysurveyor.progression.LiveGoalAlert;
 import dev.skysurveyor.progression.LiveHotmPlans;
@@ -65,6 +73,7 @@ import dev.skysurveyor.skills.LiveSkills;
 import dev.skysurveyor.sound.LiveSounds;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.IoThread;
+import dev.skysurveyor.wear.LiveWear;
 
 public class Surveyor implements ClientModInitializer {
 	public static final String MOD_ID = "skysurveyor";
@@ -106,9 +115,11 @@ public class Surveyor implements ClientModInitializer {
 	public static final MenuCommands MENU_COMMANDS = new MenuCommands(EFFECTS::onSkyblock);
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing, ABILITY::view,
 			ABILITY::widgetMissing, DEPLOYABLES::view, GUIDE, SKILLS, COLEWEIGHT, PORTAL::ownLeft, ENTRY_COOLDOWN::left, SHAFT_EVENTS::current,
-			Surveyor::fiestaState, PROGRESSION, PROGRESSION_ROWS, VERSION);
+			Surveyor::fiestaState, PROGRESSION, PROGRESSION_ROWS, Surveyor::meterView, VERSION);
 	public static final ChangelogFeed CHANGELOG = new ChangelogFeed(VERSION);
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
+	public static final LiveCosmetics COSMETICS = new LiveCosmetics(SETTINGS, BADGES, Objects.requireNonNullElse(VERSION, "dev"));
+	public static final LiveWear WEAR = new LiveWear(() -> SETTINGS.get().wear().outfit());
 	public static final LiveLooks LOOKS = new LiveLooks(() -> SETTINGS.get().looks());
 	public static final LiveSnowrider SNOWRIDER = new LiveSnowrider(() -> SETTINGS.get().looks().isHideSnowrider());
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);
@@ -137,6 +148,9 @@ public class Surveyor implements ClientModInitializer {
 			TRACKER::inMiningPlace);
 	static final LiveOwnRank OWN_RANK = new LiveOwnRank(SETTINGS);
 	static final LiveTradeMenu TRADE_MENU = new LiveTradeMenu(MONEY);
+	static final LiveMeterMenu METER_MENU = new LiveMeterMenu(MONEY);
+	public static final LiveMeter METER = new LiveMeter(MONEY, JOURNAL::allEntries, JOURNAL::allCount, Surveyor::extraRoll, () -> SETTINGS.get().mining(),
+			ENTRY_TITLE::running, ALERT_TITLE, IO);
 	static final LivePatterns PATTERNS = new LivePatterns(IO, RECORDER::onPatterns);
 	static final Keys KEYS = new Keys();
 	static final BlockWatch BLOCKS = new BlockWatch(Hooks::blockBroken);
@@ -167,6 +181,15 @@ public class Surveyor implements ClientModInitializer {
 	private static Owned.Place gearPlace() {
 		if (TRACKER.currentShaft() != null) return Owned.Place.SHAFT;
 		return TRACKER.inMiningArea() ? Owned.Place.TUNNELS : null;
+	}
+
+	private static MeterView meterView(Shaft shaft, long now) {
+		return METER.view(shaft, now);
+	}
+
+	private static double extraRoll() {
+		YourNumbers yours = GUIDE.cachedNumbers();
+		return yours == null ? 0 : yours.get(NumberId.EXTRA_ROLL);
 	}
 
 	static boolean inMines() {

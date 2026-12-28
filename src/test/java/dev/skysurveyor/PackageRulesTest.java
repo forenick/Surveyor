@@ -25,7 +25,7 @@ class PackageRulesTest {
 	private static final String OWO = "owo";
 	private static final Pattern OURS = Pattern.compile("\\bdev\\.skysurveyor\\.(?:([a-z]\\w*)\\.)?([A-Z]\\w*)");
 	private static final Pattern LIBRARY = Pattern.compile("\\b(?:net\\.minecraft|com\\.mojang|net\\.fabricmc|(io\\.wispforest))\\.");
-	private static final Set<String> LOGIC = Set.of("calc", "money", "journal", "progression", "mining", "review", "coleweight");
+	private static final Set<String> LOGIC = Set.of("calc", "money", "journal", "progression", "mining", "review", "locker", "coleweight");
 
 	private record Use(String from, String file, String to, String type) {
 		boolean live() {
@@ -180,6 +180,7 @@ class PackageRulesTest {
 				"screen/HotmPage -> Surveyor",
 				"screen/ItemIcons -> Surveyor",
 				"screen/JournalData -> Surveyor",
+				"screen/LockerDetails -> Surveyor", "screen/LockerPage -> Surveyor", "screen/LockerPaint -> Surveyor", "screen/LockerPlayer -> Surveyor",
 				"screen/MathScreen -> Surveyor",
 				"screen/PbResults -> Surveyor",
 				"screen/PerItemScreen -> Surveyor",
@@ -211,7 +212,8 @@ class PackageRulesTest {
 	@Test
 	void settingsUsesOnlyTheTypesItStores() {
 		Set<String> stored = Set.of("Fiesta", "GameData", "Layouts", "LeftOut", "NumberId", "AlertText", "EntryTemplate", "EntryTitle",
-				"Breaks", "JournalEntry", "PersonalBests", "StatsRange", "TrackingTimes", "EntryCooldown", "ItemRules", "SkillLevels", "AlertSound");
+				"Breaks", "JournalEntry", "PersonalBests", "StatsRange", "TrackingTimes", "EntryCooldown", "ItemRules", "SkillLevels", "AlertSound", "Title", "Plate", "Look",
+				"Wearable", "Slot", "Gem", "Outfit");
 		onlyTheseBreak(from("settings").and(PackageRulesTest::ours).and(to("util", "data", "detection").negate())
 				.and(use -> !stored.contains(use.type())));
 	}

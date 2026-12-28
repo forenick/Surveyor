@@ -46,6 +46,8 @@ Coins / Goal reached alert flipped
 Coins / Rare corpse drops in Coins / h = At their avg
 Coins / Rare corpse drops in Coins / h = As dropped
   money.rareDrops: "as_dropped"
+Coins / Count the RNG meter flipped
+  money.rngMeter: false
 Coins / Vanguard sales flipped
   money.vanguardSales: true
 Coins / Vanguard sales / Within highest
@@ -125,6 +127,11 @@ Mining / Shaft cooldown / Length lowest
   mining.cooldownSeconds: 1
 Mining / Block early entry flipped
   mining.blockEarlyEntry: true
+Mining / RNG meter alert flipped
+  mining.meterAlert: false
+Mining / RNG meter alert / When = Meter full
+Mining / RNG meter alert / When = Best timing
+  mining.meterTiming: "best"
 Mining / Mining level up flipped
   mining.levelUpAlert: false
 Mining / Coleweight leaderboard flipped
@@ -201,6 +208,10 @@ Badges / Badge place = Before the name
   badges.placement: "before_name"
 Badges / Badge place = After everything
   badges.placement: "after"
+Cosmetics / Your nametag in F5 flipped
+  cosmetics.ownTag: true
+Cosmetics / Unlock the whole Locker flipped
+  wear.unlocked: true
 Looks / Menu background highest
   looks.panels: 100
 Looks / Menu background lowest
@@ -269,6 +280,8 @@ Bug reports / Log screens flipped
   dev.recordScreens: false
 Bug reports / Debug overlay flipped
   dev.debugOverlay: true
+show cosmetics
+  cosmetics.online: true
 spawn chart line
   journal.spawnChart: "line"
 coin chart line
@@ -356,6 +369,10 @@ sound countdown
   sounds.countdown: "bell"
 volume countdown
   sounds.countdownVolume: 44
+sound meter
+  sounds.meter: "bell"
+volume meter
+  sounds.meterVolume: 45
 portal
   portal.line: false
   portal.lineColor: "#80112233"
@@ -396,3 +413,144 @@ entry template
   entryTitle.rules: "{corpses:lapis} >= 3 &a"
 mining total
   skills.miningTotal: 622721426
+Nameplate The Crown
+  cosmetics.unsent: true
+  cosmetics.plate: "crown"
+Nameplate First In
+  cosmetics.plate: "first_in"
+Nameplate Glacite
+  cosmetics.plate: "glacite"
+Nameplate Grave Tide
+  cosmetics.plate: "grave_tide"
+Nameplate Heart of the Mountain
+  cosmetics.plate: "mountain"
+Nameplate The Old One
+  cosmetics.plate: "old_one"
+Nameplate Overgrown
+  cosmetics.plate: "overgrown"
+Nameplate The Surveyor
+  cosmetics.plate: "surveyor"
+Title Surveyor
+  cosmetics.title: "surveyor"
+Hat Candle Crown
+  wear.hat: "candelabra"
+Hat Crystal Horns
+  wear.hat: "crystalhorns"
+Hat Lake Diver
+  wear.hat: "diver"
+Hat Backseat Miner
+  wear.hat: "driverrat"
+Hat Dwarven Heritage
+  wear.hat: "dwarfbeard"
+Hat Brain Freeze
+  wear.hat: "frozenhead"
+Hat Gem Crown
+  wear.hat: "gemcrown"
+Hat Twelve Gem Halo
+  wear.hat: "gemhalo"
+Hat Geomancer Hat
+  wear.hat: "geowizard"
+Hat Smelter Goggles
+  wear.hat: "goggles"
+Hat Frost Antlers
+  wear.hat: "iceantlers"
+Hat Ice Crown
+  wear.hat: "icecrown"
+Hat Splitting Headache
+  wear.hat: "pickhead"
+Hat Propeller Cap
+  wear.hat: "propeller"
+Hat Littlefoot's Cousin
+  wear.hat: "rexhat"
+Hat Shaft Santa
+  wear.hat: "santalantern"
+Hat Tunnel Ushanka
+  wear.hat: "ushanka"
+Back Long View
+  wear.back: "bigscope"
+Back Fossil Tail
+  wear.back: "bonetail"
+Back Canary Cage
+  wear.back: "canarycage"
+Back Short Fuse
+  wear.back: "dynamite"
+Back Crystal Wings
+  wear.back: "gemwings"
+Back Split Geode
+  wear.back: "geode"
+Back Icicle Wings
+  wear.back: "icewings"
+Back Gem Thruster
+  wear.back: "jetpack"
+Back Lantern Pole
+  wear.back: "lanternpole"
+Back Long Scarf
+  wear.back: "longscarf"
+Back Someone's Home
+  wear.back: "minedoor"
+Back Pickaxe Wings
+  wear.back: "pickwings"
+Back Prospector Pack
+  wear.back: "prospectorpack"
+Pet Bone Spine
+  wear.pet: "bonespine"
+Pet Canary
+  wear.pet: "canary"
+Pet Cinder
+  wear.pet: "cinder"
+Pet Lil Lapis Corpse
+  wear.pet: "corpse_lapis"
+Pet Lil Tungsten Corpse
+  wear.pet: "corpse_tungsten"
+Pet Lil Umber Corpse
+  wear.pet: "corpse_umber"
+Pet Lil Vanguard Corpse
+  wear.pet: "corpse_vanguard"
+Pet Flawless Gemhog
+  wear.pet: "gemhog"
+Pet Rough Gemhog
+  wear.pet: "hog1"
+Pet Flawed Gemhog
+  wear.pet: "hog2"
+Pet Fine Gemhog
+  wear.pet: "hog3"
+Pet Perfect Gemhog
+  wear.pet: "hog5"
+Pet Ice Whelp
+  wear.pet: "icewhelp"
+Pet Lantern Bat
+  wear.pet: "lanternbat"
+Pet Lil Mammoth
+  wear.pet: "mammoth"
+Pet Mole
+  wear.pet: "mole"
+Pet Penguin
+  wear.pet: "penguin"
+Pet Pet Rock
+  wear.pet: "petrock"
+Pet Shaft Cat
+  wear.pet: "shaftcat"
+Pet Shaft Rat
+  wear.pet: "shaftrat"
+Pet Night Owl
+  wear.pet: "snowowl"
+Pet Snow Pal
+  wear.pet: "snowpal"
+Pet Theo
+  wear.pet: "theo"
+Around you Armillary
+  wear.around: "armillary"
+Around you Key Ring
+  wear.around: "keyring"
+Around you Three Lanterns
+  wear.around: "lanterns"
+Around you Gem Satellites
+  wear.around: "satellites"
+Around you Restless Tools
+  wear.around: "toolring"
+Under you Compass Rose
+  wear.ground: "compassrose"
+Under you Gem Garden
+  wear.ground: "gemgarden"
+gem
+  wear.gem: "onyx"

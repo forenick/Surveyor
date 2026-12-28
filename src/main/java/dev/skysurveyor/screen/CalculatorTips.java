@@ -10,11 +10,13 @@ import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.calc.GuideRun;
 import dev.skysurveyor.calc.GuideText;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.calc.Unsure;
 import dev.skysurveyor.calc.Verdict;
+import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.util.Format;
@@ -130,10 +132,18 @@ final class CalculatorTips {
 		return lines;
 	}
 
+	static List<String> meterInLoot() {
+		YourNumbers yours = Surveyor.GUIDE.numbers();
+		if (yours == null) return List.of();
+		double meter = GuideRun.meterInKeyLoot(yours.num(NumberId.KEY_LOOT).source(), Surveyor.MONEY.rules(), Surveyor.SETTINGS.get().calculator().keyLoot());
+		return Math.round(meter) == 0 ? List.of() : List.of("§8With §6" + Coins.format(meter) + " §8from the RNG meter");
+	}
+
 	static List<String> keyTip(ShaftModel.Guide worth, ShaftModel.Row row, String type, boolean grey) {
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + type + " corpse in " + row.gem().name());
 		lines.add("§7Loot §6+" + Coins.format(worth.keyLoot()));
+		lines.addAll(meterInLoot());
 		Double gain = worth.keyGain(row, 0, type);
 		if (gain != null) lines.add("§7Pristine it adds §6+" + Coins.format(row.lapis().getFirst().pristine()));
 		lines.add("§7Key §c-" + Coins.format(worth.keyCosts().get(type)));

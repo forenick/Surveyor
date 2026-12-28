@@ -53,6 +53,7 @@ final class SettingsPageShots {
 		searching(context, end, narrow);
 		reset(context, end);
 		titles(context, end);
+		MeterShots.settings(context, end);
 		otherScreens(context, end, narrow);
 		opening(context, narrow);
 		if (narrow) folding(context, scale, end);
@@ -64,8 +65,10 @@ final class SettingsPageShots {
 
 	private static void categories(ClientGameTestContext context, String end, boolean narrow) {
 		shot(context, NAME + "coins" + end);
-		for (String category : List.of("In a shaft", "Mining", "Journal", "Badges", "Looks", "Bug reports")) {
-			clickLabel(context, category);
+		for (String category : List.of("In a shaft", "Mining", "Journal", "Badges", "Cosmetics", "Looks", "Bug reports")) {
+			// the sidebar has a heading called Cosmetics too
+			click(context, category.equals("Cosmetics") ? lastLabel(category) : label(category), category);
+			parkCursor(context);
 			context.waitTicks(3);
 			shot(context, NAME + category.toLowerCase(Locale.ROOT).replace(' ', '-') + end);
 		}
@@ -416,7 +419,7 @@ final class SettingsPageShots {
 		return context.computeOnClient(mc -> Surveyor.SETTINGS.get());
 	}
 
-	private static void open(ClientGameTestContext context, String at) {
+	static void open(ClientGameTestContext context, String at) {
 		context.setScreen(() -> SurveyorScreen.settings(null, at));
 		context.waitTicks(5);
 	}

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,11 +21,14 @@ import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.EntryTemplate;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.journal.StatsRange;
+import dev.skysurveyor.locker.LockerItem;
+import dev.skysurveyor.locker.Place;
 import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.settings.SettingsList.Category;
 import dev.skysurveyor.sound.AlertSound;
 import dev.skysurveyor.sound.BuiltInSound;
+import dev.skysurveyor.wear.Gem;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -115,6 +119,7 @@ class WrittenConfigTest {
 			for (Setting setting : category.settings()) add(steps, category.name(), setting);
 		}
 
+		steps.add(new Step("show cosmetics", s -> s.withCosmetics(s.cosmetics().withOnline(true))));
 		steps.add(new Step("spawn chart line", s -> s.withJournal(s.journal().withSpawnChart(JournalSettings.ChartType.LINE))));
 		steps.add(new Step("coin chart line", s -> s.withJournal(s.journal().withCoinChart(JournalSettings.ChartType.LINE))));
 		steps.add(new Step("stats range", s -> s.withJournal(s.journal().withStatsRange(StatsRange.LAST_7_DAYS))));
@@ -179,6 +184,11 @@ class WrittenConfigTest {
 		EntryTemplate own = new EntryTemplate("&e{shaft_name}", List.of("&9{corpses:lapis} Lapis", "{event}"), "{corpses:lapis} >= 3 &a");
 		steps.add(new Step("entry template", s -> s.withEntryTitle(s.entryTitle().withTemplate(own))));
 		steps.add(new Step("mining total", s -> s.withSkills(s.skills().withMiningTotal(622_721_426L))));
+
+		for (Place place : Place.values()) {
+			place.items().stream().sorted(Comparator.comparing(LockerItem::id)).forEach(item -> steps.add(new Step(place.text + " " + item.text(), s -> place.wear(s, item))));
+		}
+		steps.add(new Step("gem", s -> s.withWear(s.wear().withGem(Gem.ONYX))));
 		return steps;
 	}
 

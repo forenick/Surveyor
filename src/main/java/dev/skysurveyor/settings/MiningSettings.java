@@ -2,6 +2,8 @@ package dev.skysurveyor.settings;
 
 import java.util.List;
 
+import com.google.gson.annotations.SerializedName;
+
 import dev.skysurveyor.mining.EntryCooldown;
 
 import static dev.skysurveyor.settings.Records.or;
@@ -10,12 +12,13 @@ import static dev.skysurveyor.settings.Records.within;
 
 public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effectAlert, Boolean deployableAlert, Boolean holdBoostAlert,
 		Boolean swapDrillAlert, Integer swapDrillCold, Boolean goalAlert, Boolean cooldownAlert, Integer cooldownSeconds,
-		Boolean blockEarlyEntry, Boolean levelUpAlert, Boolean countdownAlert, Integer countdownSeconds) {
+		Boolean blockEarlyEntry, Boolean levelUpAlert, Boolean countdownAlert, Integer countdownSeconds, Boolean meterAlert, MeterTiming meterTiming) {
 	public static final int MIN_COLD = 1;
 	public static final List<Integer> COUNTDOWN_SECONDS = List.of(3, 5, 10);
 	public static final int MAX_COLD = 100;
 
-	public static final MiningSettings DEFAULTS = new MiningSettings(null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+	public static final MiningSettings DEFAULTS = new MiningSettings(null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+			null, null);
 
 	public MiningSettings {
 		readySound = or(readySound, true);
@@ -32,6 +35,15 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 		levelUpAlert = or(levelUpAlert, true);
 		countdownAlert = or(countdownAlert, false);
 		countdownSeconds = countdownSeconds == null || !COUNTDOWN_SECONDS.contains(countdownSeconds) ? 5 : countdownSeconds;
+		meterAlert = or(meterAlert, true);
+		meterTiming = or(meterTiming, MeterTiming.FULL);
+	}
+
+	public enum MeterTiming {
+		@SerializedName("full")
+		FULL,
+		@SerializedName("best")
+		BEST
 	}
 
 	// saved as readySound since it was only a sound, now it's the title too
@@ -125,6 +137,22 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 
 	public MiningSettings withCountdownSeconds(int value) {
 		return with(this, "countdownSeconds", value);
+	}
+
+	public boolean isMeterAlert() {
+		return meterAlert;
+	}
+
+	public boolean isBestMeterTiming() {
+		return meterTiming == MeterTiming.BEST;
+	}
+
+	public MiningSettings withMeterAlert(boolean value) {
+		return with(this, "meterAlert", value);
+	}
+
+	public MiningSettings withMeterTiming(MeterTiming value) {
+		return with(this, "meterTiming", value);
 	}
 
 	public boolean isLevelUpAlert() {

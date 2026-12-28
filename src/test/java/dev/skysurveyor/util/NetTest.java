@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NetTest {
 	private static final int MAX = 1000;
+	private static final URI OWN = URI.create("https://api.surveyormod.com/v1/me");
 	private static final URI LIST = URI.create("https://api.hypixel.net/list");
 
 	private static String text(LocalNet local, URI uri) throws IOException, InterruptedException {
@@ -46,6 +47,25 @@ class NetTest {
 	@Test
 	void onlyTheseHosts() {
 		assertEquals(Set.of("api.hypixel.net", "api.eliteskyblock.com", "hysky.de", "raw.githubusercontent.com", "api.surveyormod.com"), Net.HOSTS);
+	}
+
+	@Test
+	void onlyOurServerIsSentAnything() throws Exception {
+		try (LocalNet local = new LocalNet(uri -> Answer.ok("{}"))) {
+			assertThrows(IOException.class, () -> local.net.toOwnServer("PUT", LIST, "{}", "token", MAX));
+			assertThrows(IOException.class, () -> local.net.toOwnServer("PUT", URI.create("http://api.surveyormod.com/v1/me"), "{}", "token", MAX));
+			assertEquals(List.of(), local.asked);
+			local.net.toOwnServer("PUT", OWN, "{\"a\":1}", "token", MAX);
+			assertEquals(List.of("PUT Bearer token {\"a\":1}"), local.sent);
+		}
+	}
+
+	@Test
+	void theTokenDoesntFollowARedirect() throws Exception {
+		try (LocalNet local = new LocalNet(uri -> Answer.redirect("https://hysky.de/here"))) {
+			assertThrows(Net.BadStatus.class, () -> local.net.toOwnServer("DELETE", OWN, null, "token", MAX));
+			assertEquals(List.of(OWN.toString()), local.asked);
+		}
 	}
 
 	@ParameterizedTest

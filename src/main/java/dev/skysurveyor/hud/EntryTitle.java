@@ -75,6 +75,10 @@ public final class EntryTitle {
 		}
 	}
 
+	boolean running() {
+		return shaft != null;
+	}
+
 	public Text text(long now, double seconds) {
 		// the Mayhem message can come before the scoreboard has the shaft id, the title waits for the id
 		if (shaft == null || shaft.id() == null) return null;

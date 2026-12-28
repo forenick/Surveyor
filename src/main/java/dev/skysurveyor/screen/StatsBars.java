@@ -60,8 +60,7 @@ record StatsBars(List<BarChart.Bar> bars, BarChart.Look look) {
 		tip.add(when(session));
 		tip.add(Component.literal("§7Coins / h " + CoinBreakdown.coins(worth.perHour())));
 		tip.add(Component.literal("§7Coins " + coinText(worth.coins()) + " §7in " + Format.duration(worth.moneyMillis())));
-		String rare = CoinBreakdown.rare(worth.rare());
-		if (rare != null) tip.add(Component.literal(rare));
+		for (String rare : CoinBreakdown.rare(worth.rare())) tip.add(Component.literal(rare));
 		if (session.breakMillis() > 0) tip.add(Component.literal("§8Breaks left out: " + Format.duration(session.breakMillis())));
 		tip.add(Component.literal("§7Shafts §f" + session.shafts()));
 		return tip;

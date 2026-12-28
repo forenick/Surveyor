@@ -99,13 +99,13 @@ chat.private           ^\[\d+\] [^:]+:\s
 chat.sender            ^(?!\[NPC\] )(?:(?:[^\w\s\[\]:]+|\[[^\]\s]+\]) )*\w{1,16}(?: (?:[^\w\s\[\]:]+|\[[^\]]+\]))*:\s
 chat.sender_tagged     ^(?!\[NPC\] )(?:[^\w\s\[\]:]+ )*\[[^\]\s]+\] (?:(?:[^\w\s\[\]:]+|\[[^\]\s]+\]) )*\w{1,16}(?: (?:[^\w\s\[\]:]+|\[[^\]]+\]))*:\s
 # island ranks from skyhanni patterns
-badge.chat             ^\[\d+\] (?:(?:[^\w\s\[\]:]+|\[[^\]\s]+\]) )*(?<name>\w{1,16})(?: [^\w\s:]+)?(?<at>):\s
+badge.chat             ^(?<plate>\[\d+\] (?:(?:[^\w\s\[\]:]+|\[[^\]\s]+\]) )*(?<name>\w{1,16})(?: [^\w\s:]+)?)(?<at>):\s
 # party, guild, from, to unconfirmed
-badge.chat             ^(?:Party|Guild|Officer|Co-op) > (?:\[[A-Z]+\+*\] )?(?<name>\w{1,16})(?: \[[^\]]+\])?:\s
-badge.chat             ^(?:From|To) (?:\[[A-Z]+\+*\] )?(?<name>\w{1,16}):\s
-badge.tab              ^\[\d+\] (?<name>\w{1,16})(?: .*?)??(?<at>)\s*$
+badge.chat             ^(?:Party|Guild|Officer|Co-op) > (?<plate>(?:\[[A-Z]+\+*\] )?(?<name>\w{1,16})(?: \[[^\]]+\])?):\s
+badge.chat             ^(?:From|To) (?<plate>(?:\[[A-Z]+\+*\] )?(?<name>\w{1,16})):\s
+badge.tab              ^(?<plate>\[\d+\] (?<name>\w{1,16})(?: .*?)??)(?<at>)\s*$
 badge.island           ^\s*Island$
-badge.member           ^(?<name>\w{1,16})(?: \(Offline [^)]*\))?(?<at>)\s*$
+badge.member           ^(?<plate>(?<name>\w{1,16}))(?: \(Offline [^)]*\))?(?<at>)\s*$
 # page 2 arrows unconfirmed
 badge.friends          ^-+\n\s*(?:<< ?)?Friends \(Page \d+ of \d+\)
 badge.friend           ^(?:\[[A-Z]+\+*\] )?(?<name>\w{1,16})(?<at>) is (?:in |currently )
@@ -210,5 +210,14 @@ trade.items_out             ^ - (?<count>\d[\d,]*)x (?<item>.+)$
 trade.menu                  ^You {2,}(?<name>[A-Za-z0-9_]{1,16})$
 trade.menu_coins            ^(?<amount>\d[\d,]*(?:\.\d+)?[kKmMbB]?) coins$
 trade.menu_exact            ^\((?<coins>\d[\d,]*)\)$
+
+meter.screen                ^(?:RNG Meter|Frozen Corpses RNG Meter|Frozen Corpse Milestones)$
+meter.item                  ^Frozen Corpses RNG Meter$
+meter.xp                    ^(?<types>[A-Za-z/]+) Corpse: (?<xp>\d[\d,]*) XP$
+meter.picked                ^Selected Drop$
+meter.progress              ^\s*(?<now>\d[\d,]*)/(?<need>\d[\d,]*(?:\.\d+)?[kKmMbB]?)$
+meter.stored                ^Frozen Corpse XP: (?<xp>\d[\d,]*)/\d[\d,]*(?:\.\d+)?[kKmMbB]?$
+meter.boost                 ^Your RNG Meter fills \+(?<percent>\d+(?:\.\d+)?)% faster\.$
+meter.boost_on              ^Enabled: Yes$
 
 log.keep                    ^ [A-Z][A-Za-z ]+: \p{Co}[\d,.]+$

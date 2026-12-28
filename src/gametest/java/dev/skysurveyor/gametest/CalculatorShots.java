@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.screen.MathScreen;
@@ -72,6 +73,10 @@ final class CalculatorShots {
 		need(context, label("Mining the green ones"), "A second click kept the cell picked");
 		hover(context, label(narrow ? "4 Lapis" : "Tungsten"), "column title");
 		shot(context, NAME + "title-tip" + end);
+		if (!narrow) {
+			hoverCell(context, "Peridot", ShaftModel.MAX_LAPIS + 1);
+			shot(context, NAME + "key-tip" + end);
+		}
 		clickCell(context, "Peridot", 2);
 		if (narrow) clickButton(context, "Details");
 		clickButton(context, "Math");
@@ -110,6 +115,9 @@ final class CalculatorShots {
 	private static void numbers(ClientGameTestContext context, String end, boolean narrow) {
 		view(context, "Your numbers", narrow);
 		shot(context, NAME + "numbers" + end);
+		hover(context, label("Key corpse loot"), "Key corpse loot");
+		shot(context, NAME + "key-loot-tip" + end);
+		toTop(context);
 		type(context, numberBox("Boost time"), "30");
 		shot(context, NAME + "number-typing" + end);
 		clickButton(context, "Sessions");

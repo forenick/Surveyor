@@ -64,6 +64,8 @@ public final class LiveMoney {
 	private volatile Excluded excluded = Excluded.NONE;
 	// null = not loaded yet, or broken and couldn't be moved aside, then nothing may overwrite it
 	private volatile Path excludedFile;
+	private volatile RngMeter meter = RngMeter.NONE;
+	private volatile Path meterFile;
 	private final AtomicReference<List<ConsumableUse>> uses = new AtomicReference<>(List.of());
 	private final AtomicInteger usesChanges = new AtomicInteger();
 	private volatile JsonLinesFile<ConsumableUse> usesFile;
@@ -143,6 +145,28 @@ public final class LiveMoney {
 			excludedFile = file;
 			excludedChanges.incrementAndGet();
 		});
+		Path meterPath = folder.resolve(RngMeter.FILE);
+		io.execute(() -> {
+			RngMeter read = SmallFile.read(meterPath, RngMeter::fromJson, RngMeter::toJson, RngMeter.NONE, "RNG meter");
+			if (read == null) return;
+			meter = read;
+			meterFile = meterPath;
+			changes.incrementAndGet();
+		});
+	}
+
+	// null until the file is read, or a menu read before that would overwrite it
+	public RngMeter meter() {
+		return meterFile == null ? null : meter;
+	}
+
+	void meter(RngMeter read) {
+		Path file = meterFile;
+		if (file == null || read.equals(meter)) return;
+		boolean coins = !read.sameCoins(meter);
+		meter = read;
+		if (coins) changes.incrementAndGet();
+		io.execute(() -> SmallFile.write(file, read.toJson()));
 	}
 
 	public Excluded excluded() {
@@ -233,7 +257,7 @@ public final class LiveMoney {
 	// for a thread of its own, nothing in it changes. valuer() is for the client thread
 	public ReviewSource reviewSource(double yellowUpTo) {
 		PriceBook book = book();
-		return new ReviewSource(book.isEmpty() ? null : book::get, settings(), ids(), excluded, uses.get(), sales.get(), yellowUpTo);
+		return new ReviewSource(prices(book), settings(), ids(), excluded, uses.get(), sales.get(), yellowUpTo);
 	}
 
 	public Valuer valuer() {
@@ -329,7 +353,7 @@ public final class LiveMoney {
 
 	public PriceRules rules() {
 		PriceBook book = book();
-		return book.isEmpty() ? null : new PriceRules(book::get, settings(), ids(), TextPatterns.defaults());
+		return book.isEmpty() ? null : new PriceRules(prices(book), settings(), ids(), TextPatterns.defaults());
 	}
 
 	public Map<String, String> allItemIds() {
@@ -460,7 +484,11 @@ public final class LiveMoney {
 
 	private Valuation valuation(MoneySettings settings) {
 		PriceBook book = book();
-		return new Valuation(book.isEmpty() ? null : book::get, settings, ids());
+		return new Valuation(prices(book), settings, ids());
+	}
+
+	private ShaftValue.Prices prices(PriceBook book) {
+		return book.isEmpty() ? null : ShaftValue.Prices.of(book::get, counted());
 	}
 
 	public Valuation recording(Map<String, ItemPrice> prices, Map<String, String> names) {
@@ -473,12 +501,16 @@ public final class LiveMoney {
 		return book.isEmpty() ? null : new PriceRules(recorded(book, prices), settings(), recordedIds(names), TextPatterns.defaults());
 	}
 
-	private static ShaftValue.Prices recorded(PriceBook book, Map<String, ItemPrice> prices) {
-		return id -> {
+	private ShaftValue.Prices recorded(PriceBook book, Map<String, ItemPrice> prices) {
+		return ShaftValue.Prices.of(id -> {
 			ItemPrice price = book.get(id);
 			if (price != null) prices.put(id, price);
 			return price;
-		};
+		}, counted());
+	}
+
+	private RngMeter counted() {
+		return settings().countsMeter() ? meter : RngMeter.NONE;
 	}
 
 	private ItemIds recordedIds(Map<String, String> names) {

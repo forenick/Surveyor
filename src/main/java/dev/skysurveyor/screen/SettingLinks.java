@@ -14,7 +14,9 @@ import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.money.ItemPanel;
@@ -40,6 +42,10 @@ final class SettingLinks {
 				Path data = minecraft.gameDirectory.toPath().resolve(DataFolder.NAME);
 				ScreenParts.openFolder(Surveyor.EVENT_LOG, "game logs", () -> DataFolder.logs(data));
 			}
+			case SettingsList.DELETE_DATA -> minecraft.gui.setScreen(new ConfirmScreen(yes -> {
+				if (yes) Surveyor.COSMETICS.delete();
+				minecraft.gui.setScreen(from);
+			}, Component.literal("Delete your data?"), Component.literal("Your title goes too.")));
 			default -> {
 			}
 		}

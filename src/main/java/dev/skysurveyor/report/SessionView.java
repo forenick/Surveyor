@@ -80,6 +80,7 @@ public final class SessionView {
 		if (rare != null) {
 			sums.addProperty("rareAvg", rare.avg());
 			sums.addProperty("rareDropped", rare.dropped());
+			if (rare.meter() > 0) sums.addProperty("rngMeter", rare.meter());
 		}
 		if (session.endedAt() > 0) sums.addProperty(ENDED_AT, session.endedAt());
 		view.add("session", sums);
@@ -90,6 +91,7 @@ public final class SessionView {
 		lines.add("Coins: " + coins(coins) + " (shafts " + coins(shaftCoins) + ", outside " + coins(outsideCoins) + ")");
 		lines.add("Coins / h: " + coins(perHour) + ", shafts / h: " + (session.shaftsPerHour() == null ? "-" : Format.decimal(session.shaftsPerHour())));
 		if (rare != null) lines.add("Rare corpse drops at avg: " + coins(rare.avg()) + " (dropped " + coins(rare.dropped()) + ")");
+		if (rare != null && rare.meter() > 0) lines.add("RNG meter in Coins / h: " + coins(rare.meter()));
 		if (out > 0) {
 			lines.add("Excluded from the money: " + out + (out == 1 ? " shaft, " : " shafts, ") + Format.duration(worth.excludedMillis()) + " inside taken off Coins / h");
 		}

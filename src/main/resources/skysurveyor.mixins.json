@@ -10,6 +10,7 @@
 		"ChatComponentMixin",
 		"ClientCommonPacketListenerMixin",
 		"ClientPacketListenerMixin",
+		"EntityRenderDispatcherMixin",
 		"EntryClickMixin",
 		"HudSidebarMixin",
 		"LevelExtractorMixin",

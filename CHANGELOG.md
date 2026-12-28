@@ -4,6 +4,19 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.8
+- New Locker page: see every hat, back item and pet, try it on your player (drag to turn, scroll to zoom) and see what unlocks it.
+- 3D cosmetics on your own player in F5: 13 hats, 6 back items, 15 pets, things around you and under you, and 22 more coming soon. Only you see them for now.
+- Pets walk, run and climb on their own legs, stay on the ground when you jump, and look around, sit or lie down when you stand still.
+- `Your nametag in F5` shows your own name and badge (Settings, Cosmetics).
+
+### 0.31.0-alpha.6
+- The corpse RNG meter counts in Coins / h and in key corpse gains, once you've opened its menu with a drop picked (suggested by .theartofgaming on Discord).
+- RNG meter on the Stats page: what it makes an hour, how full it is and how long until it's full.
+- RNG meter alert: a title in a Vanguard shaft when your meter is full and no drop is picked. Best timing also says when to take the Shattered Locket off and put it back.
+- Count the RNG meter (Settings, Coins) turns it off for Coins / h, the Calculator and Upgrades.
+- RNG meter box for the HUD: how full it is, how many Lapis, keys or Vanguards fill the rest, and what the corpses in your shaft still give.
+
 ## 0.30.0 (2026-12-28)
 
 ### Features

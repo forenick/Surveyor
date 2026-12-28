@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.progression.HotmPlans;
+import dev.skysurveyor.settings.CosmeticSettings;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
 
@@ -91,8 +92,15 @@ public class ScreenShots implements FabricClientGameTest {
 			if (wants("cooldown")) CooldownShots.run(context);
 			if (wants("xp")) XpShots.run(context);
 			if (wants("gemprice")) GemPriceShots.run(context);
-			if (wants("overlays")) OverlayShots.run(context);
+			if (wants("overlays")) {
+				OverlayShots.run(context);
+				MeterShots.perScale(context, 2);
+			}
 			if (wants("badges")) BadgeShots.run(context);
+			if (wants("cosmetics") && CosmeticSettings.NAMES) CosmeticsShots.run(context);
+			if (wants("wear")) WearShots.run(context);
+			if (wants("pets")) PetShots.run(context, world);
+			if (wants("locker")) LockerShots.run(context);
 		}
 		if (wants("portal")) PortalShots.inWorld(context, world);
 		if (wants("leap")) LeapShots.run(context, world);

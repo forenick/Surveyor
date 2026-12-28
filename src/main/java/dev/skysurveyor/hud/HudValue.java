@@ -78,6 +78,7 @@ public enum HudValue {
 	ABILITY_NAME("ability_name", "Ability name", Group.OTHER, Kind.TEXT, ""),
 	ABILITY_TIME("ability_time", "Ability time", Group.OTHER, Kind.TEXT, ""),
 	GEM_PRICE("gem_price", "Gem price", Group.SHAFT, Kind.COINS, "Gem price: "),
+	RNG_METER("rng_meter", "RNG meter", Group.SESSION, Kind.TEXT, ""),
 	COLEWEIGHT("coleweight", "Coleweight", Group.SKILLS, Kind.DECIMAL, "Coleweight: ", Range.SESSION, Range.PER_HOUR),
 	COLEWEIGHT_TOTAL("coleweight_total", "Coleweight total", Group.SKILLS, Kind.DECIMAL, "Total Coleweight: "),
 	COLEWEIGHT_PLACE("coleweight_place", "Coleweight place", Group.SKILLS, Kind.INTEGER, "Place: "),
@@ -191,7 +192,7 @@ public enum HudValue {
 		static final List<String> SHAFTS = shafts();
 		static final List<String> CORPSES = CorpseType.ORDER.stream().map(HudValue::targetTag).toList();
 		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, PICKAXE_ABILITY, ABILITY_NAME, ABILITY_TIME, SINCE_LAST_SHAFT, DRYSTREAK, PITY, PORTAL_LEFT, SHAFT_COOLDOWN, SESSION_SHAFTS,
-				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_NAME, SHAFT_TYPE,
+				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, RNG_METER, SHAFT_NAME, SHAFT_TYPE,
 				SHAFT_TIME, SHAFT_CORPSES, CORPSES_LEFT, CORPSE_COUNT, CORPSE_LIST, MAYHEM, SHAFT_EVENT, FIESTA, FOSSIL, GEM_PRICE, SHAFT_COLD, SHAFT_CAMPFIRES,
 				FREEZE_IN, SHAFT_GAIN, VERDICT, CAMPFIRE_GAIN, KEY_CORPSES, CLOSE_CALL, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, GOAL, GOAL_LEFT, GOAL_TIME, PRISTINE_POTATO, FILET_O_FORTUNE,
 				COLD_RESISTANCE, FIESTA_FLASK, DEPLOYABLE, MINING_XP, MINING_LEVEL, NEXT_LEVEL, COLEWEIGHT, COLEWEIGHT_TOTAL, COLEWEIGHT_PLACE, COLEWEIGHT_NEXT, COLEWEIGHT_TIME, COLEWEIGHT_GOAL, COLEWEIGHT_GOAL_PLACE,
@@ -561,14 +562,10 @@ public enum HudValue {
 			case DROPS -> "What your coins are made of, one row per item, biggest first. Gems count as Fine.";
 			case PRISTINE_POTATO, FILET_O_FORTUNE, COLD_RESISTANCE, FIESTA_FLASK -> "Time left on your " + displayName
 					+ ". Starts when you use one and follows the tab list and /effects. Hidden while it's off.";
-			case FPS -> "Frames per second.";
-			case PING -> "Time from your block breaks and clicks to the server's answer. Updates while you mine.";
-			case TPS -> "Server ticks per second, 20 is full speed. Shows - where the server doesn't send tick pings.";
-			case CLOCK -> "Your computer's time.";
-			case MOD_VERSION -> "The Surveyor version you're running.";
-			case MINECRAFT_VERSION -> "The Minecraft version you're running.";
+			case FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION -> gameDescription();
 			case CLOSE_CALL -> "The Calculator's Yellow up to in this shaft, in coins. For colour rules, like {shaft_gain} < {close_call} &e.";
 			case GAP -> "An empty row.";
+			case RNG_METER -> "How full your corpse RNG meter is, and the Lapis, keys or Vanguards that fill the rest.";
 			case PICKAXE_ABILITY -> "Your pickaxe ability's cooldown, from the tab list's Pickaxe Ability widget and chat. "
 					+ "Mining Speed Boost shows how long it's active first. Ready counts up in red while you mine with it ready.";
 			case ABILITY_NAME -> "Your pickaxe ability's name, like Mining Speed Boost.";
@@ -589,6 +586,18 @@ public enum HudValue {
 			case GOAL -> "Coins made for your Upgrades goal, against its price.";
 			case GOAL_LEFT -> "Coins left for your Upgrades goal.";
 			case GOAL_TIME -> "Shafting time left for your Upgrades goal, at your Coins / h.";
+		};
+	}
+
+	private String gameDescription() {
+		return switch (this) {
+			case FPS -> "Frames per second.";
+			case PING -> "Time from your block breaks and clicks to the server's answer. Updates while you mine.";
+			case TPS -> "Server ticks per second, 20 is full speed. Shows - where the server doesn't send tick pings.";
+			case CLOCK -> "Your computer's time.";
+			case MOD_VERSION -> "The Surveyor version you're running.";
+			case MINECRAFT_VERSION -> "The Minecraft version you're running.";
+			default -> "";
 		};
 	}
 
@@ -708,7 +717,7 @@ public enum HudValue {
 	}
 
 	public boolean multiRow() {
-		return this == DROPS;
+		return this == DROPS || this == RNG_METER;
 	}
 
 	public static HudValue byTag(String name) {

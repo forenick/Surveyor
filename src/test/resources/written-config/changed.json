@@ -12,6 +12,7 @@
     "rareDrops": "as_dropped",
     "vanguardSales": true,
     "vanguardMinutes": 1,
+    "rngMeter": false,
     "campfires": "dont_count",
     "consumables": "dont_count",
     "itemRules": {
@@ -88,7 +89,9 @@
     "blockEarlyEntry": true,
     "levelUpAlert": false,
     "countdownAlert": true,
-    "countdownSeconds": 10
+    "countdownSeconds": 10,
+    "meterAlert": false,
+    "meterTiming": "best"
   },
   "sounds": {
     "ready": "bell",
@@ -110,7 +113,9 @@
     "levelUp": "bell",
     "levelUpVolume": 43,
     "countdown": "bell",
-    "countdownVolume": 44
+    "countdownVolume": 44,
+    "meter": "bell",
+    "meterVolume": 45
   },
   "looks": {
     "look": "off",
@@ -148,6 +153,22 @@
   "screen": {
     "folded": false,
     "details": false
+  },
+  "cosmetics": {
+    "online": true,
+    "title": "surveyor",
+    "unsent": true,
+    "ownTag": true,
+    "plate": "surveyor"
+  },
+  "wear": {
+    "hat": "ushanka",
+    "back": "prospectorpack",
+    "pet": "theo",
+    "around": "toolring",
+    "ground": "gemgarden",
+    "gem": "onyx",
+    "unlocked": true
   },
   "skills": {
     "miningTotal": 622721426,

@@ -20,6 +20,7 @@ import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.PristineCoins;
 import dev.skysurveyor.money.RareDrops;
+import dev.skysurveyor.money.RngMeter;
 import dev.skysurveyor.util.Format;
 
 // what Stats says about its numbers when you point at them
@@ -106,9 +107,24 @@ final class StatsText {
 	static List<String> perHour(long moneyMillis, long breakAfter, RareDrops drops, boolean excluded) {
 		List<String> tip = new ArrayList<>(List.of("§fCoins / h", "§7Coins over " + Format.duration(moneyMillis) + " shafting",
 				"§8Breaks past their first " + minutes(breakAfter) + " left out"));
-		String rare = CoinBreakdown.rare(drops);
-		if (rare != null) tip.add(rare);
+		tip.addAll(CoinBreakdown.rare(drops));
 		if (excluded) tip.add("§8Excluded shafts and their time left out");
+		return tip;
+	}
+
+	static List<String> meter(RngMeter meter, Double xpPerHour, Double best) {
+		List<String> tip = new ArrayList<>(List.of("§fRNG meter", "§7" + meter.item() + (meter.off() ? ", not picked now" : "")));
+		Double share = meter.share();
+		if (share != null) {
+			tip.add("§7Filled §f" + Format.number(Math.round(meter.stored())) + " §7of " + brief(meter.need()) + ", §f" + RngMeter.percent(share));
+		}
+		if (xpPerHour != null) {
+			tip.add("§7XP §f" + Format.number(Math.round(xpPerHour)) + " / h");
+			if (share != null && share < 1) tip.add("§7Full in §f" + hours(Math.round((meter.need() - meter.stored()) / xpPerHour * 3_600_000)) + " §7of shafting");
+		}
+		if (best != null) {
+			tip.add("§7Take it off at §f" + String.format(Locale.ROOT, "%.2f", best * 100) + "%§7, §f" + Format.number(Math.round(best * meter.need())) + " XP");
+		}
 		return tip;
 	}
 

@@ -7,11 +7,14 @@ import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.deployable.DeployableTimers;
 import dev.skysurveyor.deployable.Deployables;
+import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.TabListParser;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.hud.HudValue.Range;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.money.DropList;
+import dev.skysurveyor.money.MeterView;
+import dev.skysurveyor.money.RngMeter;
 import dev.skysurveyor.progression.Goal;
 import dev.skysurveyor.skills.SkillLevels;
 
@@ -97,8 +100,8 @@ final class HudExamples {
 				.put(HudValue.OUTSIDE_COINS, 4_210_000.0)
 				.put(HudValue.OUTSIDE_COINS, Range.PER_HOUR, 13_300_000.0)
 				.put(HudValue.OUTSIDE_COINS, Range.ALL_TIME, 96_400_000.0)
-				.goal(new Goal.Status(new Goal("divan_topaz", 0, 0, 0, false), 16_500_000.0,
-						9_200_000, 19_200_000.0))
+				.meter(meter())
+				.goal(goal())
 				.drops(Range.SESSION, session(1))
 				.drops(Range.ALL_TIME, session(612.3 / 14.82))
 				.drops(Range.SHAFT, drops(List.of(gem("Jasper", 45, 2.091), gem("Citrine", 6, 0.2), item("Suspicious Scrap", 1, 0.14)), List.of(),
@@ -129,6 +132,16 @@ final class HudExamples {
 				.put(HudValue.COLEWEIGHT_GOAL, 267.3)
 				.put(HudValue.COLEWEIGHT_GOAL_PLACE, 1_000L)
 				.put(HudValue.COLEWEIGHT_GOAL_TIME, 145_800_000L);
+	}
+
+	private static MeterView meter() {
+		Map<String, Double> xp = Map.of("Lapis", 500.0, "Umber", 2_500.0, "Tungsten", 2_500.0, "Vanguard", 25_000.0);
+		List<Corpse> corpses = List.of(new Corpse("Lapis", false), new Corpse("Lapis", false), new Corpse("Umber", false));
+		return MeterView.of(new RngMeter("Shattered Locket", 2_500_000, xp, 10, 1_282_450.0, true), null, null, corpses, 0);
+	}
+
+	private static Goal.Status goal() {
+		return new Goal.Status(new Goal("divan_topaz", 0, 0, 0, false), 16_500_000.0, 9_200_000, 19_200_000.0);
 	}
 
 	private static DropList session(double times) {

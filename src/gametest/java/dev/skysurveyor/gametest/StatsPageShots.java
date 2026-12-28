@@ -23,6 +23,7 @@ import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.screen.HoverFlow;
 import dev.skysurveyor.screen.SurveyorScreen;
 import dev.skysurveyor.settings.JournalSettings.ChartType;
+import dev.skysurveyor.settings.MiningSettings.MeterTiming;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
 
@@ -258,6 +259,12 @@ final class StatsPageShots {
 			tip(context, label(row), row.toLowerCase(Locale.ROOT).replace(' ', '-') + end);
 		}
 		shown(context, label("Campfires"), "Campfires");
+		MeterShots.timing(context, MeterTiming.BEST);
+		context.runOnClient(mc -> Surveyor.METER.best());
+		context.waitTicks(10);
+		open(context);
+		tip(context, label("RNG meter"), "rng-meter" + end);
+		MeterShots.timing(context, MeterTiming.FULL);
 		view(context, "Coins", "Shafts");
 		tip(context, label("Spawn time per session"), "average-spawn" + end);
 		tip(context, tallestBar(), "spawn-bar" + end);

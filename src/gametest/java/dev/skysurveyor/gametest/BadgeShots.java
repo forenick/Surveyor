@@ -80,7 +80,7 @@ final class BadgeShots {
 		});
 	}
 
-	private static void chatShots(ClientGameTestContext context, String name, int[] scales) {
+	static void chatShots(ClientGameTestContext context, String name, int[] scales) {
 		for (int scale : scales) {
 			setScale(context, scale);
 			context.setScreen(() -> null);
@@ -188,7 +188,7 @@ final class BadgeShots {
 		});
 	}
 
-	private static void tabShots(ClientGameTestContext context, String name, int[] scales) {
+	static void tabShots(ClientGameTestContext context, String name, int[] scales) {
 		List<String> lines = List.of("§r         §a§lPlayers §f(5)", "§8[§d338§8] §bPrinses §7α", "§8[§5393§8] §bTunnelRat42 §b§lᛝ§7♲",
 				"§8[§6403§8] §bIceCrawler_", "§8[§2180§8] §aGreenGem §7§l⚝§7♲", "§8[§715§8] §7lapislad", "§r               §3§lInfo",
 				"§b§lArea: §7Dwarven Mines", "§r Server: §8mini18BU");
