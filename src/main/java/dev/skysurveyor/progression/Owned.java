@@ -95,24 +95,24 @@ public final class Owned {
 	}
 
 	private Answer first(Upgrade u, Place place, long now) {
-		Answer none = null;
+		Answer mark = null;
 		for (Source s : sources) {
 			Answer a = s.answer(u, place, now);
 			if (a == null || a.state() == State.NOT_SEEN) continue;
-			if (none != null) return a.state() == State.HAS && a.at() > none.at() ? a : onSeenPiece(u, none, a, place, now);
-			if (!"mark".equals(a.from()) || a.state() != State.NONE) return a;
-			none = a;
+			if (mark != null) return mark.state() == State.NONE && a.state() == State.HAS && a.at() > mark.at() ? a : onSeenPiece(u, mark, a, place, now);
+			if (!"mark".equals(a.from())) return a;
+			mark = a;
 		}
-		return none != null ? none : Answer.NOT_SEEN;
+		return mark != null ? mark : Answer.NOT_SEEN;
 	}
 
-	// a gem or reforge marked as not owned still goes on the piece that was seen, a recombed one makes it give more
+	// a gem or reforge marked by hand still goes on the piece that was seen, a recombed one makes it give more
 	private Answer onSeenPiece(Upgrade u, Answer mark, Answer seen, Place place, long now) {
 		if (u.on().item() || seen.have().rarity() < 0) return mark;
 		Upgrade piece = ProgressionList.piece(all, u);
 		if (piece == null || "mark".equals(first(piece, place, now).from())) return mark;
-		Have none = mark.have();
-		return new Answer(mark.state(), new Have(none.tier(), seen.have().rarity(), none.unlocked(), none.stats()), seen.recombed(), mark.from(), mark.at());
+		Have have = mark.have();
+		return new Answer(mark.state(), new Have(have.tier(), seen.have().rarity(), have.unlocked(), have.stats()), seen.recombed(), mark.from(), mark.at());
 	}
 
 	// both Goblin Omelettes go in one drill slot, so a mark on one also says what the other one finds there
