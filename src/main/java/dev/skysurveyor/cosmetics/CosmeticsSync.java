@@ -85,17 +85,23 @@ final class CosmeticsSync {
 	}
 
 	void round(long now) throws InterruptedException {
-		if (store.get().isOnline() && saveDue(now)) save(store.get().look(), now);
+		// the list first, a save needs what it has of you that this version doesn't know
 		if (store.get().isOnline() && now >= listAt) load(now);
+		if (store.get().isOnline() && saveDue(now)) save(store.get(), now);
 	}
 
-	private void save(Look look, long now) throws InterruptedException {
-		state = State.SAVING;
+	private void save(CosmeticSettings pick, long now) throws InterruptedException {
+		Look look = pick.look();
 		// moved first: a pick during the request sets its own time and has to keep it
 		saveAt = now + TRY_AGAIN;
+		if (looks == LookList.EMPTY) {
+			state = State.LATER;
+			return;
+		}
+		state = State.SAVING;
 		try {
-			api.save(look);
-			store.change(s -> s.look().equals(look) ? s.onServer(look, self.get(), now) : s);
+			api.save(pick.player(), look, looks.unknown(pick.player()));
+			store.change(s -> s.look().equals(look) ? s.onServer(look, pick.player(), now) : s);
 			state = State.SAVED;
 		} catch (CosmeticsApi.NoLogin e) {
 			failed(State.NO_LOGIN, e);
@@ -128,7 +134,7 @@ final class CosmeticsSync {
 			// only a login: sending the look again could bring back one that was deleted in another instance
 			if (!own.equals(Look.NONE) && own.equals(before.look()) && !before.isUnsent() && player.equals(before.player())
 					&& !before.sentWithin(LOGIN_AGAIN, now)) {
-				api.login();
+				api.login(player);
 				store.change(s -> s.isUnsent() ? s : s.onServer(own, player, now));
 			}
 		} catch (IOException e) {
@@ -145,12 +151,13 @@ final class CosmeticsSync {
 
 	void delete(long now) throws InterruptedException {
 		CosmeticSettings before = store.get();
+		UUID player = self.get();
 		state = State.DELETING;
 		try {
-			api.delete();
-			looks = looks.without(self.get());
+			api.delete(player);
+			looks = looks.without(player);
 			// one picked while it was being deleted is a new one, and stays
-			store.change(s -> s.look().equals(before.look()) ? s.onServer(Look.NONE, self.get(), now) : s);
+			store.change(s -> s.look().equals(before.look()) ? s.onServer(Look.NONE, player, now) : s);
 			state = State.DELETED;
 		} catch (IOException e) {
 			failed(State.NOT_DELETED, e);

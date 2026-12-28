@@ -15,6 +15,13 @@ public record Look(Title title, Plate plate) {
 		return id == null ? null : id.getAsString();
 	}
 
+	// what a newer version put there, this one has to send it back or the server forgets it
+	static JsonObject unknown(JsonObject look) {
+		JsonObject rest = look.deepCopy();
+		parse(look).json().keySet().forEach(rest::remove);
+		return rest;
+	}
+
 	JsonObject json() {
 		JsonObject look = new JsonObject();
 		if (title.id != null) look.addProperty("title", title.id);

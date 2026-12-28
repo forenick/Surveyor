@@ -68,7 +68,7 @@ Three things do a bit more than reading:
 - Boxes through walls: only for fossils and corpses, and it's not ESP. The spots come from my own list of shaft layouts, or it's a corpse you already saw. You can turn them off.
 - Block early entry: stops your click on Enter Mineshaft while the cooldown runs, so you don't waste your portal. Off by default.
 
-It sends nothing about you unless you pick a cosmetic, and your data stays on your PC unless you send it yourself. With a cosmetic on, Surveyor's own server keeps your Minecraft name, UUID and what you picked, and other players can see that. `Delete my data` takes it off again. What it downloads and saves exactly is in [Safety and your data](https://surveyormod.com/docs/safety/), and the code behind it in [ARCHITECTURE.md](ARCHITECTURE.md#safety).
+It sends nothing about you, and your data stays on your PC unless you send it yourself. What it downloads and saves exactly is in [Safety and your data](https://surveyormod.com/docs/safety/), and the code behind it in [ARCHITECTURE.md](ARCHITECTURE.md#safety).
 
 ## Bugs and ideas
 

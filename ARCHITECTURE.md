@@ -17,4 +17,4 @@ Everything else drawn in the world, like the portal waypoint and the leap landin
 
 In the game's own text the mod only adds a badge next to some names. The Christmas look can replace the background of the scoreboard. Neither hides or changes text, and on an error the game draws its own.
 
-Every download goes through [Net](src/main/java/dev/skysurveyor/util/Net.java), which refuses any host that isn't on its list. Only Surveyor's own server, api.surveyormod.com, is ever sent anything, and only with Show cosmetics on (`cosmetics/`). It never gets the Minecraft access token: the login signs a code with the key the game has for signed chat.
+Every download goes through [Net](src/main/java/dev/skysurveyor/util/Net.java), which refuses any host that isn't on its list.

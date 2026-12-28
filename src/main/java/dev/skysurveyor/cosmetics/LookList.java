@@ -21,7 +21,14 @@ public final class LookList {
 	private final Map<UUID, Player> players = new HashMap<>();
 	private final Map<String, UUID> names = new HashMap<>();
 
+	private final Map<UUID, JsonObject> unknown;
+
 	public LookList(List<Player> list) {
+		this(list, Map.of());
+	}
+
+	private LookList(List<Player> list, Map<UUID, JsonObject> unknown) {
+		this.unknown = unknown;
 		for (Player player : list) {
 			players.put(player.uuid(), player);
 			if (player.name() != null) names.put(player.name().toLowerCase(Locale.ROOT), player.uuid());
@@ -31,17 +38,21 @@ public final class LookList {
 	static LookList parse(String json) {
 		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
 		List<Player> players = new ArrayList<>();
+		Map<UUID, JsonObject> unknown = new HashMap<>();
 		for (JsonElement element : root.getAsJsonArray("looks")) {
 			try {
 				JsonObject player = element.getAsJsonObject();
+				UUID uuid = uuid(player.get("uuid").getAsString());
 				Look look = Look.parse(player.getAsJsonObject("look"));
 				JsonElement name = player.get("name");
-				if (!look.equals(Look.NONE)) players.add(new Player(uuid(player.get("uuid").getAsString()), name == null ? null : name.getAsString(), look));
+				if (!look.equals(Look.NONE)) players.add(new Player(uuid, name == null ? null : name.getAsString(), look));
+				JsonObject rest = Look.unknown(player.getAsJsonObject("look"));
+				if (!rest.isEmpty()) unknown.put(uuid, rest);
 			} catch (RuntimeException e) {
 				// one broken player doesn't take the others along
 			}
 		}
-		return new LookList(players);
+		return new LookList(players, unknown);
 	}
 
 	static UUID uuid(String hex) {
@@ -58,11 +69,17 @@ public final class LookList {
 		return known == null ? Look.NONE : known.look();
 	}
 
+	JsonObject unknown(UUID player) {
+		return unknown.getOrDefault(player, new JsonObject());
+	}
+
 	UUID named(String name) {
 		return names.get(name.toLowerCase(Locale.ROOT));
 	}
 
 	LookList without(UUID player) {
-		return new LookList(players.values().stream().filter(p -> !p.uuid().equals(player)).toList());
+		Map<UUID, JsonObject> rest = new HashMap<>(unknown);
+		rest.remove(player);
+		return new LookList(players.values().stream().filter(p -> !p.uuid().equals(player)).toList(), rest);
 	}
 }

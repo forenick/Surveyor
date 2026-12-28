@@ -32,7 +32,10 @@ class CosmeticsSyncTest {
 
 	private final List<String> asked = new ArrayList<>();
 	private CosmeticSettings settings = CosmeticSettings.DEFAULTS;
+	private UUID self = SELF;
 	private String title;
+	private String plate;
+	private int listStatus = 200;
 	private int meStatus = 200;
 	private int finishStatus = 200;
 	private int refuseTokens;
@@ -54,7 +57,7 @@ class CosmeticsSyncTest {
 		CosmeticsApi api = new CosmeticsApi(local.net,
 				() -> {
 			duringKey.run();
-			return hasKey ? new LoginKey(SELF, pair.getPrivate(), pair.getPublic(), NOW, new byte[]{1, 2}) : null;
+			return hasKey ? new LoginKey(self, pair.getPrivate(), pair.getPublic(), NOW, new byte[]{1, 2}) : null;
 		}, () -> settings.isOnline());
 		sync = new CosmeticsSync(new CosmeticsSync.Store() {
 			@Override
@@ -66,7 +69,7 @@ class CosmeticsSyncTest {
 			public void change(UnaryOperator<CosmeticSettings> change) {
 				set(change.apply(settings), NOW);
 			}
-		}, api, () -> SELF);
+		}, api, () -> self);
 	}
 
 	@AfterEach
@@ -77,7 +80,7 @@ class CosmeticsSyncTest {
 	private synchronized Answer answer(URI uri) {
 		asked.add(uri.getPath().substring("/v1/".length()));
 		return switch (uri.getPath()) {
-			case "/v1/looks" -> Answer.ok("{\"looks\":[" + (title == null ? "" : "{\"uuid\":\"" + LookList.hex(SELF) + "\",\"look\":{\"title\":\"" + title + "\"}}") + "]}");
+			case "/v1/looks" -> listStatus == 200 ? Answer.ok("{\"looks\":[" + own() + "]}") : Answer.status(listStatus);
 			case "/v1/login/start" -> Answer.ok("{\"code\":\"abc\"}");
 			case "/v1/login/finish" -> finishStatus == 200 ? Answer.ok("{\"token\":\"t" + asked.size() + "\"}") : Answer.status(finishStatus);
 			default -> {
@@ -86,6 +89,13 @@ class CosmeticsSyncTest {
 				yield meStatus == 200 ? Answer.ok("{}") : Answer.status(meStatus);
 			}
 		};
+	}
+
+	private String own() {
+		JsonObject look = new JsonObject();
+		if (title != null) look.addProperty("title", title);
+		if (plate != null) look.addProperty("plate", plate);
+		return look.isEmpty() ? "" : "{\"uuid\":\"" + LookList.hex(SELF) + "\",\"look\":" + look + "}";
 	}
 
 	private void set(CosmeticSettings now, long at) {
@@ -205,6 +215,51 @@ class CosmeticsSyncTest {
 		round(NOW + DAY);
 		assertEquals(List.of("looks"), asked);
 		assertEquals(Title.NONE, settings.title());
+		assertFalse(settings.isUnsent());
+	}
+
+	@Test
+	void anotherAccountLogsInForItself() throws Exception {
+		online();
+		pick(Title.SURVEYOR);
+		round(NOW + CosmeticsSync.PICKING);
+		self = UUID.randomUUID();
+		set(settings.withTitle(Title.NONE).pickedBy(self), NOW);
+		asked.clear();
+		round(NOW + CosmeticsSync.PICKING);
+		assertEquals(List.of("login/start", "login/finish", "me"), asked);
+		assertTrue(local.sent.get(local.sent.size() - 2).contains(LookList.hex(self)));
+		asked.clear();
+		sync.delete(NOW);
+		assertEquals(List.of("me"), asked);
+		self = SELF;
+		asked.clear();
+		sync.delete(NOW);
+		assertEquals(List.of("login/start", "login/finish", "me"), asked);
+	}
+
+	@Test
+	void aPlateOfANewerVersionStays() throws Exception {
+		plate = "later";
+		pick(Title.SURVEYOR);
+		set(settings.withOnline(true), NOW);
+		round(NOW + CosmeticsSync.PICKING);
+		assertEquals("PUT Bearer t3 {\"look\":{\"plate\":\"later\",\"title\":\"surveyor\"}}", local.sent.getLast());
+		set(settings.withPlate(Plate.GLACITE).pickedBy(SELF), NOW);
+		round(NOW + CosmeticsSync.PICKING);
+		assertEquals("PUT Bearer t3 {\"look\":{\"plate\":\"glacite\",\"title\":\"surveyor\"}}", local.sent.getLast());
+	}
+
+	@Test
+	void nothingIsSentBeforeTheFirstList() throws Exception {
+		listStatus = 500;
+		pick(Title.SURVEYOR);
+		set(settings.withOnline(true), NOW);
+		round(NOW + CosmeticsSync.PICKING);
+		assertEquals(List.of("looks"), asked);
+		assertEquals(CosmeticsSync.State.LATER, sync.state());
+		listStatus = 200;
+		round(NOW + CosmeticsSync.PICKING + CosmeticsSync.LIST_EVERY);
 		assertFalse(settings.isUnsent());
 	}
 

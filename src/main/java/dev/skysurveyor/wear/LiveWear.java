@@ -19,6 +19,7 @@ import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState.ShadowPiece;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.Entity;
@@ -28,6 +29,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.McCompat;
 import dev.skysurveyor.util.Threads;
 
@@ -67,7 +69,9 @@ public final class LiveWear {
 	public void register() {
 		Threads.daemon("Surveyor shapes").newThread(shapes::load).start();
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
-			if (renderer instanceof AvatarRenderer<?> avatar) helper.register(new WornLayer(avatar, this));
+			Guard.run("cosmetic layer", () -> {
+				if (renderer instanceof AvatarRenderer<?> avatar) helper.register(new WornLayer(avatar, this));
+			});
 		});
 	}
 
@@ -119,12 +123,13 @@ public final class LiveWear {
 				floor.light(body.x, y, body.z), pet.shadow * size, under);
 	}
 
+	// full light, the state still has the light of the world here
 	private Beside tried(Shape shape, AvatarRenderState state) {
 		double seconds = state.ageInTicks / 20.0;
 		Pet pet = preview.at(seconds, shape);
 		if (pet == null) return null;
 		PetBody body = pet.body;
-		return new Beside(shape, pet.pose(seconds), body.x, body.seenY(), body.z, (float) body.yaw, pet.size(), state.lightCoords, 0, List.of());
+		return new Beside(shape, pet.pose(seconds), body.x, body.seenY(), body.z, (float) body.yaw, pet.size(), LightCoordsUtil.FULL_BRIGHT, 0, List.of());
 	}
 
 	// you in an outfit, yaw 0 looks at your face. pixel = size of a pixel of the skin, feet = how far down you are,

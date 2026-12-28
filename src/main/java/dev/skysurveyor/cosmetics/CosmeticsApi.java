@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.util.UUID;
 import java.util.function.BooleanSupplier;
 
 import com.google.gson.JsonObject;
@@ -38,6 +39,7 @@ final class CosmeticsApi {
 	private final Keys keys;
 	private final BooleanSupplier online;
 	private String token;
+	private UUID tokenOf;
 
 	CosmeticsApi(Net net, Keys keys, BooleanSupplier online) {
 		this.net = net;
@@ -60,37 +62,42 @@ final class CosmeticsApi {
 		}
 	}
 
-	void save(Look look) throws IOException, InterruptedException {
+	void save(UUID player, Look look, JsonObject unknown) throws IOException, InterruptedException {
+		JsonObject all = unknown.deepCopy();
+		look.json().entrySet().forEach(e -> all.add(e.getKey(), e.getValue()));
 		JsonObject body = new JsonObject();
-		body.add("look", look.json());
-		asPlayer("PUT", body);
+		body.add("look", all);
+		asPlayer(player, "PUT", body);
 	}
 
-	void delete() throws IOException, InterruptedException {
-		asPlayer("DELETE", null);
+	void delete(UUID player) throws IOException, InterruptedException {
+		asPlayer(player, "DELETE", null);
 		token = null;
 	}
 
-	private void asPlayer(String method, JsonObject body) throws IOException, InterruptedException {
-		boolean fresh = token == null;
-		if (fresh) login();
+	// the server goes by the token alone, so one of the account from before would change that player's look
+	private void asPlayer(UUID player, String method, JsonObject body) throws IOException, InterruptedException {
+		boolean fresh = token == null || !player.equals(tokenOf);
+		if (fresh) login(player);
 		try {
 			send(method, "me", body, token);
 		} catch (Net.BadStatus e) {
 			if (e.status() != 401) throw e;
 			token = null;
 			if (fresh) throw new NoLogin("token refused");
-			login();
+			login(player);
 			send(method, "me", body, token);
 		}
 	}
 
-	void login() throws IOException, InterruptedException {
+	void login(UUID player) throws IOException, InterruptedException {
 		LoginKey key = keys.get();
 		if (key == null) throw new NoLogin("no key for this account");
+		if (!player.equals(key.player())) throw new NoLogin("another account now");
 		String code = text(send("POST", "login/start", new JsonObject(), null), "code");
 		try {
 			token = text(send("POST", "login/finish", key.answer(code), null), "token");
+			tokenOf = player;
 		} catch (GeneralSecurityException e) {
 			throw new NoLogin("could not sign: " + e.getMessage());
 		} catch (Net.BadStatus e) {
