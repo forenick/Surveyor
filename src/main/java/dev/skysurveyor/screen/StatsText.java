@@ -113,12 +113,12 @@ final class StatsText {
 	}
 
 	static List<String> meter(RngMeter meter, Double xpPerHour, Double best) {
-		List<String> tip = new ArrayList<>(List.of("§fRNG meter", "§7" + meter.item() + (Boolean.FALSE.equals(meter.selected()) ? ", not picked now" : "")));
+		List<String> tip = new ArrayList<>(List.of("§fRNG meter", "§7" + meter.item() + (meter.off() ? ", not picked now" : "")));
 		Double share = meter.share();
 		if (share != null) {
 			tip.add("§7Filled §f" + Format.number(Math.round(meter.stored())) + " §7of " + brief(meter.need()) + ", §f" + Format.decimal(share * 100) + "%");
 		}
-		if (xpPerHour != null && xpPerHour > 0) {
+		if (xpPerHour != null) {
 			tip.add("§7XP §f" + Format.number(Math.round(xpPerHour)) + " / h");
 			if (share != null && share < 1) tip.add("§7Full in §f" + hours(Math.round((meter.need() - meter.stored()) / xpPerHour * 3_600_000)) + " §7of shafting");
 		}

@@ -54,9 +54,11 @@ public final class CorpseLootTable {
 	private static CorpseLootTable defaults;
 
 	private final Map<String, Table> tables;
+	private final Map<String, String> ids = new HashMap<>();
 
 	private CorpseLootTable(Map<String, Table> tables) {
 		this.tables = Map.copyOf(tables);
+		for (Table table : tables.values()) table.rows().forEach(row -> ids.put(row.name(), row.id()));
 	}
 
 	public static synchronized CorpseLootTable defaults() {
@@ -104,6 +106,10 @@ public final class CorpseLootTable {
 			case "Vanguard" -> tables.get("vanguard");
 			default -> null;
 		};
+	}
+
+	public String id(String name) {
+		return ids.get(name);
 	}
 
 	public static Value value(Table table, Function<Row, Double> price, double extraRoll) {

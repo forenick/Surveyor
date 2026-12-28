@@ -160,8 +160,8 @@ public final class ReportAgain {
 
 		private static ShaftValue.Prices prices(JsonObject part) {
 			Map<String, ItemPrice> saved = GSON.fromJson(part.get("prices"), PRICES);
-			ShaftValue.Prices prices = saved::get;
-			return part.has(ReportParts.METER) ? prices.withMeter(GSON.fromJson(part.get(ReportParts.METER), RngMeter.class)) : prices;
+			RngMeter meter = part.has(ReportParts.METER) ? GSON.fromJson(part.get(ReportParts.METER), RngMeter.class) : RngMeter.NONE;
+			return ShaftValue.Prices.of(saved::get, meter);
 		}
 
 		Valuation valuation() {

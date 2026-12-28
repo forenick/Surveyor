@@ -188,7 +188,7 @@ public final class GuideRun {
 		if (rules == null) return 0;
 		return switch (source) {
 			case CALCULATED -> choice == KeyLoot.PRISTINE_ONLY ? 0 : rules.meterCoins(CorpseType.UMBER.label());
-			case TRACKED -> rules.meterInRate(CorpseType.UMBER.label());
+			case TRACKED -> rules.settings().rareAtAvg() ? rules.meterCoins(CorpseType.UMBER.label()) : 0;
 			default -> 0;
 		};
 	}
@@ -197,8 +197,7 @@ public final class GuideRun {
 		CorpseLootTable.Table table = CorpseLootTable.defaults().of(CorpseType.UMBER.label());
 		return CorpseLootTable.value(table, row -> {
 			if (common && table.rare(row)) return 0.0;
-			Double each = rules.each(ShaftValue.Part.CORPSES, row.name());
-			return each != null ? each : rules.sell(ShaftValue.Part.CORPSES, row.id());
+			return rules.loot(row.name(), row.id());
 		}, extraRoll).worth() + rules.meterCoins(CorpseType.UMBER.label());
 	}
 }

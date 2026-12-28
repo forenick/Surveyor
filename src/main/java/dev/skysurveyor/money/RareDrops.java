@@ -6,7 +6,6 @@ import dev.skysurveyor.data.CorpseLootTable;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.money.ShaftValue.Line;
-import dev.skysurveyor.money.ShaftValue.Part;
 
 // a rare drop would swing Coins / h, so the rate counts what a corpse gives on average
 // totals keep what really dropped
@@ -30,7 +29,7 @@ public record RareDrops(double dropped, double avg, double meter) {
 			String id = ids.id(item.item());
 			if (id != null && line.coins() != null && (table.rareDrop(id, item.count()) || meter.picked(id))) dropped += line.coins();
 		}
-		return new RareDrops(dropped, avg(table, today, corpse.bonusDrop()), today.meterInRate(corpse.type()));
+		return new RareDrops(dropped, avg(table, today, corpse.bonusDrop()), today.meterCoins(corpse.type()));
 	}
 
 	static double avg(CorpseLootTable.Table table, PriceRules today, boolean bonus) {
@@ -40,8 +39,7 @@ public record RareDrops(double dropped, double avg, double meter) {
 		RngMeter meter = today.prices().meter();
 		for (CorpseLootTable.Row row : table.rows()) {
 			if (row.weight() <= 0 || !table.rare(row) && !meter.picked(row.id())) continue;
-			Double each = today.each(Part.CORPSES, row.name());
-			if (each == null) each = today.sell(Part.CORPSES, row.id());
+			Double each = today.loot(row.name(), row.id());
 			if (each != null) perRoll += (double) row.weight() / total * row.amount() * each;
 		}
 		return perRoll * (table.averageRolls() + (bonus ? 1 : 0));

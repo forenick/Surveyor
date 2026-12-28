@@ -488,9 +488,7 @@ public final class LiveMoney {
 	}
 
 	private ShaftValue.Prices prices(PriceBook book) {
-		if (book.isEmpty()) return null;
-		ShaftValue.Prices prices = book::get;
-		return prices.withMeter(counted());
+		return book.isEmpty() ? null : ShaftValue.Prices.of(book::get, counted());
 	}
 
 	public Valuation recording(Map<String, ItemPrice> prices, Map<String, String> names) {
@@ -504,12 +502,11 @@ public final class LiveMoney {
 	}
 
 	private ShaftValue.Prices recorded(PriceBook book, Map<String, ItemPrice> prices) {
-		ShaftValue.Prices noted = id -> {
+		return ShaftValue.Prices.of(id -> {
 			ItemPrice price = book.get(id);
 			if (price != null) prices.put(id, price);
 			return price;
-		};
-		return noted.withMeter(counted());
+		}, counted());
 	}
 
 	private RngMeter counted() {

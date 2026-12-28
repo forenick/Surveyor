@@ -64,7 +64,7 @@ public final class LiveMeter {
 		switch (event) {
 			case ShaftEntered entered -> {
 				reminder.entered(entered.shaft().corpses());
-				timing();
+				best();
 			}
 			case ShaftLeft left -> reminder.left();
 			case CorpsesChanged changed -> reminder.corpses(changed.corpses());
@@ -82,7 +82,7 @@ public final class LiveMeter {
 		changes.incrementAndGet();
 		gained = after.each(loot.type());
 		gainedAt = System.currentTimeMillis();
-		reminder.looted(loot.type(), before, after, timing());
+		reminder.looted(loot.type(), before, after, best());
 	}
 
 	// the entry title sits in the same spot, so this one comes after it
@@ -90,7 +90,7 @@ public final class LiveMeter {
 		if (!reminder.due() || titleBusy.getAsBoolean()) return;
 		RngMeter meter = money.meter();
 		if (meter == null || !settings.get().isMeterAlert()) return;
-		Double best = timing();
+		Double best = best();
 		alert(reminder.next(meter, best, settings.get().isBestMeterTiming() && asked != null && solved == null), meter);
 	}
 
@@ -103,7 +103,7 @@ public final class LiveMeter {
 	public MeterView view(Shaft shaft, long now) {
 		RngMeter meter = money.meter();
 		if (meter == null) return null;
-		return MeterView.of(meter, timing(), now - gainedAt < GAIN_MILLIS ? gained : null, shaft == null ? List.of() : shaft.corpses(),
+		return MeterView.of(meter, best(), now - gainedAt < GAIN_MILLIS ? gained : null, shaft == null ? List.of() : shaft.corpses(),
 				extraRoll.getAsDouble());
 	}
 
@@ -114,12 +114,9 @@ public final class LiveMeter {
 		title.sound(Minecraft.getInstance(), AlertSound.METER);
 	}
 
-	private Double timing() {
-		return settings.get().isBestMeterTiming() ? best() : null;
-	}
-
-	// client thread. the last answer until the new one is worked out, null before the first
+	// client thread. the last answer until the new one is worked out, null before the first and with best timing off
 	public Double best() {
+		if (!settings.get().isBestMeterTiming()) return null;
 		RngMeter meter = money.meter();
 		MeterSwitch.Pace pace = meter == null ? null : meter.pace(looted(), extraRoll.getAsDouble());
 		if (pace == null) return null;

@@ -40,8 +40,7 @@ class RngMeterTest {
 	private static final long START = 1_800_000_000_000L;
 
 	private static ShaftValue.Prices prices(RngMeter meter) {
-		ShaftValue.Prices prices = PRICES::get;
-		return prices.withMeter(meter);
+		return ShaftValue.Prices.of(PRICES::get, meter);
 	}
 
 	private static PriceRules rules(RngMeter meter, MoneySettings settings) {
@@ -86,7 +85,6 @@ class RngMeterTest {
 		assertNull(none.item());
 		assertEquals(10, none.boost());
 		assertEquals(0, rules(none, MoneySettings.DEFAULTS).meterCoins("Umber"));
-		assertEquals(0, rules(none, MoneySettings.DEFAULTS).meterInRate("Umber"));
 	}
 
 	@Test

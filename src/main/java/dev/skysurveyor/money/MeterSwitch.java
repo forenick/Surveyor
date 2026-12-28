@@ -52,9 +52,11 @@ public final class MeterSwitch {
 			double least = Double.MAX_VALUE;
 			double most = -Double.MAX_VALUE;
 			for (int i = 0; i < size; i++) {
-				if (i >= STEPS) next[i] = 1 + after[i - STEPS];
-				else next[i] = Math.max(keep(i, after), plain + after[i]);
-				if (i >= STEPS) continue;
+				if (i >= STEPS) {
+					next[i] = 1 + after[i - STEPS];
+					continue;
+				}
+				next[i] = Math.max(keep(i, after), plain + after[i]);
 				least = Math.min(least, next[i] - worth[i]);
 				most = Math.max(most, next[i] - worth[i]);
 			}
@@ -93,7 +95,7 @@ public final class MeterSwitch {
 		double before = 0;
 		for (int i = 0; i < STEPS; i++) {
 			double gain = keep(i, after) - plain - after[i];
-			if (i > 0 && before > 0 && gain <= 0) return (i - 1 + before / (before - gain)) / STEPS;
+			if (before > 0 && gain <= 0) return (i - 1 + before / (before - gain)) / STEPS;
 			before = gain;
 		}
 		return null;

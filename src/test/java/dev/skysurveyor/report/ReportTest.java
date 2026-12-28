@@ -141,11 +141,10 @@ class ReportTest {
 		RngMeter meter = new RngMeter("Shattered Locket", 2_500_000, Map.of("Lapis", 500.0, "Umber", 2_500.0, "Tungsten", 2_500.0), 10);
 		Map<String, ItemPrice> today = new java.util.HashMap<>(TODAY);
 		today.put("SHATTERED_PENDANT", new ItemPrice(null, null, 584_000_000.0));
-		ShaftValue.Prices prices = today::get;
 		List<JournalEntry> entries = read("journal.jsonl", JournalEntry.class);
 		List<SessionSummary> sessions = JournalStats.sessions(entries, List.of(), List.of());
 		SessionSummary session = sessions.stream().filter(s -> s.looted("Lapis") > 0).findFirst().orElseThrow();
-		Valuation live = new Valuation(prices.withMeter(meter), settings.money(), ItemIds.bundled(FETCHED));
+		Valuation live = new Valuation(ShaftValue.Prices.of(today::get, meter), settings.money(), ItemIds.bundled(FETCHED));
 		PriceRules rules = new PriceRules(live.today(), settings.money(), live.ids(), TextPatterns.defaults());
 		SessionView.Shown shown = ReportParts.shown(session, live);
 		assertTrue(shown.view().getAsJsonObject("session").get("rngMeter").getAsDouble() > 0);
@@ -154,7 +153,7 @@ class ReportTest {
 
 		java.util.function.BiFunction<Map<String, ItemPrice>, Map<String, String>, Valuation> recording = (p, n) -> {
 			Valuation noted = recording(today, settings, p, n);
-			return new Valuation(noted.today().withMeter(meter), noted.settings(), noted.ids());
+			return new Valuation(ShaftValue.Prices.of(noted.today()::get, meter), noted.settings(), noted.ids());
 		};
 		Scrub scrub = new Scrub(NameMask.defaults());
 		List<Part> parts = new ArrayList<>();

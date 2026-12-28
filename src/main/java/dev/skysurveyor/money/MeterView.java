@@ -11,8 +11,7 @@ public record MeterView(RngMeter meter, Double mark, MeterAdvice advice, Double 
 	public static MeterView of(RngMeter meter, Double best, Double gain, List<Corpse> corpses, double extraRoll) {
 		Double inHere = corpses.isEmpty() ? null
 				: corpses.stream().filter(corpse -> !corpse.looted()).mapToDouble(corpse -> meter.each(corpse.type())).sum();
-		String vanguard = CorpseType.VANGUARD.label();
-		boolean waiting = corpses.stream().anyMatch(corpse -> !corpse.looted() && vanguard.equals(corpse.type()));
-		return new MeterView(meter, best, MeterAdvice.of(meter, best), gain, inHere, waiting ? meter.chance(vanguard, extraRoll) : null);
+		Double chance = MeterReminder.waiting(corpses) ? meter.chance(CorpseType.VANGUARD.label(), extraRoll) : null;
+		return new MeterView(meter, best, MeterAdvice.of(meter, best), gain, inHere, chance);
 	}
 }

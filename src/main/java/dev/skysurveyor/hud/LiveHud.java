@@ -500,29 +500,24 @@ public final class LiveHud {
 	// these lines draw several rows, their numbers are only worked out while one shows
 	private void rowLines(Minecraft client, Journal.Session session, Shaft shaft, ShaftValue live, int changes, int miningCount) {
 		drops(client, session, shaft, live, changes, miningCount);
-		if (wants(client, HudValue.RNG_METER)) data.meter(meter.apply(shaft, data.now()));
+		if (!shownLines(client, HudValue.RNG_METER).isEmpty()) data.meter(meter.apply(shaft, data.now()));
 	}
 
-	private boolean wants(Minecraft client, HudValue value) {
+	private List<HudLayout.Line> shownLines(Minecraft client, HudValue value) {
 		boolean editing = client.gui.screen() instanceof EditHudScreen;
 		return layout.boxes.stream().filter(box -> editing || visible(box)).flatMap(box -> box.lines.stream())
-				.anyMatch(line -> line.hudValue() == value && (editing || line.shown));
+				.filter(line -> line.hudValue() == value && (editing || line.shown)).toList();
 	}
 
 	private void drops(Minecraft client, Journal.Session session, Shaft shaft, ShaftValue live, int changes, int miningCount) {
 		boolean wantSession = false;
 		boolean wantShaft = false;
 		boolean wantAllTime = false;
-		boolean editing = client.gui.screen() instanceof EditHudScreen;
-		for (Box box : layout.boxes) {
-			if (!editing && !visible(box)) continue;
-			for (HudLayout.Line line : box.lines) {
-				if (line.hudValue() != HudValue.DROPS || !editing && !line.shown) continue;
-				switch (line.range()) {
-					case SHAFT -> wantShaft = true;
-					case ALL_TIME -> wantAllTime = true;
-					default -> wantSession = true;
-				}
+		for (HudLayout.Line line : shownLines(client, HudValue.DROPS)) {
+			switch (line.range()) {
+				case SHAFT -> wantShaft = true;
+				case ALL_TIME -> wantAllTime = true;
+				default -> wantSession = true;
 			}
 		}
 		if (wantSession) {

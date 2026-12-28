@@ -252,8 +252,7 @@ final class SessionPage implements Page, ShaftList.Host {
 		MoneySettings settings = Surveyor.MONEY.settings();
 		List<String> full = new ArrayList<>(CoinBreakdown.session(stats, worth.perHour(), session.breakMillis(), tax, settings, most));
 		List<String> brief = new ArrayList<>(CoinBreakdown.sessionShort(stats, worth.perHour(), session.breakMillis(), tax, settings));
-		List<String> notes = new ArrayList<>();
-		notes.addAll(CoinBreakdown.rare(worth.rare()));
+		List<String> notes = new ArrayList<>(CoinBreakdown.rare(worth.rare()));
 		int out = worth.excluded();
 		if (out > 0) notes.add("§7" + out + (out == 1 ? " shaft" : " shafts") + " left out, with " + (out == 1 ? "its" : "their") + " time");
 		notes.add("§7" + prices(session));

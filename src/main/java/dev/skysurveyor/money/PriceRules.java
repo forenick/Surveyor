@@ -36,8 +36,9 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 		return prices.meter().coins(corpseType, this);
 	}
 
-	public double meterInRate(String corpseType) {
-		return settings.rareAtAvg() ? meterCoins(corpseType) : 0;
+	public Double loot(String name, String id) {
+		Double each = each(Part.CORPSES, name);
+		return each != null ? each : sell(Part.CORPSES, id);
 	}
 
 	public Double each(String item) {

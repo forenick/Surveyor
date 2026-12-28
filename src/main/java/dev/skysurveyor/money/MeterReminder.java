@@ -25,7 +25,7 @@ final class MeterReminder {
 	}
 
 	void corpses(List<Corpse> corpses) {
-		boolean now = corpses.stream().anyMatch(corpse -> !corpse.looted() && isVanguard(corpse.type()));
+		boolean now = waiting(corpses);
 		if (now && !vanguard) due = true;
 		vanguard = now;
 	}
@@ -51,6 +51,10 @@ final class MeterReminder {
 
 	boolean due() {
 		return due;
+	}
+
+	static boolean waiting(List<Corpse> corpses) {
+		return corpses.stream().anyMatch(corpse -> !corpse.looted() && isVanguard(corpse.type()));
 	}
 
 	private static boolean isVanguard(String type) {

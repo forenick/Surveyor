@@ -109,7 +109,7 @@ record StatsParts(Metrics look, JournalData data, JournalData.Stats range, boole
 		Double perHour = money.rare() == null || money.rare().meter() <= 0 ? null : JournalStats.perHour(money.rare().meter(), money.moneyMillis());
 		RngMeter meter = Surveyor.MONEY.meter();
 		if (perHour == null || meter == null) return;
-		Double best = Surveyor.SETTINGS.get().mining().isBestMeterTiming() ? Surveyor.METER.best() : null;
+		Double best = Surveyor.METER.best();
 		FlowLayout row = value(part, "RNG meter", CoinBreakdown.coins(perHour) + " §7/ h");
 		tip(row, StatsText.meter(meter, meter.xpOf(perHour, Surveyor.MONEY.rules()), best));
 	}

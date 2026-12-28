@@ -14,7 +14,6 @@ import dev.skysurveyor.data.CorpseLootTable;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.TextPatterns;
-import dev.skysurveyor.money.ShaftValue.Part;
 
 // every corpse fills the Frozen Corpse RNG meter a bit, so it's worth that share of the picked item
 // item null = never picked one. boost = the percent the Pity X attribute adds
@@ -96,6 +95,10 @@ public record RngMeter(String item, double need, Map<String, Double> xp, double 
 		return stored == null || item == null || need <= 0 ? null : stored / need;
 	}
 
+	public boolean off() {
+		return Boolean.FALSE.equals(selected);
+	}
+
 	public boolean vanguardOnly() {
 		String id = rowId();
 		return id != null && CorpseType.ORDER.stream().filter(type -> !type.equals(CorpseType.VANGUARD.label()))
@@ -114,9 +117,8 @@ public record RngMeter(String item, double need, Map<String, Double> xp, double 
 	Double chance(String corpseType, double extraRoll) {
 		Double share = share();
 		if (share == null || odds(corpseType) <= 0) return null;
-		boolean on = !Boolean.FALSE.equals(selected);
-		if (on && share >= 1) return 1.0;
-		return MeterSwitch.atLeastOne(odds(corpseType) * (on ? MeterSwitch.boost(share) : 1), rolls(corpseType, extraRoll));
+		if (!off() && share >= 1) return 1.0;
+		return MeterSwitch.atLeastOne(odds(corpseType) * (off() ? 1 : MeterSwitch.boost(share)), rolls(corpseType, extraRoll));
 	}
 
 	private double odds(String corpseType) {
@@ -135,29 +137,23 @@ public record RngMeter(String item, double need, Map<String, Double> xp, double 
 
 	double coins(String corpseType, PriceRules rules) {
 		if (item == null || need <= 0) return 0;
-		Double price = price(rules);
+		Double price = rules.loot(item, rowId());
 		return price == null ? 0 : each(corpseType) / need * price;
 	}
 
 	// the meter XP these coins stand for, null without a price
 	public Double xpOf(double coins, PriceRules rules) {
-		Double price = item == null || rules == null ? null : price(rules);
+		Double price = item == null || rules == null ? null : rules.loot(item, rowId());
 		return price == null || price <= 0 ? null : coins * need / price;
 	}
 
-	private Double price(PriceRules rules) {
-		Double price = rules.each(Part.CORPSES, item);
-		return price != null ? price : rules.sell(Part.CORPSES, rowId());
-	}
-
 	boolean picked(String id) {
-		return item != null && id.equals(rowId());
+		return id.equals(rowId());
 	}
 
 	// null = not in a loot table, like the Frostbitten Dye
 	private String rowId() {
-		return CorpseType.ORDER.stream().flatMap(type -> CorpseLootTable.defaults().of(type).rows().stream()).filter(row -> row.name().equals(item))
-				.map(CorpseLootTable.Row::id).findFirst().orElse(null);
+		return CorpseLootTable.defaults().id(item);
 	}
 
 	static RngMeter fromJson(String text) {

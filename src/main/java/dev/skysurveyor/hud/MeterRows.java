@@ -26,7 +26,7 @@ final class MeterRows {
 			rows.add(row("§7" + (meter.item() == null ? "Pick a drop on your RNG meter" : "Open your RNG meter"), ""));
 			return rows;
 		}
-		boolean off = Boolean.FALSE.equals(meter.selected());
+		boolean off = meter.off();
 		String color = share >= 1 ? "a" : off ? "7" : "d";
 		rows.add(row((off ? "§7" : "§d") + meter.item(), off ? "§8off" : ""));
 		rows.add(row("§f" + Format.number(Math.round(meter.stored())) + "§7/" + HudFormat.format(HudValue.Kind.INTEGER, 1, meter.need()),
