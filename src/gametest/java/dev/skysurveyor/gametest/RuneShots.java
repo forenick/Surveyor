@@ -1,10 +1,16 @@
 package dev.skysurveyor.gametest;
 
+import java.util.UUID;
+
+import com.mojang.authlib.GameProfile;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.world.entity.Display.ItemDisplay;
+import net.minecraft.world.entity.Entity;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.settings.LooksSettings;
@@ -12,6 +18,7 @@ import dev.skysurveyor.settings.LooksSettings;
 import static dev.skysurveyor.gametest.ShotKit.*;
 
 final class RuneShots {
+	private static final int OTHER = 900_100;
 	private static final String SNOWFLAKE = " {Tags:[\"rune\"],item:{id:\"minecraft:leather_boots\",count:1,components:"
 			+ "{\"minecraft:item_model\":\"hypixel_skyblock:item/cosmetic/taylor/winter26/snowflake_large3\"}}}";
 
@@ -48,8 +55,33 @@ final class RuneShots {
 
 		context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 		server.runCommand("kill @e[tag=rune]");
+		someoneClose(context, server);
 		server.runCommand("fill -12 199 -6 12 199 12 minecraft:air");
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withLooks(LooksSettings.DEFAULTS)));
+	}
+
+	private static void someoneClose(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("tp @a 0.5 200 0.5 0 55");
+		context.waitTicks(10);
+		context.runOnClient(mc -> {
+			RemotePlayer other = new RemotePlayer(mc.level, new GameProfile(UUID.nameUUIDFromBytes("rat".getBytes()), "TunnelRat42"));
+			other.setId(OTHER);
+			other.snapTo(0.5, 200, 1.5, 180, 0);
+			mc.level.addEntity(other);
+		});
+		server.runCommand("summon minecraft:item_display 0.5 200.1 1.5" + SNOWFLAKE);
+		context.waitTicks(5);
+		hidden(context, 0, "someone standing on you keeps their rune");
+		dust(context, 0xE5F9FF, 0, true, "your ring");
+		dust(context, 0xE5F9FF, 1.5, false, "the ring of someone close");
+		dust(context, 0xFF0000, 0, false, "dust to another colour");
+		server.runCommand("kill @e[tag=rune]");
+		context.runOnClient(mc -> mc.level.removeEntity(OTHER, Entity.RemovalReason.DISCARDED));
+	}
+
+	private static void dust(ClientGameTestContext context, int to, double z, boolean expected, String what) {
+		boolean hides = context.computeOnClient(mc -> Surveyor.SNOWRIDER.hides(new DustColorTransitionOptions(0x56A6E4, to, 1), 0.5, 200.1, z));
+		if (hides != expected) throw new AssertionError(what + (hides ? " is hidden" : " shows"));
 	}
 
 	private static void snowflakes(ClientGameTestContext context, TestServerContext server) {
