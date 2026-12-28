@@ -158,10 +158,7 @@ final class GraveTideArt implements Art {
 
 	private static void frame(Canvas c) {
 		int w = c.width;
-		c.slab(0, -1, w, 0.5, 0.5, ICE, 0);
-		c.slab(0, 9.5, w, 11, 0.5, ICE, -0.06);
-		c.slab(-1, -1, 1, 11, 0.5, ICE, 0);
-		c.slab(w - 1, -1, w + 1, 11, 0.5, ICE, 0);
+		c.frame(ICE, 0, -0.06);
 		for (int i = 0; i * 17 < w - 14; i++) c.ball(9 + i * 17 + chance(i, 3) * 6, -1, 3 + chance(i, 5) * 2, 1.25, SNOW, 0.05);
 		for (int side = -1; side <= 1; side += 2) {
 			for (int i = 0; i < 3; i++) {

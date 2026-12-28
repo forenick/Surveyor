@@ -15,21 +15,23 @@ import dev.skysurveyor.wear.Wearable;
 
 // where something of the Locker goes, you wear one thing in each
 public enum Place {
-	PLATE("Nameplate"),
-	TITLE("Title"),
-	HAT("Hat"),
-	BACK("Back"),
-	PET("Pet"),
-	AROUND("Around you"),
-	GROUND("Under you");
+	PLATE("Nameplate", null),
+	TITLE("Title", null),
+	HAT("Hat", Slot.HAT),
+	BACK("Back", Slot.BACK),
+	PET("Pet", Slot.PET),
+	AROUND("Around you", Slot.AROUND),
+	GROUND("Under you", Slot.GROUND);
 
 	public static final List<Place> SHOWN = Arrays.stream(values()).filter(place -> CosmeticSettings.NAMES || !place.isShared()).toList();
 
 	public final String text;
+	private final Slot slot;
 	private List<LockerItem> items;
 
-	Place(String text) {
+	Place(String text, Slot slot) {
 		this.text = text;
+		this.slot = slot;
 	}
 
 	// easy to hard
@@ -42,26 +44,15 @@ public enum Place {
 		List<LockerItem> all = new ArrayList<>(switch (this) {
 			case PLATE -> Arrays.stream(Plate.values()).filter(p -> p != Plate.NONE).map(LockerItem::of).toList();
 			case TITLE -> Arrays.stream(Title.values()).filter(t -> t != Title.NONE).map(LockerItem::of).toList();
-			default -> Wearable.in(slot()).stream().map(w -> LockerItem.of(this, w)).toList();
+			default -> Wearable.in(slot).stream().map(w -> LockerItem.of(this, w)).toList();
 		});
 		all.sort(Comparator.comparing(LockerItem::rarity));
 		return List.copyOf(all);
 	}
 
-	private Slot slot() {
-		return switch (this) {
-			case HAT -> Slot.HAT;
-			case BACK -> Slot.BACK;
-			case PET -> Slot.PET;
-			case AROUND -> Slot.AROUND;
-			case GROUND -> Slot.GROUND;
-			case PLATE, TITLE -> null;
-		};
-	}
-
 	// nameplates and titles are seen by others, so the server keeps those
 	public boolean isShared() {
-		return slot() == null;
+		return slot == null;
 	}
 
 	// null with nothing on
@@ -82,16 +73,10 @@ public enum Place {
 	// null takes it off
 	public Settings wear(Settings settings, LockerItem item) {
 		CosmeticSettings cosmetics = settings.cosmetics();
-		WearSettings wear = settings.wear();
-		String id = item == null ? Wearable.NONE : item.id();
 		return switch (this) {
 			case PLATE -> settings.withCosmetics(cosmetics.withPlate(item == null ? Plate.NONE : (Plate) item.what()));
 			case TITLE -> settings.withCosmetics(cosmetics.withTitle(item == null ? Title.NONE : (Title) item.what()));
-			case HAT -> settings.withWear(wear.withHat(id));
-			case BACK -> settings.withWear(wear.withBack(id));
-			case PET -> settings.withWear(wear.withPet(id));
-			case AROUND -> settings.withWear(wear.withAround(id));
-			case GROUND -> settings.withWear(wear.withGround(id));
+			default -> settings.withWear(settings.wear().wearing(slot, item == null ? Wearable.NONE : item.id()));
 		};
 	}
 }

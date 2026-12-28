@@ -72,13 +72,9 @@ public final class PaintedTextures<K> {
 		DynamicTexture texture = new DynamicTexture(() -> "Surveyor " + name, image);
 		// the picture is on the graphics card now, this lets go of the copy in memory
 		texture.setPixels(new NativeImage(1, 1, true));
-		Identifier id = texture(key);
+		Identifier id = Identifier.fromNamespaceAndPath("skysurveyor", path.apply(key));
 		Minecraft.getInstance().getTextureManager().register(id, texture);
 		entry.texture = id;
-	}
-
-	private Identifier texture(K key) {
-		return Identifier.fromNamespaceAndPath("skysurveyor", path.apply(key));
 	}
 
 	private boolean dropOldest(long now) {

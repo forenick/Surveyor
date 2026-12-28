@@ -3,19 +3,19 @@ package dev.skysurveyor.screen;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.wispforest.owo.ui.base.BaseUIComponent;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.OwoUIGraphics;
 import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.locker.Locker;
 import dev.skysurveyor.locker.LockerItem;
 import dev.skysurveyor.locker.Place;
@@ -93,25 +93,13 @@ final class LockerDetails {
 	private UIComponent milestone(LockerItem item, boolean owned) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(MARK_GAP);
-		row.child(new Mark(owned));
+		row.child(new SettingsPreviews.Drawn(LockerPaint.WORN_WIDE, LockerPaint.LOCK_HIGH, (graphics, x, y) -> {
+			if (owned) LockerPaint.worn(graphics, x, y);
+			else LockerPaint.lock(graphics, x + 1, y - 1);
+		}));
 		LabelComponent text = label("§f" + item.asks());
 		text.horizontalSizing(Sizing.fixed(inner - LockerPaint.WORN_WIDE - MARK_GAP));
 		return row.child(text);
-	}
-
-	private static final class Mark extends BaseUIComponent {
-		private final boolean owned;
-
-		Mark(boolean owned) {
-			this.owned = owned;
-			sizing(Sizing.fixed(LockerPaint.WORN_WIDE), Sizing.fixed(LockerPaint.LOCK_HIGH));
-		}
-
-		@Override
-		public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
-			if (owned) LockerPaint.worn(graphics, x, y);
-			else LockerPaint.lock(graphics, x + 1, y - 1);
-		}
 	}
 
 	private UIComponent status() {
@@ -140,11 +128,11 @@ final class LockerDetails {
 			Gem gem = all[i];
 			FlowLayout box = new HoverFlow(Sizing.fixed(sizes.gem()), Sizing.fixed(sizes.gem()), HoverFlow.SMALL);
 			box.padding(Insets.of(1));
-			String name = "Fine " + gem.text + " Gemstone";
+			String name = GemYield.fineName(gem.text);
 			int size = sizes.gem() - 2;
 			box.child(icons.ownLook(name) ? icons.sized(null, name, size) : UIContainers.horizontalFlow(Sizing.fixed(size), Sizing.fixed(size))
-					.surface((graphics, c) -> graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), 0xFF000000 | gem.rgb)));
-			if (gem == on) box.surface((graphics, c) -> graphics.drawRectOutline(c.x(), c.y(), c.width(), c.height(), 0xFF000000 | ScreenLook.onRgb()));
+					.surface(Surface.flat(0xFF000000 | gem.rgb)));
+			if (gem == on) box.surface(Surface.outline(0xFF000000 | ScreenLook.onRgb()));
 			box.margins(Insets.left(i == 0 ? 0 : left * i / (all.length - 1) - left * (i - 1) / (all.length - 1)));
 			ScreenParts.clickable(box, "locker gem", () -> host.gem(gem));
 			ScreenParts.tip(box, List.of(gem.text));

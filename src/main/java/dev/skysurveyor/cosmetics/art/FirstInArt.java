@@ -20,10 +20,7 @@ final class FirstInArt implements Art {
 			double[] base = Shades.rgb(mod(x + y, 8) < 1 ? 0x14343e : 0x0c232b);
 			return shine < 5 ? add(base, 1 - Math.abs(shine - 2.5) / 2.5, 8, 30, 34) : base;
 		});
-		c.slab(0, -1, w, 0.5, 0.5, STEEL, -0.05);
-		c.slab(0, 9.5, w, 11, 0.5, STEEL, -0.1);
-		c.slab(-1, -1, 1, 11, 0.5, STEEL, 0);
-		c.slab(w - 1, -1, w + 1, 11, 0.5, STEEL, 0);
+		c.frame(STEEL, -0.05, -0.1);
 		c.flush();
 		helmet(c, w / 2.0);
 	}

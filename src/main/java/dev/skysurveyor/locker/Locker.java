@@ -8,12 +8,9 @@ import java.util.Locale;
 import java.util.Map;
 
 import dev.skysurveyor.cosmetics.Look;
-import dev.skysurveyor.cosmetics.Plate;
-import dev.skysurveyor.cosmetics.Title;
 import dev.skysurveyor.settings.CosmeticSettings;
 import dev.skysurveyor.settings.Settings;
 import dev.skysurveyor.wear.Outfit;
-import dev.skysurveyor.wear.Wearable;
 
 // what the Locker page is showing. a click only tries something on, it's yours to wear once you equip it
 public final class Locker {
@@ -115,20 +112,17 @@ public final class Locker {
 		tried.clear();
 	}
 
-	public Outfit outfit(Settings settings) {
-		return Outfit.of(id(Place.HAT, settings), id(Place.BACK, settings), id(Place.PET, settings), id(Place.AROUND, settings), id(Place.GROUND, settings),
-				settings.wear().gem());
+	// the settings as if all that's tried on was equipped
+	private Settings tryOn(Settings settings) {
+		for (LockerItem item : tried.values()) settings = item.place().wear(settings, item);
+		return settings;
 	}
 
-	private String id(Place at, Settings settings) {
-		LockerItem item = shown(at, settings);
-		return item == null ? Wearable.NONE : item.id();
+	public Outfit outfit(Settings settings) {
+		return tryOn(settings).wear().outfit();
 	}
 
 	public Look look(Settings settings) {
-		if (!CosmeticSettings.NAMES) return Look.NONE;
-		LockerItem title = shown(Place.TITLE, settings);
-		LockerItem plate = shown(Place.PLATE, settings);
-		return new Look(title == null ? Title.NONE : (Title) title.what(), plate == null ? Plate.NONE : (Plate) plate.what());
+		return CosmeticSettings.NAMES ? tryOn(settings).cosmetics().look() : Look.NONE;
 	}
 }

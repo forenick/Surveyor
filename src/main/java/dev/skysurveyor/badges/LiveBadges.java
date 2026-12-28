@@ -211,7 +211,7 @@ public final class LiveBadges {
 		if (spot != null) {
 			BadgeList.Holder holder = known.holder(badges, spot.name());
 			Added badge = holder == null ? null : Added.badge(spot, holder);
-			List<Added> added = withPlate(pieces, names.tag(pieces.texts()), names.find(pieces.texts(), Placement.BEFORE_NAME), badge, names == chat);
+			List<Added> added = withPlate(pieces, names, badge);
 			return added.isEmpty() ? message : rebuild(pieces, added);
 		}
 		if (names != chat) return message;
@@ -223,14 +223,17 @@ public final class LiveBadges {
 		return found.isEmpty() ? message : rebuild(pieces, found);
 	}
 
-	private List<Added> withPlate(Pieces pieces, NameFinder.Tag tag, NameFinder.Spot name, Added badge, boolean chat) {
+	private List<Added> withPlate(Pieces pieces, NameFinder names, Added badge) {
 		List<Added> added = new ArrayList<>();
 		if (badge != null) added.add(badge);
-		if (tag == null || plates.version() == null) return added;
+		if (plates.version() == null) return added;
+		NameFinder.Tag tag = names.tag(pieces.texts());
+		if (tag == null) return added;
+		NameFinder.Spot name = names.find(pieces.texts(), Placement.BEFORE_NAME);
 		boolean holds = badge != null && tag.holds(badge.spot());
 		Component drawn = rebuild(pieces.cut(tag), List.of());
 		if (holds) drawn = Component.empty().append(drawn).append(badge.what());
-		Plates.Around plate = plates.behind(name.name(), drawn, pieces.styles().get(name.piece()), chat);
+		Plates.Around plate = plates.behind(name.name(), drawn, pieces.styles().get(name.piece()), names == chat);
 		if (plate == null) return added;
 		boolean first = badge != null && tag.after(badge.spot());
 		added.add(first ? 1 : 0, new Added(tag.from(), plate.before()));

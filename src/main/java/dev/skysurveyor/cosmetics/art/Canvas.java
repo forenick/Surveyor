@@ -253,8 +253,15 @@ final class Canvas {
 		});
 	}
 
-	// gives the place of its tip
-	double[] crystal(double x, double y, double angle, double size, double thick, Ramp material, double lighter) {
+	// the four bars around the field of a plate
+	void frame(Ramp material, double top, double bottom) {
+		slab(0, -1, width, 0.5, 0.5, material, top);
+		slab(0, 9.5, width, 11, 0.5, material, bottom);
+		slab(-1, -1, 1, 11, 0.5, material, 0);
+		slab(width - 1, -1, width + 1, 11, 0.5, material, 0);
+	}
+
+	void crystal(double x, double y, double angle, double size, double thick, Ramp material, double lighter) {
 		Axis way = Axis.turned(x, y, angle);
 		int id = newShape();
 		double neck = size * 0.72;
@@ -268,7 +275,6 @@ final class Canvas {
 		side(way, id, material, -0.8, 0.6, lighter + 0.24, way.at(neck - thick * 0.12, -half), way.at(neck + thick * 0.1, ridge), tip);
 		side(way, id, material, 0.1, 0.9, lighter + 0.34, way.at(neck + thick * 0.1, ridge), way.at(neck, low), tip);
 		side(way, id, material, 1, 0.5, lighter + 0.08, way.at(neck, low), way.at(neck - thick * 0.2, half), tip);
-		return tip;
 	}
 
 	private void side(Axis way, int id, Ramp material, double across, double up, double lighter, double[]... corners) {

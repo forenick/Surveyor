@@ -28,7 +28,8 @@ final class MountainArt implements Art {
 		range(c);
 		c.light(middle, HEART_Y, 4, 0xff30ff, 8, 0.4 + 0.8 * beat);
 		c.flush();
-		frame(c);
+		c.frame(STONE, -0.02, -0.06);
+		c.flush();
 		heart(c, middle, 1.3 + 0.14 * beat);
 	}
 
@@ -77,15 +78,6 @@ final class MountainArt implements Art {
 			best = i;
 		}
 		return most < 0 ? -1 : best;
-	}
-
-	private static void frame(Canvas c) {
-		int w = c.width;
-		c.slab(0, -1, w, 0.5, 0.5, STONE, -0.02);
-		c.slab(0, 9.5, w, 11, 0.5, STONE, -0.06);
-		c.slab(-1, -1, 1, 11, 0.5, STONE, 0);
-		c.slab(w - 1, -1, w + 1, 11, 0.5, STONE, 0);
-		c.flush();
 	}
 
 	private static void heart(Canvas c, double middle, double size) {

@@ -2,8 +2,6 @@ package dev.skysurveyor.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.TextBoxComponent;
-import io.wispforest.owo.ui.core.ParentUIComponent;
-import io.wispforest.owo.ui.core.UIComponent;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 import dev.skysurveyor.Surveyor;
@@ -108,16 +106,6 @@ final class LockerShots {
 	}
 
 	private static Finder id(String id) {
-		return root -> find(root, id);
-	}
-
-	private static UIComponent find(UIComponent at, String id) {
-		if (id.equals(at.id())) return at;
-		if (!(at instanceof ParentUIComponent parent)) return null;
-		for (UIComponent child : parent.children()) {
-			UIComponent found = find(child, id);
-			if (found != null) return found;
-		}
-		return null;
+		return root -> search(root, c -> id.equals(c.id()));
 	}
 }

@@ -1,7 +1,10 @@
 package dev.skysurveyor.settings;
 
+import java.util.Locale;
+
 import dev.skysurveyor.wear.Gem;
 import dev.skysurveyor.wear.Outfit;
+import dev.skysurveyor.wear.Slot;
 import dev.skysurveyor.wear.Wearable;
 
 import static dev.skysurveyor.settings.Records.or;
@@ -29,24 +32,9 @@ public record WearSettings(String hat, String back, String pet, String around, S
 		return Outfit.of(hat, back, pet, around, ground, gem);
 	}
 
-	public WearSettings withHat(String value) {
-		return with(this, "hat", value);
-	}
-
-	public WearSettings withBack(String value) {
-		return with(this, "back", value);
-	}
-
-	public WearSettings withPet(String value) {
-		return with(this, "pet", value);
-	}
-
-	public WearSettings withAround(String value) {
-		return with(this, "around", value);
-	}
-
-	public WearSettings withGround(String value) {
-		return with(this, "ground", value);
+	// a slot is named like its field here
+	public WearSettings wearing(Slot slot, String id) {
+		return with(this, slot.name().toLowerCase(Locale.ROOT), id);
 	}
 
 	public WearSettings withGem(Gem value) {

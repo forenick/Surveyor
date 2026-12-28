@@ -14,6 +14,7 @@ import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.wear.Gem;
 
 final class LockerTile extends BaseUIComponent {
+	private static final int SHADE = 0x70101114;
 	private static final int NAME_BACK = 0x70000000;
 	private static final int EDGE = 0x60000000;
 	private static final int HOVERED = 0x90FFFFFF;
@@ -56,7 +57,7 @@ final class LockerTile extends BaseUIComponent {
 		boolean bright = state.owned() || state.picked() || hovered;
 		LockerPaint.back(graphics, item.rarity(), !state.owned() && !state.picked(), x, y, width, picture);
 		LockerPaint.tile(graphics, font, item, state.own(), state.gem(), x, y, width, picture);
-		if (!bright) LockerPaint.shade(graphics, x, y, width, picture);
+		if (!bright) graphics.fill(x, y, x + width, y + picture, SHADE);
 		if (state.worn()) LockerPaint.worn(graphics, x + width - LockerPaint.WORN_WIDE - MARK_ROOM, y + MARK_ROOM);
 		else if (item.isSoon()) graphics.text(font, SOON, x + width - font.width(SOON) - MARK_ROOM, y + MARK_ROOM, SOON_TEXT, true);
 		else if (!state.owned()) LockerPaint.lock(graphics, x + width - LockerPaint.LOCK_WIDE - MARK_ROOM, y + MARK_ROOM);

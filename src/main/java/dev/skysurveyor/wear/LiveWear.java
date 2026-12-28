@@ -157,10 +157,10 @@ public final class LiveWear {
 	}
 
 	// a still of it, on its place as soon as it's painted
-	public void picture(GuiGraphicsExtractor graphics, Wearable wearable, Gem gem, int x, int y, int width, int height, int colour) {
+	public void picture(GuiGraphicsExtractor graphics, Wearable wearable, Gem gem, int x, int y, int width, int height) {
 		int scale = Minecraft.getInstance().getWindow().getGuiScale();
 		Identifier texture = pictures.get(wearable, gem, width * scale, height * scale, Util.getMillis());
-		if (texture != null) graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, width, height, width, height, colour);
+		if (texture != null) graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, width, height, width, height);
 	}
 
 	public void onTick() {

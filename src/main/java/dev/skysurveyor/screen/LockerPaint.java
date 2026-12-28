@@ -30,7 +30,6 @@ final class LockerPaint {
 	private static final ItemSprite NAME_TAG = ItemSprite.item("name_tag");
 	private static final int DARK = 0xFF17181C;
 	private static final int DARKER = 0xFF131418;
-	private static final int SHADE = 0x70101114;
 	private static final int TAG_BACK = 0x40000000;
 	private static final int WHITE = 0xFFFFFFFF;
 	private static final int LINE = 10;
@@ -61,16 +60,12 @@ final class LockerPaint {
 		graphics.fillGradient(x, y, x + width, y + height, ARGB.srgbLerp(dark ? 0.05f : 0.08f, under, colour), ARGB.srgbLerp(dark ? 0.22f : 0.28f, under, colour));
 	}
 
-	static void shade(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
-		graphics.fill(x, y, x + width, y + height, SHADE);
-	}
-
 	// on a tile a plate has your name on it
 	static void tile(GuiGraphicsExtractor graphics, Font font, LockerItem item, Component name, Gem gem, int x, int y, int width, int height) {
 		int middle = x + width / 2;
 		int line = y + (height - LETTER) / 2;
 		switch (item.what()) {
-			case Wearable w -> Surveyor.WEAR.picture(graphics, w, gem, x, y, width, height, WHITE);
+			case Wearable w -> Surveyor.WEAR.picture(graphics, w, gem, x, y, width, height);
 			case Plate p -> tag(graphics, font, name, new Look(Title.NONE, p), middle, line, Math.min(1, (float) width / (font.width(name) + 2 * PLATE_SIDE)));
 			case Title t -> {
 				Component text = Component.literal("§6" + ScreenParts.clip(font, t.text, width - 4));
@@ -82,7 +77,7 @@ final class LockerPaint {
 
 	static void slot(GuiGraphicsExtractor graphics, Font font, LockerItem item, Component name, Gem gem, int x, int y, int size) {
 		switch (item.what()) {
-			case Wearable w -> Surveyor.WEAR.picture(graphics, w, gem, x, y, size, size, WHITE);
+			case Wearable w -> Surveyor.WEAR.picture(graphics, w, gem, x, y, size, size);
 			case Plate p -> {
 				graphics.enableScissor(x, y, x + size, y + size);
 				Surveyor.COSMETICS.drawPlate(graphics, p, font.width(name), x + PLATE_START, y + (size - LETTER) / 2);

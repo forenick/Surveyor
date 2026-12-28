@@ -36,7 +36,8 @@ final class OldOneArt implements Art {
 		c.scaled(w - 1, 6, 0.56, () -> tail(c));
 		c.flush();
 		c.field((x, y) -> field(c, x, y));
-		frame(c);
+		c.frame(GOLD, -0.06, -0.1);
+		c.flush();
 		c.scaled(2, 4, 0.58, () -> front(c, 1.4 + 0.7 * c.wave(1)));
 	}
 
@@ -98,15 +99,6 @@ final class OldOneArt implements Art {
 			c.tube(MANE, 0.03, curve(1.15, 0.15, 8, p(tip[0] - 1, tip[1]), Axis.turned(tip[0], tip[1], angle).at(2, 0), Axis.turned(tip[0], tip[1], angle + 0.2).at(4.4, 0),
 					Axis.turned(tip[0], tip[1], angle - 0.15).at(size, 0)));
 		}
-	}
-
-	private static void frame(Canvas c) {
-		int w = c.width;
-		c.slab(0, -1, w, 0.5, 0.5, GOLD, -0.06);
-		c.slab(0, 9.5, w, 11, 0.5, GOLD, -0.1);
-		c.slab(-1, -1, 1, 11, 0.5, GOLD, 0);
-		c.slab(w - 1, -1, w + 1, 11, 0.5, GOLD, 0);
-		c.flush();
 	}
 
 	private static void neck(Canvas c, double y) {
