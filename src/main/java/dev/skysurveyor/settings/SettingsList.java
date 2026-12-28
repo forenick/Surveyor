@@ -103,6 +103,7 @@ public final class SettingsList {
 	public static final String COOLDOWN_ALERT = "Shaft cooldown";
 	public static final String BLOCK_EARLY_ENTRY = "Block early entry";
 	public static final String LEVEL_UP_ALERT = "Mining level up";
+	public static final String COLEWEIGHT_LIST = "Coleweight leaderboard";
 	public static final String ENTRY_TITLE = "Entry title";
 	public static final String ENTRY_TITLE_PANEL = "entryTitle";
 	public static final String CORPSE_WAYPOINTS = "Corpse waypoints";
@@ -301,6 +302,9 @@ public final class SettingsList {
 							new Toggle(LEVEL_UP_ALERT, "A title and sound for each Mining level past 60.",
 									"A title and sound for each Mining level past 60.",
 									s -> s.mining().isLevelUpAlert(), (s, v) -> s.withMining(s.mining().withLevelUpAlert(v))))),
+					new Section("Coleweight", List.of(
+							new Toggle(COLEWEIGHT_LIST, "The Players page and your place on the HUD.", "The Players page and your place on the HUD.",
+									s -> s.skills().isColeweightList(), (s, v) -> s.withSkills(s.skills().withColeweightList(v))))),
 					new Section("Cold", List.of(
 							new Toggle(SWAP_DRILL, "A title to swap drills when your Cold reaches this.",
 									"A title to swap drills when your Cold reaches this.",
@@ -513,6 +517,8 @@ public final class SettingsList {
 					+ "Titles only come with your portal up.";
 			case BLOCK_EARLY_ENTRY -> "Only that button in the Glacite Mineshaft menu. Close and Esc still work.";
 			case LEVEL_UP_ALERT -> "Levels past 60 follow SkyHanni's overflow rule. The game shows its own title up to 60.";
+			case COLEWEIGHT_LIST -> "Gets the list from api.surveyormod.com, at most once an hour and only while something shows it. It sends "
+					+ "nothing about you. The list is from ninjune.dev.";
 			case "Pause at Base Camp spawn" -> "/sv session pause pauses anywhere.";
 			case "Break after" -> "Counts for sessions from this version on.";
 			case "New session after" -> "Sessions you already have stay as they are.";

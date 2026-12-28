@@ -149,6 +149,10 @@
     "folded": false,
     "details": false
   },
+  "skills": {
+    "miningTotal": 622721426,
+    "coleweightList": false
+  },
   "calculator": {
     "typed": {
       "close_call": 0.0,
@@ -195,8 +199,5 @@
         "stat": "session_shafts"
       }
     ]
-  },
-  "skills": {
-    "miningTotal": 622721426
   }
 }

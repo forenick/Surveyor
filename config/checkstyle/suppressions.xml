@@ -14,11 +14,11 @@
 	<suppress checks="CyclomaticComplexity" files="detection[\\/]ChatParser\.java$" message="Complexity is 34\b"/>
 	<suppress checks="CyclomaticComplexity" files="hud[\\/]HudBoxText\.java$" message="Complexity is 24\b"/>
 	<suppress checks="CyclomaticComplexity" files="hud[\\/]HudBoxText\.java$" message="Complexity is 31\b"/>
-	<suppress checks="MethodLength" files="hud[\\/]HudExamples\.java$" message="data length is 96 lines\b"/>
+	<suppress checks="MethodLength" files="hud[\\/]HudExamples\.java$" message="data length is 90 lines\b"/>
 	<suppress checks="CyclomaticComplexity" files="hud[\\/]HudExpr\.java$" message="Complexity is 23\b"/>
 	<suppress checks="CyclomaticComplexity" files="hud[\\/]HudRepair\.java$" message="Complexity is 29\b"/>
 	<suppress checks="CyclomaticComplexity" files="hud[\\/]HudRules\.java$" message="Complexity is 22\b"/>
-	<suppress checks="MethodLength" files="hud[\\/]HudValue\.java$" message="description length is 84 lines\b"/>
+	<suppress checks="MethodLength" files="hud[\\/]HudValue\.java$" message="description length is 82 lines\b"/>
 	<suppress checks="CyclomaticComplexity" files="hud[\\/]LiveHud\.java$" message="Complexity is 36\b"/>
 	<suppress checks="MethodLength" files="hud[\\/]LiveHud\.java$" message="onTick length is 117 lines\b"/>
 	<suppress checks="CyclomaticComplexity" files="journal[\\/]SessionBook\.java$" message="Complexity is 22\b"/>

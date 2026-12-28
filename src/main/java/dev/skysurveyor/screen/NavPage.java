@@ -5,13 +5,13 @@ import java.util.List;
 import dev.skysurveyor.progression.HotmPlans;
 
 enum NavPage {
-	SESSIONS("Sessions"), STATS("Stats"), CALCULATOR("Calculator"), UPGRADES("Upgrades"), HOTM("HOTM"), CHANGELOG("Changelog"), EDIT_HUD("Edit HUD"),
+	SESSIONS("Sessions"), STATS("Stats"), CALCULATOR("Calculator"), UPGRADES("Upgrades"), HOTM("HOTM"), PLAYERS("Players"), CHANGELOG("Changelog"), EDIT_HUD("Edit HUD"),
 	SETTINGS("Settings");
 
 	record Group(String title, List<NavPage> pages) {
 	}
 
-	static final List<Group> GROUPS = List.of(new Group("Track", List.of(SESSIONS, STATS)), new Group("Plan", plan()),
+	static final List<Group> GROUPS = List.of(new Group("Track", List.of(SESSIONS, STATS)), new Group("Plan", plan()), new Group("You", List.of(PLAYERS)),
 			new Group("Set up", List.of(CHANGELOG, EDIT_HUD, SETTINGS)));
 
 	final String label;

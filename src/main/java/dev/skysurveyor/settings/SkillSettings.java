@@ -2,13 +2,23 @@ package dev.skysurveyor.settings;
 
 import dev.skysurveyor.skills.SkillLevels;
 
+import static dev.skysurveyor.settings.Records.or;
 import static dev.skysurveyor.settings.Records.with;
 
-public record SkillSettings(Long miningXp, Long miningTotal) {
-	public static final SkillSettings DEFAULTS = new SkillSettings(null, null);
+public record SkillSettings(Long miningXp, Long miningTotal, Boolean coleweightList) {
+	public static final SkillSettings DEFAULTS = new SkillSettings(null, null, null);
 
 	public SkillSettings {
 		if (miningTotal != null && miningTotal < 0) miningTotal = null;
+		coleweightList = or(coleweightList, true);
+	}
+
+	public boolean isColeweightList() {
+		return coleweightList;
+	}
+
+	public SkillSettings withColeweightList(boolean value) {
+		return with(this, "coleweightList", value);
 	}
 
 	public Long total() {

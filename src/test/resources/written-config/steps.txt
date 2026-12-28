@@ -127,6 +127,8 @@ Mining / Block early entry flipped
   mining.blockEarlyEntry: true
 Mining / Mining level up flipped
   mining.levelUpAlert: false
+Mining / Coleweight leaderboard flipped
+  skills.coleweightList: false
 Mining / Swap drill alert flipped
   mining.swapDrillAlert: true
 Mining / Swap drill alert / At Cold highest

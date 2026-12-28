@@ -1,0 +1,63 @@
+package dev.skysurveyor.coleweight;
+
+import java.util.List;
+import java.util.Map;
+
+import com.google.gson.Gson;
+import org.junit.jupiter.api.Test;
+
+import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.MiningEntry;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class WeightsTest {
+	private static final Weights WEIGHTS = Weights.defaults();
+
+	private static JournalEntry shaft(String json) {
+		return new Gson().fromJson("{\"loots\":[]," + json + "}", JournalEntry.class);
+	}
+
+	private static MiningEntry mined(String item, long count) {
+		return new MiningEntry(1, 1, 1, Map.of(item, count), false, null);
+	}
+
+	@Test
+	void oneOfEachPart() {
+		assertEquals(1, WEIGHTS.xp(2_400_000), 1e-9);
+		assertEquals(1, WEIGHTS.outside(mined("Rough Jade Gemstone", 1_450_000)), 1e-9);
+		assertEquals(1, WEIGHTS.outside(mined("Flawed Jade Gemstone", 18_125)), 1e-9);
+		assertEquals(1, WEIGHTS.outside(mined("Glacite", 80_000)), 1e-9);
+		assertEquals(1, WEIGHTS.outside(mined("Enchanted Glacite", 500)), 1e-9);
+		assertEquals(576 / 2e6, WEIGHTS.outside(mined("Enchanted Hard Stone", 1)), 1e-9);
+		assertEquals(1, WEIGHTS.outside(mined("Lapis Lazuli", 1_000_000)), 1e-9);
+	}
+
+	@Test
+	void whatHasNoCostCountsForNothing() {
+		assertEquals(0, WEIGHTS.outside(mined("Titanium", 100_000)));
+		assertEquals(0, WEIGHTS.outside(mined("Concentrated Stone", 10)), "made in the sack, its Enchanted Hard Stone stays counted");
+	}
+
+	@Test
+	void aShaft() {
+		assertEquals(1 + 0.5, WEIGHTS.shaft(shaft("\"gems\":{\"gem\":\"Jade\",\"rough\":1449920,\"tailFlawed\":1},\"exitPowder\":350000")), 1e-9);
+		assertEquals(160 / 67_000.0, WEIGHTS.shaft(shaft("\"metal\":{\"metal\":\"Tungsten\",\"enchanted\":1}")), 1e-9);
+		assertEquals(0.5, WEIGHTS.shaft(shaft("\"otherDrops\":{\"Hard Stone\":1000000,\"Fine Onyx Gemstone\":10}")), 1e-9, "corpse gems aren't mined");
+		assertEquals(0, WEIGHTS.shaft(shaft("\"exitPowder\":0")), "an old shaft without gems, metal or drops");
+	}
+
+	@Test
+	void aSession() {
+		assertEquals(3, WEIGHTS.session(List.of(shaft("\"exitPowder\":700000")), List.of(mined("Umber", 65_000)), 2_400_000L), 1e-9);
+		assertEquals(0, WEIGHTS.session(List.of(), List.of(), null));
+	}
+
+	@Test
+	void newerCosts() {
+		Weights newer = Weights.of(Map.of("Gemstone", 2_900_000.0, "Glacite", 160_000.0));
+		assertEquals(0.5, newer.outside(mined("Rough Jade Gemstone", 1_450_000)), 1e-9);
+		assertEquals(0.5, newer.outside(mined("Enchanted Glacite", 500)), 1e-9);
+		assertEquals(1, newer.xp(2_400_000), 1e-9);
+	}
+}

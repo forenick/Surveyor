@@ -1,0 +1,79 @@
+package dev.skysurveyor.coleweight;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+
+// the leaderboard as our server passes it on, highest first
+public record WeightBoard(long at, Map<String, Double> costs, List<Row> rows) {
+	// since = when this weight was first on the list, what you mined after it isn't in it yet
+	public record Row(int place, String name, double weight, long since) {
+	}
+
+	static WeightBoard parse(String json) {
+		try {
+			JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+			Map<String, Double> costs = new HashMap<>();
+			for (Map.Entry<String, JsonElement> cost : root.getAsJsonObject("costs").entrySet()) {
+				if (cost.getValue().getAsDouble() > 0) costs.put(cost.getKey(), cost.getValue().getAsDouble());
+			}
+			List<Row> rows = new ArrayList<>();
+			for (JsonElement player : root.getAsJsonArray("players")) {
+				JsonArray row = player.getAsJsonArray();
+				rows.add(new Row(rows.size() + 1, row.get(0).getAsString(), row.get(1).getAsDouble(), row.get(2).getAsLong() * 1000));
+			}
+			if (rows.isEmpty()) throw new JsonParseException("no players");
+			return new WeightBoard(root.get("at").getAsLong(), Map.copyOf(costs), List.copyOf(rows));
+		} catch (IllegalStateException | NullPointerException | NumberFormatException | IndexOutOfBoundsException | UnsupportedOperationException e) {
+			throw new JsonParseException("not a leaderboard", e);
+		}
+	}
+
+	// the list with you on the place you have now, everyone below you moves down
+	public WeightBoard with(Standing you) {
+		if (you == null) return this;
+		List<Row> now = new ArrayList<>(rows);
+		now.removeIf(row -> row.name().equalsIgnoreCase(you.name()));
+		now.add(you.place() - 1, new Row(you.place(), you.name(), you.weight(), at));
+		for (int i = 0; i < now.size(); i++) {
+			Row row = now.get(i);
+			if (row.place() != i + 1) now.set(i, new Row(i + 1, row.name(), row.weight(), row.since()));
+		}
+		return new WeightBoard(at, costs, List.copyOf(now));
+	}
+
+	public Row find(String name) {
+		for (Row row : rows) if (row.name().equalsIgnoreCase(name)) return row;
+		return null;
+	}
+
+	public Row at(int place) {
+		return place < 1 || place > rows.size() ? null : rows.get(place - 1);
+	}
+
+	// where this player stands with a weight that's newer than the list
+	public int place(String name, double weight) {
+		int above = 0;
+		for (Row row : rows) {
+			if (row.weight() <= weight) break;
+			if (!row.name().equalsIgnoreCase(name)) above++;
+		}
+		return above + 1;
+	}
+
+	public Row next(String name, double weight) {
+		Row next = null;
+		for (Row row : rows) {
+			if (row.weight() <= weight) break;
+			if (!row.name().equalsIgnoreCase(name)) next = row;
+		}
+		return next;
+	}
+}

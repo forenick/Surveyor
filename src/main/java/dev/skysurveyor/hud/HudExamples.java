@@ -22,11 +22,10 @@ final class HudExamples {
 	}
 
 	static HudData data() {
-		SkillLevels.Level level = SkillLevels.of(622_721_426L);
 		HudData example = new HudData();
 		example.inShaft = true;
 		example.gemPrices = Map.of("JADE", 160_000.0, "ONYX", 168_000.0);
-		return example
+		return skills(example)
 				.put(HudValue.SESSION_SHAFTS, 6L)
 				.put(HudValue.PICKAXE_ABILITY, "Mining Speed Boost: 23s")
 				.put(HudValue.ABILITY_NAME, "Mining Speed Boost")
@@ -108,14 +107,25 @@ final class HudExamples {
 				.consumables(Map.of(Consumable.PRISTINE_POTATO, 2_532_000L, Consumable.FILET_O_FORTUNE, 2_528_000L,
 						Consumable.COLD_RESISTANCE, 1_814_000L, Consumable.FIESTA_FLASK, 712_000L))
 				.deployable(new DeployableTimers.Shown(Deployables.defaults().byName("Will-o'-wisp"), 252_000L, true))
+				.put(HudValue.FPS, 144L)
+				.put(HudValue.PING, 42L)
+				.put(HudValue.TPS, 19.9);
+	}
+
+	private static HudData skills(HudData example) {
+		SkillLevels.Level level = SkillLevels.of(622_721_426L);
+		return example
 				.put(HudValue.MINING_XP, Range.SESSION, 1_033_000L)
 				.put(HudValue.MINING_XP, Range.PER_HOUR, XP_PER_HOUR)
 				.put(HudValue.MINING_XP, Range.ALL_TIME, 1_404_000L)
 				.put(HudValue.MINING_LEVEL, level)
 				.put(HudValue.NEXT_LEVEL, HudData.nextLevelMillis(level, (double) XP_PER_HOUR))
-				.put(HudValue.FPS, 144L)
-				.put(HudValue.PING, 42L)
-				.put(HudValue.TPS, 19.9);
+				.put(HudValue.COLEWEIGHT, 2.4)
+				.put(HudValue.COLEWEIGHT, Range.PER_HOUR, 6.6)
+				.put(HudValue.COLEWEIGHT_TOTAL, 3_316.9)
+				.put(HudValue.COLEWEIGHT_PLACE, 1_206L)
+				.put(HudValue.COLEWEIGHT_NEXT, 0.7)
+				.put(HudValue.COLEWEIGHT_TIME, 382_000L);
 	}
 
 	private static DropList session(double times) {

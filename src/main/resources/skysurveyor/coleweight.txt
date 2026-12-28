@@ -1,0 +1,17 @@
+# name = amount for 1 Coleweight, the item it counts. from ninjune.dev/api/cwinfo, used until the server sends newer ones
+Mining Experience = 2400000
+Glacite Powder = 700000
+Gemstone = 1450000
+Mithril = 350000, Mithril
+Glacite = 80000, Glacite
+Tungsten = 67000, Tungsten
+Umber = 65000, Umber
+Hard Stone = 2000000, Hard Stone
+Cobblestone = 2000000, Cobblestone
+Coal = 850000, Coal
+Iron Ingot = 500000, Iron Ingot
+Gold Ingot = 1450000, Gold Ingot
+Lapis = 1000000, Lapis Lazuli
+Redstone = 1000000, Redstone Dust
+Diamond = 500000, Diamond
+Emerald = 600000, Emerald

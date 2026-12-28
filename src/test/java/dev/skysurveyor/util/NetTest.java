@@ -45,7 +45,7 @@ class NetTest {
 
 	@Test
 	void onlyTheseHosts() {
-		assertEquals(Set.of("api.hypixel.net", "api.eliteskyblock.com", "hysky.de", "raw.githubusercontent.com"), Net.HOSTS);
+		assertEquals(Set.of("api.hypixel.net", "api.eliteskyblock.com", "hysky.de", "raw.githubusercontent.com", "api.surveyormod.com"), Net.HOSTS);
 	}
 
 	@ParameterizedTest

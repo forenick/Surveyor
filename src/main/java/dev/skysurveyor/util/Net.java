@@ -18,7 +18,8 @@ import java.util.concurrent.TimeoutException;
 import java.util.zip.GZIPInputStream;
 
 public final class Net implements AutoCloseable {
-	static final Set<String> HOSTS = Set.of("api.hypixel.net", "api.eliteskyblock.com", "hysky.de", "raw.githubusercontent.com");
+	public static final String OWN_SERVER = "api.surveyormod.com";
+	static final Set<String> HOSTS = Set.of("api.hypixel.net", "api.eliteskyblock.com", "hysky.de", "raw.githubusercontent.com", OWN_SERVER);
 	static final int MAX_REDIRECTS = 3;
 	static final Duration WHOLE_DOWNLOAD = Duration.ofSeconds(60);
 	private static final Duration CONNECT = Duration.ofSeconds(10);

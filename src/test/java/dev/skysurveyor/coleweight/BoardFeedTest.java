@@ -1,0 +1,84 @@
+package dev.skysurveyor.coleweight;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class BoardFeedTest {
+	private static final long MINUTE = 60_000;
+	private static final long START = 100 * 60 * MINUTE;
+
+	@TempDir
+	Path folder;
+	private int asked;
+	private String answer;
+
+	private BoardFeed feed() {
+		return new BoardFeed(() -> {
+			asked++;
+			if (answer == null) throw new IOException("offline");
+			return answer;
+		}, folder.resolve(BoardFeed.CACHE), Runnable::run);
+	}
+
+	private static String madeAt(long at) {
+		return WeightBoardTest.JSON.replace("\"at\":5000", "\"at\":" + at);
+	}
+
+	@Test
+	void onceAnHour() {
+		answer = madeAt(START - 20 * MINUTE);
+		BoardFeed feed = feed();
+		assertNull(feed.board());
+		for (int minute = 0; minute < 40; minute++) feed.wanted(START + minute * MINUTE);
+		assertEquals(1, asked);
+		feed.wanted(START + 40 * MINUTE);
+		assertEquals(2, asked, "the list is an hour old");
+		feed.wanted(START + 41 * MINUTE);
+		assertEquals(2, asked, "the server still has the old one, not every tick");
+	}
+
+	@Test
+	void theFileSavesADownload() {
+		answer = madeAt(START);
+		feed().wanted(START);
+		BoardFeed next = feed();
+		next.wanted(START + MINUTE);
+		assertNotNull(next.board());
+		assertEquals(1, asked);
+	}
+
+	@Test
+	void offlineKeepsTheOldList() throws IOException {
+		Files.writeString(folder.resolve(BoardFeed.CACHE), madeAt(START - 300 * MINUTE));
+		BoardFeed feed = feed();
+		feed.wanted(START);
+		assertTrue(feed.failed());
+		assertNotNull(feed.board());
+		feed.wanted(START + 1000);
+		assertEquals(1, asked, "waits before it asks again");
+		answer = madeAt(START);
+		feed.wanted(START + 2 * MINUTE);
+		assertFalse(feed.failed());
+		assertEquals(START, feed.board().at());
+	}
+
+	@Test
+	void anErrorPageOrABrokenFile() throws IOException {
+		Files.writeString(folder.resolve(BoardFeed.CACHE), "{\"at\":");
+		answer = "<html>";
+		BoardFeed feed = feed();
+		feed.wanted(START);
+		assertNull(feed.board());
+		assertTrue(feed.failed());
+	}
+}

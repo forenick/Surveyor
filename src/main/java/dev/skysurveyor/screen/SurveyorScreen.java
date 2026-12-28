@@ -66,6 +66,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		pages.put(NavPage.CALCULATOR, new CalculatorPage(this));
 		pages.put(NavPage.UPGRADES, new UpgradesPage(this));
 		pages.put(NavPage.HOTM, new HotmPage(this));
+		pages.put(NavPage.PLAYERS, new PlayersPage(this));
 		pages.put(NavPage.CHANGELOG, new ChangelogPage(this));
 		pages.put(NavPage.SETTINGS, settings);
 	}

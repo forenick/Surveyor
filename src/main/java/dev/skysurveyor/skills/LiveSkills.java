@@ -87,6 +87,10 @@ public final class LiveSkills {
 		return xp.allTime();
 	}
 
+	public long since(long at) {
+		return xp.since(at);
+	}
+
 	public Long shaft(long enteredAt) {
 		return xp.shaft(enteredAt);
 	}

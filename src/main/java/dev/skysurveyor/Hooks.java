@@ -127,6 +127,7 @@ final class Hooks {
 		SETTINGS.tidyCalculator(calculator -> LIVE_JOURNAL.shaftsAllRead() ? calculator.withKnown(JOURNAL.allEntries()) : calculator);
 		MONEY.start(folder, version(), () -> ProgressionList.iconIds(Upgrades.current()));
 		SKILLS.start(folder, IO);
+		COLEWEIGHT.start(folder, version());
 		IO.execute(() -> AUTO_RECORD.deleteOld(DataFolder.logs(folder)));
 		PATTERNS.start(folder);
 		IO.execute(() -> Guard.run("crash pickup", () -> {

@@ -1,0 +1,265 @@
+package dev.skysurveyor.screen;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Stream;
+
+import io.wispforest.owo.ui.component.TextBoxComponent;
+import io.wispforest.owo.ui.component.UIComponents;
+import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.container.UIContainers;
+import io.wispforest.owo.ui.core.HorizontalAlignment;
+import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.UIComponent;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.network.chat.Component;
+
+import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.coleweight.LiveColeweight;
+import dev.skysurveyor.coleweight.Standing;
+import dev.skysurveyor.coleweight.WeightBoard;
+import dev.skysurveyor.coleweight.WeightBoard.Row;
+import dev.skysurveyor.util.Format;
+
+import static dev.skysurveyor.screen.ScreenParts.label;
+
+// the Coleweight leaderboard, with you on the place you have now
+final class PlayersPage implements Page {
+	// owo lays out every row of a list, 5,000 of them would take too long
+	private static final int TOP = 200;
+	private static final int AROUND = 50;
+	private static final int SEARCH = 130;
+	private static final int MIDDLE_ROWS = 4;
+	private static final String YOU = "§b";
+	private static final ListTable.Column PLACE = new ListTable.Column("place", "#", true, 0, 0);
+	private static final ListTable.Column NAME = new ListTable.Column("name", "Player", false, 1, 0);
+	private static final ListTable.Column WEIGHT = new ListTable.Column("weight", "Coleweight", true, 0, 0);
+	private static final ListTable.Column TO_PASS = new ListTable.Column("pass", "To pass", true, 0, 1);
+	private static final ListTable.Column TIME = new ListTable.Column("time", "At your pace", true, 0, 2);
+
+	private final PageHost host;
+	private final LiveColeweight coleweight = Surveyor.COLEWEIGHT;
+	private final Font font = Minecraft.getInstance().font;
+	private WeightBoard source;
+	private boolean failed;
+	private WeightBoard board;
+	private Standing you;
+	private boolean around;
+	private boolean reveal;
+	private String query = "";
+	private String pointed;
+	private Metrics look;
+	private int width;
+	private TextBoxComponent search;
+	private FlowLayout table;
+
+	PlayersPage(PageHost host) {
+		this.host = host;
+	}
+
+	@Override
+	public void beforeBuild() {
+		coleweight.wanted();
+		source = coleweight.board();
+		failed = coleweight.failed();
+		you = coleweight.standing();
+		board = source == null ? null : source.with(you);
+		if (you == null) around = false;
+		search = null;
+	}
+
+	private Row shown() {
+		Row row = pointed == null ? null : board.find(pointed);
+		return row != null || you == null ? row : board.at(you.place());
+	}
+
+	private boolean isYou(Row row) {
+		return you != null && row.place() == you.place();
+	}
+
+	@Override
+	public Answer answer() {
+		if (board == null) return null;
+		Row row = shown();
+		Double pace = coleweight.pace();
+		if (row == null) return new Answer(YOU + coleweight.name(), "", "", "§7Not in the top " + Format.number(board.rows().size()), "");
+		boolean own = isYou(row);
+		String side = "§7" + PlayersText.place(row.place());
+		String line = own && pace != null ? "§f" + PlayersText.perHour(pace) : "";
+		return new Answer((own ? YOU : "§f") + row.name(), side, "§f" + PlayersText.weight(row.weight()), line, "");
+	}
+
+	@Override
+	public void bar(ViewBar bar) {
+		if (board == null) return;
+		if (you != null) bar.views(List.of("Top", "Around you"), around ? 1 : 0, at -> {
+			around = at == 1;
+			reveal = around;
+			query = "";
+			pointed = null;
+			host.rebuild(false);
+		});
+		search = UIComponents.textBox(Sizing.fixed(SEARCH));
+		search.verticalSizing(Sizing.fixed(Parts.SQUARE));
+		search.setMaxLength(16);
+		search.text(query);
+		search.setHint(Component.literal("Player name").setStyle(EditBox.SEARCH_HINT_STYLE));
+		bar.right(search);
+	}
+
+	@Override
+	public UIComponent list(Metrics look, int width, int height) {
+		this.look = look;
+		this.width = width;
+		if (board == null) return nothing();
+		table = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
+		fill();
+		FlowLayout page = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
+		page.child(table);
+		FlowLayout credit = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		credit.horizontalAlignment(HorizontalAlignment.RIGHT);
+		credit.margins(Insets.top(look.pad() / 2));
+		page.child(credit.child(label("§7From ninjune.dev")));
+		return page;
+	}
+
+	private UIComponent nothing() {
+		if (coleweight.on()) return Parts.message(failed ? "§7Couldn't get the leaderboard" : "§7Getting the leaderboard...");
+		FlowLayout off = Parts.message("§7The leaderboard is off");
+		off.child(Parts.button("Turn on", () -> {
+			Surveyor.SETTINGS.change(s -> s.withSkills(s.skills().withColeweightList(true)));
+			host.rebuild(false);
+		}));
+		return off;
+	}
+
+	private List<Row> rows() {
+		Stream<Row> rows = board.rows().stream();
+		if (!query.isEmpty()) rows = rows.filter(row -> row.name().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)));
+		else if (around) return rows.filter(row -> Math.abs(row.place() - you.place()) <= AROUND).toList();
+		return rows.limit(TOP).toList();
+	}
+
+	private String text(ListTable.Column column, Row row) {
+		boolean above = you != null && row.place() < you.place();
+		return switch (column.key()) {
+			case "place" -> "§7" + Format.number(row.place());
+			case "name" -> (isYou(row) ? YOU : "§f") + row.name();
+			case "weight" -> "§f" + PlayersText.weight(row.weight());
+			case "pass" -> above ? "§7" + PlayersText.weight(row.weight() - you.weight()) : "";
+			default -> above ? "§7" + PlayersText.time(you.millisTo(row.weight())) : "";
+		};
+	}
+
+	private void fill() {
+		table.clearChildren();
+		List<Row> rows = rows();
+		if (rows.isEmpty()) {
+			table.child(Parts.message("§7Nobody by that name in the top " + Format.number(board.rows().size())));
+			return;
+		}
+		boolean pinned = you != null && rows.stream().noneMatch(this::isYou);
+		Row own = you == null ? null : board.at(you.place());
+		List<ListTable.Column> columns = new ArrayList<>(List.of(PLACE, NAME, WEIGHT));
+		if (you != null) columns.addAll(List.of(TO_PASS, TIME));
+		int[] content = new int[columns.size()];
+		for (int c = 0; c < content.length; c++) {
+			ListTable.Column column = columns.get(c);
+			content[c] = Stream.concat(rows.stream(), Stream.ofNullable(own)).mapToInt(row -> font.width(text(column, row))).max().orElse(0);
+		}
+		ListTable cells = new ListTable(look, ListTable.fit(font, look, columns, content, width - KeptScroll.GUTTER));
+		FlowLayout body = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		body.padding(Insets.right(KeptScroll.GUTTER));
+		for (Row row : rows) body.child(view(cells, columns, row));
+		KeptScroll scroll = host.scroll(Sizing.fill(100), Sizing.expand(), body);
+		scroll.tag("players");
+		table.child(cells.titles()).child(scroll);
+		if (reveal) {
+			int top = Math.max(0, rows.indexOf(own)) * look.row();
+			scroll.reveal(top, top + look.row(), MIDDLE_ROWS * look.row());
+		}
+		reveal = false;
+		if (!pinned) return;
+		FlowLayout foot = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		foot.padding(Insets.right(KeptScroll.GUTTER));
+		foot.margins(Insets.top(look.pad() / 2));
+		table.child(foot.child(view(cells, columns, own)));
+	}
+
+	private ListRow view(ListTable cells, List<ListTable.Column> columns, Row row) {
+		ListRow view = new ListRow(look.row(), () -> row.name().equals(pointed) || pointed == null && isYou(row), () -> {
+			pointed = row.name();
+			host.answerChanged();
+		});
+		if (isYou(row)) view.surface(Parts.picked(true, true));
+		for (ListTable.Column column : columns) if (cells.has(column)) view.child(cells.text(column, text(column, row)));
+		return view;
+	}
+
+	@Override
+	public List<FlowLayout> details(Metrics look, int width) {
+		if (board == null) return List.of();
+		Row row = shown();
+		if (row == null) {
+			Row last = board.rows().getLast();
+			return List.of(Parts.part(Parts.section("To get in"), Parts.value(look, "Coleweight", "§f" + PlayersText.weight(last.weight()))));
+		}
+		if (you == null) return List.of();
+		if (isYou(row)) {
+			if (you.place() == 1) return List.of();
+			FlowLayout next = Parts.part(Parts.section("Next"));
+			for (PlayersText.Mark mark : PlayersText.marks(board, you.place())) {
+				double target = mark.row().weight();
+				next.child(Parts.value(look, mark.name(), "§f" + PlayersText.weight(target - you.weight()) + " §7" + PlayersText.time(you.millisTo(target))));
+			}
+			return List.of(next);
+		}
+		double apart = row.weight() - you.weight();
+		if (row.place() > you.place()) return List.of(Parts.part(Parts.section("Behind you"), Parts.value(look, "Coleweight", "§f" + PlayersText.weight(-apart))));
+		return List.of(Parts.part(Parts.section("To pass"), Parts.value(look, "Coleweight", "§f" + PlayersText.weight(apart)),
+				Parts.value(look, "At your pace", "§f" + PlayersText.time(you.millisTo(row.weight())))));
+	}
+
+	@Override
+	public List<Help> help() {
+		return List.of(new Help("Coleweight", "all you ever mined"), new Help("Your total", "ninjune.dev plus mined since"),
+				new Help("Your pace", "your last 5 sessions"));
+	}
+
+	@Override
+	public void tick() {
+		coleweight.wanted();
+		if (search == null || search.getValue().strip().equals(query)) return;
+		query = search.getValue().strip();
+		pointed = null;
+		fill();
+		List<Row> found = query.isEmpty() ? List.of() : rows();
+		if (!found.isEmpty()) pointed = found.getFirst().name();
+		host.answerChanged();
+	}
+
+	@Override
+	public boolean stale() {
+		return coleweight.board() != source || coleweight.failed() != failed || !PlayersText.same(coleweight.standing(), you);
+	}
+
+	@Override
+	public boolean stepBack() {
+		if (query.isEmpty()) return false;
+		query = "";
+		pointed = null;
+		host.rebuild(false);
+		return true;
+	}
+
+	@Override
+	public void leave() {
+		query = "";
+		pointed = null;
+		around = false;
+	}
+}

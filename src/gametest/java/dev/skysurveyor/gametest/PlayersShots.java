@@ -1,0 +1,107 @@
+package dev.skysurveyor.gametest;
+
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import io.wispforest.owo.ui.component.TextBoxComponent;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+
+import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.coleweight.WeightBoard;
+import dev.skysurveyor.hud.HudLayout;
+
+import static dev.skysurveyor.gametest.ShotKit.*;
+
+final class PlayersShots {
+	private static final int PLAYERS = 5_000;
+	private static final int YOURS = 1_206;
+	private static final String[] NAMES = {"Quartzel", "IceVein", "Tungstona", "Parka_Pete", "kai_mines", "Topaz_Toad61", "WWWWWWWWWWWWWWWW"};
+
+	static void perScale(ClientGameTestContext context, int scale) {
+		openJournal(context);
+		list(context, null);
+		clickButton(context, "Players");
+		shot(context, "players-none-scale" + scale);
+		list(context, board(null));
+		shot(context, "players-not-listed-scale" + scale);
+		list(context, board(context.computeOnClient(mc -> mc.getUser().getName())));
+		shot(context, "players-scale" + scale);
+		if (has(context, button("Details"))) {
+			clickButton(context, "Details");
+			shot(context, "players-details-scale" + scale);
+			clickButton(context, "Details");
+		}
+		hoverLabel(context, "Tungstona");
+		context.takeScreenshot("players-pointed-scale" + scale);
+		parkCursor(context);
+		clickButton(context, "Around you");
+		shot(context, "players-around-scale" + scale);
+		click(context, first(TextBoxComponent.class), "search");
+		context.getInput().typeChars("toad61_12");
+		context.waitTicks(5);
+		shot(context, "players-found-scale" + scale);
+		context.getInput().typeChars("zz");
+		context.waitTicks(5);
+		context.takeScreenshot("players-nobody-scale" + scale);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(5);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withSkills(s.skills().withColeweightList(false))));
+		context.waitTicks(10);
+		shot(context, "players-off-scale" + scale);
+		clickButton(context, "Turn on");
+		shot(context, "players-on-again-scale" + scale);
+		openSettings(context, "Coleweight leaderboard");
+		shot(context, "settings-coleweight-scale" + scale);
+		hud(context, scale);
+		list(context, null);
+		context.setScreen(() -> null);
+	}
+
+	private static void hud(ClientGameTestContext context, int scale) {
+		String before = context.computeOnClient(mc -> Surveyor.HUD.layout().toJson());
+		context.runOnClient(mc -> {
+			HudLayout layout = HudLayout.fromJson(before);
+			layout.boxes.add(HudLayout.presets().getLast().box().get());
+			Surveyor.HUD.setLayout(layout);
+		});
+		openHudEditor(context);
+		context.takeScreenshot("hud-coleweight-editor-scale" + scale);
+		context.setScreen(() -> null);
+		place(context, true, false);
+		context.waitTicks(20);
+		context.takeScreenshot("hud-coleweight-scale" + scale);
+		place(context, null, null);
+		context.runOnClient(mc -> Surveyor.HUD.setLayout(HudLayout.fromJson(before)));
+	}
+
+	private static WeightBoard board(String you) {
+		List<WeightBoard.Row> rows = new ArrayList<>();
+		for (int i = 1; i <= PLAYERS; i++) {
+			String name = i <= NAMES.length ? NAMES[i - 1] : NAMES[i % 6] + "_" + i;
+			rows.add(new WeightBoard.Row(i, i == YOURS && you != null ? you : name, 37_045.1 / Math.pow(i, 0.36), System.currentTimeMillis()));
+		}
+		return new WeightBoard(System.currentTimeMillis(), Map.of(), rows);
+	}
+
+	private static void list(ClientGameTestContext context, WeightBoard board) {
+		context.runOnClient(mc -> {
+			try {
+				Field feed = Surveyor.COLEWEIGHT.getClass().getDeclaredField("feed");
+				feed.setAccessible(true);
+				Object live = feed.get(Surveyor.COLEWEIGHT);
+				Field nextAt = live.getClass().getDeclaredField("nextAt");
+				nextAt.setAccessible(true);
+				nextAt.set(live, Long.MAX_VALUE);
+				Field list = live.getClass().getDeclaredField("board");
+				list.setAccessible(true);
+				list.set(live, board);
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+		});
+		context.waitTicks(10);
+	}
+}
