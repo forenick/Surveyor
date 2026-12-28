@@ -13,6 +13,8 @@ import com.google.gson.JsonParser;
 
 // the leaderboard as our server passes it on, highest first
 public record WeightBoard(long at, Map<String, Double> costs, List<Row> rows) {
+	public static final List<Integer> GOALS = List.of(2_500, 1_000, 500, 250, 100, 50, 25, 10, 5, 1);
+
 	// since = when this weight was first on the list, what you mined after it isn't in it yet
 	public record Row(int place, String name, double weight, long since) {
 	}
@@ -31,7 +33,7 @@ public record WeightBoard(long at, Map<String, Double> costs, List<Row> rows) {
 			}
 			if (rows.isEmpty()) throw new JsonParseException("no players");
 			return new WeightBoard(root.get("at").getAsLong(), Map.copyOf(costs), List.copyOf(rows));
-		} catch (IllegalStateException | NullPointerException | NumberFormatException | IndexOutOfBoundsException | UnsupportedOperationException e) {
+		} catch (IllegalStateException | NullPointerException | NumberFormatException | ClassCastException | IndexOutOfBoundsException | UnsupportedOperationException e) {
 			throw new JsonParseException("not a leaderboard", e);
 		}
 	}
@@ -66,6 +68,12 @@ public record WeightBoard(long at, Map<String, Double> costs, List<Row> rows) {
 			if (!row.name().equalsIgnoreCase(name)) above++;
 		}
 		return above + 1;
+	}
+
+	// the first round place past the next one, null = none left. first place is no round one
+	public Row goal(int place) {
+		for (int goal : GOALS) if (goal > 1 && goal < place - 1) return at(goal);
+		return null;
 	}
 
 	public Row next(String name, double weight) {

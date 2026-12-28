@@ -31,11 +31,14 @@ class WeightsTest {
 		assertEquals(1, WEIGHTS.outside(mined("Enchanted Glacite", 500)), 1e-9);
 		assertEquals(576 / 2e6, WEIGHTS.outside(mined("Enchanted Hard Stone", 1)), 1e-9);
 		assertEquals(1, WEIGHTS.outside(mined("Lapis Lazuli", 1_000_000)), 1e-9);
+		assertEquals(1, WEIGHTS.outside(mined("Copper Ingot", 850_000)), 1e-9);
+		assertEquals(1, WEIGHTS.outside(mined("Nether Quartz", 600_000)), 1e-9);
 	}
 
 	@Test
 	void whatHasNoCostCountsForNothing() {
 		assertEquals(0, WEIGHTS.outside(mined("Titanium", 100_000)));
+		assertEquals(0, WEIGHTS.outside(mined("Enchanted Copper Ingot", 10)), "the Sacks message has its Copper Ingots too");
 		assertEquals(0, WEIGHTS.outside(mined("Concentrated Stone", 10)), "made in the sack, its Enchanted Hard Stone stays counted");
 	}
 
@@ -69,5 +72,6 @@ class WeightsTest {
 		assertEquals(0.5, newer.outside(mined("Rough Jade Gemstone", 1_450_000)), 1e-9);
 		assertEquals(0.5, newer.outside(mined("Enchanted Glacite", 500)), 1e-9);
 		assertEquals(1, newer.xp(2_400_000), 1e-9);
+		assertEquals(1, new Weights(Map.of("Titanium", 1_000.0)).outside(mined("Titanium", 1_000)), 1e-9, "a new collection");
 	}
 }

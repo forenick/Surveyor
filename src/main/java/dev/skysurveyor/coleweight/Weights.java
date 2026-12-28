@@ -27,21 +27,24 @@ public final class Weights {
 
 	Weights(Map<String, Double> newer) {
 		Map<String, Double> costs = new HashMap<>();
+		Map<String, String> items = new HashMap<>();
 		for (String line : LINES) {
 			int eq = line.indexOf('=');
 			if (eq < 0 || line.startsWith("#")) continue;
 			String name = line.substring(0, eq).strip();
 			String[] parts = line.substring(eq + 1).split(",");
-			double cost = newer.getOrDefault(name, Double.valueOf(parts[0].strip()));
-			costs.put(name, cost);
-			if (parts.length > 1) addItem(parts[1].strip(), 1 / cost);
+			costs.put(name, Double.valueOf(parts[0].strip()));
+			if (parts.length > 1) items.put(name, parts[1].strip());
 		}
+		costs.putAll(newer);
+		costs.forEach((name, cost) -> addItem(items.getOrDefault(name, name), 1 / cost));
 		perXp = 1 / costs.get(XP);
 		perPowder = 1 / costs.get(POWDER);
 		// unconfirmed: that the Gemstone collection counts a Flawed as 80 Rough and a Fine as 6,400
 		perFine = GemYield.countPerFine("Rough") / costs.get(GEMS);
 	}
 
+	// an enchanted one without a step on the ladder counts for nothing: its raw ones are in the entry too
 	private void addItem(String item, double weight) {
 		perItem.put(item, weight);
 		Ladder.Step step = Ladder.compactsInto(item);

@@ -82,7 +82,10 @@ public enum HudValue {
 	COLEWEIGHT_TOTAL("coleweight_total", "Coleweight total", Group.SKILLS, Kind.DECIMAL, "Total Coleweight: "),
 	COLEWEIGHT_PLACE("coleweight_place", "Coleweight place", Group.SKILLS, Kind.INTEGER, "Place: "),
 	COLEWEIGHT_NEXT("coleweight_next", "Coleweight to next place", Group.SKILLS, Kind.DECIMAL, "Next place: "),
-	COLEWEIGHT_TIME("coleweight_time", "Next place in", Group.SKILLS, Kind.TIME, "Next place in: ");
+	COLEWEIGHT_TIME("coleweight_time", "Next place in", Group.SKILLS, Kind.TIME, "Next place in: "),
+	COLEWEIGHT_GOAL("coleweight_goal", "Coleweight to round place", Group.SKILLS, Kind.DECIMAL, "Round place: "),
+	COLEWEIGHT_GOAL_PLACE("coleweight_goal_place", "Next round place", Group.SKILLS, Kind.INTEGER, "Round place: #"),
+	COLEWEIGHT_GOAL_TIME("coleweight_goal_time", "Round place in", Group.SKILLS, Kind.TIME, "Round place in: ");
 
 	public enum Group {
 		SPAWN("Spawn"),
@@ -191,7 +194,8 @@ public enum HudValue {
 				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_NAME, SHAFT_TYPE,
 				SHAFT_TIME, SHAFT_CORPSES, CORPSES_LEFT, CORPSE_COUNT, CORPSE_LIST, MAYHEM, SHAFT_EVENT, FIESTA, FOSSIL, GEM_PRICE, SHAFT_COLD, SHAFT_CAMPFIRES,
 				FREEZE_IN, SHAFT_GAIN, VERDICT, CAMPFIRE_GAIN, KEY_CORPSES, CLOSE_CALL, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, GOAL, GOAL_LEFT, GOAL_TIME, PRISTINE_POTATO, FILET_O_FORTUNE,
-				COLD_RESISTANCE, FIESTA_FLASK, DEPLOYABLE, MINING_XP, MINING_LEVEL, NEXT_LEVEL, COLEWEIGHT, COLEWEIGHT_TOTAL, COLEWEIGHT_PLACE, COLEWEIGHT_NEXT, COLEWEIGHT_TIME, SESSION_TIME,
+				COLD_RESISTANCE, FIESTA_FLASK, DEPLOYABLE, MINING_XP, MINING_LEVEL, NEXT_LEVEL, COLEWEIGHT, COLEWEIGHT_TOTAL, COLEWEIGHT_PLACE, COLEWEIGHT_NEXT, COLEWEIGHT_TIME, COLEWEIGHT_GOAL, COLEWEIGHT_GOAL_PLACE,
+				COLEWEIGHT_GOAL_TIME, SESSION_TIME,
 				PERSONAL_BEST, FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION, GAP);
 
 		private static List<String> shafts() {
@@ -394,7 +398,7 @@ public enum HudValue {
 	public int defaultFormat() {
 		if (this == SHAFT_COOLDOWN) return 2;
 		if (this == MINING_XP || this == NEXT_LEVEL) return 1;
-		return consumable() != null || this == GOAL_TIME || this == COLEWEIGHT_TIME ? 3 : 0;
+		return consumable() != null || this == GOAL_TIME ? 3 : 0;
 	}
 
 	public Consumable consumable() {
@@ -408,7 +412,7 @@ public enum HudValue {
 	}
 
 	public boolean hidesWhenOff() {
-		return consumable() != null || ability() || this == DEPLOYABLE || this == PORTAL_LEFT || this == SHAFT_COOLDOWN;
+		return consumable() != null || ability() || this == DEPLOYABLE || this == PORTAL_LEFT || this == SHAFT_COOLDOWN || standing();
 	}
 
 	public boolean followsShaft(Range range) {
@@ -416,7 +420,7 @@ public enum HudValue {
 	}
 
 	public boolean hasFormatChoice() {
-		return this != SHAFT_CAMPFIRES && this != CORPSES_LEFT && this != CORPSE_COUNT && this != FPS && this != PING && this != SHAFTS_TODAY && this != EFFICIENCY;
+		return this != SHAFT_CAMPFIRES && this != CORPSES_LEFT && this != CORPSE_COUNT && this != FPS && this != PING && this != SHAFTS_TODAY && this != EFFICIENCY && !estimate();
 	}
 
 	public Target target() {
@@ -525,7 +529,7 @@ public enum HudValue {
 			case SINCE_LAST_SHAFT -> "Time since you left your last shaft. - while you're in one.";
 			case PORTAL_LEFT -> "Time until your shaft portal despawns, 30 s after it spawns. Hidden while you have none.";
 			case SHAFT_COOLDOWN -> "Time until you can enter a shaft again, from your last entry. Hidden when it's over.";
-			case MINING_XP, MINING_LEVEL, NEXT_LEVEL, COLEWEIGHT, COLEWEIGHT_TOTAL, COLEWEIGHT_PLACE, COLEWEIGHT_NEXT, COLEWEIGHT_TIME -> skillDescription();
+			case MINING_XP, MINING_LEVEL, NEXT_LEVEL, COLEWEIGHT, COLEWEIGHT_TOTAL, COLEWEIGHT_PLACE, COLEWEIGHT_NEXT, COLEWEIGHT_TIME, COLEWEIGHT_GOAL, COLEWEIGHT_GOAL_PLACE, COLEWEIGHT_GOAL_TIME -> skillDescription();
 			case CORPSES_LOOTED -> "Corpses you looted of one type, like Lapis.";
 			case SESSION_TIME -> "How long this session has been going, paused time left out.";
 			case SHAFTS_TODAY -> "Shafts you finished today.";
@@ -594,10 +598,13 @@ public enum HudValue {
 			case MINING_LEVEL -> "Your Mining level from the action bar. Past 60 by SkyHanni's overflow rule.";
 			case NEXT_LEVEL -> "Time to your next Mining level at this session's XP per hour.";
 			case COLEWEIGHT -> "Coleweight from what you mined, Mining XP and shaft powder. Powder from mining isn't counted.";
-			case COLEWEIGHT_TOTAL -> "Your Coleweight on ninjune.dev plus what you mined since. - outside its top 5,000.";
+			case COLEWEIGHT_TOTAL -> "Your Coleweight on ninjune.dev plus what you mined since. Hidden while you're not on its list.";
 			case COLEWEIGHT_PLACE -> "Your place on ninjune.dev's leaderboard with what you mined since.";
 			case COLEWEIGHT_NEXT -> "Coleweight you need for the next place.";
 			case COLEWEIGHT_TIME -> "Time to the next place at the pace of your last 5 sessions.";
+			case COLEWEIGHT_GOAL -> "Coleweight you need for the next round place, like the top 1,000.";
+			case COLEWEIGHT_GOAL_PLACE -> "The next round place, like the top 1,000.";
+			case COLEWEIGHT_GOAL_TIME -> "Time to the next round place at the pace of your last 5 sessions.";
 			default -> "";
 		};
 	}
@@ -616,7 +623,13 @@ public enum HudValue {
 
 	// needs the leaderboard, so a line with one of these makes the mod ask for it
 	boolean standing() {
-		return this == COLEWEIGHT_TOTAL || this == COLEWEIGHT_PLACE || this == COLEWEIGHT_NEXT || this == COLEWEIGHT_TIME;
+		return this == COLEWEIGHT_TOTAL || this == COLEWEIGHT_PLACE || this == COLEWEIGHT_NEXT || this == COLEWEIGHT_TIME
+				|| this == COLEWEIGHT_GOAL || this == COLEWEIGHT_GOAL_PLACE || this == COLEWEIGHT_GOAL_TIME;
+	}
+
+	// seconds would say more than a pace over a few sessions knows
+	boolean estimate() {
+		return this == COLEWEIGHT_TIME || this == COLEWEIGHT_GOAL_TIME;
 	}
 
 	public boolean ability() {

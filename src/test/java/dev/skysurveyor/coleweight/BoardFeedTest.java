@@ -39,12 +39,30 @@ class BoardFeedTest {
 		answer = madeAt(START - 20 * MINUTE);
 		BoardFeed feed = feed();
 		assertNull(feed.board());
-		for (int minute = 0; minute < 40; minute++) feed.wanted(START + minute * MINUTE);
+		for (int minute = 0; minute < 46; minute++) feed.wanted(START + minute * MINUTE);
 		assertEquals(1, asked);
-		feed.wanted(START + 40 * MINUTE);
-		assertEquals(2, asked, "the list is an hour old");
-		feed.wanted(START + 41 * MINUTE);
-		assertEquals(2, asked, "the server still has the old one, not every tick");
+		answer = madeAt(START + 40 * MINUTE);
+		for (int minute = 46; minute < 106; minute++) feed.wanted(START + minute * MINUTE);
+		assertEquals(2, asked, "6 minutes after the server has a new list");
+	}
+
+	@Test
+	void theSameListAgain() {
+		answer = madeAt(START - 300 * MINUTE);
+		BoardFeed feed = feed();
+		feed.wanted(START);
+		for (int minute = 10; minute < 70; minute++) feed.wanted(START + minute * MINUTE);
+		assertEquals(2, asked, "the server can't reach ninjune.dev either");
+	}
+
+	@Test
+	void anErrorNobodyThoughtOf() {
+		BoardFeed feed = new BoardFeed(() -> {
+			asked++;
+			throw new IllegalArgumentException();
+		}, folder.resolve(BoardFeed.CACHE), Runnable::run);
+		for (int second = 0; second < 60; second++) feed.wanted(START + second * 1000);
+		assertEquals(1, asked);
 	}
 
 	@Test

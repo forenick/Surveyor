@@ -4,9 +4,11 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.JournalStats;
@@ -109,10 +111,31 @@ public final class LiveColeweight {
 		if (row == null) return null;
 		Weights by = weights();
 		long since = row.since();
-		double mined = gainedKept.get(() -> by.since(since, journal.allEntries(), journal.allMining()), by, since, journal.entryCount(), journal.miningCount(), journal.views());
+		double mined = gainedKept.get(() -> mined(since), by, since, journal.entryCount(), journal.miningCount(), journal.elsewhere().size(), journal.views());
 		Shaft now = shaft.get();
 		double running = now == null ? 0 : inShaft() * Weights.after(since, now.enteredAt(), System.currentTimeMillis());
 		return Standing.of(board, row, mined + by.xp(skills.since(since)) + running, pace());
+	}
+
+	private double mined(long since) {
+		return weights().since(since, journal.allEntries(), journal.allMining()) + weights().since(since, List.of(), journal.elsewhere());
+	}
+
+	public record Counted(double weight, long from) {
+	}
+
+	// all of it Surveyor saw, for who isn't on the list. null = nothing yet
+	public Counted counted() {
+		List<JournalEntry> shafts = journal.allEntries();
+		long from = Stream.of(shafts.stream().map(JournalEntry::enteredAt), journal.allMining().stream().map(MiningEntry::at),
+				journal.elsewhere().stream().map(MiningEntry::at)).flatMap(times -> times).min(Long::compare).orElse(0L);
+		return from == 0 ? null : new Counted(mined(Long.MIN_VALUE) + weights().xp(skills.allTime()) + inShaft(), from);
+	}
+
+	// null = no session going on
+	public Double thisSession() {
+		Journal.Session now = journal.activeSession(System.currentTimeMillis());
+		return now == null ? null : session(now.id(), journal.sessionEntries(now), journal.sessionMining(now));
 	}
 
 	private WeightBoard.Row own(WeightBoard board) {

@@ -36,15 +36,18 @@ class PlayersTextTest {
 
 	@Test
 	void times() {
-		assertEquals("6m 22s", PlayersText.time(382_000L));
+		assertEquals("1m", PlayersText.time(4_000L));
+		assertEquals("6m", PlayersText.time(382_000L));
+		assertEquals("1h 05m", PlayersText.time(3_900_000L));
+		assertEquals("1h 00m", PlayersText.time(3_599_000L));
 		assertEquals("9h 30m", PlayersText.time(34_200_000L));
 		assertEquals("5,110h", PlayersText.time(5_110 * 3_600_000L));
-		assertEquals("-", PlayersText.time(null));
+		assertEquals("", PlayersText.time(null));
 	}
 
 	@Test
 	void aSession() {
-		assertEquals("§f5.1 §74.5 / h", PlayersText.session(5.1, 68 * 60_000));
+		assertEquals("§a+5.1 §74.5 / h", PlayersText.session(5.1, 68 * 60_000));
 		assertNull(PlayersText.session(0.01, 3_600_000));
 	}
 }

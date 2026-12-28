@@ -11,9 +11,7 @@ import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.util.Format;
 
 final class PlayersText {
-	private static final List<Integer> MARKS = List.of(2_500, 1_000, 500, 250, 100, 50, 25, 10, 5, 1);
 	private static final int MARKS_SHOWN = 3;
-	private static final long HOUR = 3_600_000;
 
 	private PlayersText() {
 	}
@@ -30,17 +28,29 @@ final class PlayersText {
 		return pace == null ? "" : Format.decimal(pace) + " / h";
 	}
 
-	// from 10 hours on the minutes say nothing, it's an estimate
+	// empty without a pace
 	static String time(Long millis) {
-		if (millis == null) return "-";
-		return millis < 10 * HOUR ? Format.duration(millis) : Format.number(Math.round(millis / (double) HOUR)) + "h";
+		return millis == null ? "" : Format.estimate(millis);
+	}
+
+	static String toGo(Standing you, Row row) {
+		String time = time(you.millisTo(row));
+		return "§f" + weight(you.to(row)) + (time.isEmpty() ? "" : " §7" + time);
+	}
+
+	static String gained(double weight) {
+		return "§a+" + weight(weight);
+	}
+
+	static boolean shows(double weight) {
+		return weight >= 0.05;
 	}
 
 	// null when nothing was mined
 	static String session(double weight, long millis) {
-		if (weight < 0.05) return null;
+		if (!shows(weight)) return null;
 		String rate = perHour(JournalStats.perHour(weight, millis));
-		return "§f" + weight(weight) + (rate.isEmpty() ? "" : " §7" + rate);
+		return gained(weight) + (rate.isEmpty() ? "" : " §7" + rate);
 	}
 
 	// a gem mined moves it a hair, only what the page would show counts
@@ -56,7 +66,7 @@ final class PlayersText {
 	static List<Mark> marks(WeightBoard board, int place) {
 		List<Mark> marks = new ArrayList<>();
 		if (place > 1) marks.add(new Mark(place(place - 1), board.at(place - 1)));
-		for (int mark : MARKS) {
+		for (int mark : WeightBoard.GOALS) {
 			if (marks.size() > MARKS_SHOWN) break;
 			if (mark < place - 1) marks.add(new Mark(mark == 1 ? "#1" : "Top " + Format.number(mark), board.at(mark)));
 		}

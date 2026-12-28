@@ -20,6 +20,7 @@ import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.DropList;
 import dev.skysurveyor.skills.SkillLevels;
+import dev.skysurveyor.util.Format;
 
 public final class HudBoxText {
 	static final Pattern TAG = Pattern.compile("\\{([^{}]*)}");
@@ -569,8 +570,10 @@ public final class HudBoxText {
 	}
 
 	private static String formatted(HudValue value, Range range, int format, Object v) {
+		if (value.estimate()) return v == null ? "" : Format.estimate(((Number) v).longValue());
 		String text = HudFormat.format(value.kind(), format, v);
-		if (value.signed() && v instanceof Number n && Math.round(n.doubleValue()) > 0) text = "+" + text;
+		double least = value == HudValue.COLEWEIGHT && range != Range.PER_HOUR ? 0.05 : value.signed() ? 0.5 : Double.MAX_VALUE;
+		if (v instanceof Number n && n.doubleValue() >= least) text = "+" + text;
 		return v == null ? text : text + suffix(value, range);
 	}
 

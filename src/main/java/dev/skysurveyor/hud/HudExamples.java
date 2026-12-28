@@ -125,7 +125,10 @@ final class HudExamples {
 				.put(HudValue.COLEWEIGHT_TOTAL, 3_316.9)
 				.put(HudValue.COLEWEIGHT_PLACE, 1_206L)
 				.put(HudValue.COLEWEIGHT_NEXT, 0.7)
-				.put(HudValue.COLEWEIGHT_TIME, 382_000L);
+				.put(HudValue.COLEWEIGHT_TIME, 382_000L)
+				.put(HudValue.COLEWEIGHT_GOAL, 267.3)
+				.put(HudValue.COLEWEIGHT_GOAL_PLACE, 1_000L)
+				.put(HudValue.COLEWEIGHT_GOAL_TIME, 145_800_000L);
 	}
 
 	private static DropList session(double times) {

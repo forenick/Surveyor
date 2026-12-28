@@ -24,6 +24,8 @@ final class BoardFeed {
 	static final String CACHE = "coleweight.json";
 	private static final long HOUR = 60 * 60_000L;
 	private static final long AGAIN_MILLIS = 10 * 60_000L;
+	// the server makes a new list every hour, and the old one can come out of a cache for 6 minutes more
+	private static final long NEW_LIST_MILLIS = HOUR + 6 * 60_000L;
 
 	interface Source {
 		String fetch() throws IOException, InterruptedException;
@@ -69,10 +71,13 @@ final class BoardFeed {
 			cacheRead = true;
 			readCache();
 		}
-		if (board != null && now - board.at() < HOUR) {
+		if (board != null && now - board.at() < NEW_LIST_MILLIS) {
 			nextAt = next(now);
 			return;
 		}
+		// also when something below breaks in a way nobody thought of, or every tick would ask
+		nextAt = now + AGAIN_MILLIS;
+		long before = board == null ? 0 : board.at();
 		String json;
 		try {
 			json = source.fetch();
@@ -89,7 +94,8 @@ final class BoardFeed {
 		}
 		failed = false;
 		backoff.worked();
-		nextAt = next(now);
+		// the same list again: the server can't get a newer one either
+		nextAt = board.at() == before ? now + HOUR : next(now);
 		try {
 			SafeWrite.write(cache, json);
 		} catch (IOException e) {
@@ -97,9 +103,8 @@ final class BoardFeed {
 		}
 	}
 
-	// an hour after the list was made. the server keeps an old one while it can't reach ninjune.dev
 	private long next(long now) {
-		return Math.clamp(board.at() + HOUR, now + AGAIN_MILLIS, now + HOUR);
+		return Math.clamp(board.at() + NEW_LIST_MILLIS, now + AGAIN_MILLIS, now + NEW_LIST_MILLIS);
 	}
 
 	private void readCache() {

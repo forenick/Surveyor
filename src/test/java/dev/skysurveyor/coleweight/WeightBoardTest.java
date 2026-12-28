@@ -1,6 +1,8 @@
 package dev.skysurveyor.coleweight;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.IntStream;
 
 import com.google.gson.JsonParseException;
 import org.junit.jupiter.api.Test;
@@ -24,7 +26,8 @@ class WeightBoardTest {
 		assertEquals(new Row(1, "Ann", 400.5, 1000), BOARD.rows().getFirst());
 		assertEquals(1_450_000, BOARD.costs().get("Gemstone"));
 		assertNull(BOARD.find("Eva"));
-		for (String bad : List.of("", "[]", "{}", "<html>", "{\"at\":1,\"costs\":{},\"players\":[]}", "{\"at\":1,\"costs\":{},\"players\":[[\"Ann\"]]}")) {
+		for (String bad : List.of("", "[]", "{}", "<html>", "{\"at\":1,\"costs\":{},\"players\":[]}", "{\"at\":1,\"costs\":{},\"players\":[[\"Ann\"]]}",
+				"{\"at\":1,\"costs\":5,\"players\":[[\"Ann\",1,1]]}")) {
 			assertThrows(JsonParseException.class, () -> WeightBoard.parse(bad), bad);
 		}
 	}
@@ -34,10 +37,28 @@ class WeightBoardTest {
 		Standing now = cas(40, 6.0);
 		assertEquals(3, now.place());
 		assertEquals("Ben", now.next().name());
-		assertEquals(60, now.toNext());
-		assertEquals(10 * 3_600_000, now.nextMillis());
-		assertNull(cas(40, null).nextMillis(), "no sessions yet");
+		assertEquals(60, now.to(now.next()));
+		assertEquals(10 * 3_600_000, now.millisTo(now.next()));
+		assertNull(cas(40, null).millisTo(now.next()), "no sessions yet");
 		assertEquals(2, cas(100, 6.0).place(), "as much as Ben counts as his place");
+	}
+
+	@Test
+	void whatTheTotalIsMadeOf() {
+		Standing now = cas(40, 6.0);
+		assertEquals(200, now.listed());
+		assertEquals(3000, now.since());
+		assertEquals(240, now.weight());
+	}
+
+	@Test
+	void roundPlaces() {
+		List<Row> rows = IntStream.rangeClosed(1, 60).mapToObj(i -> new Row(i, "P" + i, 100 - i, 0)).toList();
+		WeightBoard board = new WeightBoard(0, Map.of(), rows);
+		assertEquals("P50", board.goal(60).name());
+		assertEquals("P25", board.goal(51).name(), "50 is the next place already");
+		assertNull(board.goal(6));
+		assertNull(board.goal(1));
 	}
 
 	@Test
@@ -45,8 +66,9 @@ class WeightBoardTest {
 		Standing first = cas(300, 6.0);
 		assertEquals(1, first.place());
 		assertNull(first.next());
-		assertNull(first.toNext());
-		assertNull(first.nextMillis());
+		assertNull(first.goal());
+		assertNull(first.to(first.next()));
+		assertNull(first.millisTo(first.next()));
 	}
 
 	@Test

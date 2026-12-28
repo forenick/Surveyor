@@ -34,6 +34,7 @@ final class PlayersPage implements Page {
 	private static final int AROUND = 50;
 	private static final int SEARCH = 130;
 	private static final int MIDDLE_ROWS = 4;
+	private static final long OLD_MILLIS = 2 * 60 * 60_000L;
 	private static final String YOU = "§b";
 	private static final ListTable.Column PLACE = new ListTable.Column("place", "#", true, 0, 0);
 	private static final ListTable.Column NAME = new ListTable.Column("name", "Player", false, 1, 0);
@@ -48,8 +49,8 @@ final class PlayersPage implements Page {
 	private boolean failed;
 	private WeightBoard board;
 	private Standing you;
-	private boolean around;
-	private boolean reveal;
+	private boolean around = true;
+	private boolean reveal = true;
 	private String query = "";
 	private String pointed;
 	private Metrics look;
@@ -68,13 +69,16 @@ final class PlayersPage implements Page {
 		failed = coleweight.failed();
 		you = coleweight.standing();
 		board = source == null ? null : source.with(you);
-		if (you == null) around = false;
 		search = null;
 	}
 
 	private Row shown() {
 		Row row = pointed == null ? null : board.find(pointed);
 		return row != null || you == null ? row : board.at(you.place());
+	}
+
+	private boolean near() {
+		return around && you != null && query.isEmpty();
 	}
 
 	private boolean isYou(Row row) {
@@ -85,7 +89,7 @@ final class PlayersPage implements Page {
 	public Answer answer() {
 		if (board == null) return null;
 		Row row = shown();
-		if (row == null) return new Answer(YOU + coleweight.name(), "", "", "§7Not in the top " + Format.number(board.rows().size()), "");
+		if (row == null) return new Answer(YOU + coleweight.name(), "", "", "§7Not on ninjune.dev's list", "");
 		boolean own = isYou(row);
 		String side = "§7" + PlayersText.place(row.place());
 		String line = own && you.pace() != null ? "§f" + PlayersText.perHour(you.pace()) : "";
@@ -95,8 +99,8 @@ final class PlayersPage implements Page {
 	@Override
 	public void bar(ViewBar bar) {
 		if (board == null) return;
-		if (you != null) bar.views(List.of("Top", "Around you"), around ? 1 : 0, at -> {
-			around = at == 1;
+		if (you != null) bar.views(List.of("Around you", "Top"), () -> !query.isEmpty() ? -1 : around ? 0 : 1, at -> {
+			around = at == 0;
 			reveal = around;
 			query = "";
 			pointed = null;
@@ -122,8 +126,13 @@ final class PlayersPage implements Page {
 		FlowLayout credit = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		credit.horizontalAlignment(HorizontalAlignment.RIGHT);
 		credit.margins(Insets.top(look.pad() / 2));
-		page.child(credit.child(label("§7From ninjune.dev")));
+		page.child(credit.child(label("§7From ninjune.dev" + age())));
 		return page;
+	}
+
+	private String age() {
+		long age = System.currentTimeMillis() - board.at();
+		return age < OLD_MILLIS ? "" : ", " + Format.ago(age);
 	}
 
 	private UIComponent nothing() {
@@ -139,7 +148,7 @@ final class PlayersPage implements Page {
 	private List<Row> rows() {
 		Stream<Row> rows = board.rows().stream();
 		if (!query.isEmpty()) rows = rows.filter(row -> row.name().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)));
-		else if (around) return rows.filter(row -> Math.abs(row.place() - you.place()) <= AROUND).toList();
+		else if (near()) return rows.filter(row -> Math.abs(row.place() - you.place()) <= AROUND).toList();
 		return rows.limit(TOP).toList();
 	}
 
@@ -149,8 +158,8 @@ final class PlayersPage implements Page {
 			case "place" -> "§7" + Format.number(row.place());
 			case "name" -> (isYou(row) ? YOU : "§f") + row.name();
 			case "weight" -> "§f" + PlayersText.weight(row.weight());
-			case "pass" -> above ? "§7" + PlayersText.weight(row.weight() - you.weight()) : "";
-			default -> above ? "§7" + PlayersText.time(you.millisTo(row.weight())) : "";
+			case "pass" -> above ? "§7" + PlayersText.weight(you.to(row)) : "";
+			default -> above ? "§7" + PlayersText.time(you.millisTo(row)) : "";
 		};
 	}
 
@@ -164,7 +173,10 @@ final class PlayersPage implements Page {
 		boolean pinned = you != null && rows.stream().noneMatch(this::isYou);
 		Row own = you == null ? null : board.at(you.place());
 		List<ListTable.Column> columns = new ArrayList<>(List.of(PLACE, NAME, WEIGHT));
-		if (you != null) columns.addAll(List.of(TO_PASS, TIME));
+		if (near()) {
+			columns.add(TO_PASS);
+			if (you.pace() != null) columns.add(TIME);
+		}
 		int[] content = new int[columns.size()];
 		for (int c = 0; c < content.length; c++) {
 			ListTable.Column column = columns.get(c);
@@ -175,13 +187,13 @@ final class PlayersPage implements Page {
 		body.padding(Insets.right(KeptScroll.GUTTER));
 		for (Row row : rows) body.child(view(cells, columns, row));
 		KeptScroll scroll = host.scroll(Sizing.fill(100), Sizing.expand(), body);
-		scroll.tag("players");
+		scroll.tag(near() ? "players-around" : "players");
 		table.child(cells.titles()).child(scroll);
-		if (reveal) {
+		if (reveal && near()) {
 			int top = Math.max(0, rows.indexOf(own)) * look.row();
 			scroll.reveal(top, top + look.row(), MIDDLE_ROWS * look.row());
+			reveal = false;
 		}
-		reveal = false;
 		if (!pinned) return;
 		FlowLayout foot = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		foot.padding(Insets.right(KeptScroll.GUTTER));
@@ -203,30 +215,59 @@ final class PlayersPage implements Page {
 	public List<FlowLayout> details(Metrics look, int width) {
 		if (board == null) return List.of();
 		Row row = shown();
-		if (row == null) {
-			Row last = board.rows().getLast();
-			return List.of(Parts.part(Parts.section("To get in"), Parts.value(look, "Coleweight", "§f" + PlayersText.weight(last.weight()))));
-		}
+		if (row == null) return notListed(look);
 		if (you == null) return List.of();
-		if (isYou(row)) {
-			if (you.place() == 1) return List.of();
-			FlowLayout next = Parts.part(Parts.section("Next"));
-			for (PlayersText.Mark mark : PlayersText.marks(board, you.place())) {
-				double target = mark.row().weight();
-				next.child(Parts.value(look, mark.name(), "§f" + PlayersText.weight(target - you.weight()) + " §7" + PlayersText.time(you.millisTo(target))));
-			}
-			return List.of(next);
+		if (isYou(row)) return yours(look);
+		if (row.place() > you.place()) {
+			return List.of(Parts.part(Parts.section("Behind you"), Parts.value(look, "Coleweight", "§f" + PlayersText.weight(-you.to(row)))));
 		}
-		double apart = row.weight() - you.weight();
-		if (row.place() > you.place()) return List.of(Parts.part(Parts.section("Behind you"), Parts.value(look, "Coleweight", "§f" + PlayersText.weight(-apart))));
-		return List.of(Parts.part(Parts.section("To pass"), Parts.value(look, "Coleweight", "§f" + PlayersText.weight(apart)),
-				Parts.value(look, "At your pace", "§f" + PlayersText.time(you.millisTo(row.weight())))));
+		FlowLayout pass = Parts.part(Parts.section("To pass"), Parts.value(look, "Coleweight", "§f" + PlayersText.weight(you.to(row))));
+		if (you.pace() != null) pass.child(Parts.value(look, "At your pace", "§f" + PlayersText.time(you.millisTo(row))));
+		return List.of(pass);
+	}
+
+	private List<FlowLayout> yours(Metrics look) {
+		List<FlowLayout> parts = new ArrayList<>();
+		double since = you.weight() - you.listed();
+		if (PlayersText.shows(since)) {
+			parts.add(Parts.part(Parts.section("Your total"), Parts.value(look, "On ninjune.dev", "§f" + PlayersText.weight(you.listed())),
+					Parts.value(look, "Mined since " + JournalText.day(you.since()), PlayersText.gained(since))));
+		}
+		addSession(parts, look);
+		List<PlayersText.Mark> marks = PlayersText.marks(board, you.place());
+		if (marks.isEmpty()) return parts;
+		FlowLayout next = Parts.part(Parts.section("Next"));
+		for (PlayersText.Mark mark : marks) next.child(Parts.value(look, mark.name(), PlayersText.toGo(you, mark.row())));
+		parts.add(next);
+		return parts;
+	}
+
+	private void addSession(List<FlowLayout> parts, Metrics look) {
+		Double session = coleweight.thisSession();
+		if (session == null || !PlayersText.shows(session)) return;
+		FlowLayout part = Parts.part(Parts.section("This session"), Parts.value(look, "Coleweight", PlayersText.gained(session)));
+		int places = you == null ? 0 : source.place(you.name(), you.weight() - session) - you.place();
+		if (places > 0) part.child(Parts.value(look, "Places", "§a+" + Format.number(places)));
+		parts.add(part);
+	}
+
+	private List<FlowLayout> notListed(Metrics look) {
+		List<FlowLayout> parts = new ArrayList<>();
+		addSession(parts, look);
+		LiveColeweight.Counted counted = coleweight.counted();
+		if (counted != null) {
+			parts.add(Parts.part(Parts.section("Counted by Surveyor"),
+					Parts.value(look, "Since " + JournalText.day(counted.from()), "§f" + PlayersText.weight(counted.weight()))));
+		}
+		Row last = board.rows().getLast();
+		parts.add(Parts.part(Parts.section("Place " + Format.number(last.place())), Parts.value(look, "Coleweight", "§f" + PlayersText.weight(last.weight()))));
+		return parts;
 	}
 
 	@Override
 	public List<Help> help() {
 		return List.of(new Help("Coleweight", "all you ever mined"), new Help("Your total", "ninjune.dev plus mined since"),
-				new Help("Your pace", "your last 5 sessions"));
+				new Help("Your pace", "your last 5 sessions"), new Help("Not on the list", "not high enough, or nobody looked you up yet"));
 	}
 
 	@Override
@@ -234,10 +275,10 @@ final class PlayersPage implements Page {
 		coleweight.wanted();
 		if (search == null || search.getValue().strip().equals(query)) return;
 		query = search.getValue().strip();
-		pointed = null;
-		fill();
+		if (query.isEmpty()) reveal = true;
 		List<Row> found = query.isEmpty() ? List.of() : rows();
-		if (!found.isEmpty()) pointed = found.getFirst().name();
+		pointed = found.isEmpty() ? null : found.getFirst().name();
+		fill();
 		host.answerChanged();
 	}
 
@@ -250,6 +291,7 @@ final class PlayersPage implements Page {
 	public boolean stepBack() {
 		if (query.isEmpty()) return false;
 		query = "";
+		reveal = true;
 		pointed = null;
 		host.rebuild(false);
 		return true;
@@ -259,6 +301,7 @@ final class PlayersPage implements Page {
 	public void leave() {
 		query = "";
 		pointed = null;
-		around = false;
+		around = true;
+		reveal = true;
 	}
 }

@@ -87,8 +87,11 @@ class HudDefaultsTest {
 		assertEquals(List.of("§7Pristine Potato: §542m", "§7Filet O' Fortune: §942m", "§7Cold Resistance: §b30m", "§7Fiesta Flask: §f11m",
 				"§7§f§6Will-o'-wisp§f: 4:12"), HudFixtures.lines(consumables, HudData.EXAMPLE, true));
 		Box coleweight = presets.get(8).box().get();
-		assertEquals(List.of("Coleweight", "Total: 3,316.9 #1,206", "Session: 2.4", "Per hour: 6.6", "Next place: 0.7 6:22"),
+		assertEquals(List.of("Coleweight", "Total: 3,316.9 #1,206", "Session: +2.4", "Per hour: 6.6", "To #1,205: 0.7 6m",
+				"To top 1,000: 267.3 41h"),
 				HudFixtures.lines(coleweight, HudData.EXAMPLE, true).stream().map(TextPatterns::strip).toList());
+		assertEquals(List.of("Coleweight", "Session: -", "Per hour: ..."), HudFixtures.lines(coleweight, HudFixtures.empty(), false).stream().map(TextPatterns::strip).toList(),
+				"not on the list");
 	}
 
 	private static String json(Box box) {

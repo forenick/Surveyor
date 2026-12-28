@@ -54,7 +54,9 @@ class HudPeriodsTest {
 			Map.entry(HudValue.SHAFT_COOLDOWN, "Cooldown: "), Map.entry(HudValue.MINING_LEVEL, "Mining level: "),
 			Map.entry(HudValue.NEXT_LEVEL, "Next level: "), Map.entry(HudValue.GEM_PRICE, "Gem price: "),
 			Map.entry(HudValue.COLEWEIGHT_TOTAL, "Total Coleweight: "), Map.entry(HudValue.COLEWEIGHT_PLACE, "Place: "),
-			Map.entry(HudValue.COLEWEIGHT_NEXT, "Next place: "), Map.entry(HudValue.COLEWEIGHT_TIME, "Next place in: "));
+			Map.entry(HudValue.COLEWEIGHT_NEXT, "Next place: "), Map.entry(HudValue.COLEWEIGHT_TIME, "Next place in: "),
+			Map.entry(HudValue.COLEWEIGHT_GOAL, "Round place: "), Map.entry(HudValue.COLEWEIGHT_GOAL_PLACE, "Round place: #"),
+			Map.entry(HudValue.COLEWEIGHT_GOAL_TIME, "Round place in: "));
 
 	@Test
 	void defaultLabels() {
@@ -270,7 +272,7 @@ class HudPeriodsTest {
 		assertEquals(HudValue.SHAFTS_TODAY.periods(), HudValue.SESSION_SHAFTS.periods(), "same family both ways");
 		assertEquals("Today", HudValue.SHAFTS_TODAY.period(null).name());
 		assertEquals("Per hour", HudValue.SHAFTS_PER_HOUR.period(null).name());
-		assertEquals(62, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "62 rows in Add line");
+		assertEquals(65, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "65 rows in Add line");
 		assertEquals(HudValue.values().length, HudValue.listed().size(), "every value listed once");
 	}
 

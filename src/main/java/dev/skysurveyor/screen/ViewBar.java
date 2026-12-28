@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
+import java.util.function.IntSupplier;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -26,7 +27,7 @@ final class ViewBar {
 	private final List<UIComponent> left = new ArrayList<>();
 	private final List<UIComponent> right = new ArrayList<>();
 	private List<String> views = List.of();
-	private int view;
+	private IntSupplier view;
 	private IntConsumer pick;
 
 	ViewBar(Font font, PageHost host) {
@@ -35,6 +36,11 @@ final class ViewBar {
 	}
 
 	ViewBar views(List<String> names, int on, IntConsumer pick) {
+		return views(names, () -> on, pick);
+	}
+
+	// on = -1 for none, asked every frame
+	ViewBar views(List<String> names, IntSupplier on, IntConsumer pick) {
 		views = names;
 		view = on;
 		this.pick = pick;
@@ -70,7 +76,7 @@ final class ViewBar {
 		List<ButtonComponent> buttons = new ArrayList<>();
 		for (int i = 0; i < views.size(); i++) {
 			int at = i;
-			buttons.add(Parts.button(views.get(i), i == view, () -> pick.accept(at)));
+			buttons.add(Parts.button(views.get(i), () -> pick.accept(at)).litWhile(() -> view.getAsInt() == at));
 		}
 		if (width(buttons) + width(first) + width(left) + width(right) <= width) buttons.forEach(row::child);
 		else if (!views.isEmpty()) row.child(list());
@@ -81,7 +87,8 @@ final class ViewBar {
 	}
 
 	private ButtonComponent list() {
-		return dropdown(font, host, "views", views.get(view), views, view, pick, null);
+		int on = view.getAsInt();
+		return dropdown(font, host, "views", views.get(Math.max(0, on)), views, on, pick, null);
 	}
 
 	// on = the marked name, -1 for none. tip can be null

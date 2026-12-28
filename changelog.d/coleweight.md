@@ -1,3 +1,3 @@
 - Coleweight you gained this session and per hour, on the HUD and in an open session
-- Players page with the Coleweight leaderboard from ninjune.dev: your place, what you need for the next one and how long that takes
-- Coleweight box in + New box, with your total, place and the next place
+- Players page with the Coleweight leaderboard from ninjune.dev: your place, who is around you and what you need for the next places
+- Coleweight box in + New box, with your total, place, the next place and the next round one

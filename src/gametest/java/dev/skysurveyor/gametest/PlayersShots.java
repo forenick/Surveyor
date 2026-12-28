@@ -1,6 +1,7 @@
 package dev.skysurveyor.gametest;
 
 import java.lang.reflect.Field;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,8 @@ import dev.skysurveyor.hud.HudLayout;
 import static dev.skysurveyor.gametest.ShotKit.*;
 
 final class PlayersShots {
+	// in the seeded journal, so there is something mined after it
+	private static final long SINCE = Instant.parse("2026-11-21T00:00:00Z").toEpochMilli();
 	private static final int PLAYERS = 5_000;
 	private static final int YOURS = 1_206;
 	private static final String[] NAMES = {"Quartzel", "IceVein", "Tungstona", "Parka_Pete", "kai_mines", "Topaz_Toad61", "WWWWWWWWWWWWWWWW"};
@@ -34,13 +37,15 @@ final class PlayersShots {
 			shot(context, "players-details-scale" + scale);
 			clickButton(context, "Details");
 		}
+		clickButton(context, "Top");
+		shot(context, "players-top-scale" + scale);
 		hoverLabel(context, "Tungstona");
-		context.takeScreenshot("players-pointed-scale" + scale);
+		shot(context, "players-pointed-scale" + scale);
 		parkCursor(context);
-		clickButton(context, "Around you");
-		shot(context, "players-around-scale" + scale);
 		click(context, first(TextBoxComponent.class), "search");
-		context.getInput().typeChars("toad61_12");
+		context.getInput().typeChars("t");
+		context.waitTicks(5);
+		context.getInput().typeChars("oad61_12");
 		context.waitTicks(5);
 		shot(context, "players-found-scale" + scale);
 		context.getInput().typeChars("zz");
@@ -81,7 +86,7 @@ final class PlayersShots {
 		List<WeightBoard.Row> rows = new ArrayList<>();
 		for (int i = 1; i <= PLAYERS; i++) {
 			String name = i <= NAMES.length ? NAMES[i - 1] : NAMES[i % 6] + "_" + i;
-			rows.add(new WeightBoard.Row(i, i == YOURS && you != null ? you : name, 37_045.1 / Math.pow(i, 0.36), System.currentTimeMillis()));
+			rows.add(new WeightBoard.Row(i, i == YOURS && you != null ? you : name, 37_045.1 / Math.pow(i, 0.36), SINCE));
 		}
 		return new WeightBoard(System.currentTimeMillis(), Map.of(), rows);
 	}

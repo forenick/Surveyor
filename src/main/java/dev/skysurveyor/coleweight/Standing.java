@@ -1,21 +1,18 @@
 package dev.skysurveyor.coleweight;
 
-// you on the leaderboard: the weight it has for you plus what you mined since. next = null at place 1
-public record Standing(String name, double weight, int place, WeightBoard.Row next, Double pace) {
+// you on the leaderboard: its weight for you plus what you mined since. next and goal are null at the top
+public record Standing(String name, double listed, long since, double weight, int place, WeightBoard.Row next, WeightBoard.Row goal, Double pace) {
 	static Standing of(WeightBoard board, WeightBoard.Row own, double gained, Double pace) {
 		double weight = own.weight() + gained;
-		return new Standing(own.name(), weight, board.place(own.name(), weight), board.next(own.name(), weight), pace);
+		int place = board.place(own.name(), weight);
+		return new Standing(own.name(), own.weight(), own.since(), weight, place, board.next(own.name(), weight), board.goal(place), pace);
 	}
 
-	public Double toNext() {
-		return next == null ? null : next.weight() - weight;
+	public Double to(WeightBoard.Row row) {
+		return row == null ? null : row.weight() - weight;
 	}
 
-	public Long millisTo(double target) {
-		return pace == null || pace <= 0 || target < weight ? null : Math.round((target - weight) / pace * 3_600_000);
-	}
-
-	public Long nextMillis() {
-		return next == null ? null : millisTo(next.weight());
+	public Long millisTo(WeightBoard.Row row) {
+		return row == null || pace == null || pace <= 0 || row.weight() < weight ? null : Math.round((row.weight() - weight) / pace * 3_600_000);
 	}
 }

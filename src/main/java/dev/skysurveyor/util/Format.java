@@ -49,6 +49,13 @@ public final class Format {
 		return minutes < 1 ? "just now" : minutes < 60 ? minutes + "m ago" : minutes < 24 * 60 ? minutes / 60 + "h ago" : minutes / (24 * 60) + "d ago";
 	}
 
+	// no more exact than an estimate is: 6m, 1h 17m, 41h
+	public static String estimate(long millis) {
+		long minutes = Math.max(1, Math.round(millis / 60_000.0));
+		if (minutes < 60) return minutes + "m";
+		return minutes < 600 ? minutes / 60 + "h " + String.format(Locale.ROOT, "%02d", minutes % 60) + "m" : number(Math.round(minutes / 60.0)) + "h";
+	}
+
 	public static String percent(double fraction) {
 		return Math.round(fraction * 100) + "%";
 	}

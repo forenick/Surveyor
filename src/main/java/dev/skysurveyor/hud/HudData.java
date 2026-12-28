@@ -432,8 +432,11 @@ public final class HudData {
 		if (you == null) return this;
 		put(HudValue.COLEWEIGHT_TOTAL, you.weight());
 		put(HudValue.COLEWEIGHT_PLACE, (long) you.place());
-		put(HudValue.COLEWEIGHT_NEXT, you.toNext());
-		return put(HudValue.COLEWEIGHT_TIME, you.nextMillis());
+		put(HudValue.COLEWEIGHT_NEXT, you.to(you.next()));
+		put(HudValue.COLEWEIGHT_TIME, you.millisTo(you.next()));
+		put(HudValue.COLEWEIGHT_GOAL, you.to(you.goal()));
+		put(HudValue.COLEWEIGHT_GOAL_PLACE, you.goal() == null ? null : (long) you.goal().place());
+		return put(HudValue.COLEWEIGHT_GOAL_TIME, you.millisTo(you.goal()));
 	}
 
 	static Long nextLevelMillis(SkillLevels.Level level, Double perHour) {
