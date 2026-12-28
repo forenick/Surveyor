@@ -18,7 +18,6 @@
 	<suppress checks="CyclomaticComplexity" files="hud[\\/]HudExpr\.java$" message="Complexity is 23\b"/>
 	<suppress checks="CyclomaticComplexity" files="hud[\\/]HudRepair\.java$" message="Complexity is 29\b"/>
 	<suppress checks="CyclomaticComplexity" files="hud[\\/]HudRules\.java$" message="Complexity is 22\b"/>
-	<suppress checks="MethodLength" files="hud[\\/]HudValue\.java$" message="description length is 84 lines\b"/>
 	<suppress checks="CyclomaticComplexity" files="hud[\\/]LiveHud\.java$" message="Complexity is 36\b"/>
 	<suppress checks="MethodLength" files="hud[\\/]LiveHud\.java$" message="onTick length is 117 lines\b"/>
 	<suppress checks="CyclomaticComplexity" files="journal[\\/]SessionBook\.java$" message="Complexity is 22\b"/>
@@ -39,5 +38,5 @@
 	<suppress checks="CyclomaticComplexity" files="report[\\/]LiveReport\.java$" message="Complexity is 21\b"/>
 	<suppress checks="CyclomaticComplexity" files="report[\\/]ReportText\.java$" message="Complexity is 23\b"/>
 	<suppress checks="CyclomaticComplexity" files="report[\\/]SessionView\.java$" message="Complexity is 26\b"/>
-	<suppress checks="MethodLength" files="screen[\\/]GuideNumbers\.java$" message="rowTip length is 99 lines\b"/>
+	<suppress checks="MethodLength" files="screen[\\/]GuideNumbers\.java$" message="rowTip length is 88 lines\b"/>
 </suppressions>

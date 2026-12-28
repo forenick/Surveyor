@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.Ladder;
@@ -82,6 +83,24 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 		default ItemPrice today(String id) {
 			return get(id);
 		}
+
+		default RngMeter meter() {
+			return RngMeter.NONE;
+		}
+
+		static Prices of(Function<String, ItemPrice> prices, RngMeter meter) {
+			return new Prices() {
+				@Override
+				public ItemPrice get(String id) {
+					return prices.apply(id);
+				}
+
+				@Override
+				public RngMeter meter() {
+					return meter;
+				}
+			};
+		}
 	}
 
 	public double total(Part part) {
@@ -113,13 +132,18 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 			public ItemPrice today(String id) {
 				return today.today(id);
 			}
+
+			@Override
+			public RngMeter meter() {
+				return today.meter();
+			}
 		};
 	}
 
 	public static ShaftValue of(JournalEntry entry, Prices prices, MoneySettings settings, ItemIds ids, TextPatterns patterns) {
 		PriceRules v = new PriceRules(prices, settings, ids, patterns);
 		// today's prices, because the saved ones only have what this shaft dropped
-		PriceRules today = settings.rareAtAvg() ? new PriceRules(prices::today, settings, ids, patterns) : null;
+		PriceRules today = settings.rareAtAvg() ? new PriceRules(Prices.of(prices::today, prices.meter()), settings, ids, patterns) : null;
 		RareDrops rare = null;
 		List<Line> lines = new ArrayList<>();
 

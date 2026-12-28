@@ -87,6 +87,14 @@ final class SettingsPreviews {
 			case LEVEL_UP -> alert(out, settings.mining().isLevelUpAlert(), settings.titles().text(AlertText.LEVEL_UP, "84"), font, width);
 			case COUNTDOWN -> alert(out, settings.mining().isCountdownAlert(),
 					LiveAbility.countText(settings.mining().countdownSeconds(), settings.titles()), font, width);
+			case METER -> {
+				if (!settings.mining().isMeterAlert()) break;
+				space(out);
+				drawTitle(out, settings.titles().text(AlertText.METER_PICK, "Shattered Locket"), font, width);
+				if (settings.mining().isBestMeterTiming()) {
+					drawTitle(out, settings.titles().text(AlertText.METER_OFF, "Shattered Locket"), font, width);
+				}
+			}
 			case BACKGROUND -> background(out, settings.looks(), font, width);
 			case LOOKS -> looks(out, settings.looks(), font, width);
 			case READY -> alert(out, settings.mining().isReadyAlert(),

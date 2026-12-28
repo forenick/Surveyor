@@ -16,10 +16,10 @@ public final class CorpseLootTable {
 	public record Row(String id, int amount, int weight, String name) {
 	}
 
-	public record Table(int leastRolls, int mostRolls, List<Row> rows, int totalWeight, List<Row> rareRows) {
+	public record Table(int leastRolls, int mostRolls, List<Row> rows, int totalWeight) {
 		static Table of(int leastRolls, int mostRolls, List<Row> rows) {
 			int total = rows.stream().mapToInt(Row::weight).filter(w -> w > 0).sum();
-			return new Table(leastRolls, mostRolls, List.copyOf(rows), total, rows.stream().filter(row -> rare(row, total)).toList());
+			return new Table(leastRolls, mostRolls, List.copyOf(rows), total);
 		}
 
 		public double averageRolls() {
@@ -27,11 +27,7 @@ public final class CorpseLootTable {
 		}
 
 		public boolean rare(Row row) {
-			return rare(row, totalWeight);
-		}
-
-		private static boolean rare(Row row, int total) {
-			return row.weight() < 0 || row.weight() < RARE_SHARE * total;
+			return row.weight() < 0 || row.weight() < RARE_SHARE * totalWeight;
 		}
 
 		// chat adds an item up over all rolls: with a common and a rare row, the count has to reach the rare one
@@ -58,9 +54,11 @@ public final class CorpseLootTable {
 	private static CorpseLootTable defaults;
 
 	private final Map<String, Table> tables;
+	private final Map<String, String> ids = new HashMap<>();
 
 	private CorpseLootTable(Map<String, Table> tables) {
 		this.tables = Map.copyOf(tables);
+		for (Table table : tables.values()) table.rows().forEach(row -> ids.put(row.name(), row.id()));
 	}
 
 	public static synchronized CorpseLootTable defaults() {
@@ -108,6 +106,10 @@ public final class CorpseLootTable {
 			case "Vanguard" -> tables.get("vanguard");
 			default -> null;
 		};
+	}
+
+	public String id(String name) {
+		return ids.get(name);
 	}
 
 	public static Value value(Table table, Function<Row, Double> price, double extraRoll) {

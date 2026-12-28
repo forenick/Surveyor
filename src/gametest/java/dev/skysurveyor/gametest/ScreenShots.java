@@ -91,7 +91,10 @@ public class ScreenShots implements FabricClientGameTest {
 			if (wants("cooldown")) CooldownShots.run(context);
 			if (wants("xp")) XpShots.run(context);
 			if (wants("gemprice")) GemPriceShots.run(context);
-			if (wants("overlays")) OverlayShots.run(context);
+			if (wants("overlays")) {
+				OverlayShots.run(context);
+				MeterShots.perScale(context, 2);
+			}
 			if (wants("badges")) BadgeShots.run(context);
 			if (wants("cosmetics") && CosmeticSettings.NAMES) CosmeticsShots.run(context);
 			if (wants("wear")) WearShots.run(context);

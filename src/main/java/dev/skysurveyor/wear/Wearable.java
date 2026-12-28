@@ -5,10 +5,8 @@ import java.util.List;
 
 import dev.skysurveyor.cosmetics.Rarity;
 
-// the id is what config.json has and what the shape and its pictures are called, so it can't change
-// gem = comes in every gem colour, one picture each
-// every rarity is unconfirmed: many of these milestones have no known pace
-// without a rarity and milestone it is coming soon, nobody can wear it yet
+// the id is saved and names the shape and its pictures, so it can't change. gem = one picture per gem colour
+// rarities are unconfirmed, many milestones have no known pace. without a rarity and milestone = coming soon
 public enum Wearable {
 	PROPELLER_CAP(Slot.HAT, "propeller", "Propeller Cap", false, Rarity.COMMON, "25 mineshafts"),
 	TUNNEL_USHANKA(Slot.HAT, "ushanka", "Tunnel Ushanka", false, Rarity.EPIC, "1,000 mineshafts"),

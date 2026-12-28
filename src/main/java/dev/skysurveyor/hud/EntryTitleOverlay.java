@@ -66,6 +66,12 @@ public final class EntryTitleOverlay {
 		title.onEvent(event, System.currentTimeMillis());
 	}
 
+	// also true before it shows, while the shaft's name isn't known yet
+	public boolean running() {
+		EntryTitleSettings shown = settings.get();
+		return shown.isShow() && shown.showIn().title() && title.running();
+	}
+
 	public void tick(Minecraft client) {
 		EntryTitleSettings shown = settings.get();
 		if (!shown.isShow() || !shown.showIn().chat() || client.player == null) return;

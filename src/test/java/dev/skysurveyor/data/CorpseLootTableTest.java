@@ -45,11 +45,11 @@ class CorpseLootTableTest {
 	@Test
 	void rareRowsPerTable() {
 		assertEquals(List.of("Caged Wisp", "Frozen Scute", "Skeleton Key", "Tungsten Plate", "Umber Plate", "Mithril Plate", "Tungsten Key",
-				"Umber Key", "Dwarven O's Metallic Minis", "Glacite Amalgamation", "Refined Tungsten", "Refined Umber"), names(TABLE.rareRows()));
+				"Umber Key", "Dwarven O's Metallic Minis", "Glacite Amalgamation", "Refined Tungsten", "Refined Umber"), rareNames(TABLE));
 		assertEquals(List.of("Bejeweled Handle x4", "Glacite Amalgamation", "Refined Tungsten", "Refined Umber", "Tungsten Key", "Umber Key",
-				"Bejeweled Handle x2"), names(CorpseLootTable.defaults().of("Lapis").rareRows()));
+				"Bejeweled Handle x2"), rareNames(CorpseLootTable.defaults().of("Lapis")));
 		assertEquals(List.of("Dead Man's Chestplate", "Shattered Locket", "Caged Wisp", "Frozen Scute", "Skeleton Key"),
-				names(CorpseLootTable.defaults().of("Vanguard").rareRows()));
+				rareNames(CorpseLootTable.defaults().of("Vanguard")));
 	}
 
 	@Test
@@ -67,8 +67,8 @@ class CorpseLootTableTest {
 		assertTrue(TABLE.rareDrop("SKELETON_KEY", 1));
 	}
 
-	private static List<String> names(List<CorpseLootTable.Row> rows) {
-		return rows.stream().map(r -> r.name() + (r.amount() > 1 ? " x" + r.amount() : "")).toList();
+	private static List<String> rareNames(CorpseLootTable.Table table) {
+		return table.rows().stream().filter(table::rare).map(r -> r.name() + (r.amount() > 1 ? " x" + r.amount() : "")).toList();
 	}
 
 	@Test
