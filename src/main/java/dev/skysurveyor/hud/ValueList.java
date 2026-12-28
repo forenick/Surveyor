@@ -50,10 +50,6 @@ final class ValueList {
 		this.page = page;
 	}
 
-	FlowLayout panel() {
-		return panel;
-	}
-
 	boolean contains(double x, double y) {
 		return panel != null && panel.isInBoundingBox(x, y);
 	}

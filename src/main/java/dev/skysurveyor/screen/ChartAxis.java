@@ -84,7 +84,7 @@ final class ChartAxis {
 	}
 
 	// each bar stands in the middle of its part of the width
-	record Bars(int width, int gap, int max, double each) {
+	record Bars(int width, int max, double each) {
 		int x(int index) {
 			return (int) Math.round(index * each + (each - width) / 2);
 		}
@@ -94,7 +94,7 @@ final class ChartAxis {
 		int max = Math.max(1, plotWidth / LEAST_EACH);
 		double each = plotWidth / (double) Math.min(count, max);
 		int width = Math.clamp(Math.round(each * 0.6), 3, SPREAD_MAX);
-		return new Bars(width, (int) each - width, max, each);
+		return new Bars(width, max, each);
 	}
 
 	static String seconds(long seconds) {

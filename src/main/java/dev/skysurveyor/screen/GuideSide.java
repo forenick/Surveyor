@@ -37,7 +37,6 @@ import static dev.skysurveyor.screen.ScreenParts.tip;
 
 final class GuideSide {
 	static final int ROW = 13;
-	static final int PAD = 6;
 	private static final int LAYOUT_GAP = 6;
 	private static final int TITLES = 11;
 	private static final int TIP_WIDTH = 220;

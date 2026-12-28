@@ -8,7 +8,6 @@ import net.minecraft.client.gui.Font;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.progression.Gear;
 import dev.skysurveyor.progression.PowderList.PerkRow;
-import dev.skysurveyor.progression.ProgressionList.PlanStep;
 import dev.skysurveyor.progression.ProgressionList.Row;
 import dev.skysurveyor.progression.ProgressionList.UseRow;
 import dev.skysurveyor.progression.ProgressionText;
@@ -18,11 +17,7 @@ import dev.skysurveyor.progression.Valued;
 final class ProgressionCells {
 	static final int PAD = 6;
 	static final int ICON = 16;
-	static final int ICON_GAP = 4;
-	static final int ROW_PAD = 2;
-	static final int LINE = 0x1CFFFFFF;
 	static final int BUTTON_PAD = 12;
-	static final int BUTTON_GAP = 4;
 	static final String PERK_ICON = "Heart of the Mountain perk";
 	static final String BLOCKED = "Can't be valued";
 
@@ -31,10 +26,6 @@ final class ProgressionCells {
 
 	static String costText(UseRow u) {
 		return ProgressionText.GOLD + (u.cost() == 0 ? "Free" : ProgressionText.two(u.cost()));
-	}
-
-	static String then(PlanStep step) {
-		return ProgressionText.GOLD + ProgressionText.price(step.then());
 	}
 
 	static String perkAdds(PerkRow p) {
