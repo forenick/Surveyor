@@ -1,0 +1,3 @@
+- Badges in /guild list, /party list, lobby chat and every other line from the game that names someone.
+- Fixed efficiency going over 100% on the first blocks.
+- Fixed a HUD box going back to its old size when you click another box.

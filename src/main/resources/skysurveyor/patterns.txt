@@ -109,6 +109,7 @@ badge.member           ^(?<plate>(?<name>\w{1,16}))(?: \(Offline [^)]*\))?(?<at>
 # page 2 arrows unconfirmed
 badge.friends          ^-+\n\s*(?:<< ?)?Friends \(Page \d+ of \d+\)
 badge.friend           ^(?:\[[A-Z]+\+*\] )?(?<name>\w{1,16})(?<at>) is (?:in |currently )
+badge.anywhere         (?<!\w)(?<front>)(?:\[[A-Z]+\+*\] )?(?<name>\w{1,16})(?<at>)(?!\w)
 badge.lore             ^Seller: (?<front>)(?:\[[A-Z]+\+*\] )?(?<name>\w{1,16})$
 badge.lore             ^ (?:(?:for|at|worth) .+ )?by (?<front>)(?:\[[A-Z]+\+*\] )?(?<name>\w{1,16})$
 badge.lore             ^Trading with (?<front>)(?:\[[A-Z]+\+*\] )?(?<name>\w{1,16})\.$

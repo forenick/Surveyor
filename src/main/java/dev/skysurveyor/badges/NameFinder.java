@@ -2,8 +2,10 @@ package dev.skysurveyor.badges;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 
+import dev.skysurveyor.detection.PlayerChat;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
 
@@ -33,6 +35,10 @@ public final class NameFinder {
 
 	public static NameFinder friends(TextPatterns patterns) {
 		return new NameFinder(patterns, "badge.friend");
+	}
+
+	public static NameFinder anywhere(TextPatterns patterns) {
+		return new NameFinder(patterns, "badge.anywhere");
 	}
 
 	public static NameFinder island(TextPatterns patterns) {
@@ -91,6 +97,21 @@ public final class NameFinder {
 			Matcher matcher = patterns.match(key, text.substring(start, end));
 			if (matcher != null) spots.add(spot(plain, pieces, matcher, start, placement));
 			start = end + 1;
+		}
+		return spots;
+	}
+
+	// every word that can be a name, with the rank in front of it
+	public List<Spot> findAll(List<String> pieces, Placement placement, Predicate<String> wanted) {
+		Plain plain = plain(pieces);
+		String text = plain.text();
+		// what a player typed is left alone, a badge there would look like it's theirs
+		int typed = PlayerChat.anyone(patterns, text) ? text.indexOf(": ") : -1;
+		List<Spot> spots = new ArrayList<>();
+		for (Matcher matcher = patterns.match(key, text); matcher != null;) {
+			if (typed >= 0 && matcher.start("name") > typed) break;
+			if (wanted.test(matcher.group("name"))) spots.add(spot(plain, pieces, matcher, 0, placement));
+			if (!matcher.find()) break;
 		}
 		return spots;
 	}

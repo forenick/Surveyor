@@ -36,6 +36,8 @@ final class HudShots {
 		linePage(context, end);
 		otherSide(context, end);
 		restore(context, before);
+		sizeStays(context);
+		restore(context, before);
 		abilityLineShot(context, scale);
 		titleShots(context, scale);
 		restore(context, before);
@@ -102,6 +104,27 @@ final class HudShots {
 		int x = context.computeOnClient(mc -> need(mc, button("Delete box"), "Delete box").x());
 		int middle = context.computeOnClient(mc -> mc.getWindow().getGuiScaledWidth() / 2);
 		if (x > middle) throw new AssertionError("The panel stayed over the picked box");
+	}
+
+	private static void sizeStays(ClientGameTestContext context) {
+		openHudEditor(context);
+		float before = box(context, "money", box -> box.scale);
+		float otherBefore = box(context, "session", box -> box.scale);
+		clickBox(context, "money");
+		double[] at = boxCenter(context, "money");
+		context.getInput().setCursorPos(at[0], at[1]);
+		context.getInput().scroll(-2);
+		context.waitTicks(5);
+		float size = box(context, "money", box -> box.scale);
+		double[] other = boxCenter(context, "session");
+		context.getInput().setCursorPos(other[0], other[1]);
+		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(5);
+		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(5);
+		if (Math.abs(before - 0.2f - size) > 0.01f) throw new AssertionError("Scrolling didn't size the box: " + size);
+		if (box(context, "money", box -> box.scale) != size) throw new AssertionError("Picking another box changed the size of the one before");
+		if (box(context, "session", box -> box.scale) != otherBefore) throw new AssertionError("Picking a box changed its size");
 	}
 
 	private static void abilityLineShot(ClientGameTestContext context, int scale) {
