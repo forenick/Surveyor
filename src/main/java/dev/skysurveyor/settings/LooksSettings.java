@@ -10,8 +10,8 @@ import static dev.skysurveyor.settings.Records.or;
 import static dev.skysurveyor.settings.Records.with;
 
 public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Boolean moves, Integer opacity, Boolean hud, Boolean board,
-		Integer panels, Integer boxes, Highlight highlight) {
-	public static final LooksSettings DEFAULTS = new LooksSettings(null, null, null, null, null, null, null, null, null, null, null);
+		Integer panels, Integer boxes, Highlight highlight, Boolean hideSnowrider) {
+	public static final LooksSettings DEFAULTS = new LooksSettings(null, null, null, null, null, null, null, null, null, null, null, null);
 	public static final int MIN_OPACITY = 40;
 	public static final int MAX_OPACITY = 100;
 	public static final int MIN_PANELS = 40;
@@ -30,6 +30,7 @@ public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Bo
 		panels = clamp(panels, 80, MIN_PANELS, 100);
 		boxes = clamp(boxes, 50, MIN_BOXES, 100);
 		highlight = or(highlight, Highlight.YELLOW);
+		hideSnowrider = or(hideSnowrider, false);
 	}
 
 	public enum Look {
@@ -116,6 +117,10 @@ public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Bo
 		return board;
 	}
 
+	public boolean isHideSnowrider() {
+		return hideSnowrider;
+	}
+
 	public int panelColour() {
 		return alpha(panels) | PANEL;
 	}
@@ -138,6 +143,10 @@ public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Bo
 
 	public LooksSettings withHighlight(Highlight value) {
 		return with(this, "highlight", value);
+	}
+
+	public LooksSettings withHideSnowrider(boolean value) {
+		return with(this, "hideSnowrider", value);
 	}
 
 	public LooksSettings withLook(Look value) {

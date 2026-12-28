@@ -373,7 +373,7 @@ public final class SettingsList {
 													new Option<>(Placement.AFTER, "After everything",
 															"After the name and Hypixel's symbols.")),
 											s -> s.badges().placement(), (s, v) -> s.withBadges(s.badges().withPlacement(v))))))),
-			new Category(LOOKS, "Looks", "painting", "Backgrounds, the highlight colour and the Christmas look.", List.of(
+			new Category(LOOKS, "Looks", "painting", "Backgrounds, the highlight colour, runes and the Christmas look.", List.of(
 					new Section("Colours", List.of(
 							new Number("Menu background", "How dark Surveyor's menus are.", "How dark Surveyor's menus are.", "%",
 									LooksSettings.MIN_PANELS, 100, s -> s.looks().panels(), (s, v) -> s.withLooks(s.looks().withPanels((int) Math.round(v))), null, 5),
@@ -382,6 +382,9 @@ public final class SettingsList {
 							new Choice<>("Highlight", "The open page and what you picked.", List.of(
 											highlight(Highlight.YELLOW, "Yellow"), highlight(Highlight.AQUA, "Aqua"), highlight(Highlight.PINK, "Pink")),
 									s -> s.looks().highlight(), (s, v) -> s.withLooks(s.looks().withHighlight(v))))),
+					new Section("Runes", List.of(
+							new Toggle("Hide my Snowrider rune", "Only in first person.", "Only in first person.",
+									s -> s.looks().isHideSnowrider(), (s, v) -> s.withLooks(s.looks().withHideSnowrider(v))))),
 					new Section("Christmas", List.of(
 							new Choice<>("Christmas look", "Snow, a snowman and decorations on your HUD boxes.", List.of(
 											new Option<>(Look.AUTO, "Auto", "In December."),
