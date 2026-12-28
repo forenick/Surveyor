@@ -135,5 +135,21 @@
   "screen": {
     "folded": false,
     "details": false
+  },
+  "cosmetics": {
+    "online": false,
+    "title": "none",
+    "unsent": false,
+    "ownTag": false,
+    "plate": "none"
+  },
+  "wear": {
+    "hat": "none",
+    "back": "none",
+    "pet": "none",
+    "around": "none",
+    "ground": "none",
+    "gem": "amethyst",
+    "unlocked": false
   }
 }

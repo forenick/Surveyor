@@ -65,8 +65,10 @@ final class SettingsPageShots {
 
 	private static void categories(ClientGameTestContext context, String end, boolean narrow) {
 		shot(context, NAME + "coins" + end);
-		for (String category : List.of("In a shaft", "Mining", "Journal", "Badges", "Looks", "Bug reports")) {
-			clickLabel(context, category);
+		for (String category : List.of("In a shaft", "Mining", "Journal", "Badges", "Cosmetics", "Looks", "Bug reports")) {
+			// the sidebar has a heading called Cosmetics too
+			click(context, category.equals("Cosmetics") ? lastLabel(category) : label(category), category);
+			parkCursor(context);
 			context.waitTicks(3);
 			shot(context, NAME + category.toLowerCase(Locale.ROOT).replace(' ', '-') + end);
 		}

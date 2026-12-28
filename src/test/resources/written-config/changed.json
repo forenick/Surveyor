@@ -154,6 +154,22 @@
     "folded": false,
     "details": false
   },
+  "cosmetics": {
+    "online": true,
+    "title": "surveyor",
+    "unsent": true,
+    "ownTag": true,
+    "plate": "surveyor"
+  },
+  "wear": {
+    "hat": "ushanka",
+    "back": "prospectorpack",
+    "pet": "theo",
+    "around": "toolring",
+    "ground": "gemgarden",
+    "gem": "onyx",
+    "unlocked": true
+  },
   "calculator": {
     "typed": {
       "close_call": 0.0,

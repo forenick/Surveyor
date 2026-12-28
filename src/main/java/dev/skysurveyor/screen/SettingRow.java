@@ -87,6 +87,7 @@ final class SettingRow extends PickRow {
 			toggle.on(((Toggle) setting).get().test(settings));
 			toggle.active(used);
 		}
+		if (control instanceof ButtonComponent button) button.active(used);
 		boolean changed = !setting.isDefault(settings);
 		Integer colour = colour(settings);
 		String value = SettingText.value(setting, settings);

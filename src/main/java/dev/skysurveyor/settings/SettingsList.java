@@ -87,11 +87,13 @@ public final class SettingsList {
 	public static final String MINING = "mining";
 	public static final String JOURNAL = "journal";
 	public static final String BADGES = "badges";
+	public static final String COSMETICS = "cosmetics";
 	public static final String LOOKS = "looks";
 	public static final String DEV = "dev";
 	public static final String MAKE_REPORT = "make_report";
 	public static final String OPEN_LOGS = "open_logs";
 	public static final String PER_ITEM = "per_item";
+	public static final String DELETE_DATA = "delete_data";
 
 	public static final String READY_ALERT = "Ability ready alert";
 	public static final String HOLD_BOOST = "Hold your boost";
@@ -116,6 +118,9 @@ public final class SettingsList {
 	public static final String KEYS = "Keys";
 	public static final String CAMPFIRES = "Campfires";
 	public static final String CONSUMABLES = "Consumables";
+	public static final String SHOW_COSMETICS = "Show cosmetics";
+	public static final String UNLOCK_ALL = "Unlock the whole Locker";
+	public static final String DELETE_MY_DATA = "Delete my data";
 
 	// saved with the calculator's typed numbers, not in a section of its own
 	private static Number yellowUpTo(NumberId id, String name, String description, String line) {
@@ -135,6 +140,7 @@ public final class SettingsList {
 	private static final double YELLOW_MAX = 1e9;
 
 	private static final Unused IRONMAN = new Unused(s -> s.money().isIronman(), "Not used while Ironman is on");
+	private static final Unused NO_COSMETICS = new Unused(s -> !s.cosmetics().isOnline(), "Not used while " + SHOW_COSMETICS + " is off", true);
 	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off", true);
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
 	private static final Unused NO_LEAP = new Unused(s -> !s.waypoints().isLeap(), "Not used while Leap landing is off", true);
@@ -143,6 +149,20 @@ public final class SettingsList {
 	private static final Unused NO_AUTO = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, null, true);
 	private static final Unused AUTO_OFF = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, "Not used while Auto-log is off");
 	private static final Unused SLIM = new Unused(s -> !s.dev().isFullLog(), "Not used while the Developer log is off");
+
+	private static List<Section> cosmetics() {
+		String tag = CosmeticSettings.NAMES ? "Your own name, badge, nameplate and title." : "Your own name and badge.";
+		Section you = new Section("You", List.of(
+				new Toggle("Your nametag in F5", tag, tag, s -> s.cosmetics().isOwnTag(), (s, v) -> s.withCosmetics(s.cosmetics().withOwnTag(v))),
+				new Toggle(UNLOCK_ALL, "For testing, goes away before the release.", "For testing, goes away before the release.",
+						s -> s.wear().isUnlocked(), (s, v) -> s.withWear(s.wear().withUnlocked(v)))));
+		if (!CosmeticSettings.NAMES) return List.of(you);
+		return List.of(new Section("Players with Surveyor", List.of(
+				new Toggle(SHOW_COSMETICS, "See other players' titles and nameplates, and show them yours.", "See other players' titles and nameplates, and show them yours.",
+						s -> s.cosmetics().isOnline(), (s, v) -> s.withCosmetics(s.cosmetics().withOnline(v))),
+				new Action(DELETE_DATA, DELETE_MY_DATA, "Everything Surveyor's server has about you.",
+						"Everything Surveyor's server has about you.", "Delete", NO_COSMETICS))), you);
+	}
 
 	public static final List<Category> CATEGORIES = List.of(
 			new Category(MONEY, "Coins", List.of(
@@ -387,6 +407,7 @@ public final class SettingsList {
 													new Option<>(Placement.AFTER, "After everything",
 															"After the name and Hypixel's symbols.")),
 											s -> s.badges().placement(), (s, v) -> s.withBadges(s.badges().withPlacement(v))))))),
+			new Category(COSMETICS, "Cosmetics", cosmetics()),
 			new Category(LOOKS, "Looks", List.of(
 					new Section("Colours", List.of(
 							new Number("Menu background", "How dark Surveyor's menus are.", "How dark Surveyor's menus are.", "%",
@@ -473,7 +494,7 @@ public final class SettingsList {
 
 	public enum Preview {
 		TOAST, BACKGROUND, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN,
-		METER
+		SERVER, METER
 	}
 
 	// the log settings stay: back at 7 days, the next start would delete logs the player kept
@@ -541,6 +562,10 @@ public final class SettingsList {
 			case "Fractional ticks" -> "For the Calculator and Upgrades. Efficiency in the journal always counts whole ticks.";
 			case "Yellow up to" -> "In the Calculator, the entry title and the HUD. Takes coins too, like 500k.";
 			case "Badge place" -> "Only players with Surveyor see badges.";
+			case SHOW_COSMETICS -> "Gets the list of looks from api.surveyormod.com every 10 minutes. It sends nothing about you until you put on a "
+						+ "nameplate or a title in the Locker: then your name, UUID and those two go on a public list. Your Minecraft account "
+						+ "proves it's you, Surveyor never sees your password. Take them off to leave the list, turning this off only hides them for you.";
+			case DELETE_MY_DATA -> "Your name, UUID and what you picked. Backups lose them 14 days later.";
 			case "Make a report" -> "Your settings, the calculator, the HUD, errors and mods, plus a session if you pick one. Save it "
 					+ "and send the file to @forenick in a Discord DM or a GitHub issue.";
 			case "Game logs folder" -> "Send the newest one to @forenick on Discord or add it to your GitHub issue.";
@@ -562,6 +587,7 @@ public final class SettingsList {
 			case "Fossil waypoints" -> Preview.WAYPOINT;
 			case CORPSE_WAYPOINTS -> Preview.CORPSE;
 			case READY_ALERT -> Preview.READY;
+			case DELETE_MY_DATA -> Preview.SERVER;
 			case PITY_ALERT -> Preview.PITY;
 			case PORTAL_WAYPOINT -> Preview.PORTAL;
 			case HOLD_BOOST -> Preview.HOLD;

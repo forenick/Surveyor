@@ -44,6 +44,7 @@ public final class LocalNet implements AutoCloseable {
 
 	public final List<String> asked = new CopyOnWriteArrayList<>();
 	public final List<String> seen = new CopyOnWriteArrayList<>();
+	public final List<String> sent = new CopyOnWriteArrayList<>();
 	public final Net net;
 	private final HttpServer server;
 	private final ExecutorService threads = Executors.newCachedThreadPool();
@@ -58,6 +59,9 @@ public final class LocalNet implements AutoCloseable {
 
 	private void answer(HttpExchange exchange, Function<URI, Answer> answers) throws IOException {
 		seen.add(exchange.getRequestMethod() + " " + exchange.getRequestHeaders().getFirst("User-Agent"));
+		String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+		String token = exchange.getRequestHeaders().getFirst("Authorization");
+		if (!exchange.getRequestMethod().equals("GET")) sent.add(exchange.getRequestMethod() + (token == null ? "" : " " + token) + " " + body);
 		Answer answer = answers.apply(URI.create(exchange.getRequestHeaders().getFirst("X-Asked")));
 		try (exchange) {
 			answer.headers().forEach(exchange.getResponseHeaders()::set);
@@ -84,7 +88,7 @@ public final class LocalNet implements AutoCloseable {
 		public <T> CompletableFuture<HttpResponse<T>> sendAsync(HttpRequest request, HttpResponse.BodyHandler<T> body) {
 			asked.add(request.uri().toString());
 			URI local = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/");
-			HttpRequest.Builder to = HttpRequest.newBuilder(local).method(request.method(), HttpRequest.BodyPublishers.noBody());
+			HttpRequest.Builder to = HttpRequest.newBuilder(local).method(request.method(), request.bodyPublisher().orElse(HttpRequest.BodyPublishers.noBody()));
 			request.headers().map().forEach((name, values) -> values.forEach(value -> to.header(name, value)));
 			return real.sendAsync(to.header("X-Asked", request.uri().toString()).build(), body);
 		}

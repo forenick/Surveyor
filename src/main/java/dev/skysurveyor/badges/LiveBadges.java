@@ -65,7 +65,9 @@ public final class LiveBadges {
 		}
 	};
 	private static final Component NO_BADGE = Component.empty();
+	private Plates plates = Plates.NONE;
 	private BadgeList memoList;
+	private Object memoPlates;
 	private Placement memoPlacement;
 	private int memoKnown = -1;
 
@@ -75,6 +77,14 @@ public final class LiveBadges {
 
 	public LiveBadges(Supplier<Placement> placement) {
 		this.placement = placement;
+	}
+
+	public void plates(Plates value) {
+		plates = value;
+	}
+
+	public KnownNames known() {
+		return known;
 	}
 
 	public BadgeList list() {
@@ -138,7 +148,7 @@ public final class LiveBadges {
 
 	// only for the name being drawn, detection reads the tab list without badges
 	public Component decorateTab(Component name) {
-		if (list.isEmpty() || name == null) return name;
+		if (nothing() || name == null) return name;
 		boolean after = inIsland;
 		List<String> texts = pieces(name).texts();
 		boolean member = after && members.matches(texts);
@@ -159,6 +169,10 @@ public final class LiveBadges {
 		return copy == null ? lines : copy;
 	}
 
+	private boolean nothing() {
+		return list.isEmpty() && plates.version() == null;
+	}
+
 	private record Memo(NameFinder names, Component in, UUID uuid, String name) {
 	}
 
@@ -166,9 +180,11 @@ public final class LiveBadges {
 		BadgeList badges = list;
 		Placement now = placement.get();
 		int seen = known.version();
-		if (badges != memoList || now != memoPlacement || seen != memoKnown) {
+		Object looks = plates.version();
+		if (badges != memoList || !Objects.equals(looks, memoPlates) || now != memoPlacement || seen != memoKnown) {
 			memo.clear();
 			memoList = badges;
+			memoPlates = looks;
 			memoPlacement = now;
 			memoKnown = seen;
 		}
@@ -183,29 +199,53 @@ public final class LiveBadges {
 	}
 
 	private Component decorate(Component message, NameFinder names) {
-		if (list.isEmpty() || message == null) return message;
+		if (nothing() || message == null) return message;
 		return memo(new Memo(names, message, null, null), () -> find(message, names));
 	}
 
 	private Component find(Component message, NameFinder names) {
 		BadgeList badges = list;
-		if (badges.isEmpty()) return message;
+		if (nothing()) return message;
 		Pieces pieces = pieces(message);
 		NameFinder.Spot spot = names.find(pieces.texts(), placement.get());
 		if (spot != null) {
 			BadgeList.Holder holder = known.holder(badges, spot.name());
-			return holder == null ? message : rebuild(pieces, List.of(new Badged(spot, holder)));
+			Added badge = holder == null ? null : Added.badge(spot, holder);
+			List<Added> added = withPlate(pieces, names, badge);
+			return added.isEmpty() ? message : rebuild(pieces, added);
 		}
 		if (names != chat) return message;
-		List<Badged> found = new ArrayList<>();
+		List<Added> found = new ArrayList<>();
 		for (NameFinder.Spot line : friends.findLines(pieces.texts(), placement.get(), "badge.friends")) {
 			BadgeList.Holder holder = known.holder(badges, line.name());
-			if (holder != null) found.add(new Badged(line, holder));
+			if (holder != null) found.add(Added.badge(line, holder));
 		}
 		return found.isEmpty() ? message : rebuild(pieces, found);
 	}
 
-	private record Badged(NameFinder.Spot spot, BadgeList.Holder holder) {
+	private List<Added> withPlate(Pieces pieces, NameFinder names, Added badge) {
+		List<Added> added = new ArrayList<>();
+		if (badge != null) added.add(badge);
+		if (plates.version() == null) return added;
+		NameFinder.Tag tag = names.tag(pieces.texts());
+		if (tag == null) return added;
+		NameFinder.Spot name = names.find(pieces.texts(), Placement.BEFORE_NAME);
+		boolean holds = badge != null && tag.holds(badge.spot());
+		Component drawn = rebuild(pieces.cut(tag), List.of());
+		if (holds) drawn = Component.empty().append(drawn).append(badge.what());
+		Plates.Around plate = plates.behind(name.name(), drawn, pieces.styles().get(name.piece()), names == chat);
+		if (plate == null) return added;
+		boolean first = badge != null && tag.after(badge.spot());
+		added.add(first ? 1 : 0, new Added(tag.from(), plate.before()));
+		added.add(first || holds ? 2 : 1, new Added(tag.to(), plate.after()));
+		return added;
+	}
+
+	private record Added(NameFinder.Spot spot, Component what) {
+		static Added badge(NameFinder.Spot spot, BadgeList.Holder holder) {
+			MutableComponent space = Component.literal(" ");
+			return new Added(spot, spot.lead() ? Component.empty().append(badges(holder)).append(space) : Component.empty().append(space).append(badges(holder)));
+		}
 	}
 
 	public Component decorateNametag(Component tag, UUID uuid, String name) {
@@ -229,7 +269,7 @@ public final class LiveBadges {
 				yield new NameFinder.Spot(name, last, pieces.texts().get(last).length(), "", false);
 			}
 		};
-		return rebuild(pieces, List.of(new Badged(spot, holder)));
+		return rebuild(pieces, List.of(Added.badge(spot, holder)));
 	}
 
 	private record Pieces(List<String> texts, List<Style> styles, List<Component> whole) {
@@ -237,6 +277,18 @@ public final class LiveBadges {
 			texts.add(text);
 			styles.add(style);
 			whole.add(part);
+		}
+
+		// the same pieces with only the tag left in them
+		Pieces cut(NameFinder.Tag tag) {
+			NameFinder.Spot from = tag.from();
+			NameFinder.Spot to = tag.to();
+			Pieces out = new Pieces(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+			for (int i = from.piece(); i <= to.piece(); i++) {
+				String text = i == to.piece() ? texts.get(i).substring(0, to.at()) : texts.get(i);
+				out.add(i == from.piece() ? from.carry() + text.substring(from.at()) : text, styles.get(i), whole.get(i));
+			}
+			return out;
 		}
 	}
 
@@ -260,7 +312,7 @@ public final class LiveBadges {
 		for (Component sibling : component.getSiblings()) walk(sibling, style, out);
 	}
 
-	private static Component rebuild(Pieces pieces, List<Badged> badged) {
+	private static Component rebuild(Pieces pieces, List<Added> all) {
 		MutableComponent out = Component.empty();
 		int next = 0;
 		for (int i = 0; i < pieces.texts().size(); i++) {
@@ -269,14 +321,13 @@ public final class LiveBadges {
 			Component whole = pieces.whole().get(i);
 			if (whole != null) {
 				boolean added = false;
-				for (; next < badged.size() && badged.get(next).spot().piece() == i; next++) {
-					NameFinder.Spot spot = badged.get(next).spot();
+				for (; next < all.size() && all.get(next).spot().piece() == i; next++) {
+					NameFinder.Spot spot = all.get(next).spot();
 					if (spot.at() > 0 && !added) {
 						out.append(whole);
 						added = true;
 					}
-					if (spot.lead()) out.append(badges(badged.get(next).holder())).append(Component.literal(" "));
-					else out.append(Component.literal(" ")).append(badges(badged.get(next).holder()));
+					out.append(all.get(next).what());
 				}
 				if (!added) out.append(whole);
 				continue;
@@ -284,13 +335,12 @@ public final class LiveBadges {
 			String carry = "";
 			int from = 0;
 			boolean placed = false;
-			for (; next < badged.size() && badged.get(next).spot().piece() == i; next++) {
-				NameFinder.Spot spot = badged.get(next).spot();
+			for (; next < all.size() && all.get(next).spot().piece() == i; next++) {
+				NameFinder.Spot spot = all.get(next).spot();
 				String part = text.substring(from, spot.at());
 				if (!placed || !part.isEmpty()) out.append(Component.literal(carry + part).setStyle(style));
 				placed = true;
-				if (spot.lead()) out.append(badges(badged.get(next).holder())).append(Component.literal(" "));
-				else out.append(Component.literal(" ")).append(badges(badged.get(next).holder()));
+				out.append(all.get(next).what());
 				carry = spot.carry();
 				from = spot.at();
 			}

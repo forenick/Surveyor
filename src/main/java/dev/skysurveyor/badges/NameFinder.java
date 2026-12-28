@@ -57,6 +57,29 @@ public final class NameFinder {
 		return matcher == null ? null : spot(plain, pieces, matcher, 0, placement);
 	}
 
+	public record Tag(Spot from, Spot to) {
+		boolean holds(Spot spot) {
+			return compare(from, spot) <= 0 && compare(spot, to) <= 0;
+		}
+
+		boolean after(Spot spot) {
+			return compare(spot, from) < 0;
+		}
+
+		private static int compare(Spot a, Spot b) {
+			return a.piece() == b.piece() ? Integer.compare(a.at(), b.at()) : Integer.compare(a.piece(), b.piece());
+		}
+	}
+
+	// level, rank and name with what Hypixel puts in between, null where no plate goes
+	public Tag tag(List<String> pieces) {
+		Plain plain = plain(pieces);
+		Matcher matcher = patterns.match(key, plain.text());
+		if (matcher == null || !matcher.namedGroups().containsKey("plate")) return null;
+		String name = matcher.group("name");
+		return new Tag(plain.before(pieces, name, matcher.start("plate")), plain.after(pieces, name, matcher.end("plate")));
+	}
+
 	public List<Spot> findLines(List<String> pieces, Placement placement, String header) {
 		Plain plain = plain(pieces);
 		String text = plain.text();

@@ -2,6 +2,7 @@ package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import io.wispforest.owo.ui.base.BaseUIComponent;
 import io.wispforest.owo.ui.container.UIContainers;
@@ -98,6 +99,7 @@ final class SettingsPreviews {
 			case LOOKS -> looks(out, settings.looks(), font, width);
 			case READY -> alert(out, settings.mining().isReadyAlert(),
 					LiveAbility.readyText("Mining Speed Boost", settings.titles()), font, width);
+			case SERVER -> status(out, Surveyor.COSMETICS::deleteStatus, font, width);
 			case PORTAL -> {
 				if (!settings.portal().isShow()) break;
 				space(out);
@@ -121,6 +123,15 @@ final class SettingsPreviews {
 			graphics.fill(x + half + 2, y + 6, x + wide - 6, y + 32, looks.boxColour());
 			graphics.text(font, "§7Shafts: §f8", x + half + 5, y + 9, 0xFFFFFFFF, true);
 			graphics.text(font, "§7Spawn: §f1m 32s", x + half + 5, y + 20, 0xFFFFFFFF, true);
+		}));
+	}
+
+	// read every frame, the answer comes from another thread
+	private static void status(List<UIComponent> out, Supplier<String> status, Font font, int width) {
+		space(out);
+		out.add(new Drawn(width, 10, (graphics, x, y) -> {
+			String now = status.get();
+			if (now != null) graphics.text(font, now, x, y + 1, 0xFFFFFFFF, true);
 		}));
 	}
 

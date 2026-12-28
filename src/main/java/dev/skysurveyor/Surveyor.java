@@ -1,5 +1,6 @@
 package dev.skysurveyor;
 
+import java.util.Objects;
 import java.util.UUID;
 
 import net.fabricmc.api.ClientModInitializer;
@@ -17,6 +18,7 @@ import dev.skysurveyor.card.CardClipboard;
 import dev.skysurveyor.card.LiveOwnRank;
 import dev.skysurveyor.changelog.ChangelogFeed;
 import dev.skysurveyor.corpse.LiveCorpses;
+import dev.skysurveyor.cosmetics.LiveCosmetics;
 import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.debug.DebugOverlay;
 import dev.skysurveyor.debug.ErrorNotice;
@@ -70,6 +72,7 @@ import dev.skysurveyor.skills.LiveSkills;
 import dev.skysurveyor.sound.LiveSounds;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.IoThread;
+import dev.skysurveyor.wear.LiveWear;
 
 public class Surveyor implements ClientModInitializer {
 	public static final String MOD_ID = "skysurveyor";
@@ -112,6 +115,8 @@ public class Surveyor implements ClientModInitializer {
 			Surveyor::fiestaState, PROGRESSION, PROGRESSION_ROWS, Surveyor::meterView, VERSION);
 	public static final ChangelogFeed CHANGELOG = new ChangelogFeed(VERSION);
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
+	public static final LiveCosmetics COSMETICS = new LiveCosmetics(SETTINGS, BADGES, Objects.requireNonNullElse(VERSION, "dev"));
+	public static final LiveWear WEAR = new LiveWear(() -> SETTINGS.get().wear().outfit());
 	public static final LiveLooks LOOKS = new LiveLooks(() -> SETTINGS.get().looks());
 	public static final LiveSnowrider SNOWRIDER = new LiveSnowrider(() -> SETTINGS.get().looks().isHideSnowrider());
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);

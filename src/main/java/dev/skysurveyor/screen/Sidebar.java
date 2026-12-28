@@ -56,7 +56,7 @@ final class Sidebar {
 		if (news && !open) button.renderer(PackButton.NEWS);
 		button.sizing(Sizing.fill(100), Sizing.fixed(look.button()));
 		boolean last = NavPage.GROUPS.getLast().pages().getLast() == page;
-		button.margins(Insets.bottom(last ? 0 : 2));
+		button.margins(Insets.bottom(last ? 0 : look.folds() ? 1 : 2));
 		return button;
 	}
 

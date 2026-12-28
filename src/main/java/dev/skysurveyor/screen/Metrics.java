@@ -4,7 +4,7 @@ package dev.skysurveyor.screen;
 public record Metrics(int margin, int gap, int navPad, int groupTop, int button, int row, int heading, int pad, int cellPad, int card, int strip, int line, boolean folds) {
 	private static final Metrics WIDE = new Metrics(8, 8, 8, 9, 20, 18, 21, 8, 8, 226, 0, 12, false);
 	private static final Metrics NARROW = new Metrics(8, 6, 6, 7, 18, 18, 19, 6, 6, 0, 32, 11, false);
-	private static final Metrics SMALL = new Metrics(6, 4, 4, 6, 16, 17, 16, 5, 5, 0, 30, 10, true);
+	private static final Metrics SMALL = new Metrics(6, 4, 4, 3, 16, 17, 16, 5, 5, 0, 30, 10, true);
 	private static final int WIDE_FROM = 860;
 	private static final int WIDE_HEIGHT = 420;
 	private static final int NARROW_FROM = 560;

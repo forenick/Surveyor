@@ -25,6 +25,9 @@ interface PageHost {
 	// Stats on just the picked sessions
 	void openPickedStats();
 
+	// a setting's name
+	void openSetting(String name);
+
 	// what the mouse points at changed, so the answer is about something else now
 	void answerChanged();
 
