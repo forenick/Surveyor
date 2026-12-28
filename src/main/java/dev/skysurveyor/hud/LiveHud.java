@@ -17,6 +17,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -70,6 +71,7 @@ import dev.skysurveyor.mining.EfficiencyStats;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.DropList;
 import dev.skysurveyor.money.LiveMoney;
+import dev.skysurveyor.money.MeterView;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
@@ -111,6 +113,7 @@ public final class LiveHud {
 	private final Supplier<Fiesta.State> fiesta;
 	private final LiveProgression progression;
 	private final ProgressionRows progressionRows;
+	private final BiFunction<Shaft, Long, MeterView> meter;
 	private final String version;
 	private String abilityShown;
 	private HudLayout layout = HudLayout.firstStart();
@@ -178,7 +181,7 @@ public final class LiveHud {
 			Supplier<Map<Consumable, Long>> consumables, BooleanSupplier effectsMissing, Supplier<AbilityTimer.View> ability,
 			BooleanSupplier abilityMissing, Supplier<DeployableTimers.Shown> deployable, LiveGuide liveGuide, LiveSkills skills,
 			Supplier<Long> portalLeft, Supplier<Long> cooldownLeft, Supplier<String> shaftEvent, Supplier<Fiesta.State> fiesta,
-			LiveProgression progression, ProgressionRows progressionRows, String version) {
+			LiveProgression progression, ProgressionRows progressionRows, BiFunction<Shaft, Long, MeterView> meter, String version) {
 		this.consumables = consumables;
 		this.deployable = deployable;
 		this.liveGuide = liveGuide;
@@ -189,6 +192,7 @@ public final class LiveHud {
 		this.fiesta = fiesta;
 		this.progression = progression;
 		this.progressionRows = progressionRows;
+		this.meter = meter;
 		this.version = version;
 		this.effectsMissing = effectsMissing;
 		this.ability = ability;
@@ -414,7 +418,7 @@ public final class LiveHud {
 		}
 		goal = goalStatus(session, sessionEntries, sessionMining, shaft != null ? shaftCoins : null, changes);
 		data.goal(goal);
-		drops(client, session, shaft, live, changes, miningCount);
+		rowLines(client, session, shaft, live, changes, miningCount);
 		prepared = null;
 	}
 
@@ -493,21 +497,27 @@ public final class LiveHud {
 		return shaftTotals;
 	}
 
+	// these lines draw several rows, their numbers are only worked out while one shows
+	private void rowLines(Minecraft client, Journal.Session session, Shaft shaft, ShaftValue live, int changes, int miningCount) {
+		drops(client, session, shaft, live, changes, miningCount);
+		if (!shownLines(client, HudValue.RNG_METER).isEmpty()) data.meter(meter.apply(shaft, data.now()));
+	}
+
+	private List<HudLayout.Line> shownLines(Minecraft client, HudValue value) {
+		boolean editing = client.gui.screen() instanceof EditHudScreen;
+		return layout.boxes.stream().filter(box -> editing || visible(box)).flatMap(box -> box.lines.stream())
+				.filter(line -> line.hudValue() == value && (editing || line.shown)).toList();
+	}
+
 	private void drops(Minecraft client, Journal.Session session, Shaft shaft, ShaftValue live, int changes, int miningCount) {
 		boolean wantSession = false;
 		boolean wantShaft = false;
 		boolean wantAllTime = false;
-		boolean editing = client.gui.screen() instanceof EditHudScreen;
-		for (Box box : layout.boxes) {
-			if (!editing && !visible(box)) continue;
-			for (HudLayout.Line line : box.lines) {
-				HudValue value = line.hudValue();
-				if (value == null || !value.multiRow() || !editing && !line.shown) continue;
-				switch (line.range()) {
-					case SHAFT -> wantShaft = true;
-					case ALL_TIME -> wantAllTime = true;
-					default -> wantSession = true;
-				}
+		for (HudLayout.Line line : shownLines(client, HudValue.DROPS)) {
+			switch (line.range()) {
+				case SHAFT -> wantShaft = true;
+				case ALL_TIME -> wantAllTime = true;
+				default -> wantSession = true;
 			}
 		}
 		if (wantSession) {

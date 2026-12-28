@@ -10,7 +10,8 @@ public sealed interface HudGraph {
 
 	int minWidth();
 
-	record Bar(double fill, int argb) implements HudGraph {
+	// mark = a white line at this share, null = none
+	record Bar(double fill, int argb, Double mark, int minWidth) implements HudGraph {
 		public static final int HEIGHT = 3;
 		public static final int MIN_WIDTH = 60;
 		public static final int TRACK = 0x28FFFFFF;
@@ -19,14 +20,13 @@ public sealed interface HudGraph {
 			fill = Math.clamp(fill, 0, 1);
 		}
 
-		@Override
-		public int height() {
-			return HEIGHT;
+		public Bar(double fill, int argb) {
+			this(fill, argb, null, MIN_WIDTH);
 		}
 
 		@Override
-		public int minWidth() {
-			return MIN_WIDTH;
+		public int height() {
+			return HEIGHT;
 		}
 
 		public int filled(int width) {

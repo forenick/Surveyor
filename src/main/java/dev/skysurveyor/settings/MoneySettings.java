@@ -11,9 +11,9 @@ import static dev.skysurveyor.settings.Records.within;
 
 public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarTax, OldShafts oldShafts, Crystals crystals,
 		Boolean ironman, MetalTier metalTier, OwnMetal ownMetal, UpgradePrice upgradePrices, ItemRules itemRules, RareDrops rareDrops,
-		Boolean vanguardSales, Integer vanguardMinutes, OwnMetal campfires, OwnMetal consumables) {
+		Boolean vanguardSales, Integer vanguardMinutes, OwnMetal campfires, OwnMetal consumables, Boolean rngMeter) {
 	public static final MoneySettings DEFAULTS = new MoneySettings(SellPrice.BEST, null, null, null, null, null, null, null, null, null, null, null, null, null,
-			null);
+			null, null);
 	public static final int MIN_VANGUARD_MINUTES = 1;
 	public static final int MAX_VANGUARD_MINUTES = 10;
 
@@ -33,6 +33,7 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		rareDrops = or(rareDrops, RareDrops.AT_AVG);
 		vanguardSales = or(vanguardSales, false);
 		vanguardMinutes = clamp(vanguardMinutes, 3, MIN_VANGUARD_MINUTES, MAX_VANGUARD_MINUTES);
+		rngMeter = or(rngMeter, true);
 	}
 
 	public enum SellPrice {
@@ -172,6 +173,14 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 
 	public MoneySettings withVanguardMinutes(int value) {
 		return with(this, "vanguardMinutes", value);
+	}
+
+	public MoneySettings withRngMeter(boolean value) {
+		return with(this, "rngMeter", value);
+	}
+
+	public boolean countsMeter() {
+		return rngMeter;
 	}
 
 	public boolean vanguardSalesOn() {

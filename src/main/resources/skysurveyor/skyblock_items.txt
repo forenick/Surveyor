@@ -97,4 +97,5 @@ Tungsten Plate             = TUNGSTEN_PLATE         hypixel_skyblock:item/glacit
 Mithril Plate              = MITHRIL_PLATE          hypixel_skyblock:item/uncategorized/mithril_plate
 Dead Man's Chestplate      = DEAD_MANS_CHESTPLATE   - glint
 Caged Wisp                 = CAGED_WISP             -
+Frostbitten Dye            = DYE_FROSTBITTEN        -
 Frozen Bauble              = FROZEN_BAUBLE          hypixel_skyblock:item/reforge_stones/frozen_bauble

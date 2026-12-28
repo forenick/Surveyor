@@ -53,7 +53,11 @@ public final class HudBoxText {
 		}
 		for (Line line : box.lines) {
 			if (!line.shown || hiddenBy(notes, line)) continue;
-			if (line.hudValue() != null && line.hudValue().multiRow()) {
+			if (line.hudValue() == HudValue.RNG_METER) {
+				rows.addAll(MeterRows.of(data.meter(example)));
+				continue;
+			}
+			if (line.hudValue() == HudValue.DROPS) {
 				rows.addAll(dropRows(line, data, example, !rows.isEmpty()));
 				continue;
 			}
@@ -217,7 +221,7 @@ public final class HudBoxText {
 	private static String rawLine(Box box, Line line, HudData data, boolean example) {
 		HudValue hudValue = line.hudValue();
 		if (hudValue == null) return null;
-		if (hudValue.multiRow()) return "§7" + dropsName(line);
+		if (hudValue.multiRow()) return "§7" + (hudValue == HudValue.DROPS ? dropsName(line) : hudValue.displayName());
 		if (hudValue == HudValue.GAP) return "§" + box.labelColor + (box.labelBold ? "§l" : "");
 		if (hudValue.hidesWhenOff() && !example && data.get(hudValue, null) == null) return null;
 		if (line.advancedMode()) {
@@ -506,7 +510,8 @@ public final class HudBoxText {
 	}
 
 	static String text(HudValue value, Range range, String target, int format, HudData data, boolean example) {
-		if (value.multiRow()) return dropsText(data.drops(range, example));
+		if (value == HudValue.RNG_METER) return MeterRows.text(data.meter(example));
+		if (value == HudValue.DROPS) return dropsText(data.drops(range, example));
 		Object v = value(value, range, target, data, example);
 		if (v == null && rate(value, range)) return waiting(data.now());
 		String shown = formatted(value, range, format, v);

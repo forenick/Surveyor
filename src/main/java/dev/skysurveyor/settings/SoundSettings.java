@@ -7,9 +7,9 @@ import static dev.skysurveyor.settings.Records.or;
 public record SoundSettings(String ready, Integer readyVolume, String hold, Integer holdVolume, String pity, Integer pityVolume,
 		String effect, Integer effectVolume, String deployable, Integer deployableVolume, String swapDrill, Integer swapDrillVolume, String goal,
 		Integer goalVolume, String cooldown, Integer cooldownVolume, String levelUp, Integer levelUpVolume, String countdown,
-		Integer countdownVolume) {
+		Integer countdownVolume, String meter, Integer meterVolume) {
 	public static final SoundSettings DEFAULTS = new SoundSettings(null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-			null, null, null, null, null, null);
+			null, null, null, null, null, null, null, null);
 
 	public SoundSettings {
 		ready = or(ready, AlertSound.READY.fallback().id());
@@ -32,6 +32,8 @@ public record SoundSettings(String ready, Integer readyVolume, String hold, Inte
 		levelUpVolume = or(levelUpVolume, AlertSound.DEFAULT_VOLUME);
 		countdown = or(countdown, AlertSound.COUNTDOWN.fallback().id());
 		countdownVolume = or(countdownVolume, AlertSound.DEFAULT_VOLUME);
+		meter = or(meter, AlertSound.METER.fallback().id());
+		meterVolume = or(meterVolume, AlertSound.DEFAULT_VOLUME);
 	}
 
 	public String pick(AlertSound sound) {
@@ -46,6 +48,7 @@ public record SoundSettings(String ready, Integer readyVolume, String hold, Inte
 			case COOLDOWN -> cooldown;
 			case LEVEL_UP -> levelUp;
 			case COUNTDOWN -> countdown;
+			case METER -> meter;
 		};
 	}
 
@@ -61,6 +64,7 @@ public record SoundSettings(String ready, Integer readyVolume, String hold, Inte
 			case COOLDOWN -> cooldownVolume;
 			case LEVEL_UP -> levelUpVolume;
 			case COUNTDOWN -> countdownVolume;
+			case METER -> meterVolume;
 		};
 		return Math.clamp(volume, 0, 100);
 	}
@@ -85,6 +89,7 @@ public record SoundSettings(String ready, Integer readyVolume, String hold, Inte
 			case COOLDOWN -> "cooldown";
 			case LEVEL_UP -> "levelUp";
 			case COUNTDOWN -> "countdown";
+			case METER -> "meter";
 		};
 	}
 }

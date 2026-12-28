@@ -35,6 +35,7 @@ import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.DropList;
+import dev.skysurveyor.money.MeterView;
 import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.RareDrops;
 import dev.skysurveyor.money.SessionMoney;
@@ -70,6 +71,7 @@ public final class HudData {
 	private HudData readFor;
 	private Long rateMillis;
 	Map<String, Double> gemPrices = Map.of();
+	private MeterView meter;
 
 	HudData() {
 	}
@@ -90,6 +92,7 @@ public final class HudData {
 		drops.putAll(from.drops);
 		rateMillis = from.rateMillis;
 		gemPrices = from.gemPrices;
+		meter = from.meter;
 	}
 
 	public long now() {
@@ -602,6 +605,15 @@ public final class HudData {
 		DropList real = drops.get(range);
 		if (!example || real != null && !real.isEmpty()) return real;
 		return EXAMPLE.drops.get(range);
+	}
+
+	public HudData meter(MeterView view) {
+		meter = view;
+		return this;
+	}
+
+	public MeterView meter(boolean example) {
+		return example && (meter == null || meter.meter().share() == null) ? EXAMPLE.meter : meter;
 	}
 
 	public record Game(Integer fps, Long ping, Double tps, String clock, String modVersion, String minecraftVersion) {

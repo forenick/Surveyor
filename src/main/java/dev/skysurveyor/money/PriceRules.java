@@ -32,6 +32,15 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 	static final String SPLASH = "ENCHANTED_GUNPOWDER";
 	static final int POTIONS_A_BREW = 3;
 
+	public double meterCoins(String corpseType) {
+		return prices.meter().coins(corpseType, this);
+	}
+
+	public Double loot(String name, String id) {
+		Double each = each(Part.CORPSES, name);
+		return each != null ? each : sell(Part.CORPSES, id);
+	}
+
 	public Double each(String item) {
 		return each(null, item);
 	}

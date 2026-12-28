@@ -58,9 +58,9 @@ final class LinePage extends EditorPage {
 		panel.head(panel.name(box), name, null);
 		FlowLayout body = panel.body();
 		body.child(preview("§f" + name + "\n§7" + value.description()));
-		if (value.multiRow()) {
+		if (value == HudValue.DROPS) {
 			drops(body);
-		} else if (value != HudValue.GAP) {
+		} else if (value != HudValue.GAP && !value.multiRow()) {
 			body.child(modes());
 			if (line.advancedMode()) {
 				advanced = new AdvancedPage(panel, box, line);

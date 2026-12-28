@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.6
+- The corpse RNG meter counts in Coins / h and in key corpse gains, once you've opened its menu with a drop picked (suggested by .theartofgaming on Discord).
+- RNG meter on the Stats page: what it makes an hour, how full it is and how long until it's full.
+- RNG meter alert: a title in a Vanguard shaft when your meter is full and no drop is picked. Best timing also says when to take the Shattered Locket off and put it back.
+- Count the RNG meter (Settings, Coins) turns it off for Coins / h, the Calculator and Upgrades.
+- RNG meter box for the HUD: how full it is, how many Lapis, keys or Vanguards fill the rest, and what the corpses in your shaft still give.
+
 ## 0.30.0 (2026-12-28)
 
 ### Features

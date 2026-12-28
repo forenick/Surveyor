@@ -25,6 +25,7 @@ import dev.skysurveyor.money.ConsumableUse;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.PriceRules;
+import dev.skysurveyor.money.RngMeter;
 import dev.skysurveyor.money.Sale;
 import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuation;
@@ -34,6 +35,7 @@ import dev.skysurveyor.report.ReportText.Report;
 
 public final class ReportParts {
 	static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+	static final String METER = "meter";
 	private static final int MAX_SESSIONS = 200;
 
 	private ReportParts() {
@@ -87,9 +89,15 @@ public final class ReportParts {
 		json.addProperty("bazaarAt", source.bazaarAt());
 		json.addProperty("binsAt", source.binsAt());
 		json.addProperty("empty", source.empty());
+		meter(json, valuation);
 		json.add("prices", GSON.toJsonTree(prices));
 		json.add("names", GSON.toJsonTree(names));
 		return GSON.toJson(json);
+	}
+
+	private static void meter(JsonObject json, Valuation valuation) {
+		if (valuation.today() == null || valuation.today().meter().equals(RngMeter.NONE)) return;
+		json.add(METER, GSON.toJsonTree(valuation.today().meter()));
 	}
 
 	public static SessionView.Shown shown(SessionSummary session, Valuer valuer) {
@@ -155,6 +163,7 @@ public final class ReportParts {
 		json.addProperty("mining", mining.size());
 		json.addProperty("breaks", breaks.size());
 		json.addProperty("empty", source.empty());
+		meter(json, valuation);
 		json.add("prices", GSON.toJsonTree(prices));
 		json.add("names", GSON.toJsonTree(names));
 		if (shown != null) json.add("shown", shown);

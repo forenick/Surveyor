@@ -73,6 +73,7 @@ final class GuideNumbers {
 
 	List<String> tipOf(NumberId id, Num num) {
 		List<String> tip = rowTip(id, num);
+		if (id == NumberId.KEY_LOOT) tip.addAll(CalculatorTips.meterInLoot());
 		if (!num.older() && Learner.followsRange(id, num.source(), CalculatorParts.minedShafts())) tip.add("§8Follows the range at the top");
 		if (id != NumberId.SPAWN_GEM) return tip;
 		ShaftNames names = ShaftNames.defaults();
@@ -262,22 +263,24 @@ final class GuideNumbers {
 					lines.add("§8Mine one " + YourNumbers.Open.gems(id) + " shaft to know");
 					break;
 				}
-				KeyLoot keyLoot = Surveyor.SETTINGS.get().calculator().keyLoot();
-				lines.add("§8" + switch (id) {
-					case CAMPFIRE -> "From your freeze time";
-					case KEY_LOOT -> keyLoot == KeyLoot.PRISTINE_ONLY ? "Pristine only (Settings, Journal)"
-							: keyLoot == KeyLoot.COMMON ? "The wiki's common drops at your prices" : "The wiki's average at your prices";
-					default -> "From your ticks on the gems you mined";
-				});
-				if (id == NumberId.KEY_LOOT && keyLoot != KeyLoot.PRISTINE_ONLY) {
-					lines.addAll(otherKeyLoot(keyLoot == KeyLoot.COMMON));
-				}
-				if (id == NumberId.KEY_LOOT && num.tracked() != null) {
-					lines.add("§aYour own §f" + id.format(num.tracked()) + " §8" + basis(num, false));
-				}
+				if (id == NumberId.KEY_LOOT) lines.addAll(keyLoot(num));
+				else lines.add(id == NumberId.CAMPFIRE ? "§8From your freeze time" : "§8From your ticks on the gems you mined");
 			}
 		}
 		leftOut(lines, num, id);
+		return lines;
+	}
+
+	private List<String> keyLoot(Num num) {
+		List<String> lines = new ArrayList<>();
+		KeyLoot keyLoot = Surveyor.SETTINGS.get().calculator().keyLoot();
+		lines.add("§8" + switch (keyLoot) {
+			case PRISTINE_ONLY -> "Pristine only (Settings, Journal)";
+			case COMMON -> "The wiki's common drops at your prices";
+			default -> "The wiki's average at your prices";
+		});
+		if (keyLoot != KeyLoot.PRISTINE_ONLY) lines.addAll(otherKeyLoot(keyLoot == KeyLoot.COMMON));
+		if (num.tracked() != null) lines.add("§aYour own §f" + NumberId.KEY_LOOT.format(num.tracked()) + " §8" + basis(num, false));
 		return lines;
 	}
 
