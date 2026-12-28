@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.211
+- Setting to hide your own Snowrider rune in first person, under Looks. Off by default.
+
 ## 0.30.0-beta.7 (2026-12-25)
 
 ### Features

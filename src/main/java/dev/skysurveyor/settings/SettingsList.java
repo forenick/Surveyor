@@ -382,6 +382,9 @@ public final class SettingsList {
 							new Choice<>("Highlight", "The open page and what you picked.", List.of(
 											highlight(Highlight.YELLOW, "Yellow"), highlight(Highlight.AQUA, "Aqua"), highlight(Highlight.PINK, "Pink")),
 									s -> s.looks().highlight(), (s, v) -> s.withLooks(s.looks().withHighlight(v))))),
+					new Section("Runes", List.of(
+							new Toggle("Hide my Snowrider rune", "Only in first person.", "Only in first person.",
+									s -> s.looks().isHideSnowrider(), (s, v) -> s.withLooks(s.looks().withHideSnowrider(v))))),
 					new Section("Christmas", List.of(
 							new Choice<>("Christmas look", "Snow, a snowman and decorations on your HUD boxes.", List.of(
 											new Option<>(Look.AUTO, "Auto", "In December."),
