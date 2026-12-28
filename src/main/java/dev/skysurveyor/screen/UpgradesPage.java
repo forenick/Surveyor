@@ -168,19 +168,11 @@ final class UpgradesPage implements Page, UpgradeList.Host {
 		for (Chip c : result.chips()) all.add(new Filter(CHEAPEST + c.name(), c.key(), false));
 		Filter now = chip != null ? new Filter(CHEAPEST + chip.name(), chip.key(), false) : plan ? all.getFirst() : new Filter(ALL, null, true);
 		List<String> names = all.stream().map(Filter::label).toList();
-		return ViewBar.dropdown(font, host, "filter", now.label(), List.of(now.label()), () -> {
-			FlowLayout list = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
-			int wide = Dropdown.width(0, font, names);
-			for (Filter f : all) {
-				list.child(Dropdown.item(Sizing.fixed(wide), Dropdown.ITEM, Dropdown.itemText(f.label(), f.equals(now), false), () -> {
-					host.dropdown().close();
-					filter = f;
-					picked = null;
-					host.rebuild(false);
-				}));
-			}
-			return new ViewBar.Choices(list, all.size(), wide);
-		});
+		return ViewBar.dropdown(font, host, "filter", now.label(), names, all.indexOf(now), at -> {
+			filter = all.get(at);
+			picked = null;
+			host.rebuild(false);
+		}, null);
 	}
 
 	@Override
