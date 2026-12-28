@@ -117,6 +117,12 @@ badge.lore             ^ (?<front>)(?<name>\w{1,16}): [A-Za-z]+ \(\d+\)$
 badge.lore             ^\[[A-Z]\] (?<front>)(?<name>\w{1,16}) \[\d+ \| \d+\]
 badge.own_rank         §[0-9a-f]\[[A-Z]{2,8}(?:§[0-9a-f]\+{1,2})?(?:§[0-9a-f])?\][ ]
 recorder.ranked        \[(?:VIP|MVP|YOUTUBE|ADMIN|GM|MOD|HELPER|OWNER)\+*] (?<name>[A-Za-z0-9_]{3,16})(?![A-Za-z0-9_])
+recorder.unranked      (?<![A-Za-z0-9_])(?<name>[A-Za-z0-9_]{3,16}) ●
+# without a rank unconfirmed
+recorder.unranked      ^(?:Guild|Friend) > (?<name>[A-Za-z0-9_]{3,16}) (?:joined|left)\.
+recorder.unranked      ^(?:(?:Party|Guild|Officer|Co-op) >|From|To) (?<name>[A-Za-z0-9_]{3,16})(?: \[[^\]]+\])?: 
+recorder.unranked      ^(?<name>[A-Za-z0-9_]{3,16}) (?:has left|has been removed from|joined|left) the (?:party|guild)
+recorder.unranked      ^(?<name>[A-Za-z0-9_]{3,16}) is (?:in |currently )(?:SkyBlock|offline|Busy)
 
 consumable.pristine_potato  ^Chilled Pristine Potato$
 consumable.filet_o_fortune  ^Filet O' Fortune$

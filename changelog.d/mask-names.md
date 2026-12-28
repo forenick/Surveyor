@@ -1,0 +1,1 @@
+- Anonymized game logs also hide names without a rank in guild, party and friend lists.
