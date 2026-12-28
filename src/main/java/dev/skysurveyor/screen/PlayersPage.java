@@ -19,6 +19,8 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.badges.BadgeList;
+import dev.skysurveyor.badges.LiveBadges;
 import dev.skysurveyor.coleweight.LiveColeweight;
 import dev.skysurveyor.coleweight.Standing;
 import dev.skysurveyor.coleweight.WeightBoard;
@@ -180,7 +182,7 @@ final class PlayersPage implements Page {
 		int[] content = new int[columns.size()];
 		for (int c = 0; c < content.length; c++) {
 			ListTable.Column column = columns.get(c);
-			content[c] = Stream.concat(rows.stream(), Stream.ofNullable(own)).mapToInt(row -> font.width(text(column, row))).max().orElse(0);
+			content[c] = Stream.concat(rows.stream(), Stream.ofNullable(own)).mapToInt(row -> width(column, row)).max().orElse(0);
 		}
 		ListTable cells = new ListTable(look, ListTable.fit(font, look, columns, content, width - KeptScroll.GUTTER));
 		FlowLayout body = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -207,8 +209,29 @@ final class PlayersPage implements Page {
 			host.answerChanged();
 		});
 		if (isYou(row)) view.surface(Parts.picked(true, true));
-		for (ListTable.Column column : columns) if (cells.has(column)) view.child(cells.text(column, text(column, row)));
+		for (ListTable.Column column : columns) {
+			if (!cells.has(column)) continue;
+			Component badge = column == NAME ? badge(row) : null;
+			view.child(badge == null ? cells.text(column, text(column, row)) : cells.cell(column, new SafeLabel(badge), label(text(column, row))));
+		}
 		return view;
+	}
+
+	@Override
+	public Component titleBadge() {
+		Row row = board == null ? null : shown();
+		return row == null ? null : badge(row);
+	}
+
+	// null without one
+	private static Component badge(Row row) {
+		BadgeList.Holder holder = Surveyor.BADGES.known().holder(Surveyor.BADGES.list(), row.name());
+		return holder == null ? null : LiveBadges.badges(holder);
+	}
+
+	private int width(ListTable.Column column, Row row) {
+		Component badge = column == NAME ? badge(row) : null;
+		return font.width(text(column, row)) + (badge == null ? 0 : font.width(badge) + ListTable.PART_GAP);
 	}
 
 	@Override

@@ -48,6 +48,12 @@ final class PlayersShots {
 		context.getInput().typeChars("oad61_12");
 		context.waitTicks(5);
 		shot(context, "players-found-scale" + scale);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(5);
+		click(context, first(TextBoxComponent.class), "search");
+		context.getInput().typeChars("kowawa");
+		context.waitTicks(5);
+		shot(context, "players-badge-scale" + scale);
 		context.getInput().typeChars("zz");
 		context.waitTicks(5);
 		context.takeScreenshot("players-nobody-scale" + scale);
@@ -85,7 +91,7 @@ final class PlayersShots {
 	private static WeightBoard board(String you) {
 		List<WeightBoard.Row> rows = new ArrayList<>();
 		for (int i = 1; i <= PLAYERS; i++) {
-			String name = i <= NAMES.length ? NAMES[i - 1] : NAMES[i % 6] + "_" + i;
+			String name = i <= NAMES.length ? NAMES[i - 1] : i == 779 ? "KowawaBungle" : NAMES[i % 6] + "_" + i;
 			rows.add(new WeightBoard.Row(i, i == YOURS && you != null ? you : name, 37_045.1 / Math.pow(i, 0.36), SINCE));
 		}
 		return new WeightBoard(System.currentTimeMillis(), Map.of(), rows);
