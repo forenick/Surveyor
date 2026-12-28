@@ -100,6 +100,11 @@ badge.lore| Steve_1: Tank (38)
 badge.lore|[T] Steve_1 [38 | 0] [0.0 | 0.0] [NO PB]
 badge.own_rank|§7Seller: §b[MVP] Steve_1
 recorder.ranked|[VIP] Steve_1: hi
+recorder.unranked|[MVP+] Steve_1 ●  Steve_2 ●  
+recorder.unranked|Friend > Steve_1 joined.
+recorder.unranked|From Steve_1: hi
+recorder.unranked|Steve_1 joined the party.
+recorder.unranked|Steve_1 is currently offline
 consumable.pristine_potato|Chilled Pristine Potato
 consumable.filet_o_fortune|Filet O' Fortune
 consumable.cold_resistance|Cold Resistance IV Splash Potion

@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.11
+- Anonymized game logs also hide names without a rank in guild, party and friend lists.
+
 ### 0.31.0-alpha.9
 - Badges in /guild list, /party list, lobby chat and every other line from the game that names someone.
 - Fixed efficiency going over 100% on the first blocks.

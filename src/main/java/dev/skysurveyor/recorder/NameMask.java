@@ -111,6 +111,10 @@ public final class NameMask {
 
 	public void apply(JsonObject json) {
 		learn(json);
+		// only in chat: a menu says "To Auctions: ..." too
+		if (json.get("text") instanceof JsonPrimitive text && json.get("type") instanceof JsonPrimitive type && type.getAsString().equals("chat")) {
+			learn("recorder.unranked", text.getAsString());
+		}
 		if (masks.isEmpty()) return;
 		mask(json);
 	}
@@ -126,9 +130,14 @@ public final class NameMask {
 			for (JsonElement child : element.getAsJsonArray()) learn(child);
 		} else if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
 			String text = element.getAsString();
-			if (text.indexOf(']') < 0) return;
-			Matcher matcher = patterns.match("recorder.ranked", TextPatterns.strip(text));
-			if (matcher == null) return;
+			if (text.indexOf(']') >= 0) learn("recorder.ranked", text);
+		}
+	}
+
+	private void learn(String key, String text) {
+		for (String line : TextPatterns.strip(text).split("\n")) {
+			Matcher matcher = patterns.match(key, line);
+			if (matcher == null) continue;
 			do {
 				add(matcher.group("name"));
 			} while (matcher.find());
