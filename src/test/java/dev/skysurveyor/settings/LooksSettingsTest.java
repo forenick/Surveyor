@@ -10,6 +10,7 @@ import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.settings.LooksSettings.Highlight;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class LooksSettingsTest {
 	@Test
@@ -38,8 +39,9 @@ class LooksSettingsTest {
 		assertEquals(LooksSettings.Look.OFF, old.look());
 		assertEquals(40, old.opacity());
 		assertEquals(80, old.panels());
+		assertFalse(old.isHideSnowrider());
 
-		LooksSettings changed = old.withPanels(60).withBoxes(20).withHighlight(Highlight.AQUA);
+		LooksSettings changed = old.withPanels(60).withBoxes(20).withHighlight(Highlight.AQUA).withHideSnowrider(true);
 		config.save(ConfigSection.LOOKS, old, changed);
 		ConfigFile again = new ConfigFile(tmp);
 		again.reloadIfChanged();

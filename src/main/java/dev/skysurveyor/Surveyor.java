@@ -41,6 +41,7 @@ import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.leap.LiveLeap;
 import dev.skysurveyor.looks.LiveLooks;
+import dev.skysurveyor.looks.LiveSnowrider;
 import dev.skysurveyor.mining.BlockWatch;
 import dev.skysurveyor.mining.LiveEntryCooldown;
 import dev.skysurveyor.mining.LivePityStall;
@@ -111,6 +112,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveCosmetics COSMETICS = new LiveCosmetics(SETTINGS, BADGES, Objects.requireNonNullElse(VERSION, "dev"));
 	public static final LiveWear WEAR = new LiveWear(() -> SETTINGS.get().wear().outfit());
 	public static final LiveLooks LOOKS = new LiveLooks(() -> SETTINGS.get().looks());
+	public static final LiveSnowrider SNOWRIDER = new LiveSnowrider(() -> SETTINGS.get().looks().isHideSnowrider());
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);
 	public static final LiveRanOut RAN_OUT = new LiveRanOut(EFFECTS, Surveyor::inMines, () -> SETTINGS.get().mining().isEffectAlert(),
 			ALERT_TITLE);

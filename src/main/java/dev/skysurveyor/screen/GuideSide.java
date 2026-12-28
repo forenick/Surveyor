@@ -37,7 +37,6 @@ import static dev.skysurveyor.screen.ScreenParts.tip;
 
 final class GuideSide {
 	static final int ROW = 13;
-	static final int PAD = 6;
 	private static final int LAYOUT_GAP = 6;
 	private static final int TITLES = 11;
 	private static final int TIP_WIDTH = 220;
@@ -66,7 +65,7 @@ final class GuideSide {
 				: new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		row.child(label("§7" + t.name()));
-		row.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+		row.child(Parts.space());
 		row.child(label(t.value()));
 		tip(row, t.tip());
 		if (click != null) clickable(row, "guide row", click);
@@ -176,7 +175,7 @@ final class GuideSide {
 		int first = Math.max(GuideBoxes.least("88.8%"), font.width("Efficiency"));
 		int second = Math.max(GuideBoxes.least("88,888"), font.width("Route blocks"));
 		FlowLayout titles = line(TITLES);
-		titles.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+		titles.child(Parts.space());
 		titles.child(title("Efficiency", first, List.of("§fEfficiency", "§7Your Efficiency in each shaft layout: some have", "§7their gems closer together than others",
 				"§8Click one to type your own")));
 		titles.child(title("Route blocks", second, List.of("§fRoute blocks", "§7Gem blocks you break yourself until a layout's", "§7route is done. You leave then, even with cold left",
@@ -187,7 +186,7 @@ final class GuideSide {
 			String name = Layouts.crystalGroup(layout) ? "Crystal" : Layouts.name(names, layout);
 			FlowLayout line = line(GuideBoxes.HEIGHT + 2);
 			line.child(label("§f" + name));
-			line.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+			line.child(Parts.space());
 			line.child(box(new GuideBoxes.Spot(Layouts.typedKey(layout), NumberId.EFFICIENCY::parse, NumberId.EFFICIENCY.hint()),
 					Layouts.format(mine.efficiency().value()), mine.efficiency(), first, efficiencyTip(mine, layout)));
 			line.child(box(new GuideBoxes.Spot(Layouts.routeKey(layout), Layouts::parseRoute, "a block count, like 784"),

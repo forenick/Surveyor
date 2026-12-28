@@ -13,6 +13,7 @@
 		"EntityRenderDispatcherMixin",
 		"EntryClickMixin",
 		"HudSidebarMixin",
+		"LevelExtractorMixin",
 		"MultiPlayerGameModeMixin",
 		"PlayerTabOverlayAccessor",
 		"PlayerTabOverlayMixin",

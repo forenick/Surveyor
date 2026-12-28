@@ -30,7 +30,6 @@ import static dev.skysurveyor.screen.ScreenParts.clickable;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class GuideChecks {
-	static final String LEAVE_OUT = "Leave out of calculator";
 	static final String BACK = "Back";
 	private static final String PUT_BACK = "Put back";
 	private static final String LIST = "Left out";
@@ -70,11 +69,9 @@ final class GuideChecks {
 		if (leftOut.isEmpty()) listing = false;
 	}
 
-	boolean close() {
-		boolean open = preview != null || listing;
+	void close() {
 		preview = null;
 		listing = false;
-		return open;
 	}
 
 	boolean previewing() {
@@ -101,17 +98,8 @@ final class GuideChecks {
 		return preview != null && TableChecks.differs(Surveyor.GUIDE.guide(), guide(), code, lapis);
 	}
 
-	FlowLayout notice(boolean buttons, boolean table, int room) {
+	FlowLayout notice(boolean table, int room) {
 		Font font = font();
-		if (preview != null) {
-			List<ButtonComponent> parts = buttons ? List.of(leaveOut(), back()) : List.of();
-			int left = room - parts.stream().mapToInt(b -> b.horizontalSizing().get().value + BUTTON_GAP).sum();
-			FlowLayout row = line();
-			row.child(label(ScreenParts.clip(font, "§e" + text.line(preview), left)));
-			row.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-			parts.forEach(row::child);
-			return row;
-		}
 		TableChecks.Changed changed = found.changed();
 		if (changed == null || !table) return null;
 		String line = "§f" + CheckText.changed(changed);
@@ -162,7 +150,7 @@ final class GuideChecks {
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		String name = ScreenParts.clip(font(), go.name(), width - font().width(go.value()) - VALUE_GAP - (go.flag() ? FLAG + FLAG_GAP : 0));
 		row.child(go.flag() ? flagged(name) : label(name));
-		row.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+		row.child(Parts.space());
 		row.child(label(go.value()));
 		clickable(row, "guide check", go.click());
 		return row;
@@ -214,18 +202,10 @@ final class GuideChecks {
 		return row;
 	}
 
-	private ButtonComponent leaveOut() {
-		return button(LEAVE_OUT, this::takeOut);
-	}
-
 	void takeOut() {
 		TableChecks.Without out = preview;
 		preview = null;
 		save(out::leaveOut);
-	}
-
-	private ButtonComponent back() {
-		return button(BACK, this::goBack);
 	}
 
 	void goBack() {

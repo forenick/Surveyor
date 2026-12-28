@@ -1,6 +1,6 @@
 
 {
-  "updated": "2026-12-09",
+  "updated": "2026-12-28",
   "players": [
     {
       "uuid": "a50427ae-48e9-4dfa-b44e-f2814d58eda0",
@@ -21,6 +21,11 @@
       "uuid": "f200b4ac-6a05-4761-964c-2046a0f67e00",
       "name": "willo__wisp",
       "roles": ["contributor"]
+    },
+    {
+      "uuid": "738937a1-4e5b-40b4-b9f5-1a92207871a8",
+      "name": "KowawaBungle",
+      "roles": ["respected_miner"]
     }
   ]
 }

@@ -18,8 +18,6 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 
 	String description();
 
-	String line(Settings settings);
-
 	boolean isDefault(Settings settings);
 
 	Settings reset(Settings settings);
@@ -90,12 +88,7 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		}
 
 		public String defaultText() {
-			T value = get.apply(Settings.DEFAULTS);
-			return options.stream().filter(o -> o.value().equals(value)).map(Option::label).findFirst().orElse(String.valueOf(value));
-		}
-
-		public String line(Settings settings) {
-			return description;
+			return SettingText.picked(this, Settings.DEFAULTS);
 		}
 
 		public List<String> searchText() {
@@ -126,10 +119,6 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		public Number(String name, String description, String line, String unit, double min, double max, ToDoubleFunction<Settings> get,
 				BiFunction<Settings, Double, Settings> set) {
 			this(name, description, line, unit, min, max, get, set, null);
-		}
-
-		public String line(Settings settings) {
-			return line;
 		}
 
 		public List<String> searchText() {
@@ -213,10 +202,6 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 			this(name, description, line, get, set, unusedWhen, swatch, null);
 		}
 
-		public String line(Settings settings) {
-			return line;
-		}
-
 		public List<String> searchText() {
 			List<String> text = new ArrayList<>(List.of(name, description, line));
 			if (beside != null) text.add(beside.name());
@@ -248,10 +233,6 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 	record Action(String id, String name, String description, String line, String button, Unused unusedWhen) implements Setting {
 		public Action(String id, String name, String description, String line, String button) {
 			this(id, name, description, line, button, null);
-		}
-
-		public String line(Settings settings) {
-			return line;
 		}
 
 		public boolean isDefault(Settings settings) {

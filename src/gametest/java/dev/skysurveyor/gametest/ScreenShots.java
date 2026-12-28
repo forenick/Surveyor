@@ -100,6 +100,7 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 		if (wants("portal")) PortalShots.inWorld(context, world);
 		if (wants("leap")) LeapShots.run(context, world);
+		if (wants("rune")) RuneShots.run(context, world);
 		if (wants("report")) {
 			ReportShots.run(context);
 			ReportShots.crash(context);

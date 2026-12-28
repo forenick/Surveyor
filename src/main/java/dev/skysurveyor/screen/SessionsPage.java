@@ -9,11 +9,9 @@ import java.util.stream.Collectors;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
-import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
-import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.input.KeyEvent;
@@ -174,14 +172,10 @@ final class SessionsPage implements Page {
 	}
 
 	private UIComponent empty(int width) {
-		FlowLayout box = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
-		box.alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
-		box.gap(5);
+		FlowLayout box = Parts.message("§fNo shafts yet", "§7Each shaft shows up here when you leave it.");
 		UIComponent picture = ShaftPicture.of(EMPTY_SHAFT, Parts.readable(ShaftNames.defaults().minedColor(EMPTY_SHAFT)), width, ShaftPicture.HEIGHT);
 		picture.margins(Insets.bottom(8));
-		box.child(picture);
-		box.child(label("§fNo shafts yet"));
-		box.child(label("§7Each shaft shows up here when you leave it."));
+		box.child(0, picture);
 		if (!Surveyor.JOURNAL.archived().isEmpty()) box.child(Parts.button("Show archived", () -> showArchived(true)));
 		return box;
 	}
@@ -332,8 +326,10 @@ final class SessionsPage implements Page {
 
 	@Override
 	public boolean stepBack() {
-		if (!layout.close() && picked.isEmpty()) return false;
-		picked.clear();
+		if (!layout.close()) {
+			if (picked.isEmpty()) return false;
+			picked.clear();
+		}
 		host.rebuild(true);
 		return true;
 	}

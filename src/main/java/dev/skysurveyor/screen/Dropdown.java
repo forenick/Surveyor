@@ -38,10 +38,6 @@ final class Dropdown {
 			return key != null;
 		}
 
-		Object key() {
-			return key;
-		}
-
 		boolean isOpen(Object which) {
 			return key != null && key.equals(which);
 		}

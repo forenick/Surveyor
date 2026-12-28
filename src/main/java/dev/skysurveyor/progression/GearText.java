@@ -188,7 +188,12 @@ public final class GearText {
 	}
 
 	private static boolean locked(Map<String, Gear.Perk> perks) {
-		return perks.entrySet().stream().allMatch(e -> e.getValue().bought() == 0 || HotmTree.defaults().perk(e.getKey()).kind() == HotmTree.Kind.CORE);
+		return perks.entrySet().stream().allMatch(e -> e.getValue().bought() == 0 || core(e.getKey()));
+	}
+
+	private static boolean core(String name) {
+		HotmTree.Perk known = HotmTree.defaults().perk(name);
+		return known != null && known.kind() == HotmTree.Kind.CORE;
 	}
 
 	private static boolean single(String name) {

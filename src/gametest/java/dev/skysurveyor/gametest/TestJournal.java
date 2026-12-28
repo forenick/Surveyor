@@ -63,6 +63,13 @@ final class TestJournal {
 		return gson.fromJson(json, JournalEntry.class);
 	}
 
+	static JournalEntry ofGem(JournalEntry entry, String gem, long session, long at) {
+		Gson gson = new Gson();
+		JsonObject json = gson.toJsonTree(moved(entry, session, at)).getAsJsonObject();
+		json.getAsJsonObject("gems").addProperty("gem", gem);
+		return gson.fromJson(json, JournalEntry.class);
+	}
+
 	static List<MiningEntry> shownMining() {
 		return journalList("shownMining");
 	}

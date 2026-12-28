@@ -15,6 +15,7 @@ import java.util.function.Supplier;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.LerpingBossEvent;
 import net.minecraft.client.gui.screens.Screen;
@@ -26,6 +27,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -107,6 +109,7 @@ public final class ShaftRecorder {
 	private String lastTabHeaderFooter = "";
 	private String lastHeldItem = "";
 	private final Map<Integer, String> knownStands = new HashMap<>();
+	private final NearFeet nearFeet = new NearFeet(this::describeItem);
 	private AbstractContainerScreen<?> lastScreen;
 	private String lastScreenSignature = "";
 
@@ -459,7 +462,10 @@ public final class ShaftRecorder {
 			return;
 		}
 		if (tick % 5 == 0) recordScreen(client.gui.screen());
-		if (extra && tick % 10 == 0) recordBossBars(client);
+		if (extra && tick % 10 == 0) {
+			recordBossBars(client);
+			recordNearFeet(client.player);
+		}
 		if (tick % 10 == 0) {
 			recordScoreboard(client.level.getScoreboard());
 			recordTabList(client);
@@ -544,7 +550,7 @@ public final class ShaftRecorder {
 	}
 
 	public void onParticle(ParticleOptions particle, double x, double y, double z, int count, float dx, float dy, float dz, float speed) {
-		if (writer == null || !extra || particlesNear == null || !particlesNear.near(x, y, z, PARTICLE_RANGE)) return;
+		if (writer == null || !extra || particlesNear == null || !NearFeet.near(x, y, z) && !particlesNear.near(x, y, z, PARTICLE_RANGE)) return;
 		long second = (System.currentTimeMillis() - startMillis) / 1000;
 		if (second != particleSecond) {
 			particleSecond = second;
@@ -554,6 +560,8 @@ public final class ShaftRecorder {
 		JsonObject event = event("particle");
 		Identifier id = BuiltInRegistries.PARTICLE_TYPE.getKey(particle.getType());
 		event.addProperty("particle", id == null ? "?" : id.toString());
+		ParticleTypes.CODEC.encodeStart(JsonOps.INSTANCE, particle).result().map(JsonElement::getAsJsonObject)
+				.filter(options -> options.size() > 1).ifPresent(options -> event.add("options", options));
 		addPosition(event, new Vec3(x, y, z));
 		event.addProperty("count", count);
 		event.addProperty("spread", Math.round(Math.max(dx, Math.max(dy, dz)) * 100) / 100.0);
@@ -575,6 +583,7 @@ public final class ShaftRecorder {
 		lastTabHeaderFooter = "";
 		lastHeldItem = "";
 		knownStands.clear();
+		nearFeet.reset();
 	}
 
 	private void recordScoreboard(Scoreboard scoreboard) {
@@ -614,6 +623,14 @@ public final class ShaftRecorder {
 			event.add("item", item);
 			write(event);
 		}
+	}
+
+	private void recordNearFeet(LocalPlayer player) {
+		JsonArray entities = nearFeet.changed(player);
+		if (entities == null) return;
+		JsonObject event = event("near_feet");
+		event.add("entities", entities);
+		write(event);
 	}
 
 	private void recordArmorStands(ClientLevel level, LocalPlayer player) {

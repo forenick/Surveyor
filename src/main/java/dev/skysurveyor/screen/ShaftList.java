@@ -367,6 +367,7 @@ final class ShaftList {
 					: column.key().equals(ShaftColumns.COINS) ? coinText(money.outside()) : "");
 			row.child(cell);
 		}
+		if (!named) row.child(table.wide(before, label("§fOutside shafts")));
 		ScreenParts.withTips(row, TooltipLines.of(CoinBreakdown.outside(money, host.screen().height - 10)));
 		return row;
 	}

@@ -15,7 +15,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import org.joml.Vector2i;
 
-import dev.skysurveyor.review.Line;
 import dev.skysurveyor.review.ReviewText;
 import dev.skysurveyor.review.SessionReview.NotEnough;
 import dev.skysurveyor.review.SessionReview.Reviewed;
@@ -63,7 +62,7 @@ final class ReviewBlock {
 	}
 
 	private static FlowLayout kindRow(Metrics look, ReviewText.Part kind) {
-		String amount = amount(kind);
+		String amount = ReviewText.amount(kind);
 		FlowLayout row = new KindRow(look.line());
 		List<ClientTooltipComponent> tip = new ArrayList<>();
 		tip.add(TooltipLines.pair("§f" + kind.name(), amount));
@@ -88,10 +87,6 @@ final class ReviewBlock {
 						ScreenParts.clamp(y, h, screenH));
 			});
 		}
-	}
-
-	private static String amount(ReviewText.Part kind) {
-		return kind.kind() == Line.Kind.UNEXPLAINED ? "§f" + ReviewText.amount(kind.amount()) : ReviewText.coloured(kind.amount());
 	}
 
 	private FlowLayout reasonRow(Metrics look, ReviewText.Reason reason, int width) {

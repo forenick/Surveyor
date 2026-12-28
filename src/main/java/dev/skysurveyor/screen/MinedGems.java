@@ -13,6 +13,7 @@ import dev.skysurveyor.util.Format;
 record MinedGems(String gem, double fine, long insideMillis) {
 	// only a display choice: a few gems broken on the way to a corpse aren't a mined shaft
 	private static final double SHOWN_FROM = 10;
+	private static final int IN_A_ROW = 2;
 
 	// with every gem drawn as the same item, the colour says which one it is
 	private String colour(ItemIcons icons) {
@@ -34,5 +35,14 @@ record MinedGems(String gem, double fine, long insideMillis) {
 		List<MinedGems> most = new ArrayList<>(gems.values());
 		most.sort(Comparator.comparingDouble(MinedGems::fine).reversed());
 		return most;
+	}
+
+	// the widest row sets the column for the whole list, every gem written out pushes other columns away
+	static List<MinedGems> inRow(List<MinedGems> mined) {
+		return mined.subList(0, Math.min(mined.size(), IN_A_ROW));
+	}
+
+	static String more(List<MinedGems> mined) {
+		return mined.size() > IN_A_ROW ? "§7+" + (mined.size() - IN_A_ROW) : "";
 	}
 }
