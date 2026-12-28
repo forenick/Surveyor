@@ -77,8 +77,8 @@ public final class HudDefaults {
 				new Preset("Performance", "FPS, ping and TPS", HudDefaults::performanceBox),
 				new Preset("Consumables", "Time left on the Pristine Potato, Filet O' Fortune, Cold Resistance potion, Fiesta Flask and "
 						+ "your Will-o'-wisp or lantern. A line only shows while it's on", HudDefaults::consumablesBox),
-				new Preset("Pity", "Shaft pity from the tab list, with a bar", HudDefaults::pityBox),
-				new Preset("Coleweight", "Your total and place, this session, per hour and the next places", HudDefaults::coleweightBox));
+				new Preset("Coleweight", "Your total and place, this session, per hour and the next places", HudDefaults::coleweightBox),
+				new Preset("Pity", "Shaft pity from the tab list, with a bar", HudDefaults::pityBox));
 	}
 
 	private static Box sessionBox() {
