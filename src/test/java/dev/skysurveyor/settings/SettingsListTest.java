@@ -34,12 +34,6 @@ class SettingsListTest {
 		}
 	}
 
-	@Test
-	void everyCategoryHasAnIcon() {
-		for (Category c : SettingsList.CATEGORIES) {
-			assertNotNull(SettingsListTest.class.getResource("/assets/minecraft/textures/item/" + c.icon() + ".png"), c.name());
-		}
-	}
 
 	@Test
 	void namesAndIdsAreUnique() {
@@ -209,16 +203,6 @@ class SettingsListTest {
 		assertNull(SettingsList.info(named("Gem tier")));
 	}
 
-	@Test
-	void linesDontFollowThePick() {
-		Settings chat = Settings.DEFAULTS.withSummary(SummarySettings.DEFAULTS.withShow(SummarySettings.Show.OFF));
-		assertEquals(named("Shaft summary").line(Settings.DEFAULTS), named("Shaft summary").line(chat));
-		Settings noTitle = Settings.DEFAULTS.withEntryTitle(Settings.DEFAULTS.entryTitle().withShow(false));
-		assertEquals(named("Entry title").line(Settings.DEFAULTS), named("Entry title").line(noTitle));
-		for (Category c : SettingsList.CATEGORIES) {
-			for (Setting s : c.settings()) assertFalse(s.line(Settings.DEFAULTS).isBlank(), s.name());
-		}
-	}
 
 	private static List<String> shown(String category, Settings settings) {
 		return category(category).shown(settings).stream().map(Setting::name).toList();

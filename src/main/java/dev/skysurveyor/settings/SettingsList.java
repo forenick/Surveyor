@@ -41,9 +41,9 @@ public final class SettingsList {
 	public record Section(String name, List<Setting> settings) {
 	}
 
-	public record Category(String id, String name, String icon, String description, List<Section> sections, boolean apart) {
-		public Category(String id, String name, String icon, String description, List<Section> sections) {
-			this(id, name, icon, description, sections, false);
+	public record Category(String id, String name, List<Section> sections, boolean apart) {
+		public Category(String id, String name, List<Section> sections) {
+			this(id, name, sections, false);
 		}
 
 		public List<Setting> settings() {
@@ -59,7 +59,7 @@ public final class SettingsList {
 				List<Setting> hits = whole ? section.settings() : section.settings().stream().filter(s -> s.matches(query) || inInfo(s, q)).toList();
 				if (!hits.isEmpty()) kept.add(new Section(section.name(), hits));
 			}
-			return new Category(id, name, icon, description, kept, apart);
+			return new Category(id, name, kept, apart);
 		}
 
 		private static boolean inInfo(Setting setting, String q) {
@@ -142,7 +142,7 @@ public final class SettingsList {
 	private static final Unused SLIM = new Unused(s -> !s.dev().isFullLog(), "Not used while the Developer log is off");
 
 	public static final List<Category> CATEGORIES = List.of(
-			new Category(MONEY, "Coins", "gold_nugget", "How your drops count as coins.", List.of(
+			new Category(MONEY, "Coins", List.of(
 					new Section("Profile", List.of(
 							new Toggle("Ironman", "NPC prices only, for Ironman profiles.",
 									"NPC prices only, for Ironman profiles.",
@@ -214,7 +214,7 @@ public final class SettingsList {
 											new Option<>(OldShafts.THAT_DAY, "That day's", "The prices saved when each shaft ended."),
 											new Option<>(OldShafts.TODAY, "Today's", "Every shaft at the latest prices.")),
 									s -> s.money().oldShafts(), (s, v) -> s.withMoney(s.money().withOldShafts(v))))))),
-			new Category(SHAFT, "In a shaft", "minecart", "What shows when you enter and leave a shaft.", List.of(
+			new Category(SHAFT, "In a shaft", List.of(
 					new Section("Entering", List.of(
 							new Toggle(ENTRY_TITLE, "Your shaft, its corpses and buffs when you enter.",
 									"Your shaft, its corpses and buffs when you enter.",
@@ -266,7 +266,7 @@ public final class SettingsList {
 							new Number("Toast time", "How long the card stays.",
 									"How long the card stays.", "s", SummarySettings.MIN_SECONDS, SummarySettings.MAX_SECONDS,
 									s -> s.summary().seconds(), (s, v) -> s.withSummary(s.summary().withSeconds(v)), NO_TOAST))))),
-			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability, shaft spawn and mining alerts.", List.of(
+			new Category(MINING, "Mining", List.of(
 					new Section("Pickaxe ability", List.of(
 							new Toggle(READY_ALERT, "A title and sound when your ability is ready.",
 									"A title and sound when your ability is ready.",
@@ -314,7 +314,7 @@ public final class SettingsList {
 							new Toggle(DEPLOYABLE_ALERT, "A title when your Will-o'-wisp or lantern runs out or isn't placed.",
 									"A title when your Will-o'-wisp or lantern runs out or isn't placed.",
 									s -> s.mining().isDeployableAlert(), (s, v) -> s.withMining(s.mining().withDeployableAlert(v))))))),
-			new Category(JOURNAL, "Journal", "writable_book", "Sessions and the Calculator.", List.of(
+			new Category(JOURNAL, "Journal", List.of(
 					new Section("Sessions", List.of(
 							new Toggle("Group by day", "Sessions under a row per day with its totals.",
 									"Sessions under a row per day with its totals.",
@@ -363,7 +363,7 @@ public final class SettingsList {
 									new Option<>(Notice.FULL, "Full versions", "Only for a full version."),
 									new Option<>(Notice.BETA, "Betas too", "For every new version.")),
 									s -> s.updates().notice(), (s, v) -> s.withUpdates(s.updates().withNotice(v))))))),
-			new Category(BADGES, "Badges", "spyglass", "Icons by the names of Surveyor's developer, contributors and respected miners.", List.of(
+			new Category(BADGES, "Badges", List.of(
 							new Section("Badges", List.of(
 									new Choice<>("Badge place", "Where the badge goes.",
 											List.of(
@@ -373,7 +373,7 @@ public final class SettingsList {
 													new Option<>(Placement.AFTER, "After everything",
 															"After the name and Hypixel's symbols.")),
 											s -> s.badges().placement(), (s, v) -> s.withBadges(s.badges().withPlacement(v))))))),
-			new Category(LOOKS, "Looks", "painting", "Backgrounds, the highlight colour and the Christmas look.", List.of(
+			new Category(LOOKS, "Looks", List.of(
 					new Section("Colours", List.of(
 							new Number("Menu background", "How dark Surveyor's menus are.", "How dark Surveyor's menus are.", "%",
 									LooksSettings.MIN_PANELS, 100, s -> s.looks().panels(), (s, v) -> s.withLooks(s.looks().withPanels((int) Math.round(v))), null, 5),
@@ -411,7 +411,7 @@ public final class SettingsList {
 									(s, v) -> s.withLooks(s.looks().withHud(v)), NO_LOOK),
 							new Toggle("Scoreboard", "The look on the scoreboard sidebar.", "The look on the scoreboard sidebar.", s -> s.looks().isBoard(),
 									(s, v) -> s.withLooks(s.looks().withBoard(v)), NO_LOOK))))),
-			new Category(DEV, "Bug reports", "spider_eye", "For bug reports and testing.", List.of(
+			new Category(DEV, "Bug reports", List.of(
 					new Section("Report a bug", List.of(
 							new Action(MAKE_REPORT, "Make a report", "Copies what we need to find a bug.",
 									"Copies what we need to find a bug. Nothing is sent.", "Make a report"))),
