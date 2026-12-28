@@ -150,7 +150,7 @@ final class GuideChecks {
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		String name = ScreenParts.clip(font(), go.name(), width - font().width(go.value()) - VALUE_GAP - (go.flag() ? FLAG + FLAG_GAP : 0));
 		row.child(go.flag() ? flagged(name) : label(name));
-		row.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+		row.child(Parts.space());
 		row.child(label(go.value()));
 		clickable(row, "guide check", go.click());
 		return row;
