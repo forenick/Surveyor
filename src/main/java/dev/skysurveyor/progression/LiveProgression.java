@@ -70,13 +70,15 @@ public final class LiveProgression {
 	public void start(Path folder, Consumer<Runnable> io) {
 		this.file = folder.resolve(FILE);
 		this.io = io;
-		text = new GearText(TextPatterns.defaults(), Upgrades.current());
 		Path target = file;
 		io.accept(() -> {
 			Gear read = SmallFile.read(target, Gear::fromJson, new Gear(), "owned gear");
+			GearText parsed = new GearText(TextPatterns.defaults(), Upgrades.current());
 			Minecraft.getInstance().execute(() -> Guard.run("progression load", () -> {
 				// null = a broken file that couldn't be moved aside, never save over it
 				canSave = read != null;
+				// newer upgrade data can be in before this
+				if (text == null) text = parsed;
 				gear = read == null ? new Gear() : read;
 				changes++;
 				goalOwned();
