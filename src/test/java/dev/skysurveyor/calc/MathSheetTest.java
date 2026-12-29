@@ -62,7 +62,7 @@ class MathSheetTest {
 	}
 
 	private static ShaftModel.Guide guide(YourNumbers n) {
-		return ShaftModel.run(n, ShaftModelTest.PRICES, 3_250_000.0, KEYS, DATA);
+		return ShaftModel.run(n, ShaftModelTest.PRICES, 3_250_000.0, KEYS, false, DATA);
 	}
 
 	@Test

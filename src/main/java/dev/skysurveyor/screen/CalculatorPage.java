@@ -121,7 +121,8 @@ final class CalculatorPage implements Page {
 	private ButtonComponent corpses() {
 		int all = Surveyor.SETTINGS.get().calculator().opensMetal() ? 1 : 0;
 		ButtonComponent button = ViewBar.dropdown(font, host, "corpses", CalculatorTips.OPENS.get(all), CalculatorTips.OPENS, all, this::open, CalculatorTips::opensTip);
-		tip(button, List.of("§fCorpses you open", "§7Counts in the table, the entry title and Shaft gain"));
+		boolean noKeyPrice = all == 1 && worth != null && !worth.metal().opened();
+		tip(button, List.of("§fCorpses you open", noKeyPrice ? "§eNo price for a key yet, only Lapis counts" : "§7Counts in the table, the entry title and Shaft gain"));
 		return button;
 	}
 

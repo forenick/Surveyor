@@ -29,12 +29,17 @@ final class CalculatorTips {
 	private static final int OLD_SKIP = 0x605E1C1C;
 	private static final int OLD_INSET = 2;
 	static final List<String> GAIN_TIP = List.of("§fGain over leaving", "§7What mining a shaft makes over leaving it", "§7and spawning the next one");
-	static final List<String> FROM_TIP = List.of("§fMine from", "§7Mine it from this many Lapis looted:", "§7the first green cell", "§eYour call §7yellow at every count", "§cSkip §7never green");
+	static final List<String> FROM_TIP = List.of("§fMine from", "§7Mine it from this many Lapis looted:", "§7the first green cell", "§cSkip §7never green");
 	static final List<String> CAMPFIRE_TIP = List.of("§fCampfire", "§7Place one from this many Lapis looted:", "§7the first green count", "§7Never never green");
 
 	static final List<String> OPENS = List.of("Lapis only", "All corpses");
 
 	private CalculatorTips() {
+	}
+
+	static List<String> fromTip(ShaftModel.Guide worth) {
+		if (!worth.metal().opened()) return FROM_TIP;
+		return List.of(FROM_TIP.getFirst(), "§7Mine it from this many Lapis looted:", "§7green from there on", "§eYour call §7it depends on the count", "§cSkip §7never green");
 	}
 
 	static List<String> opensTip(int all) {
@@ -126,7 +131,7 @@ final class CalculatorTips {
 	}
 
 	static Double keyGain(ShaftModel.Guide worth, ShaftModel.Row row, String type) {
-		return row.skip() ? worth.keyGainSkipped(type) : worth.keyGain(row, 0, type);
+		return worth.skips(row) ? worth.keyGainSkipped(type) : worth.keyGain(row, 0, type);
 	}
 
 	static List<String> gemTip(ShaftModel.Row row) {

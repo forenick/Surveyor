@@ -96,7 +96,7 @@ final class GuideSide {
 		list.child(Parts.section("Mine from"));
 		for (ShaftModel.Row row : worth.rows()) {
 			list.child(row(names.colorCode(row.gem().code()) + row.gem().name(),
-					row.perFine() == null ? "§8no price" : grey ? CalculatorParts.DASH : GuideText.mineFrom(row), List.of()));
+					row.perFine() == null ? "§8no price" : grey ? CalculatorParts.DASH : GuideText.mineFrom(worth, row), List.of()));
 		}
 		return list;
 	}
@@ -166,7 +166,7 @@ final class GuideSide {
 				lines.add("§7" + Layouts.name(names, layout) + " " + gain(own.gain(), worth.band(own), grey));
 			}
 		}
-		if (k < ShaftModel.MAX_LAPIS) lines.add("§8One more Lapis " + Coins.signed(row.lapis().get(k + 1).gain() - shaft.gain()));
+		if (k < ShaftModel.MAX_LAPIS) lines.add("§8One more Lapis " + Coins.signed(shaft.pristine()));
 		if (worth.metal().opened()) lines.add("§8One more metal corpse " + Coins.signed(shaft.pristine() + worth.metal().average()));
 		Unsure.Why why = why(row, k);
 		if (why != null) lines.add("§7" + why.text(System.currentTimeMillis()));

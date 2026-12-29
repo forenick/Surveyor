@@ -21,12 +21,12 @@ public final class GuideText {
 		return count == 0 ? "Always" : lapis(count);
 	}
 
-	public static String mineFrom(ShaftModel.Row row) {
-		return row.mineFrom() == null ? never(row) : "§a" + from(row.mineFrom());
+	public static String mineFrom(ShaftModel.Guide guide, ShaftModel.Row row) {
+		return row.mineFrom() == null ? never(guide, row) : "§a" + from(row.mineFrom());
 	}
 
-	public static String never(ShaftModel.Row row) {
-		return row.skip() ? "§cSkip" : "§eYour call";
+	public static String never(ShaftModel.Guide guide, ShaftModel.Row row) {
+		return guide.skips(row) ? "§cSkip" : "§eYour call";
 	}
 
 	public static String campfire(ShaftModel.Row row, ToDoubleFunction<ShaftModel.Shaft> band) {

@@ -103,7 +103,7 @@ class GuideRunTest {
 
 	private static String extras(double keyLoot, Double key, Double campfire) {
 		YourNumbers numbers = PLAYER.withNum(NumberId.KEY_LOOT, new Num(keyLoot, Source.SET, null, 0, null));
-		ShaftModel.Guide guide = ShaftModel.run(numbers, ShaftModelTest.PRICES, campfire, key == null ? Map.of() : Map.of("Umber", key), GameData.defaults());
+		ShaftModel.Guide guide = ShaftModel.run(numbers, ShaftModelTest.PRICES, campfire, key == null ? Map.of() : Map.of("Umber", key), false, GameData.defaults());
 		try {
 			GuideRun.check(guide, numbers);
 			return null;

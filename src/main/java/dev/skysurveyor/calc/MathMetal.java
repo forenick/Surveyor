@@ -1,17 +1,19 @@
 package dev.skysurveyor.calc;
 
+import java.util.Collections;
 import java.util.List;
 
 import dev.skysurveyor.calc.MathSheet.Ctx;
 import dev.skysurveyor.calc.MathSheet.Line;
 import dev.skysurveyor.calc.MathSheet.Part;
 import dev.skysurveyor.calc.MathSheet.Sum;
+import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.money.Coins;
 
 import static dev.skysurveyor.calc.MathSheet.jump;
 import static dev.skysurveyor.calc.MathSheet.two;
 
-// the math sheet's lines that are only there while the Calculator opens metal corpses
+// the math sheet's parts for metal corpses
 final class MathMetal {
 	private MathMetal() {
 	}
@@ -31,18 +33,16 @@ final class MathMetal {
 	static void odds(List<Line> lines, ShaftModel.Guide g, YourNumbers n, GameData data, Ctx c) {
 		if (!g.metal().opened()) return;
 		double usual = c.shaft().metal();
-		lines.add(Sum.of(Part.of("Metal corpses"), "average in a shaft with " + GuideText.lapis(c.k()), List.of(), Part.of(two(usual)), usual, x -> {
-			double sum = 0;
-			double all = 0;
-			for (int m = 0; m < x.length; m++) {
-				sum += m * x[m];
-				all += x[m];
-			}
-			return all <= 0 ? 0 : sum / all;
-		}, ShaftModel.corpseChance(n, data)[c.k()]));
+		lines.add(Sum.of(Part.of("Metal corpses"), "average in a shaft with " + GuideText.lapis(c.k()), List.of(), Part.of(two(usual)), usual, ShaftModel::mean,
+				ShaftModel.corpseChance(n, data)[c.k()]));
 	}
 
-	static String step(ShaftModel.Guide g, ShaftModel.Step step) {
-		return GuideText.lapis(step.lapis()) + (g.metal().opened() ? ", " + step.metal() + " metal" : "");
+	static String step(ShaftModel.Step step) {
+		StringBuilder text = new StringBuilder(GuideText.lapis(step.lapis()));
+		for (CorpseType type : CorpseType.KEY_LOOT) {
+			int count = Collections.frequency(step.metal(), type.label());
+			if (count > 0) text.append(", ").append(count).append(' ').append(type.label());
+		}
+		return text.toString();
 	}
 }

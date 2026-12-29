@@ -309,7 +309,7 @@ public final class MathSheet {
 		Unsure.Why why = grey ? null : unsure.of(c.row().gem().code(), c.k());
 		if (why != null) lines.add(new Say(List.of(Part.of("§7" + why.text(now)))));
 		boolean here = moment != null && c.layout() != null && c.layout().id().equals(moment.id().type() + "_" + moment.id().variant())
-				&& c.k() == Verdict.lapis(moment.corpses()) && g.metal().in(moment.corpses()).size() == c.shaft().metal();
+				&& c.k() == Verdict.lapis(moment.corpses()) && !g.metal().opened();
 		String what = here ? strip(c.name()) : c.row().gem().name();
 		return new Section("gain", 0, "Shaft gain", what + ", " + GuideText.lapis(c.k()),
 				Part.of(here ? signed(c.shaft().gain(), g.band(c.shaft())) : rowText), lines);
@@ -590,6 +590,7 @@ public final class MathSheet {
 			lines.add(new Say(List.of(Part.of("§7The Green shafts tile says " + hour(g.greenOnly()) + ": only the green ones mined."))));
 		}
 		String layoutId = c.layout() == null ? null : c.layout().id();
+		// with metal corpses a cell is several steps, one per mix of Umber and Tungsten
 		int at = -1;
 		for (int i = 0; i < walk.size(); i++) {
 			ShaftModel.Step step = walk.get(i);
@@ -630,7 +631,7 @@ public final class MathSheet {
 
 	private WalkRow walkRow(ShaftModel.Step step, int i, int peak) {
 		String name = shaftName(step.layout(), step.code());
-		return new WalkRow(i + 1, names.colorCode(step.code()) + name + "§f, " + MathMetal.step(g, step), hour(step.rate()),
+		return new WalkRow(i + 1, names.colorCode(step.code()) + name + "§f, " + MathMetal.step(step), hour(step.rate()),
 				pct(step.chance(), 2), hour(step.loop()), i > peak);
 	}
 
@@ -748,7 +749,7 @@ public final class MathSheet {
 					Part.of(signed(gain, g.keyBand())), gain, x -> x[0] + x[1] - x[2], s.pristine(), loot, key));
 		}
 		if (types.isEmpty()) lines.add(new Say(List.of(Part.of("§7No Bazaar price for keys yet"))));
-		if (c.row().skip() && !grey) {
+		if (g.skips(c.row()) && !grey) {
 			lines.add(new Say(List.of(Part.of("§7You skip it at every Lapis count, so the tab shows Loot − Key."))));
 		}
 		if (!grey) lines.add(new Say(List.of(Part.of("§7Green from "), num(NumberId.KEY_CLOSE_CALL, coins(g.keyBand())), Part.of("§7."))));

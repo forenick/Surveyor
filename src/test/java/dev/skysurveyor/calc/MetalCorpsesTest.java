@@ -25,6 +25,7 @@ class MetalCorpsesTest {
 	private static final Map<String, Double> DEAR = Map.of("Tungsten", LOOT + 200_000, "Umber", LOOT + 700_000);
 	private static final Map<String, Double> CHEAP = Map.of("Tungsten", LOOT - 900_000, "Umber", LOOT - 100_000);
 	private static final Map<String, Double> MIXED = Map.of("Tungsten", LOOT - 500_000, "Umber", LOOT + 300_000);
+	private static final List<List<String>> MIXES = mixes();
 	private static final ShaftId PERIDOT = new ShaftId("PERI_1", "PERI", "1");
 
 	private static Guide run(Map<String, Double> keys, boolean metal) {
@@ -35,6 +36,24 @@ class MetalCorpsesTest {
 		List<Corpse> out = new ArrayList<>(Collections.nCopies(lapis, new Corpse("Lapis", false)));
 		Arrays.stream(metal).forEach(type -> out.add(new Corpse(type, false)));
 		return out;
+	}
+
+	// every order of Umber and Tungsten by itself, each as likely
+	private static List<List<String>> mixes() {
+		List<List<String>> out = new ArrayList<>(List.of(List.of()));
+		for (int i = 0; i < out.size(); i++) {
+			if (out.get(i).size() == 4) break;
+			for (String type : List.of("Umber", "Tungsten")) {
+				List<String> longer = new ArrayList<>(out.get(i));
+				longer.add(type);
+				out.add(longer);
+			}
+		}
+		return out;
+	}
+
+	private static double share(double[] chance, List<String> types) {
+		return chance[types.size()] / (1 << types.size());
 	}
 
 	private static double gain(Guide guide, List<Corpse> corpses) {
@@ -75,9 +94,10 @@ class MetalCorpsesTest {
 				for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
 					double sum = 0;
 					double all = 0;
-					for (int m = 0; m < chance[k].length; m++) {
-						sum += chance[k][m] * row.with(k, m, m * guide.metal().average()).gain();
-						all += chance[k][m];
+					for (List<String> types : MIXES) {
+						double share = share(chance[k], types);
+						sum += share * row.with(k, types.size(), guide.metal().of(types)).gain();
+						all += share;
 					}
 					assertEquals(sum / all, row.lapis().get(k).gain(), 1e-3, row.gem().name() + " " + k);
 				}
@@ -95,8 +115,8 @@ class MetalCorpsesTest {
 			double adds = 0;
 			for (Row row : guide.rows()) {
 				for (int k = 0; k < chance.length; k++) {
-					for (int m = 0; m < chance[k].length; m++) {
-						adds += row.chance() * chance[k][m] * Math.max(0, row.with(k, m, m * guide.metal().average()).gain());
+					for (List<String> types : MIXES) {
+						adds += row.chance() * share(chance[k], types) * Math.max(0, row.with(k, types.size(), guide.metal().of(types)).gain());
 					}
 				}
 			}
@@ -121,17 +141,28 @@ class MetalCorpsesTest {
 	}
 
 	@Test
-	void aRowThatIsYellowThroughoutIsYourCall() {
+	void aRowWithAGreenCellIsNeverSkip() {
 		int calls = 0;
 		for (double extra = 0; extra < 2e6; extra += 50_000) {
-			for (Row row : run(Map.of("Tungsten", LOOT - extra, "Umber", LOOT - extra), true).rows()) {
+			Guide guide = run(Map.of("Tungsten", LOOT - extra, "Umber", LOOT - extra), true);
+			for (Row row : guide.rows()) {
 				if (row.mineFrom() != null) continue;
+				boolean mixed = false;
+				for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) mixed |= green(guide, row, k);
 				boolean yellow = row.lapis().stream().allMatch(shaft -> shaft.gain() >= 0);
-				assertEquals(yellow ? "§eYour call" : "§cSkip", GuideText.mineFrom(row));
-				if (yellow) calls++;
+				assertEquals(mixed || yellow ? "§eYour call" : "§cSkip", GuideText.mineFrom(guide, row), row.gem().name() + " " + extra);
+				if (mixed) calls++;
 			}
 		}
 		assertTrue(calls > 0);
+	}
+
+	@Test
+	void lapisOnlyStillSaysSkipOnAYellowRow() {
+		YourNumbers wide = PLAYER.withNum(NumberId.CLOSE_CALL, new YourNumbers.Num(4_000_000, YourNumbers.Source.SET, null, 0, null));
+		Guide guide = ShaftModel.run(wide, ShaftModelTest.PRICES, 1_000_000.0, DEAR, false, DATA);
+		assertTrue(guide.row("JASP").lapis().stream().anyMatch(shaft -> shaft.gain() > 0));
+		assertEquals("§cSkip", GuideText.mineFrom(guide, guide.row("JASP")));
 	}
 
 	private static boolean green(Guide guide, Row row, int k) {
