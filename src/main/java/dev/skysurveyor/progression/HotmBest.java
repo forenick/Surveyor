@@ -22,7 +22,7 @@ final class HotmBest {
 	private static final Set<String> LEFTOVER = Set.of("Gifts from the Departed", "No Stone Unturned", "Powder Buff", "Surveyor");
 	private static final List<String> SIDES = List.of(Upgrades.SHAFT, Upgrades.TUNNEL);
 
-	private record Row(int tier, int tokens, List<String> codes) {
+	private record Row(String side, int tier, int tokens, List<String> codes) {
 	}
 
 	private static List<Row> rows;
@@ -72,15 +72,18 @@ final class HotmBest {
 	private static Row row(String line) {
 		String[] sides = line.split(" = ");
 		String[] at = sides[0].split(" ");
-		return new Row(Integer.parseInt(at[0]), Integer.parseInt(at[1]), List.of(sides[1].split(" ")));
+		return new Row(at[0], Integer.parseInt(at[1]), Integer.parseInt(at[2]), List.of(sides[1].split(" ")));
 	}
 
-	static List<Perk> perks(HotmTree table, HotmNow now) {
+	// null = one tree for shafts and the tunnels
+	static List<Perk> perks(HotmTree table, HotmNow now, String side) {
 		load();
 		Map<String, Perk> byCode = new HashMap<>();
 		for (Perk p : table.perks()) byCode.put(p.code(), p);
 		List<Perk> out = List.of();
+		String name = side == null ? "one" : side.equals(Upgrades.SHAFT) ? "shaft" : "spawn";
 		for (Row row : rows) {
+			if (!row.side().equals(name)) continue;
 			List<Perk> perks = row.codes().stream().map(byCode::get).toList();
 			boolean core = perks.stream().allMatch(p -> p.kind() != Kind.CORE || now.level(p) > 0);
 			// the file goes up in tiers and tokens, so the last one that fits has the most
@@ -90,7 +93,7 @@ final class HotmBest {
 	}
 
 	private HotmPlan best() {
-		List<Perk> wanted = perks(table, now);
+		List<Perk> wanted = perks(table, now, own.size() > 1 ? null : own.getFirst());
 		Map<String, Integer> fresh = new LinkedHashMap<>();
 		for (Perk p : wanted) fresh.put(p.name(), 1);
 		Map<String, Long> all = new HashMap<>(now.free());
