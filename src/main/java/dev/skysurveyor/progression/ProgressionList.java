@@ -206,13 +206,12 @@ public final class ProgressionList {
 
 		private Have onDrill(Input in, Map<String, Owned.Answer> answers, Upgrade u) {
 			Have h = answer(answers, u.id()).have();
+			if (u.on().second()) return SecondDrill.have(in.all(), u, h, id -> shaft(in, id));
 			Upgrade on = piece(in.all(), u);
 			if (on == null || u.on().rarity().isEmpty()) return h;
 			Function<String, Have> mine = id -> bought.getOrDefault(id, answer(answers, id).have());
 			int rarity = rarity(u, on, mine.apply(on.id()));
-			if (rarity < 0) return h;
-			if (recombed(in.all(), on, mine)) rarity++;
-			return atRarity(u, h, rarity);
+			return rarity < 0 ? h : atRarity(u, h, recombed(in.all(), on, mine) ? rarity + 1 : rarity);
 		}
 
 		boolean has(Input in, String id) {
@@ -906,7 +905,8 @@ public final class ProgressionList {
 
 	private static Double price(Upgrade u, int tier, Have have, Input in, Buys now) {
 		Function<String, Have> mine = id -> now.shaft(in, id);
-		return Valued.price(u, tier, have, in.prices().prices(), paid(in, u, tier, have, mine), forgeOnly(in, u, tier, have, mine));
+		Double price = Valued.price(u, tier, have, in.prices().prices(), paid(in, u, tier, have, mine), forgeOnly(in, u, tier, have, mine));
+		return SecondDrill.price(in.all(), u, have, price, in.prices().prices());
 	}
 
 	private static Map<String, Double> step(Eligible e, int tier, Input in, Buys now) {
@@ -1058,8 +1058,7 @@ public final class ProgressionList {
 			String sold = Valued.sold(u, have.tier());
 			out.add(new PricePart(base(sold), "Sell " + (u.tiers().get(have.tier()).held() == null ? u.tiers().get(have.tier()).name() : partName(in.names(), sold)), 1, -back));
 		}
-		if (out.size() == 1 && out.getFirst().count() == 1) return List.of();
-		return List.copyOf(out);
+		return out.size() == 1 && out.getFirst().count() == 1 ? List.of() : SecondDrill.parts(in.all(), u, have, List.copyOf(out), prices);
 	}
 
 	private static String base(String key) {

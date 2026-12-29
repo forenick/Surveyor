@@ -748,10 +748,12 @@ class ProgressionListTest {
 		assertNull(row(r, "glacial_drill"));
 		assertNull(plain(r.notSeen(), "glacial_drill"));
 		Row second = row(r, "lustrous_drill");
-		Map<String, Double> tunnels = Map.of("tunnel:mining_speed", 60.0, "tunnel:mining_fortune", 40.0, "tunnel:fortune_per_cold", -1.7);
+		Map<String, Double> tunnels = Map.of("tunnel:mining_speed", 75.0, "tunnel:mining_fortune", 50.0, "tunnel:fortune_per_cold", -2.0);
 		assertEquals(ColdSwap.withShaft(tunnels, ProgressionTest.midPlayer()), second.valued().step());
 		assertTrue(second.valued().step().get("shaft:mining_fortune") > 0, "the start of a shaft counts");
 		assertTrue(second.why().matches("Assumes you swap drills at \\d+ Cold"), second.why());
+		assertEquals(List.of("DIVAN_DRILL", "GLEAMING_CRYSTAL", "RECOMBOBULATOR_3000"), second.parts().stream().map(ProgressionList.PricePart::id).toList());
+		assertEquals(3_000_000, second.valued().price(), 1e-6);
 		assertNull(row(r, "drill_sunny_lustrous"));
 		for (String piece : List.of("divan_helmet", "divan_chestplate", "divan_leggings", "divan_boots")) {
 			assertNull(r.row(piece), piece);
