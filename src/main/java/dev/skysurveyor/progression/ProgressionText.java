@@ -175,4 +175,8 @@ public final class ProgressionText {
 	public static String tree(String name) {
 		return name.startsWith("Heart of the Mountain") ? "HOTM" + name.substring("Heart of the Mountain".length()) : name;
 	}
+
+	static String swap(Double cold) {
+		return "Assumes you swap drills" + (cold == null || cold < 1 || cold > 99 ? "" : " at " + Math.round(cold) + " Cold");
+	}
 }

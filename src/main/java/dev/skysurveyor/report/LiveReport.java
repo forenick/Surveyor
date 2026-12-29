@@ -90,11 +90,13 @@ public final class LiveReport {
 	private final ShaftRecorder recorder;
 	private final Supplier<CrashPickup.Crash> lastCrash;
 	private final Supplier<Map<String, Integer>> skippedLines;
+	private final Supplier<List<String>> frames;
 	private final String modId;
 
 	public LiveReport(JournalRun journal, LiveSettings config, LiveMoney money, LiveGuide guide, ProgressionRows rows, Supplier<Goal> goal,
 			Supplier<AbilityTimer.View> ability, LiveEffects effects, BooleanSupplier flaskRunning, LiveHud hud, LiveGear gear, LiveChecks liveChecks,
-			EventLog log, ShaftRecorder recorder, Supplier<CrashPickup.Crash> lastCrash, Supplier<Map<String, Integer>> skippedLines, String modId) {
+			EventLog log, ShaftRecorder recorder, Supplier<CrashPickup.Crash> lastCrash, Supplier<Map<String, Integer>> skippedLines,
+			Supplier<List<String>> frames, String modId) {
 		this.journal = journal;
 		this.config = config;
 		this.money = money;
@@ -111,6 +113,7 @@ public final class LiveReport {
 		this.recorder = recorder;
 		this.lastCrash = lastCrash;
 		this.skippedLines = skippedLines;
+		this.frames = frames;
 		this.modId = modId;
 	}
 
@@ -207,6 +210,7 @@ public final class LiveReport {
 		if (crash != null) sections.add(new Section("Crash last time", crash.lines()));
 		sections.add(new Section("Last events", lastEvents()));
 		sections.add(new Section("Game", game(client, now)));
+		sections.add(new Section("Performance", frames.get()));
 		sections.add(new Section("Versions", versions()));
 		sections.add(ReportOptions.maybe(options.pc(), "PC", pc(client)));
 		List<String> mods = LiveDebug.mods();

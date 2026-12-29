@@ -8,11 +8,13 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.util.FrameTimes;
 import dev.skysurveyor.util.Guard;
 
 // only adds to a nametag vanilla already shows, a hidden one stays hidden
@@ -24,6 +26,10 @@ public abstract class AvatarRendererMixin {
 			at = @At("TAIL"), require = 0)
 	private void skysurveyor$badge(Avatar entity, AvatarRenderState state, float partialTick, CallbackInfo ci) {
 		if (!(entity instanceof Player player)) return;
+		Surveyor.FRAMES.time(FrameTimes.Part.PLAYERS, () -> skysurveyor$mark(player, state));
+	}
+
+	@Unique private static void skysurveyor$mark(Player player, AvatarRenderState state) {
 		Guard.run("nametag badge", () -> state.nameTag = Surveyor.BADGES.decorateNametag(state.nameTag, player.getUUID(),
 				player.getGameProfile().name()));
 		Guard.run("nametag look", () -> Surveyor.COSMETICS.mark(state, player.getUUID(), player.getGameProfile().name()));
@@ -34,7 +40,9 @@ public abstract class AvatarRendererMixin {
 			+ "Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
 			at = @At("TAIL"), require = 0)
 	private void skysurveyor$look(AvatarRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
-		Guard.run("nametag look draw", () -> Surveyor.COSMETICS.draw(state, pose, collector, camera));
-		Guard.run("outfit draw", () -> Surveyor.WEAR.draw(state, pose, collector));
+		Surveyor.FRAMES.time(FrameTimes.Part.PLAYERS, () -> {
+			Guard.run("nametag look draw", () -> Surveyor.COSMETICS.draw(state, pose, collector, camera));
+			Guard.run("outfit draw", () -> Surveyor.WEAR.draw(state, pose, collector));
+		});
 	}
 }
