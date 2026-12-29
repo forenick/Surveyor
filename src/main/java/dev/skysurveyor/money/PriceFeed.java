@@ -168,8 +168,9 @@ final class PriceFeed {
 		boolean changed = false;
 		if (bazaarDue(now)) {
 			try {
-				Map<String, ItemPrice> bazaar = nonEmpty(PriceBook.parseBazaar(get(BAZAAR)), "Bazaar");
-				book = book.withBazaar(bazaar, clock.getAsLong());
+				JsonObject json = get(BAZAAR);
+				Map<String, ItemPrice> bazaar = nonEmpty(PriceBook.parseBazaar(json), "Bazaar");
+				book = book.withBazaar(bazaar, PriceBook.parseDepth(json), PriceBook.parseWeekly(json), clock.getAsLong());
 				changed = true;
 				bazaarWait.worked();
 				worked(BAZAAR_NAME);

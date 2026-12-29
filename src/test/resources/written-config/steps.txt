@@ -1,21 +1,29 @@
 Coins / Ironman flipped
   money.ironman: true
-Coins / Sell price = Insta-sell
+Coins / Sell to NPC flipped
   money.sellPrice: "insta_sell"
-Coins / Sell price = Sell offer
+Coins / Sell to Sell offer flipped
   money.sellPrice: "sell_offer"
-Coins / Sell price = Insta-sell or NPC
-  money.sellPrice: "insta_sell_or_npc"
+Coins / Sell offers within = 1 h
+  money.offersWithin: "hour"
+Coins / Sell offers within = 1 day
+  money.offersWithin: "day"
+Coins / Sell offers within = 1 week
+  money.offersWithin: "week"
 Coins / Bazaar tax highest
   money.bazaarTax: 100.0
 Coins / Bazaar tax lowest
   money.bazaarTax: 0.0
+Coins / Gem tier = Best
 Coins / Gem tier = Flawless
+  money.gemTier: "flawless"
 Coins / Gem tier = Fine
   money.gemTier: "fine"
 Coins / Gemstone Crystals = Perfect minus 5 Flawless
 Coins / Gemstone Crystals = Zero
   money.crystals: "zero"
+Coins / Sell plan flipped
+  money.sellPlan: false
 Coins / Metal tier = Enchanted
 Coins / Metal tier = Tungsten or Umber
   money.metalTier: "raw"

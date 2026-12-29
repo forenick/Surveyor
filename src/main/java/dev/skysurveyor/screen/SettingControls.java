@@ -1,5 +1,6 @@
 package dev.skysurveyor.screen;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import io.wispforest.owo.ui.component.DiscreteSliderComponent;
@@ -72,6 +73,7 @@ final class SettingControls {
 	private SoundPopup sound;
 	private PackButton soundButton;
 	private PackButton pickButton;
+	private final List<Switch> flagSwitches = new ArrayList<>();
 
 	SettingControls(Setting setting, SettingsHost host, Unfolded unfolded, Runnable again, int width) {
 		this.setting = setting;
@@ -136,6 +138,7 @@ final class SettingControls {
 			case Setting.Number number when number.slider() -> slider(number);
 			case Setting.Number number -> number(number, null);
 			case Toggle toggle -> toggle(toggle);
+			case Setting.Flags flags -> flags(flags);
 			case Action action -> {
 				if (SettingsList.PER_ITEM.equals(action.id())) box.children(SettingLinks.perItem(host.settings().money(), font, width));
 			}
@@ -164,6 +167,18 @@ final class SettingControls {
 			square = UIContainers.horizontalFlow(Sizing.fixed(SWATCH), Sizing.fixed(SWATCH));
 			box.child(row(toggle.swatch().name(), hex, square));
 			box.child(colour.open(Math.min(width, PREVIEW)));
+		}
+	}
+
+	private void flags(Setting.Flags flags) {
+		for (Setting.Flag flag : flags.flags()) {
+			Switch flip = new Switch(flag.get().test(host.settings()), false, on -> host.apply(s -> flag.set().apply(s, on)));
+			flagSwitches.add(flip);
+			FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
+			row.verticalAlignment(VerticalAlignment.CENTER);
+			row.child(label("§f" + flag.label())).child(Parts.space()).child(flip);
+			box.child(row);
+			box.child(wrapped("§7" + flag.tip()).margins(Insets.bottom(GAP)));
 		}
 	}
 
@@ -274,6 +289,12 @@ final class SettingControls {
 		unused.clearChildren();
 		if (why != null) unused.child(wrapped("§7" + why + ".").margins(Insets.bottom(GAP)));
 		if (setting instanceof Choice<?> choice) fillOptions(choice, active);
+		if (setting instanceof Setting.Flags flags) {
+			for (int i = 0; i < flagSwitches.size(); i++) {
+				flagSwitches.get(i).on(flags.flags().get(i).get().test(settings));
+				flagSwitches.get(i).active(active);
+			}
+		}
 		if (field != null) {
 			String error = field.refresh(active);
 			wrong.clearChildren();

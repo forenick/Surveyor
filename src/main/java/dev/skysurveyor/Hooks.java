@@ -8,6 +8,7 @@ import java.util.Objects;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.Level;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.skysurveyor.data.IconRules;
 import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.hud.HudRenderer;
@@ -38,6 +40,7 @@ import dev.skysurveyor.progression.UpgradeFeed;
 import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.screen.MenuGuideOverlay;
 import dev.skysurveyor.screen.ScreenLook;
+import dev.skysurveyor.screen.SellPanel;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.FrameTimes;
 import dev.skysurveyor.util.Guard;
@@ -72,6 +75,7 @@ final class Hooks {
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> screenInit(screen));
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> attackBlock(player, level, hand, pos));
 		UseItemCallback.EVENT.register(Hooks::useItem);
+		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> Guard.run("sell tooltip", () -> SellPanel.tooltip(stack, lines)));
 	}
 
 	private static void tick(Minecraft client) {
@@ -87,6 +91,7 @@ final class Hooks {
 		Guard.run("progression tick", () -> PROGRESSION.onTick(client));
 		// also with the page closed: a plan follows the levels bought in the game
 		Guard.run("hotm plans tick", HOTM_PLANS::onTick);
+		Guard.run("sack book tick", () -> SACKS.onTick(client));
 		Guard.run("ran out tick", () -> RAN_OUT.onTick(client));
 		Guard.run("deployables tick", () -> DEPLOYABLES.onTick(client));
 		Guard.run("ability tick", () -> ABILITY.onTick(client));
@@ -149,8 +154,10 @@ final class Hooks {
 		EFFECTS.start(folder, IO::execute);
 		LEAP.start(folder, IO::execute);
 		PROGRESSION.start(folder, IO::execute);
-		// the first HOTM menu would read it while the game draws
+		SACKS.start(folder, IO::execute);
+		// the first HOTM menu and sell panel would read them while the game draws
 		IO.execute(HotmTree::defaults);
+		IO.execute(IconRules::defaults);
 		HOTM_PLANS.start(folder, IO::execute);
 		UpgradeFeed.start(folder, version(), () -> client.execute(() -> Guard.run("upgrade data", PROGRESSION::upgradesChanged)));
 	}
@@ -168,6 +175,7 @@ final class Hooks {
 		// these queue a last save on the io thread, and money stops a download it would wait for
 		Guard.run("effects close", EFFECTS::close);
 		Guard.run("progression close", PROGRESSION::close);
+		Guard.run("sack book close", SACKS::close);
 		Guard.run("hotm plans close", HOTM_PLANS::close);
 		Guard.run("skills close", SKILLS::close);
 		Guard.run("money close", MONEY::close);
@@ -190,6 +198,7 @@ final class Hooks {
 		TRACKER.addListener("pity stall event", PITY_STALL::onEvent);
 		TRACKER.addListener("swap drill event", SWAP_DRILL::onEvent);
 		TRACKER.addListener("rng meter event", METER::onEvent);
+		TRACKER.addListener("sack book event", SACKS::onEvent);
 	}
 
 	private static void chat() {
@@ -203,6 +212,7 @@ final class Hooks {
 		TRACKER.addChatListener(ABILITY::onChat);
 		TRACKER.addChatListener("deployables chat", DEPLOYABLES::onChat);
 		TRACKER.addChatListener("progression chat", PROGRESSION::onChat);
+		TRACKER.addChatListener("sack book chat", SACKS::onChat);
 		TRACKER.addChatListener(LIVE_EVENT_LOG::onChat);
 		TRACKER.addActionBarListener("mining xp", legacy -> {
 			long now = System.currentTimeMillis();
@@ -230,6 +240,7 @@ final class Hooks {
 		TRACKER.onWorldChangeAt(LIVE_JOURNAL::onWorldChange);
 		TRACKER.onWorldChange(LIVE_EVENT_LOG::onWorldChange);
 		TRACKER.onWorldChange(BLOCKS::reset);
+		TRACKER.onWorldChange("sack book world", SACKS::onWorldChange);
 		TRACKER.onWorldChange(PITY_STALL::onWorldChange);
 		TRACKER.onWorldChange("mining xp world", SKILLS::onWorldChange);
 		TRACKER.onWorldChange("swap drill world", SWAP_DRILL::onWorldChange);
@@ -302,6 +313,7 @@ final class Hooks {
 					() -> ENTRY_COOLDOWN.renderCover(shown, graphics)));
 		});
 		Guard.run("menu guide init", () -> MenuGuideOverlay.onInit(screen));
+		Guard.run("sell panel init", () -> SellPanel.onInit(screen));
 		Guard.run("hotm outline init", () -> HOTM_MENU.onInit(screen));
 	}
 

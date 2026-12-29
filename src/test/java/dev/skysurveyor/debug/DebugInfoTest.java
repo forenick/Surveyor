@@ -27,7 +27,7 @@ class DebugInfoTest {
 	void changesSayBeforeAndAfter() {
 		Settings before = Settings.DEFAULTS;
 		Settings after = before.withMoney(before.money().withGemTier(MoneySettings.GemTier.FINE));
-		assertEquals(List.of("money.gemTier: \"flawless\" -> \"fine\""),
+		assertEquals(List.of("money.gemTier: \"best\" -> \"fine\""),
 				DebugInfo.changes(LiveSettings.toJson(before), LiveSettings.toJson(after)));
 		assertEquals(List.of(), DebugInfo.changes(LiveSettings.toJson(before), LiveSettings.toJson(before)));
 	}

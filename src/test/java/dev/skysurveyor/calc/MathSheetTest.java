@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MathSheetTest {
 	private static final GameData DATA = GameData.defaults();
 	private static final ShaftNames NAMES = ShaftNames.defaults();
-	private static final MathSheet.Prices PRICES = new MathSheet.Prices("Flawless", "insta-sell");
+	private static final MathSheet.Prices PRICES = new MathSheet.Prices(gem -> "Flawless", "insta-sell");
 	private static final Map<String, Double> KEYS = Map.of("Tungsten", 3_213_703.0, "Umber", 3_705_229.0);
 
 	static YourNumbers seeded() {

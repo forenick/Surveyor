@@ -2,6 +2,7 @@ package dev.skysurveyor.data;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 import dev.skysurveyor.util.Resources;
@@ -47,6 +48,10 @@ public final class IconRules {
 			defaults = new IconRules(lines == null ? List.of() : lines);
 		}
 		return defaults;
+	}
+
+	public static String vanillaId(String name) {
+		return name.replaceFirst("^Enchanted ", "").toLowerCase(Locale.ROOT).replace(' ', '_');
 	}
 
 	public boolean has(String name) {

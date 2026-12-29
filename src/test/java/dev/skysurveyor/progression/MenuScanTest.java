@@ -95,7 +95,7 @@ class MenuScanTest {
 			}
 		}
 		assertEquals(List.of("MenuCommands.java"), senders);
-		assertEquals(List.of("ProgressionMenus.java"), openers);
+		assertEquals(List.of("ProgressionMenus.java", "SellPanel.java"), openers.stream().sorted().toList());
 	}
 
 	@Test

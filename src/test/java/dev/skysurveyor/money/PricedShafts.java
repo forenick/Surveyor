@@ -11,7 +11,8 @@ import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.settings.MoneySettings;
 
 public final class PricedShafts {
-	public static final MoneySettings INSTA_SELL = MoneySettings.DEFAULTS.withSellPrice(MoneySettings.SellPrice.INSTA_SELL);
+	public static final MoneySettings INSTA_SELL = MoneySettings.DEFAULTS.withSellPrice(MoneySettings.SellPrice.INSTA_SELL)
+			.withGemTier(MoneySettings.GemTier.FLAWLESS);
 
 	private final Map<JournalEntry, ShaftValue> values = new HashMap<>();
 	private final Map<MiningEntry, Double> outside = new HashMap<>();
