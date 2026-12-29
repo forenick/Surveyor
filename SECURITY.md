@@ -14,7 +14,7 @@ Fixes go in the newest release, older versions don't get them.
 
 ## Check your jar
 
-Only download Surveyor from [Releases](https://github.com/forenick/Surveyor/releases). Every release lists the SHA-256 of its jars. With the [GitHub CLI](https://cli.github.com) you can also check that GitHub built it from this code:
+Only download Surveyor from [Releases](https://github.com/forenick/Surveyor/releases). The newest ones list the SHA-256 of their jars. With the [GitHub CLI](https://cli.github.com) you can also check that GitHub built a newer jar from this code:
 
 ```
 gh attestation verify <the jar> --repo forenick/Surveyor
