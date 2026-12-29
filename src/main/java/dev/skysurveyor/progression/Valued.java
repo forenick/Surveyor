@@ -63,6 +63,10 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 			return rules;
 		}
 
+		double[] shaftColds() {
+			return StatMap.shaftColds(numbers, context);
+		}
+
 		public YourNumbers with(Map<String, Double> stats) {
 			return StatMap.apply(numbers, Rules.expand(stats, rules), context, game, data);
 		}
@@ -116,7 +120,8 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 			});
 			double part = names.size() == 1 ? gain : gainOf.applyAsDouble(alone);
 			StatMap.Sides sides = StatMap.split(alone);
-			double points = sides.shaft(name) != 0 ? sides.shaft(name) : sides.tunnel(name);
+			// a 2nd drill counts for part of a shaft, so its full points are on the tunnel side
+			double points = Math.abs(sides.shaft(name)) >= Math.abs(sides.tunnel(name)) ? sides.shaft(name) : sides.tunnel(name);
 			raw.add(new double[] {points, part});
 			if (part > 0) positive += part;
 		}
