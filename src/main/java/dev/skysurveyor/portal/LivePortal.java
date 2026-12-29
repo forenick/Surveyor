@@ -22,7 +22,6 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.FossilWaypoint;
 import dev.skysurveyor.portal.PortalStands.Portal;
 import dev.skysurveyor.settings.PortalSettings;
-import dev.skysurveyor.util.TextUtil;
 
 // found by reading the world, so it's drawn with depth: never setAlwaysOnTop here
 public final class LivePortal {
@@ -54,7 +53,7 @@ public final class LivePortal {
 			if (!(entity instanceof ArmorStand stand) || !stand.hasCustomName()) continue;
 			Component name = stand.getCustomName();
 			if (name == null) continue;
-			seen.add(new PortalStands.Stand(stand.getId(), TextUtil.toLegacy(name), stand.getX(), stand.getY(), stand.getZ()));
+			seen.add(new PortalStands.Stand(stand.getId(), name.getString(), stand.getX(), stand.getY(), stand.getZ()));
 		}
 		stands.onScan(System.currentTimeMillis(), seen);
 	}

@@ -2,6 +2,7 @@ package dev.skysurveyor.detection;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -12,7 +13,6 @@ import dev.skysurveyor.util.Resources;
 
 public final class TextPatterns {
 	private static final String RESOURCE = "/skysurveyor/patterns.txt";
-	private static final Pattern FORMATTING = Pattern.compile("§(?:#[0-9A-Fa-f]{6}|.)");
 	private static final Pattern LINE = Pattern.compile("^(\\S+)\\s+(.+)$");
 
 	private static TextPatterns defaults;
@@ -115,8 +115,38 @@ public final class TextPatterns {
 		return false;
 	}
 
+	// by hand: about ten parsers strip the whole tab list twice a second, a regex took half of that time
 	public static String strip(String legacy) {
-		return FORMATTING.matcher(legacy).replaceAll("");
+		int code = legacy.indexOf('§');
+		if (code < 0) return legacy;
+		StringBuilder out = new StringBuilder(legacy.length());
+		int from = 0;
+		while (code >= 0) {
+			int end = codeEnd(legacy, code + 1);
+			if (end > code + 1) {
+				out.append(legacy, from, code);
+				from = end;
+			}
+			code = legacy.indexOf('§', end);
+		}
+		return out.append(legacy, from, legacy.length()).toString();
+	}
+
+	// where the code that starts at i stops, i itself when there is none
+	private static int codeEnd(String text, int i) {
+		if (i >= text.length()) return i;
+		if (text.charAt(i) == '#' && hexColor(text, i + 1)) return i + 7;
+		int c = text.codePointAt(i);
+		boolean lineBreak = c == '\n' || c == '\r' || c == 0x85 || c == 0x2028 || c == 0x2029;
+		return lineBreak ? i : i + Character.charCount(c);
+	}
+
+	private static boolean hexColor(String text, int from) {
+		if (from + 6 > text.length()) return false;
+		for (int i = from; i < from + 6; i++) {
+			if (!HexFormat.isHexDigit(text.charAt(i))) return false;
+		}
+		return true;
 	}
 
 	public static String clean(String legacy) {
