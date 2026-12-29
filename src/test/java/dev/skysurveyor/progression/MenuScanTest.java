@@ -99,6 +99,13 @@ class MenuScanTest {
 	}
 
 	@Test
+	void aKeyNeverOpensAMenu() throws IOException {
+		String menus = Files.readString(Path.of("src/main/java/dev/skysurveyor/screen/ProgressionMenus.java"));
+		assertTrue(menus.contains("PackButton.clickOnly("));
+		assertFalse(Pattern.compile("Parts\\.button\\([^;]*(send|open)\\(").matcher(menus).find());
+	}
+
+	@Test
 	void foldStates() {
 		Gear gear = new Gear();
 		List<MenuList.Row> rows = MenuList.rows(gear, NOW);

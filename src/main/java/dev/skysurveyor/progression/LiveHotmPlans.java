@@ -61,6 +61,7 @@ public final class LiveHotmPlans {
 	private HotmPlans plans;
 	private boolean canWrite;
 	private boolean dirty;
+	private volatile boolean failed;
 	private final Map<String, HotmNow> last = new HashMap<>();
 	private final Map<String, String> started = new HashMap<>();
 	private final List<String> trees = new ArrayList<>();
@@ -339,7 +340,11 @@ public final class LiveHotmPlans {
 		built = inputs;
 		version++;
 		// the worker died on an Error, trying again every tick wouldn't help
-		if (result == null) return;
+		if (result == null) {
+			view = plan == null ? null : View.of(tree, plan, HotmWorth.NONE);
+			best = null;
+			return;
+		}
 		player = result.player();
 		if (result.view().tree().equals(tree)) {
 			view = result.view();
@@ -352,11 +357,12 @@ public final class LiveHotmPlans {
 		dirty = false;
 		if (!canWrite) return;
 		String json = plans.json();
-		io.accept(() -> SmallFile.write(file, json));
+		io.accept(() -> failed = !SmallFile.write(file, json));
 	}
 
 	public void close() {
-		if (dirty) save();
+		// a full disk can have room again by now
+		if (dirty || failed) save();
 		worker.shutdownNow();
 	}
 }

@@ -76,7 +76,7 @@ final class ProgressionMenus {
 
 	// to buy what's planned: the menu was read already, so no guide and no way back to this screen
 	ButtonComponent openToBuy(TreeKind tree) {
-		ButtonComponent button = Parts.button("Open " + tree.nick(), () -> send(tree.menu()));
+		ButtonComponent button = PackButton.clickOnly("Open " + tree.nick(), BUTTON_PAD, b -> Guard.run("menu open", () -> send(tree.menu())));
 		button.active(Surveyor.MENU_COMMANDS.canOpen(tree.menu()));
 		return button;
 	}
