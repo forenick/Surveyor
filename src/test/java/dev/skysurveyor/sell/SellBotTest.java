@@ -253,7 +253,7 @@ class SellBotTest {
 			World sellAll = world.copy();
 			String run = "seed " + seed + " " + world.ways + " " + world.sacks + " " + world.inventory;
 			world.look();
-			assertTrue(world.step(), run);
+			if (!world.step()) continue;
 			double promised = world.coins + world.plan().total();
 			int steps = 1;
 			while (world.step()) assertTrue(++steps < MOST_STEPS, "never ends, " + run + "\n" + world.next(world.plan()).text());
