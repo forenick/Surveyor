@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.32
+- Fixed the game crashing at startup on Minecraft 26.3 with `Prefer Vulkan` on (reported by savedkarton on Discord).
+
 ### 0.31.0-alpha.31
 - HOTM page: plan your Heart of the Mountain, see the powder it still needs and what it adds an hour ([#4](https://github.com/forenick/Surveyor/pull/4), suggested by @NotWilcode).
 - `Best tree` fills in the best shaft or spawning tree for your tokens and powder.

@@ -9,7 +9,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.wispforest</groupId>
   <artifactId>owo-lib-26.3</artifactId>
-  <version>0.13.1-surveyor.1+26.3</version>
+  <version>0.13.1-surveyor.2+26.3</version>
   <dependencies>
     <dependency>
       <groupId>io.wispforest</groupId>
