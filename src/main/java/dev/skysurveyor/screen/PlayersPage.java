@@ -212,8 +212,8 @@ final class PlayersPage implements Page {
 		if (reveal && start != null) {
 			int top = (start.place() - 1) * look.row();
 			scroll.reveal(top, top + look.row(), query.isEmpty() ? MIDDLE_ROWS * look.row() : height / 3);
+			reveal = false;
 		}
-		reveal = false;
 		if (own == null) return;
 		FlowLayout foot = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		foot.padding(Insets.right(KeptScroll.GUTTER));
