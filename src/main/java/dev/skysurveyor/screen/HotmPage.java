@@ -276,7 +276,7 @@ final class HotmPage implements Page {
 		boolean fold = unlocks.size() > 1;
 		if (fold) {
 			boolean on = next != null && next.unlock();
-			middle.child(row((on ? next : unlocks.getFirst()).perk().name(), (on ? ScreenLook.on() : "§f") + "Unlock " + unlocks.size() + " perks", "§7" + unlocks.size() + " tokens", "", 0));
+			middle.child(row((on ? next : unlocks.getFirst()).perk().name(), (on ? ScreenLook.on() : "§f") + "Unlock", "§7" + unlocks.size() + " perks", "", 0));
 		}
 		for (Step step : order) {
 			if (!fold || !step.unlock()) middle.child(step(step, step == next, order));
