@@ -14,19 +14,16 @@ import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemLore;
 
 import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.mixin.PlayerTabOverlayAccessor;
+import dev.skysurveyor.util.GameText;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.SmallFile;
 import dev.skysurveyor.util.TextUtil;
@@ -63,7 +60,7 @@ public final class LiveEffects {
 		this.io = io;
 		io.accept(() -> {
 			Saved read = read(file);
-			// broken file, never save over
+			// null = broken and couldn't be moved aside, loaded stays false so it's never overwritten
 			if (read == null) return;
 			Minecraft.getInstance().execute(() -> Guard.run("effects load", () -> {
 				timers.restore(read.left());
@@ -185,13 +182,13 @@ public final class LiveEffects {
 		int count = stack.isEmpty() ? 0 : stack.getCount();
 		if (stack == lastStack && count == lastCount && slot == lastSlot) return;
 		boolean used = noMenu && lastUse > slotSince && now - lastUse <= USE_WINDOW_MILLIS;
-		// slot keys run before the click
+		// the game handles slot keys before clicks, so a click in this tick was on the new item
 		if (slot != lastSlot) slotSince = lastTickAt;
 		lastStack = stack;
 		lastCount = count;
 		lastSlot = slot;
 		String name = stack.isEmpty() ? null : TextUtil.toLegacy(stack.getHoverName());
-		timers.onHeld(now, slot, name, count, () -> lore(stack), used);
+		timers.onHeld(now, slot, name, count, () -> GameText.lore(stack), used);
 	}
 
 	private void swapped(Inventory inventory, long now, boolean noMenu) {
@@ -202,25 +199,15 @@ public final class LiveEffects {
 		}
 	}
 
-	private static List<String> lore(ItemStack stack) {
-		ItemLore lore = stack.get(DataComponents.LORE);
-		if (lore == null) return List.of();
-		List<String> lines = new ArrayList<>();
-		lore.lines().forEach(line -> lines.add(TextUtil.toLegacy(line)));
-		return lines;
-	}
-
 	private void screen(Minecraft client) {
-		if (!(client.gui.screen() instanceof AbstractContainerScreen<?> shown) || shown instanceof InventoryScreen
-				|| shown instanceof CreativeModeInventoryScreen) {
-			return;
-		}
+		AbstractContainerScreen<?> shown = GameText.container(client.gui.screen());
+		if (shown == null) return;
 		String title = TextUtil.toLegacy(shown.getTitle());
 		if (!text.isScreen(title)) return;
 		List<EffectText.Item> items = new ArrayList<>();
 		for (Slot slot : shown.getMenu().slots) {
 			if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;
-			items.add(new EffectText.Item(TextUtil.toLegacy(slot.getItem().getHoverName()), lore(slot.getItem())));
+			items.add(new EffectText.Item(TextUtil.toLegacy(slot.getItem().getHoverName()), GameText.lore(slot.getItem())));
 		}
 		timers.onScreen(text.screen(title, items));
 	}

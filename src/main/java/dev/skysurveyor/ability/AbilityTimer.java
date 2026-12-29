@@ -6,13 +6,16 @@ import java.util.Map;
 import dev.skysurveyor.ability.AbilityText.Widget;
 import dev.skysurveyor.mining.MiningMeter;
 
+// all pickaxe abilities share one cooldown. its end is the middle of what the tab widget and chat leave open
+// the length is learned per ability, it changes with Sky Mall and Mayhem
 public final class AbilityTimer {
-	static final long SECOND = 1_000;
-	static final long UPDATE_MILLIS = 3_000;
+	static final long SECOND = 1_000; // the widget rounds down, N means N to N+1 s left
+	static final long UPDATE_MILLIS = 3_000; // Hypixel redraws the widget every 3 s
 	static final long STALE_MILLIS = UPDATE_MILLIS + 500;
 	public static final long MINING_MILLIS = 5_000;
 	static final long LATE_CHAT_MILLIS = 10_000;
 	static final long ACTIVE_MAX_MILLIS = 60_000;
+	// entering a shaft resets the cooldown, its message comes a bit before the scoreboard shows the shaft
 	static final long ENTRY_HOLD_MILLIS = 4_000;
 	static final long WARP_SETTLE_MILLIS = 250;
 	static final long CHAT_LATE_MILLIS = 2_000;
@@ -53,7 +56,7 @@ public final class AbilityTimer {
 	private long worldAt = Long.MIN_VALUE / 2;
 	private long availableAt = Long.MIN_VALUE / 2;
 	private boolean availableEarly;
-	// hypixel still sends old message
+	// a reset does not cancel the message of the cooldown it cut short, that one still comes at the old time
 	private long cutReadyAt = -1;
 	private boolean cutUnknown;
 	private boolean chatDone;
@@ -92,7 +95,7 @@ public final class AbilityTimer {
 	}
 
 	public void onAvailable(long now, String available) {
-		// pattern matches any ability
+		// the pattern fits any "X is now available!", only the ability we know counts
 		if (ability == null || !ability.equals(available)) return;
 		if (running && usedAt >= 0 && !warpedSinceUse && now - usedAt < LATE_CHAT_MILLIS) return;
 		if (fromBeforeTheReset(now)) return;
@@ -247,6 +250,7 @@ public final class AbilityTimer {
 	private void learnFromChat() {
 		if (chatKey == null) return;
 		Long known = lengths.get(chatKey);
+		// the message is a bit late, so the widget's length stays unless this one is clearly different (Sky Mall)
 		if (known == null || Math.abs(known - chatLength) > CHAT_LATE_MILLIS) lengths.put(chatKey, chatLength);
 		chatKey = null;
 	}

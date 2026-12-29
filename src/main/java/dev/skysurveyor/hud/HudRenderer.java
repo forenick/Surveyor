@@ -13,7 +13,6 @@ public final class HudRenderer {
 	static final int PADDING = 3;
 	private static final int LINE_GAP = 1;
 	private static final int HINT_GAP = 2;
-	private static final int DARK = 0x80000000;
 	static final int FRAME_OVERHANG = 12;
 	private static final String HINT = "§7(/sv hud)";
 	private static HudLook look = HudLook.NONE;
@@ -79,10 +78,6 @@ public final class HudRenderer {
 				Math.round((measured.height() + rim.height()) * box.scale));
 	}
 
-	public static void draw(GuiGraphicsExtractor graphics, Font font, Box box, List<HudRow> rows, Bounds bounds) {
-		draw(graphics, font, box, measure(font, box, rows), bounds);
-	}
-
 	public static void draw(GuiGraphicsExtractor graphics, Font font, Box box, Measured measured, Bounds bounds) {
 		List<HudRow> rows = measured.rows();
 		float hintScale = measured.hintScale();
@@ -95,7 +90,7 @@ public final class HudRenderer {
 		FrameRim.Rim rim = measured.rim();
 		graphics.pose().translate(rim.left(), rim.top());
 		if (!measured.looked()) switch (box.background) {
-			case DARK -> graphics.fill(0, 0, width, height, DARK);
+			case DARK -> graphics.fill(0, 0, width, height, look.dark());
 			case FRAME -> drawFrame(graphics, width, height, -1);
 			case NONE -> {
 			}
@@ -162,6 +157,10 @@ public final class HudRenderer {
 				int filled = bar.filled(width);
 				graphics.fill(x, y, x + width, y + bar.height(), HudGraph.Bar.TRACK);
 				if (filled > 0) graphics.fill(x, y, x + filled, y + bar.height(), bar.argb());
+				if (bar.mark() != null) {
+					int at = x + (int) Math.round(bar.mark() * width);
+					graphics.fill(at, y - 1, at + 1, y + bar.height() + 1, 0xFFFFFFFF);
+				}
 			}
 			case HudGraph.Chart chart -> {
 				int w = chart.width();
@@ -171,21 +170,12 @@ public final class HudRenderer {
 					int cx = left + i * (HudGraph.Chart.COLUMN + HudGraph.Chart.GAP);
 					graphics.fill(cx, bottom - chart.columnHeight(i), cx + HudGraph.Chart.COLUMN, bottom, chart.columns().get(i).argb());
 				}
-				Integer lineY = chart.lineY();
-				if (lineY == null) return;
-				for (int dx = 0; dx < w; dx += 2 * HudGraph.Chart.DASH) {
-					graphics.fill(left + dx, y + lineY, left + Math.min(dx + HudGraph.Chart.DASH, w), y + lineY + 1, HudGraph.Chart.LINE);
-				}
+				if (chart.lineY() != null) drawDashes(graphics, left, y + chart.lineY(), w);
 			}
 			case HudGraph.Line chart -> {
 				int w = HudGraph.Line.WIDTH;
 				int left = x + (int) alignX(align, width, w);
-				Integer usual = chart.usualY();
-				if (usual != null) {
-					for (int dx = 0; dx < w; dx += 2 * HudGraph.Chart.DASH) {
-						graphics.fill(left + dx, y + usual, left + Math.min(dx + HudGraph.Chart.DASH, w), y + usual + 1, HudGraph.Chart.LINE);
-					}
-				}
+				if (chart.usualY() != null) drawDashes(graphics, left, y + chart.usualY(), w);
 				int last = chart.yAt(0);
 				for (int dx = 0; dx < w; dx++) {
 					int now = chart.yAt(dx);
@@ -196,11 +186,17 @@ public final class HudRenderer {
 		}
 	}
 
+	private static void drawDashes(GuiGraphicsExtractor graphics, int x, int y, int width) {
+		for (int dx = 0; dx < width; dx += 2 * HudGraph.Chart.DASH) {
+			graphics.fill(x + dx, y, x + Math.min(dx + HudGraph.Chart.DASH, width), y + 1, HudGraph.Chart.LINE);
+		}
+	}
+
 	private static FrameRim.Rim rim(Box box) {
 		return box.background == HudLayout.Background.FRAME ? FrameRim.get() : FrameRim.NONE;
 	}
 
-	// not TooltipRenderUtil, iconographic recolours it
+	// not through TooltipRenderUtil: the Iconographic mod recolours that with the last hovered item
 	static void drawFrame(GuiGraphicsExtractor graphics, int width, int height, int color) {
 		int x = PADDING - FRAME_OVERHANG;
 		int w = width - 2 * PADDING + 2 * FRAME_OVERHANG;

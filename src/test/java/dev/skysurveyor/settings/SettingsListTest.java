@@ -21,7 +21,7 @@ class SettingsListTest {
 		return SettingsList.CATEGORIES.stream().filter(c -> c.id().equals(SettingsList.MONEY)).findFirst().orElseThrow();
 	}
 
-	private static Setting named(String name) {
+	static Setting named(String name) {
 		return SettingsList.CATEGORIES.stream().flatMap(c -> c.settings().stream()).filter(s -> s.name().equals(name)).findFirst()
 				.orElseThrow();
 	}
@@ -34,12 +34,6 @@ class SettingsListTest {
 		}
 	}
 
-	@Test
-	void everyCategoryHasAnIcon() {
-		for (Category c : SettingsList.CATEGORIES) {
-			assertNotNull(SettingsListTest.class.getResource("/assets/minecraft/textures/item/" + c.icon() + ".png"), c.name());
-		}
-	}
 
 	@Test
 	void namesAndIdsAreUnique() {
@@ -92,9 +86,9 @@ class SettingsListTest {
 
 	@Test
 	void everyMoneyFieldHasASetting() {
-		MoneySettings changed = new MoneySettings(MoneySettings.SellPrice.SELL_OFFER, MoneySettings.GemTier.FINE, 2.0,
-				MoneySettings.OldShafts.TODAY, MoneySettings.Crystals.ZERO, true, MoneySettings.MetalTier.REFINED,
-				MoneySettings.OwnMetal.CRAFT);
+		MoneySettings changed = MoneySettings.DEFAULTS.withSellPrice(MoneySettings.SellPrice.SELL_OFFER).withGemTier(MoneySettings.GemTier.FINE)
+				.withBazaarTax(2.0).withOldShafts(MoneySettings.OldShafts.TODAY).withCrystals(MoneySettings.Crystals.ZERO).withIronman(true)
+				.withMetalTier(MoneySettings.MetalTier.REFINED).withOwnMetal(MoneySettings.OwnMetal.CRAFT);
 		Settings all = Settings.DEFAULTS.withMoney(changed);
 		assertFalse(money().isDefault(all));
 		Settings reset = money().reset(all);
@@ -177,8 +171,8 @@ class SettingsListTest {
 
 	@Test
 	void categoryIdsAndOrder() {
-		assertEquals(List.of("money", "shaft", "mining", "journal", "badges", "looks", "dev"), SettingsList.CATEGORIES.stream().map(Category::id).toList());
-		assertEquals(List.of("Coins", "In a shaft", "Mining", "Journal", "Badges", "Looks", "Bug reports"),
+		assertEquals(List.of("money", "shaft", "mining", "journal", "badges", "cosmetics", "looks", "dev"), SettingsList.CATEGORIES.stream().map(Category::id).toList());
+		assertEquals(List.of("Coins", "In a shaft", "Mining", "Journal", "Badges", "Cosmetics", "Looks", "Bug reports"),
 				SettingsList.CATEGORIES.stream().map(Category::name).toList());
 		assertEquals(List.of("dev"), SettingsList.CATEGORIES.stream().filter(Category::apart).map(Category::id).toList());
 		assertEquals("Make a report", category(SettingsList.DEV).settings().getFirst().name());
@@ -210,16 +204,6 @@ class SettingsListTest {
 		assertNull(SettingsList.info(named("Gem tier")));
 	}
 
-	@Test
-	void linesDontFollowThePick() {
-		Settings chat = Settings.DEFAULTS.withSummary(SummarySettings.DEFAULTS.withShow(SummarySettings.Show.OFF));
-		assertEquals(named("Shaft summary").line(Settings.DEFAULTS), named("Shaft summary").line(chat));
-		Settings noTitle = Settings.DEFAULTS.withEntryTitle(Settings.DEFAULTS.entryTitle().withShow(false));
-		assertEquals(named("Entry title").line(Settings.DEFAULTS), named("Entry title").line(noTitle));
-		for (Category c : SettingsList.CATEGORIES) {
-			for (Setting s : c.settings()) assertFalse(s.line(Settings.DEFAULTS).isBlank(), s.name());
-		}
-	}
 
 	private static List<String> shown(String category, Settings settings) {
 		return category(category).shown(settings).stream().map(Setting::name).toList();

@@ -26,13 +26,12 @@ class CoinBreakdownTest {
 		List<Line> loot = List.of(new Line(Part.CORPSES, "Bejeweled Handle", 1, 600_000.0),
 				new Line(Part.CORPSES, "Goblin Egg", 4, null), new Line(Part.CORPSES, "Enchanted Umber", 2, 2_000.0));
 		ShaftValue value = new ShaftValue(List.of(new Line(Part.MINED, "Fine Jade Gemstone", 100.5, 3_000_000.0),
-				new Line(Part.OTHER, "Coal", 640, 1_000.0), new Line(Part.OTHER, "Mithril", 10, 2_000.0),
-				new Line(Part.OTHER, "Glacite", 50, 500.0), new Line(Part.CORPSES, "Bejeweled Handle", 1, 600_000.0),
-				new Line(Part.CORPSES, "Goblin Egg", 4, null), new Line(Part.CORPSES, "Enchanted Umber", 2, 2_000.0),
-				new Line(Part.KEYS, "Umber Key", 1, -400_000.0)),
-				List.of(new CorpseValue("Umber", 602_000, -400_000, 1, loot)));
+				new Line(Part.OTHER, "Coal", 640, 1_000.0), new Line(Part.OTHER, "Mithril", 10, 2_000.0), new Line(Part.OTHER, "Glacite", 50, 500.0),
+				new Line(Part.CORPSES, "Bejeweled Handle", 1, 600_000.0), new Line(Part.CORPSES, "Goblin Egg", 4, null),
+				new Line(Part.CORPSES, "Enchanted Umber", 2, 2_000.0), new Line(Part.KEYS, "Umber Key", 1, -400_000.0)),
+				List.of(new CorpseValue("Umber", 602_000, -400_000, 1, loot, null)), null);
 		List<JournalEntry> entries = List.of(entry(0), entry(120_000));
-		return MoneyStats.of(entries, e -> value, false);
+		return MoneyStats.of(entries, e -> value, List.of(), e -> null, false);
 	}
 
 	@Test
@@ -127,9 +126,9 @@ class CoinBreakdownTest {
 		assertEquals(3_205_500, jade.each(), 1e-6);
 		List<String> lines = CoinBreakdown.shaftType("Jade", jade, 0.25, v -> "Type " + v);
 		assertEquals(List.of("§fJade mined shafts", "", "§7Avg §6+3.2M §7per mined shaft §8(2 shafts)", "§7Best §6+3.2M", "§7Total §6+6.4M",
-				"§7Share of all mined shaft coins §f25% §8(the bar)", "", "§fPer shaft §8(avg)", "§7Mined gems §6+3.0M",
+				"§7Share of all mined shaft coins §f25%", "", "§fPer shaft §8(avg)", "§7Mined gems §6+3.0M",
 				"§7Other drops §6+3.5k", "§7Corpse loot §6+602.0k", "§7Keys §c-400.0k"), lines);
-		assertTrue(CoinBreakdown.shaftType("Jade", jade, 0.0, v -> v).contains("§7Share of all mined shaft coins §f0% §8(the bar)"),
+		assertTrue(CoinBreakdown.shaftType("Jade", jade, 0.0, v -> v).contains("§7Share of all mined shaft coins §f0%"),
 				"a type that lost coins");
 	}
 }

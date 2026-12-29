@@ -1,5 +1,6 @@
 package dev.skysurveyor.settings;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -14,8 +15,10 @@ import dev.skysurveyor.settings.DevSettings.AutoRecord;
 import dev.skysurveyor.settings.DevSettings.KeepRecordings;
 import dev.skysurveyor.settings.EntryTitleSettings.ShowIn;
 import dev.skysurveyor.settings.LooksSettings.Accent;
+import dev.skysurveyor.settings.LooksSettings.Highlight;
 import dev.skysurveyor.settings.LooksSettings.Look;
 import dev.skysurveyor.settings.LooksSettings.Snow;
+import dev.skysurveyor.settings.MiningSettings.MeterTiming;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
 import dev.skysurveyor.settings.MoneySettings.MetalTier;
@@ -35,14 +38,15 @@ import dev.skysurveyor.settings.Setting.Unused;
 import dev.skysurveyor.settings.SummarySettings.Position;
 import dev.skysurveyor.settings.SummarySettings.Show;
 import dev.skysurveyor.settings.SummarySettings.Style;
+import dev.skysurveyor.settings.UpdateSettings.Notice;
 
 public final class SettingsList {
 	public record Section(String name, List<Setting> settings) {
 	}
 
-	public record Category(String id, String name, String icon, String description, List<Section> sections, boolean apart) {
-		public Category(String id, String name, String icon, String description, List<Section> sections) {
-			this(id, name, icon, description, sections, false);
+	public record Category(String id, String name, List<Section> sections, boolean apart) {
+		public Category(String id, String name, List<Section> sections) {
+			this(id, name, sections, false);
 		}
 
 		public List<Setting> settings() {
@@ -58,7 +62,7 @@ public final class SettingsList {
 				List<Setting> hits = whole ? section.settings() : section.settings().stream().filter(s -> s.matches(query) || inInfo(s, q)).toList();
 				if (!hits.isEmpty()) kept.add(new Section(section.name(), hits));
 			}
-			return new Category(id, name, icon, description, kept, apart);
+			return new Category(id, name, kept, apart);
 		}
 
 		private static boolean inInfo(Setting setting, String q) {
@@ -85,11 +89,13 @@ public final class SettingsList {
 	public static final String MINING = "mining";
 	public static final String JOURNAL = "journal";
 	public static final String BADGES = "badges";
+	public static final String COSMETICS = "cosmetics";
 	public static final String LOOKS = "looks";
 	public static final String DEV = "dev";
 	public static final String MAKE_REPORT = "make_report";
 	public static final String OPEN_LOGS = "open_logs";
 	public static final String PER_ITEM = "per_item";
+	public static final String DELETE_DATA = "delete_data";
 
 	public static final String READY_ALERT = "Ability ready alert";
 	public static final String HOLD_BOOST = "Hold your boost";
@@ -102,6 +108,8 @@ public final class SettingsList {
 	public static final String COOLDOWN_ALERT = "Shaft cooldown";
 	public static final String BLOCK_EARLY_ENTRY = "Block early entry";
 	public static final String LEVEL_UP_ALERT = "Mining level up";
+	public static final String METER_ALERT = "RNG meter alert";
+	public static final String COUNT_METER = "Count the RNG meter";
 	public static final String ENTRY_TITLE = "Entry title";
 	public static final String ENTRY_TITLE_PANEL = "entryTitle";
 	public static final String CORPSE_WAYPOINTS = "Corpse waypoints";
@@ -114,8 +122,11 @@ public final class SettingsList {
 	public static final String CONSUMABLES = "Consumables";
 	public static final String SELL_TO = "Sell to";
 	public static final String SELL_PLAN = "Sell plan";
+	public static final String SHOW_COSMETICS = "Show cosmetics";
+	public static final String UNLOCK_ALL = "Unlock the whole Locker";
+	public static final String DELETE_MY_DATA = "Delete my data";
 
-	// typed map key unchanged
+	// saved with the calculator's typed numbers, not in a section of its own
 	private static Number yellowUpTo(NumberId id, String name, String description, String line) {
 		return new Number(name, description, line, Number.COINS, 0, YELLOW_MAX, s -> s.calculator().typedOr(id, start(id)),
 				(s, v) -> s.withCalculator(s.calculator().withSetting(id, v, start(id))));
@@ -134,23 +145,39 @@ public final class SettingsList {
 
 	private static final Unused IRONMAN = new Unused(s -> s.money().isIronman(), "Not used while Ironman is on");
 	private static final Unused NO_OFFER = new Unused(s -> !s.money().offerOn() || s.money().isIronman(), null, true);
-	private static final Unused NO_SELL_PLAN = new Unused(s -> !s.money().sellPlanOn(), null, true);
+	private static final Unused NO_SELL_PLAN = new Unused(s -> !s.money().sellPlan(), null, true);
+	private static final Unused NO_COSMETICS = new Unused(s -> !s.cosmetics().isOnline(), "Not used while " + SHOW_COSMETICS + " is off", true);
 	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off", true);
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
 	private static final Unused NO_LEAP = new Unused(s -> !s.waypoints().isLeap(), "Not used while Leap landing is off", true);
 	private static final Unused NO_LOOK = new Unused(s -> s.looks().look() == Look.OFF, null, true);
+	private static final Unused CHRISTMAS = new Unused(s -> s.looks().isHud() && s.looks().on(LocalDate.now()), "Not used while the Christmas look is on");
 	private static final Unused NO_AUTO = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, null, true);
 	private static final Unused AUTO_OFF = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, "Not used while Auto-log is off");
 	private static final Unused SLIM = new Unused(s -> !s.dev().isFullLog(), "Not used while the Developer log is off");
 
+	private static List<Section> cosmetics() {
+		String tag = CosmeticSettings.NAMES ? "Your own name, badge, nameplate and title." : "Your own name and badge.";
+		Section you = new Section("You", List.of(
+				new Toggle("Your nametag in F5", tag, tag, s -> s.cosmetics().isOwnTag(), (s, v) -> s.withCosmetics(s.cosmetics().withOwnTag(v))),
+				new Toggle(UNLOCK_ALL, "For testing, goes away before the release.", "For testing, goes away before the release.",
+						s -> s.wear().isUnlocked(), (s, v) -> s.withWear(s.wear().withUnlocked(v)))));
+		if (!CosmeticSettings.NAMES) return List.of(you);
+		return List.of(new Section("Players with Surveyor", List.of(
+				new Toggle(SHOW_COSMETICS, "See other players' titles and nameplates, and show them yours.", "See other players' titles and nameplates, and show them yours.",
+						s -> s.cosmetics().isOnline(), (s, v) -> s.withCosmetics(s.cosmetics().withOnline(v))),
+				new Action(DELETE_DATA, DELETE_MY_DATA, "Everything Surveyor's server has about you.",
+						"Everything Surveyor's server has about you.", "Delete", NO_COSMETICS))), you);
+	}
+
 	public static final List<Category> CATEGORIES = List.of(
-			new Category(MONEY, "Coins", "gold_nugget", "How your drops count as coins.", List.of(
+			new Category(MONEY, "Coins", List.of(
 					new Section("Profile", List.of(
 							new Toggle("Ironman", "NPC prices only, for Ironman profiles.",
 									"NPC prices only, for Ironman profiles.",
 									s -> s.money().isIronman(), (s, v) -> s.withMoney(s.money().withIronman(v))))),
 					new Section("Selling", List.of(
-							new Flags(SELL_TO, "Insta-sell, plus these where they pay more.", List.of(
+							new Flags(SELL_TO, "Insta-sell, plus these where they pay more.", "Insta-sell", List.of(
 									new Flag("NPC", "The NPC sell price.", s -> s.money().npcOn(),
 											(s, v) -> s.withMoney(s.money().withSellTo(v, s.money().offerOn()))),
 									new Flag("Sell offer", "The lowest sell offer. You wait.", s -> s.money().offerOn(),
@@ -159,7 +186,7 @@ public final class SettingsList {
 									new Option<>(OfferWait.HOUR, "1 h", "Filled within an hour."),
 									new Option<>(OfferWait.DAY, "1 day", "Filled within a day."),
 									new Option<>(OfferWait.WEEK, "1 week", "Filled within a week.")),
-									s -> s.money().offersWithinUsed(), (s, v) -> s.withMoney(s.money().withOffersWithin(v)), NO_OFFER),
+									s -> s.money().offersWithin(), (s, v) -> s.withMoney(s.money().withOffersWithin(v)), NO_OFFER),
 							new Number("Bazaar tax", "Taken off Bazaar sales, not lowest BIN or NPC.", "Taken off Bazaar sales.", "%", 0, 100,
 									s -> s.money().bazaarTax(), (s, v) -> s.withMoney(s.money().withBazaarTax(v)), IRONMAN),
 							new Action(PER_ITEM, "Per item", "Price and counting per drop.", "Price and counting per drop.", "Edit"))),
@@ -176,9 +203,9 @@ public final class SettingsList {
 									s -> s.money().crystals(), (s, v) -> s.withMoney(s.money().withCrystals(v)), IRONMAN))),
 					new Section("Sell plan", List.of(
 							new Toggle(SELL_PLAN, "Beside the Bazaar, NPC shops and recipes.", "Beside the Bazaar, NPC shops and recipes.",
-									s -> s.money().sellPlanOn(), (s, v) -> s.withMoney(s.money().withSellPlan(v))),
+									s -> s.money().sellPlan(), (s, v) -> s.withMoney(s.money().withSellPlan(v))),
 							new Number("Min gain", "Per gem, over Sell Sacks Now.", "Per gem, over Sell Sacks Now.", Number.COINS, 0,
-									MoneySettings.MAX_MIN_GAIN, s -> s.money().minGainUsed(), (s, v) -> s.withMoney(s.money().withMinGain(v)),
+									MoneySettings.MAX_MIN_GAIN, s -> s.money().minGain(), (s, v) -> s.withMoney(s.money().withMinGain(v)),
 									NO_SELL_PLAN))),
 					new Section("Metal", List.of(
 							new Choice<>("Metal tier", "What mined Tungsten and Umber count as.", List.of(
@@ -188,7 +215,7 @@ public final class SettingsList {
 											new Option<>(MetalTier.PLATE, "Plate", "640 Enchanted + 1 Amalgamation count as 1 Plate.")),
 									s -> s.money().metalTier(), (s, v) -> s.withMoney(s.money().withMetalTier(v)), IRONMAN))),
 					new Section("Costs", List.of(
-							// saved key stays ownMetal
+							// saved as ownMetal, from when campfires and consumables were part of it
 							new Choice<>(KEYS, "What a Tungsten or Umber Key costs.", List.of(
 									new Option<>(OwnMetal.INSTA_BUY, "Insta-buy", "Bought on the Bazaar."),
 									new Option<>(OwnMetal.CRAFT, "Craft from your metal", "Made from your own metal at your sell price."),
@@ -204,7 +231,7 @@ public final class SettingsList {
 									new Option<>(OwnMetal.DONT_COUNT, "Don't count", "They cost nothing.")),
 									s -> s.money().consumablesUsed(), (s, v) -> s.withMoney(s.money().withConsumables(v)), IRONMAN))),
 					new Section("Upgrades", List.of(
-							new Choice<>("Upgrade prices", "What the Progression tab pays for an upgrade.", List.of(
+							new Choice<>("Upgrade prices", "What an upgrade costs in Upgrades.", List.of(
 									new Option<>(UpgradePrice.INSTA_BUY, "Insta-buy", "The lowest sell offer."),
 									new Option<>(UpgradePrice.BUY_ORDER, "Buy order", "The highest buy order.")),
 									s -> s.money().upgradePrices(), (s, v) -> s.withMoney(s.money().withUpgradePrices(v))),
@@ -215,12 +242,15 @@ public final class SettingsList {
 							new Choice<>("Rare corpse drops in Coins / h", "Skeleton Keys and other rare loot.", List.of(
 									new Option<>(RareDrops.AT_AVG, "At their avg", "Each corpse counts its average rare loot."),
 									new Option<>(RareDrops.AS_DROPPED, "As dropped", "What each corpse really dropped.")),
-									s -> s.money().rareDropsUsed(), (s, v) -> s.withMoney(s.money().withRareDrops(v))),
+									s -> s.money().rareDrops(), (s, v) -> s.withMoney(s.money().withRareDrops(v))),
+							new Toggle(COUNT_METER, "Each corpse counts its share of your picked drop.",
+									"Each corpse counts its share of your picked drop.",
+									s -> s.money().countsMeter(), (s, v) -> s.withMoney(s.money().withRngMeter(v))),
 							new Toggle("Vanguard sales", "Coins from trades after a Vanguard shaft count.",
 									"Coins from trades after a Vanguard shaft count.",
 									s -> s.money().vanguardSalesOn(), (s, v) -> s.withMoney(s.money().withVanguardSales(v)), null, null,
 									new Number("Within", "How long after you leave the shaft.", "", " min", MoneySettings.MIN_VANGUARD_MINUTES,
-											MoneySettings.MAX_VANGUARD_MINUTES, s -> s.money().vanguardMinutesUsed(),
+											MoneySettings.MAX_VANGUARD_MINUTES, s -> s.money().vanguardMinutes(),
 											(s, v) -> s.withMoney(s.money().withVanguardMinutes((int) Math.round(v))))))),
 					new Section("Old shafts", List.of(
 							new Choice<>("Prices for old shafts",
@@ -228,7 +258,7 @@ public final class SettingsList {
 											new Option<>(OldShafts.THAT_DAY, "That day's", "The prices saved when each shaft ended."),
 											new Option<>(OldShafts.TODAY, "Today's", "Every shaft at the latest prices.")),
 									s -> s.money().oldShafts(), (s, v) -> s.withMoney(s.money().withOldShafts(v))))))),
-			new Category(SHAFT, "In a shaft", "minecart", "What shows when you enter and leave a shaft.", List.of(
+			new Category(SHAFT, "In a shaft", List.of(
 					new Section("Entering", List.of(
 							new Toggle(ENTRY_TITLE, "Your shaft, its corpses and buffs when you enter.",
 									"Your shaft, its corpses and buffs when you enter.",
@@ -280,7 +310,7 @@ public final class SettingsList {
 							new Number("Toast time", "How long the card stays.",
 									"How long the card stays.", "s", SummarySettings.MIN_SECONDS, SummarySettings.MAX_SECONDS,
 									s -> s.summary().seconds(), (s, v) -> s.withSummary(s.summary().withSeconds(v)), NO_TOAST))))),
-			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability, shaft spawn and mining alerts.", List.of(
+			new Category(MINING, "Mining", List.of(
 					new Section("Pickaxe ability", List.of(
 							new Toggle(READY_ALERT, "A title and sound when your ability is ready.",
 									"A title and sound when your ability is ready.",
@@ -311,6 +341,14 @@ public final class SettingsList {
 							new Toggle(BLOCK_EARLY_ENTRY, "Enter Mineshaft does nothing while the cooldown runs.",
 									"Enter Mineshaft does nothing while the cooldown runs.",
 									s -> s.mining().isBlockEarlyEntry(), (s, v) -> s.withMining(s.mining().withBlockEarlyEntry(v))))),
+					new Section("Corpses", List.of(
+							new Toggle(METER_ALERT, "A title when to pick or take off your RNG meter drop.",
+									"A title when to pick or take off your RNG meter drop.",
+									s -> s.mining().isMeterAlert(), (s, v) -> s.withMining(s.mining().withMeterAlert(v)), null, null, null, null,
+									new Choice<>("When", "When the title shows.", List.of(
+											new Option<>(MeterTiming.FULL, "Meter full", "In a Vanguard shaft with a full meter and no drop picked."),
+											new Option<>(MeterTiming.BEST, "Best timing", "Also when to take the drop off and put it back.")),
+											s -> s.mining().meterTiming(), (s, v) -> s.withMining(s.mining().withMeterTiming(v)))))),
 					new Section("Mining XP", List.of(
 							new Toggle(LEVEL_UP_ALERT, "A title and sound for each Mining level past 60.",
 									"A title and sound for each Mining level past 60.",
@@ -328,8 +366,8 @@ public final class SettingsList {
 							new Toggle(DEPLOYABLE_ALERT, "A title when your Will-o'-wisp or lantern runs out or isn't placed.",
 									"A title when your Will-o'-wisp or lantern runs out or isn't placed.",
 									s -> s.mining().isDeployableAlert(), (s, v) -> s.withMining(s.mining().withDeployableAlert(v))))))),
-			new Category(JOURNAL, "Journal", "writable_book", "The journal screen and the Calculator tab.", List.of(
-					new Section("Overview", List.of(
+			new Category(JOURNAL, "Journal", List.of(
+					new Section("Sessions", List.of(
 							new Toggle("Group by day", "Sessions under a row per day with its totals.",
 									"Sessions under a row per day with its totals.",
 									s -> s.journal().byDay(), (s, v) -> s.withJournal(s.journal().withByDay(v))))),
@@ -350,7 +388,7 @@ public final class SettingsList {
 							new Number("New session after", "A new session starts after this long without mining or shafts.", "A new session starts after this long without mining or shafts.", " min",
 									JournalSettings.MIN_SESSION, JournalSettings.MAX_SESSION, s -> s.journal().sessionMinutes(),
 									(s, v) -> s.withJournal(s.journal().withSessionMinutes((int) Math.round(v)))))),
-					new Section("Calculator (WIP)", List.of(
+					new Section("Calculator", List.of(
 							new Choice<>("Key corpse loot", "What a key corpse's loot is worth.", List.of(
 									new Option<>(KeyLoot.WIKI, "Wiki table", "The wiki's average at your prices."),
 									new Option<>(KeyLoot.COMMON, "Common drops only", "The wiki's table without the rare drops."),
@@ -360,15 +398,24 @@ public final class SettingsList {
 							new Choice<>("Mining numbers from", "Which mined shafts your mining numbers come from.", List.of(
 									new Option<>(MinedShafts.NEWEST_5, "Newest 5", "New gear shows after about 3."),
 									new Option<>(MinedShafts.NEWEST_10, "Newest 10", "Steadier, new gear shows after about 6."),
-									new Option<>(MinedShafts.RANGE, "The range", "The range on the Calculator tab.")),
+									new Option<>(MinedShafts.RANGE, "The range", "The range in the Calculator.")),
 									s -> s.calculator().minedShafts(), (s, v) -> s.withCalculator(s.calculator().withMinedShafts(v))),
+							new Toggle("Fractional ticks", "Counts 10.5 ticks as 10.5, not 11. Not confirmed by Hypixel yet.",
+									"Counts 10.5 ticks as 10.5, not 11. Not confirmed by Hypixel yet.",
+									s -> s.calculator().countsFractionalTicks(), (s, v) -> s.withCalculator(s.calculator().withFractionalTicks(v))),
 							new Number("Yellow up to", "A shaft making 0 up to this over leaving shows yellow.", "A gain under this share of the shaft's coins shows yellow.", "", 0,
 									YELLOW_MAX, s -> s.calculator().typedOr(NumberId.CLOSE_CALL, start(NumberId.CLOSE_CALL)),
 									(s, v) -> s.withCalculator(s.calculator().withSetting(NumberId.CLOSE_CALL, v, start(NumberId.CLOSE_CALL))), null, 0, NumberId.CLOSE_CALL),
 							yellowUpTo(NumberId.KEY_CLOSE_CALL, "Yellow up to, on keys", "The same for the key corpse columns.", "The same for the key corpse columns."),
 							level(NumberId.REFINED_MIND, "Your level from Doug's shop at the Carnival."),
-							level(NumberId.GLOSSY_FORTUNE, "Your level of the Scatha Shard attribute."))))),
-			new Category(BADGES, "Badges", "spyglass", "Icons by the names of Surveyor's developer, contributors and respected miners.", List.of(
+							level(NumberId.GLOSSY_FORTUNE, "Your level of the Scatha Shard attribute."))),
+					new Section("Changelog", List.of(
+							new Choice<>("New versions", "When the Changelog button says Update.", List.of(
+									new Option<>(Notice.AUTO, "Like yours", "Betas too while you play a beta."),
+									new Option<>(Notice.FULL, "Full versions", "Only for a full version."),
+									new Option<>(Notice.BETA, "Betas too", "For every new version.")),
+									s -> s.updates().notice(), (s, v) -> s.withUpdates(s.updates().withNotice(v))))))),
+			new Category(BADGES, "Badges", List.of(
 							new Section("Badges", List.of(
 									new Choice<>("Badge place", "Where the badge goes.",
 											List.of(
@@ -378,7 +425,19 @@ public final class SettingsList {
 													new Option<>(Placement.AFTER, "After everything",
 															"After the name and Hypixel's symbols.")),
 											s -> s.badges().placement(), (s, v) -> s.withBadges(s.badges().withPlacement(v))))))),
-			new Category(LOOKS, "Looks", "snowball", "A Christmas look for your HUD boxes and the scoreboard.", List.of(
+			new Category(COSMETICS, "Cosmetics", cosmetics()),
+			new Category(LOOKS, "Looks", List.of(
+					new Section("Colours", List.of(
+							new Number("Menu background", "How dark Surveyor's menus are.", "How dark Surveyor's menus are.", "%",
+									LooksSettings.MIN_PANELS, 100, s -> s.looks().panels(), (s, v) -> s.withLooks(s.looks().withPanels((int) Math.round(v))), null, 5),
+							new Number("HUD background", "How dark the HUD boxes are.", "How dark HUD boxes with a Dark background are.", "%",
+									LooksSettings.MIN_BOXES, 100, s -> s.looks().boxes(), (s, v) -> s.withLooks(s.looks().withBoxes((int) Math.round(v))), CHRISTMAS, 5),
+							new Choice<>("Highlight", "The open page and what you picked.", List.of(
+											highlight(Highlight.YELLOW, "Yellow"), highlight(Highlight.AQUA, "Aqua"), highlight(Highlight.PINK, "Pink")),
+									s -> s.looks().highlight(), (s, v) -> s.withLooks(s.looks().withHighlight(v))))),
+					new Section("Runes", List.of(
+							new Toggle("Hide my Snowrider rune", "Only in first person.", "Only in first person.",
+									s -> s.looks().isHideSnowrider(), (s, v) -> s.withLooks(s.looks().withHideSnowrider(v))))),
 					new Section("Christmas", List.of(
 							new Choice<>("Christmas look", "Snow, a snowman and decorations on your HUD boxes.", List.of(
 											new Option<>(Look.AUTO, "Auto", "In December."),
@@ -386,14 +445,14 @@ public final class SettingsList {
 											new Option<>(Look.OFF, "Off", "Your own backgrounds.")),
 									s -> s.looks().look(), (s, v) -> s.withLooks(s.looks().withLook(v))),
 							new Choice<>("Style", "Which decorations.", List.of(
-											new Option<>(LooksSettings.Style.SNOWFALL, "Snowfall", "Deep snow, icicles and a little tree."),
-											new Option<>(LooksSettings.Style.GARLAND, "Garland", "Pine garland, a bow and presents.")),
+											new Option<>(LooksSettings.Style.SNOWFALL, "Snowfall", "Snow on top, icicles and a little tree."),
+											new Option<>(LooksSettings.Style.GARLAND, "Garland", "Pine garland with lights, berries and a bow.")),
 									s -> s.looks().style(), (s, v) -> s.withLooks(s.looks().withStyle(v)), NO_LOOK),
-							new Choice<>("Colour", "Colour of the scarf, bow and ties.", List.of(
+							new Choice<>("Colour", "Colour of the scarf, bow and berries.", List.of(
 											accent(Accent.RED, "Red"), accent(Accent.GOLD, "Gold"), accent(Accent.AQUA, "Aqua"),
 											accent(Accent.GREEN, "Green"), accent(Accent.PINK, "Pink"), accent(Accent.WHITE, "White")),
 									s -> s.looks().accent(), (s, v) -> s.withLooks(s.looks().withAccent(v)), NO_LOOK),
-							new Choice<>("Falling snow", "Snow falling onto the boxes.", List.of(
+							new Choice<>("Falling snow", "Snow falling inside the boxes.", List.of(
 											new Option<>(Snow.LIGHT, "Light", "A few flakes."),
 											new Option<>(Snow.HEAVY, "Heavy", "About twice as many."),
 											new Option<>(Snow.OFF, "Off", "No falling snow.")),
@@ -408,7 +467,7 @@ public final class SettingsList {
 									(s, v) -> s.withLooks(s.looks().withHud(v)), NO_LOOK),
 							new Toggle("Scoreboard", "The look on the scoreboard sidebar.", "The look on the scoreboard sidebar.", s -> s.looks().isBoard(),
 									(s, v) -> s.withLooks(s.looks().withBoard(v)), NO_LOOK))))),
-			new Category(DEV, "Bug reports", "spider_eye", "For bug reports and testing.", List.of(
+			new Category(DEV, "Bug reports", List.of(
 					new Section("Report a bug", List.of(
 							new Action(MAKE_REPORT, "Make a report", "Copies what we need to find a bug.",
 									"Copies what we need to find a bug. Nothing is sent.", "Make a report"))),
@@ -418,7 +477,7 @@ public final class SettingsList {
 							new Choice<>("Auto-log", "Logs the game lines Surveyor reads, for bug reports.", List.of(
 											new Option<>(AutoRecord.OFF, "Off", "Only /sv log start logs."),
 											new Option<>(AutoRecord.MINING_AREAS, "Mining areas",
-													"From mining in the Dwarven Mines or a shaft to the end of your session.")),
+													"From mining on a mining island to the end of your session.")),
 									s -> s.dev().autoRecord(), (s, v) -> s.withDev(s.dev().withAutoRecord(v))),
 							new Choice<>("Keep game logs", "How long auto-logs are kept.", List.of(
 											new Option<>(KeepRecordings.DAYS_7, "7 days", "50 MB at most."),
@@ -444,14 +503,19 @@ public final class SettingsList {
 	}
 
 	private static Option<Accent> accent(Accent accent, String name) {
-		return new Option<>(accent, name, name + " scarf, bow and ties.", accent.rgb);
+		return new Option<>(accent, name, "", accent.rgb);
+	}
+
+	private static Option<Highlight> highlight(Highlight highlight, String name) {
+		return new Option<>(highlight, name, "", highlight.rgb);
 	}
 
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN
+		TOAST, BACKGROUND, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN,
+		SERVER, METER
 	}
 
-	// keep log settings, else logs deleted
+	// the log settings stay: back at 7 days, the next start would delete logs the player kept
 	public static Settings resetAll(Settings settings) {
 		DevSettings dev = settings.dev();
 		for (Category category : CATEGORIES) settings = category.reset(settings);
@@ -482,7 +546,7 @@ public final class SettingsList {
 					+ "and Glowstone at its price then, plus Enchanted Gunpowder for a splash one.";
 			case ENTRY_TITLE -> "Edit picks a preset or writes your own lines with HUD values. A line whose values are all empty "
 					+ "doesn't show. The chat line is only on your screen.";
-			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator tab. Shows once your mining is tracked.";
+			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator. Shows once your mining is tracked.";
 			case "Fossil waypoints" -> "Only in shafts whose fossil Surveyor knows. Gone once you mined most of it.";
 			case LEAP_LANDING -> "Shows after your first leap with each sword and learns from every leap. Hidden behind blocks.";
 			case "Toast time" -> "Minecraft's Notification Time setting stretches it.";
@@ -502,14 +566,24 @@ public final class SettingsList {
 			case COOLDOWN_ALERT -> "An early Enter click wastes your portal. The game doesn't say how long it is, 30s is a guess. "
 					+ "Titles only come with your portal up.";
 			case BLOCK_EARLY_ENTRY -> "Only that button in the Glacite Mineshaft menu. Close and Esc still work.";
+			case COUNT_METER -> "In Coins / h, the Calculator and Upgrades, never in totals. Open the Frozen Corpses RNG Meter menu once "
+					+ "with a drop picked, and the Attribute Menu page with Pity X for its extra XP. Coins / h needs rare drops at their avg.";
+			case METER_ALERT -> "Only for a drop just Vanguards have, like the Shattered Locket. A picked drop has better odds, but "
+					+ "dropping before the meter is full resets it. Best timing works out from your corpses when that costs more, "
+					+ "about 51 to 55% full. The reset is the wiki's rule for RNG meters, not confirmed for corpses.";
 			case LEVEL_UP_ALERT -> "Levels past 60 follow SkyHanni's overflow rule. The game shows its own title up to 60.";
 			case "Pause at Base Camp spawn" -> "/sv session pause pauses anywhere.";
 			case "Break after" -> "Counts for sessions from this version on.";
 			case "New session after" -> "Sessions you already have stay as they are.";
-			case "Mining numbers from" -> "Efficiency, ticks, Gems per block and the rest. Spawn numbers follow the range on the "
-					+ "Calculator tab.";
-			case "Yellow up to" -> "On the Calculator tab, the entry title and the HUD. Takes coins too, like 500k.";
+			case "Mining numbers from" -> "Efficiency, ticks, Gems per block and the rest. Spawn numbers follow the range in the "
+					+ "Calculator.";
+			case "Fractional ticks" -> "For the Calculator and Upgrades. Efficiency in the journal always counts whole ticks.";
+			case "Yellow up to" -> "In the Calculator, the entry title and the HUD. Takes coins too, like 500k.";
 			case "Badge place" -> "Only players with Surveyor see badges.";
+			case SHOW_COSMETICS -> "Gets the list of looks from api.surveyormod.com every 10 minutes. It sends nothing about you until you put on a "
+						+ "nameplate or a title in the Locker: then your name, UUID and those two go on a public list. Your Minecraft account "
+						+ "proves it's you, Surveyor never sees your password. Take them off to leave the list, turning this off only hides them for you.";
+			case DELETE_MY_DATA -> "Your name, UUID and what you picked. Backups lose them 14 days later.";
 			case "Make a report" -> "Your settings, the calculator, the HUD, errors and mods, plus a session if you pick one. Save it "
 					+ "and send the file to @forenick in a Discord DM or a GitHub issue.";
 			case "Game logs folder" -> "Send the newest one to @forenick on Discord or add it to your GitHub issue.";
@@ -531,6 +605,7 @@ public final class SettingsList {
 			case "Fossil waypoints" -> Preview.WAYPOINT;
 			case CORPSE_WAYPOINTS -> Preview.CORPSE;
 			case READY_ALERT -> Preview.READY;
+			case DELETE_MY_DATA -> Preview.SERVER;
 			case PITY_ALERT -> Preview.PITY;
 			case PORTAL_WAYPOINT -> Preview.PORTAL;
 			case HOLD_BOOST -> Preview.HOLD;
@@ -541,6 +616,8 @@ public final class SettingsList {
 			case COOLDOWN_ALERT -> Preview.COOLDOWN;
 			case LEVEL_UP_ALERT -> Preview.LEVEL_UP;
 			case COUNTDOWN_ALERT -> Preview.COUNTDOWN;
+			case METER_ALERT -> Preview.METER;
+			case "Menu background", "HUD background", "Highlight" -> Preview.BACKGROUND;
 			case "Christmas look", "Style", "Colour", "Falling snow", "Snowman moves", "Opacity", "HUD boxes", "Scoreboard" -> Preview.LOOKS;
 			default -> null;
 		};

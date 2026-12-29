@@ -15,7 +15,7 @@ class LeapWatchTest {
 	private static final String SWORD = "LEAPING_SWORD";
 
 	private static Use use(String sword, double yaw, double pitch, long at) {
-		return new Use(sword, yaw, pitch, true, false, at);
+		return new Use(sword, yaw, pitch, true, false, at, 0);
 	}
 
 	@Test
@@ -84,6 +84,14 @@ class LeapWatchTest {
 		Leap leap = watch.onMotion(0, 0.4, 1, 250);
 		assertFalse(leap.clean());
 		assertEquals("SILK_EDGE_SWORD", leap.use().sword());
+	}
+
+	@Test
+	void sneakingBetweenClicksTeachesNothing() {
+		LeapWatch watch = new LeapWatch();
+		watch.onUse(use(SWORD, 0, 0, 0));
+		watch.onUse(new Use(SWORD, 0, 0, true, true, 200, 0));
+		assertFalse(watch.onMotion(0, 1.15, 1.8, 250).clean());
 	}
 
 	@Test

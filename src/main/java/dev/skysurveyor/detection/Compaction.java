@@ -12,8 +12,12 @@ import java.util.Set;
 import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.ShaftEvent.SacksChanged;
 
+// a Sacks message lists all you got and also takes off what the compactor used up:
+// +4,133 Glacite, +32 Enchanted Glacite, -4,160 Glacite is one compaction, not a sale
 public final class Compaction {
+	// the compactor also uses items from earlier messages, that shortfall comes off the next adds
 	private final Map<String, Long> owed = new HashMap<>();
+	// in the sacks but not mined (stash, loot), what the compactor makes of these isn't counted either
 	private final Map<String, Long> free = new HashMap<>();
 
 	public static Map<String, Long> of(SacksChanged sacks, Map<String, Long> crafted) {
@@ -28,6 +32,7 @@ public final class Compaction {
 			long craftedInto = crafted.getOrDefault(step.into(), 0L);
 			long into = added.getOrDefault(step.into(), 0L) - craftedInto;
 			long taken = count - craftedInto * step.per();
+			// the compactor takes whole steps and makes no more than what came in, anything else was sold or taken out
 			if (into <= 0 || taken <= 0 || taken % step.per() != 0 || taken / step.per() > into) return;
 			compacted.put(item, taken);
 		});

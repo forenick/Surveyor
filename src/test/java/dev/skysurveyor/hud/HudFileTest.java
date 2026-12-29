@@ -37,7 +37,7 @@ class HudFileTest {
 
 	private static HudLayout load(HudFile file) {
 		HudLayout read = file.load().join();
-		file.loaded();
+		file.loaded(true);
 		return read;
 	}
 
@@ -89,6 +89,41 @@ class HudFileTest {
 		assertEquals(List.of("hud.json", "hud.json.20261117-120000.old"), files(dir));
 		assertEquals(old, read(dir.resolve("hud.json.20261117-120000.old")));
 		assertEquals(EDITED, read(dir.resolve("hud.json")));
+	}
+
+	@Test
+	void savingBeforeTheFileIsReadKeepsIt(@TempDir Path dir) throws IOException {
+		String mine = OldSaves.read(OldSaves.newest("hud.json").resolve("hud.json"));
+		write(dir.resolve("hud.json"), mine);
+		HudFile file = file(dir);
+		file.load().join();
+		assertTrue(file.save(EDITED, () -> false));
+		file.loaded(false);
+		file.save(DEFAULTS, () -> false);
+		assertEquals(List.of("hud.json", "hud.json.20261117-120000.old"), files(dir));
+		assertEquals(mine, read(dir.resolve("hud.json.20261117-120000.old")));
+	}
+
+	@Test
+	void aFileThatCameInTooLateIsKept(@TempDir Path dir) throws IOException {
+		String mine = OldSaves.read(OldSaves.newest("hud.json").resolve("hud.json"));
+		write(dir.resolve("hud.json"), mine);
+		HudFile file = file(dir);
+		file.load().join();
+		file.loaded(false);
+		file.save(EDITED, () -> false);
+		assertEquals(List.of("hud.json", "hud.json.20261117-120000.old"), files(dir));
+		assertEquals(mine, read(dir.resolve("hud.json.20261117-120000.old")));
+	}
+
+	@Test
+	void openingTheEditorIsNoChange() {
+		HudLayout layout = HudLayout.firstStart();
+		assertTrue(layout.isFirstStart());
+		assertTrue(layout.dropHints());
+		assertTrue(layout.isFirstStart());
+		layout.boxes.removeLast();
+		assertFalse(layout.isFirstStart());
 	}
 
 	@Test

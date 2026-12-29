@@ -25,6 +25,13 @@ public final class Sales {
 		return new Sales(Map.copyOf(bySession));
 	}
 
+	Sales without(Excluded excluded) {
+		if (bySession.isEmpty() || excluded.isEmpty()) return this;
+		Map<Long, List<Sale>> kept = new HashMap<>();
+		bySession.forEach((id, list) -> kept.put(id, list.stream().filter(sale -> !excluded.shafts().contains(sale.shaft())).toList()));
+		return new Sales(Map.copyOf(kept));
+	}
+
 	public List<Sale> sales(long session) {
 		return bySession.getOrDefault(session, List.of());
 	}

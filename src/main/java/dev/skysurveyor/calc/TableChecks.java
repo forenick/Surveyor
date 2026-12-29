@@ -19,7 +19,7 @@ import dev.skysurveyor.money.ShaftValue;
 public record TableChecks(Changed changed, List<Without> rows) {
 	public static final TableChecks NONE = new TableChecks(null, List.of());
 
-	// display choices
+	// display choices. ROW_CELLS isn't 10 because half of all tables would get a row then
 	static final int CHANGED_CELLS = 10;
 	static final int ROW_CELLS = 20;
 	static final int MOST_ROWS = 2;

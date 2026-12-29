@@ -10,7 +10,8 @@ import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalEntry;
 
-// not a shaft event, breaks replay check
+// you can't trade in a shaft, so buyers pay after you left: coins traded in that window count
+// not a ShaftEvent: older game logs never had one, and their replay would no longer match
 public final class VanguardSales {
 	static final long LINES_MILLIS = 2_000;
 
@@ -23,7 +24,7 @@ public final class VanguardSales {
 	private record Window(long shaft, long session, long left) {
 	}
 
-	private record Trade(long at, String name, Menu menu, boolean gave) {
+	private record Trade(long at, Menu menu, boolean gave) {
 	}
 
 	private final TextPatterns patterns;
@@ -75,28 +76,27 @@ public final class VanguardSales {
 		return amount(name.group("amount"));
 	}
 
-	public Sale onChat(String legacy, long at, int minutes) {
-		return onChat(legacy, at, minutes, item -> null);
-	}
-
 	public Sale onChat(String legacy, long at, int minutes, Function<String, Double> price) {
 		String text = TextPatterns.clean(legacy);
 		Matcher done = patterns.match("trade.done", text);
 		if (done != null) {
 			String name = done.group("name");
-			trade = new Trade(at, name, menu != null && menu.name().equalsIgnoreCase(name) ? menu : null, false);
+			trade = new Trade(at, menu != null && menu.name().equalsIgnoreCase(name) ? menu : null, false);
 			menu = null;
 			return null;
 		}
 		if (trade == null || at - trade.at() > LINES_MILLIS) return null;
 		Matcher in = patterns.match("trade.coins_in", text);
 		Matcher out = in == null ? patterns.match("trade.coins_out", text) : null;
-		if (in == null && out == null && patterns.matches("trade.items_out", text)) {
-			trade = new Trade(trade.at(), trade.name(), trade.menu(), true);
-			return null;
+		Matcher items = null;
+		if (in == null && out == null) {
+			if (patterns.matches("trade.items_out", text)) {
+				trade = new Trade(trade.at(), trade.menu(), true);
+				return null;
+			}
+			items = trade.gave() ? null : patterns.match("trade.items_in", text);
+			if (items == null) return null;
 		}
-		Matcher items = in == null && out == null && !trade.gave() ? patterns.match("trade.items_in", text) : null;
-		if (in == null && out == null && items == null) return null;
 		Window open = window;
 		if (minutes <= 0 || open == null || trade.at() < open.left() || trade.at() - open.left() > minutes * 60_000L) return null;
 		if (items != null) {
@@ -110,6 +110,7 @@ public final class VanguardSales {
 		Double chat = amount(shown);
 		if (chat == null) return null;
 		Double side = trade.menu() == null ? null : in != null ? trade.menu().theirs() : trade.menu().yours();
+		// chat rounds the coins, the trade menu has the exact number
 		double coins = side != null && Math.abs(side - chat) <= step(shown) ? side : chat;
 		return new Sale(at, open.shaft(), in != null ? coins : -coins, open.session());
 	}

@@ -9,7 +9,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -20,6 +22,8 @@ import com.google.gson.GsonBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.skysurveyor.util.SafeWrite;
+
 public class JsonLinesFile<T> {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 
@@ -29,7 +33,9 @@ public class JsonLinesFile<T> {
 	private final Gson gson = new GsonBuilder().disableHtmlEscaping().create();
 	private final Executor io;
 	private volatile boolean failed;
-	private volatile int skipped;
+	private volatile int skipped; // unreadable lines, they stay in the file
+	private final Deque<String> waiting = new ArrayDeque<>(); // only touched on the io thread
+	private volatile int unwritten;
 
 	public JsonLinesFile(Path file, Class<T> type, Predicate<T> complete, Executor io) {
 		this.file = file;
@@ -54,7 +60,7 @@ public class JsonLinesFile<T> {
 		return !failed && skipped == 0;
 	}
 
-	// catches throwable on purpose
+	// a throw would end the future and nobody would hand in the lines that were read, so catch everything
 	public CompletableFuture<List<T>> load() {
 		return CompletableFuture.supplyAsync(() -> {
 			List<T> entries = new ArrayList<>();
@@ -71,14 +77,31 @@ public class JsonLinesFile<T> {
 	public void append(T entry) {
 		String line = gson.toJson(entry) + "\n";
 		io.execute(() -> {
-			try {
-				Files.createDirectories(file.getParent());
-				String text = endsMidLine(file) ? "\n" + line : line;
-				Files.writeString(file, text, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-			} catch (IOException e) {
-				LOGGER.error("Could not write to {}", file, e);
-			}
+			waiting.add(line);
+			writeWaiting();
 		});
+	}
+
+	// for the quit: one more try for lines that could not be written
+	public void retry() {
+		io.execute(this::writeWaiting);
+	}
+
+	private void writeWaiting() {
+		try {
+			while (!waiting.isEmpty()) {
+				String line = waiting.getFirst();
+				SafeWrite.append(file, endsMidLine(file) ? "\n" + line : line);
+				waiting.removeFirst();
+			}
+		} catch (IOException e) {
+			LOGGER.error("Could not write to {}, {} lines wait for the next try", file, waiting.size(), e);
+		}
+		unwritten = waiting.size();
+	}
+
+	public int unwritten() {
+		return unwritten;
 	}
 
 	List<T> read() throws IOException {
@@ -89,7 +112,7 @@ public class JsonLinesFile<T> {
 
 	private void read(List<T> entries) throws IOException {
 		if (!Files.exists(file)) return;
-		// newBufferedReader throws on bad utf-8
+		// Files.newBufferedReader throws on one bad character, this replaces it and reads on
 		try (BufferedReader reader = new BufferedReader(new InputStreamReader(Files.newInputStream(file), StandardCharsets.UTF_8))) {
 			String line;
 			int number = 0;

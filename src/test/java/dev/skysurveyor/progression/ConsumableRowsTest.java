@@ -8,6 +8,8 @@ import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.calc.GameData;
+import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.effects.CakeTimers;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.progression.ProgressionList.Result;
@@ -27,10 +29,6 @@ class ConsumableRowsTest {
 			new ItemPrice(null, null, 140625.0), "ENCHANTED_GLACITE", new ItemPrice(1753.8, 1947.9, null), "ENCHANTED_REDSTONE", new ItemPrice(197.5, 269.4, null),
 			"ENCHANTED_GLOWSTONE", new ItemPrice(105091.9, 130279.6, null), "ENCHANTED_GUNPOWDER", new ItemPrice(3333.5, 4099.7, null));
 
-	static Valued.Player player() {
-		return new Valued.Player(ProgressionTest.r19(), ProgressionTest.r19Context(), ProgressionTest.R19_PRICES, ALL.game(), GameData.defaults());
-	}
-
 	private static Result build(Valued.Player player, Function<String, ItemPrice> book, Set<String> running) {
 		return build(player, book, running, Map.of());
 	}
@@ -38,8 +36,7 @@ class ConsumableRowsTest {
 	private static Result build(Valued.Player player, Function<String, ItemPrice> book, Set<String> running, Map<String, Double> shares) {
 		Gear gear = new Gear();
 		Owned owned = Owned.of(ALL, gear);
-		ProgressionList.Input in = new ProgressionList.Input(player, ALL, owned.all(Owned.Place.SHAFT, NOW), owned.all(Owned.Place.TUNNELS, NOW), Map.of(),
-				UpgradePrices.of(ALL, book, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of(), null, running, Gear.Trees.NONE, Map.of(), shares);
+		ProgressionList.Input in = ProgressionInputBuilder.input(player, ALL, owned, NOW).book(book).running(running).shares(shares).build();
 		return ProgressionList.build(in);
 	}
 
@@ -72,7 +69,7 @@ class ConsumableRowsTest {
 
 	@Test
 	void anEatenCakeIsLeftOut() {
-		Valued.Player p = player();
+		Valued.Player p = ProgressionTest.r19Player();
 		Result off = build(p, BOOK::get, Set.of());
 		UseRow hype = off.use("buff_century_cake");
 		assertEquals(0, hype.cost());
@@ -90,7 +87,7 @@ class ConsumableRowsTest {
 
 	@Test
 	void netPerHourOnPlayerNumbers() {
-		Valued.Player p = player();
+		Valued.Player p = ProgressionTest.r19Player();
 		Result r = build(p, BOOK::get, Set.of());
 		assertEquals(5, r.uses().size());
 		for (UseRow u : r.uses()) {
@@ -122,7 +119,7 @@ class ConsumableRowsTest {
 
 	@Test
 	void runningIsNotCountedTwice() {
-		Valued.Player p = player();
+		Valued.Player p = ProgressionTest.r19Player();
 		Result off = build(p, BOOK::get, Set.of());
 		Result on = build(p, BOOK::get, Set.of("filet_o_fortune"));
 		UseRow running = on.use("buff_filet");
@@ -143,10 +140,26 @@ class ConsumableRowsTest {
 	}
 
 	@Test
+	void takingABuffOffAndBackOnGivesTheSameSpawnCoins() {
+		StatMap.Context fiesta = ProgressionTest.r19Context().withFiesta(1.3).withGemShare(0.6);
+		Valued.Player p = new Valued.Player(ProgressionTest.r19(), fiesta, ProgressionTest.R19_PRICES, ALL.game(), GameData.defaults(), Rules.State.NONE);
+		Map<String, Double> stats = Map.of("mining_fortune", 60.0, "pristine", 2.0);
+		YourNumbers back = p.off(stats, 1).with(stats);
+		assertEquals(p.numbers().get(NumberId.COINS_PER_SPAWN), back.get(NumberId.COINS_PER_SPAWN), 1e-6);
+	}
+
+	@Test
+	void fortuneInTwoStepsIsWorthTheSameWithoutTunnelNumbers() {
+		StatMap.Context untracked = ProgressionTest.r19Context().withTunnel(41.2, 4.7, null, null, null, null, null);
+		Valued.Player p = new Valued.Player(ProgressionTest.r19(), untracked, ProgressionTest.R19_PRICES, ALL.game(), GameData.defaults(), Rules.State.NONE);
+		double steps = p.after(Map.of("tunnel:mining_fortune", 125.0)).with(Map.of("tunnel:mining_fortune", 50.0)).get(NumberId.COINS_PER_SPAWN);
+		assertEquals(p.with(Map.of("tunnel:mining_fortune", 175.0)).get(NumberId.COINS_PER_SPAWN), steps, 1e-6);
+	}
+
+	@Test
 	void aPotionInTheMeasuredShaftsIsntAddedOnTop() {
 		Rules.State at128 = new Rules.State(ALL.rules(), Map.of("shaft:cold_resistance", Map.of(128.0, 1.0)), Map.of("freezing_spread", 10), List.of());
-		Valued.Player p = new Valued.Player(ProgressionTest.r19(), ProgressionTest.r19Context(), ProgressionTest.R19_PRICES, ALL.game(), GameData.defaults(),
-				at128);
+		Valued.Player p = ProgressionTest.r19Player(at128);
 		String potion = "buff_cold_potion";
 		UseRow onTop = build(p, BOOK::get, Set.of(), Map.of()).use(potion);
 		UseRow real = build(p, BOOK::get, Set.of(), Map.of("cold_resistance", 1.0)).use(potion);
@@ -158,8 +171,7 @@ class ConsumableRowsTest {
 		assertEquals(real.valued().gain(), build(p, BOOK::get, Set.of("cold_resistance"), Map.of()).use(potion).valued().gain(), 1e-6);
 		assertEquals(onTop.valued().gain(), build(p, BOOK::get, Set.of("cold_resistance"), Map.of("cold_resistance", 0.0)).use(potion).valued().gain(), 1e-6);
 		Rules.State mixed = new Rules.State(ALL.rules(), Map.of("shaft:cold_resistance", Map.of(118.0, 1.0, 128.0, 1.0)), Map.of("freezing_spread", 10), List.of());
-		Valued.Player half = new Valued.Player(ProgressionTest.r19(), ProgressionTest.r19Context(), ProgressionTest.R19_PRICES, ALL.game(), GameData.defaults(),
-				mixed);
+		Valued.Player half = ProgressionTest.r19Player(mixed);
 		assertEquals(0.5, build(half, BOOK::get, Set.of(), Map.of("cold_resistance", 0.5)).use(potion).valued().derived().get("shaft:gemstone_spread"), 1e-12);
 		assertEquals(p.leaving(), build(p, BOOK::get, Set.of(), Map.of("cold_resistance", 1.0)).now());
 		assertEquals(build(p, BOOK::get, Set.of("filet_o_fortune"), Map.of()).use("buff_filet").valued().gain(),
@@ -168,11 +180,11 @@ class ConsumableRowsTest {
 
 	@Test
 	void noPriceOrNoLengthIsLeftOut() {
-		Result r = build(player(), id -> null, Set.of());
+		Result r = build(ProgressionTest.r19Player(), id -> null, Set.of());
 		assertNull(r.use("buff_cold_potion"));
 		assertEquals(100_000, r.use("buff_filet").valued().price());
 		assertEquals(250_000, r.use("buff_pristine_potato").valued().price());
-		Result part = build(player(), id -> id.equals("ENCHANTED_GLOWSTONE") ? null : BOOK.get(id), Set.of());
+		Result part = build(ProgressionTest.r19Player(), id -> id.equals("ENCHANTED_GLOWSTONE") ? null : BOOK.get(id), Set.of());
 		assertNull(part.use("buff_cold_potion"));
 		String json = """
 				{"numbers": %s, "upgrades": [], "consumables": [
@@ -182,8 +194,7 @@ class ConsumableRowsTest {
 				""".formatted(numbersJson());
 		Upgrades few = Upgrades.parse(json);
 		Owned owned = Owned.of(few, new Gear());
-		ProgressionList.Input in = new ProgressionList.Input(player(), few, owned.all(Owned.Place.SHAFT, NOW), owned.all(Owned.Place.TUNNELS, NOW), Map.of(),
-				UpgradePrices.of(few, BOOK::get, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of(), null, Set.of());
+		ProgressionList.Input in = ProgressionInputBuilder.input(ProgressionTest.r19Player(), few, owned, NOW).book(BOOK::get).build();
 		Result small = ProgressionList.build(in);
 		assertEquals(1, small.uses().size());
 		assertEquals("b", small.uses().getFirst().id());

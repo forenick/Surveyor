@@ -42,7 +42,8 @@ final class Marks {
 		String kind = mark.has("auto") ? mark.get("auto").getAsString() : "manual";
 		String category = mark.has("category") ? " " + mark.get("category").getAsString() : "";
 		String note = mark.has("note") ? mark.get("note").getAsString() : "";
-		return "[" + kind + category + "] " + note;
+		String fps = mark.has("fps") ? " (" + mark.get("fps").getAsInt() + " fps)" : "";
+		return "[" + kind + category + "] " + note + fps;
 	}
 
 	static String describe(JsonObject record) {

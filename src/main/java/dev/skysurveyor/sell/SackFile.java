@@ -18,7 +18,7 @@ import dev.skysurveyor.sell.SackBook.Count;
 import dev.skysurveyor.sell.SackBook.Saved;
 import dev.skysurveyor.sell.SackBook.Source;
 
-// saved names, never rename
+// sacks.json: the keys and Source's names are saved, a rename loses the player's sacks
 public record SackFile(String last, Map<String, Saved> profiles) {
 	public static final String FILE = "sacks.json";
 	public static final SackFile NONE = new SackFile(null, Map.of());

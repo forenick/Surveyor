@@ -16,6 +16,8 @@ public final class StatMap {
 	private StatMap() {
 	}
 
+	// null = not measured, the player's shaft numbers stand in
+	// carry = leftover break time goes to the next block, else whole ticks. lost = keep the ticks lost per block
 	public record Context(boolean carry, double fiesta, Double coldShaft, double coldTunnel, Double gpbTunnel, double gemShare, Double handShare,
 			Double speedTunnel, double pityBlock, double chance, int boostLevel, double boostGemSpeed, Double flawedTunnel, Double boostTunnel,
 			Double boostRate, boolean lost, double wholeX) {
@@ -42,11 +44,17 @@ public final class StatMap {
 					flawedTunnel, boostTunnel, boostRate, lost, wholeX);
 		}
 
-		Context afterFortune(Map<String, Double> stats, Upgrades.Game game) {
-			if (gpbTunnel == null) return this;
-			double more = gemShare * game.baseDrops() * fortune(split(stats).tunnel(), coldTunnel, this) / 100;
-			return new Context(carry, fiesta, coldShaft, coldTunnel, gpbTunnel + more, gemShare, handShare, speedTunnel, pityBlock, chance, boostLevel,
-					boostGemSpeed, flawedTunnel, boostTunnel, boostRate, lost, wholeX);
+		public Context withGemShare(double value) {
+			return new Context(carry, fiesta, coldShaft, coldTunnel, gpbTunnel, value, handShare, speedTunnel, pityBlock, chance, boostLevel, boostGemSpeed,
+					flawedTunnel, boostTunnel, boostRate, lost, wholeX);
+		}
+
+		Context afterGems(YourNumbers before, Map<String, Double> stats, Upgrades.Game game) {
+			Sides s = split(stats);
+			double gems = moreGems(before, s, this, game);
+			double gpb = perBlock(before, this) * byFortune(before, s, this, game);
+			return new Context(carry, fiesta, coldShaft, coldTunnel, gpb, gemShare * gems / (1 + gemShare * (gems - 1)), handShare, speedTunnel, pityBlock,
+					chance, boostLevel, boostGemSpeed + s.shaft("gem_speed"), flawedTunnel, boostTunnel, boostRate, lost, wholeX);
 		}
 
 		public Context withTicks(boolean carry, boolean lost, double wholeX) {
@@ -87,17 +95,11 @@ public final class StatMap {
 		double minTicks = data.value("min_ticks");
 
 		double coldShaft = c.coldShaft() == null ? meanCold(n) : c.coldShaft();
-		// read before fortune goes in
-		double gpbTunnel = c.gpbTunnel() == null ? v.get(NumberId.GEMS_PER_BLOCK) : c.gpbTunnel();
 		v.put(NumberId.GEMS_PER_BLOCK, v.get(NumberId.GEMS_PER_BLOCK) + game.baseDrops() * fortune(s.shaft(), coldShaft, c) / 100);
-		double spawnCoins = v.get(NumberId.COINS_PER_SPAWN) * (1 + c.gemShare() * game.baseDrops() * fortune(s.tunnel(), c.coldTunnel(), c) / 100 / gpbTunnel);
-		double flawedTunnel = c.flawedTunnel() == null ? v.get(NumberId.FLAWED) : c.flawedTunnel();
-		double tiers = GemYield.RECIPE - 1;
-		spawnCoins *= 1 + c.gemShare() * tiers * s.tunnel("pristine") / 100 / (1 + tiers * flawedTunnel);
-		v.put(NumberId.COINS_PER_SPAWN, spawnCoins);
-		v.put(NumberId.FLAWED, v.get(NumberId.FLAWED) + s.shaft("pristine") / 100);
-		// spread per point unconfirmed
-		v.put(NumberId.SPREAD, v.get(NumberId.SPREAD) + s.shaft("gemstone_spread") / 100);
+		v.put(NumberId.COINS_PER_SPAWN, v.get(NumberId.COINS_PER_SPAWN) * (1 + c.gemShare() * (moreGems(n, s, c, game) - 1)));
+		v.put(NumberId.FLAWED, Math.max(0, v.get(NumberId.FLAWED) + s.shaft("pristine") / 100));
+		// unconfirmed: 1 Gemstone Spread taken as 1% more blocks
+		v.put(NumberId.SPREAD, Math.max(0, v.get(NumberId.SPREAD) + s.shaft("gemstone_spread") / 100));
 		double exposure = ColdModel.exposure(v.get(NumberId.FREEZE));
 		double perPoint = (ColdModel.perCold(1) - ColdModel.perCold(0)) * ColdModel.FREEZE_COLD;
 		exposure += perPoint * s.shaft("cold_resistance") + exposure / 100 * s.shaft("cold_saved");
@@ -105,28 +107,28 @@ public final class StatMap {
 		v.put(NumberId.CAMPFIRE, ColdModel.campfireSeconds(v.get(NumberId.FREEZE), 1));
 		double ds = s.shaft("mining_speed");
 		double dg = s.shaft("gem_speed");
+		double boostTicks = realBoostTicks(v, strongest, c, game, minTicks);
 		if (ds != 0 || dg != 0) {
 			for (int strength : data.strengths()) {
 				NumberId ticks = YourNumbers.ticksOf(strength);
 				v.put(ticks, faster(v.get(ticks), strength, ds + dg, c.carry(), minTicks));
 			}
-			if (v.get(NumberId.BOOST_TICKS) > minTicks) {
-				v.put(NumberId.BOOST_TICKS, faster(v.get(NumberId.BOOST_TICKS), strongest, game.boostX(c.boostLevel()) * ds + dg, c.carry(), minTicks));
-			}
+			boostTicks = faster(boostTicks, strongest, game.boostX(c.boostLevel()) * ds + dg, c.carry(), 0);
+			v.put(NumberId.BOOST_TICKS, Math.max(minTicks, boostTicks));
 		}
 		int level = c.boostLevel();
 		int up = (int) s.shaft("msb_level");
 		double boostTunnel = c.boostTunnel() == null ? v.get(NumberId.BOOST) : c.boostTunnel();
 		double boostTunnel2 = boostTunnel;
-		double ratio = c.boostRate() == null ? v.get(NumberId.TICKS_4000) / v.get(NumberId.BOOST_TICKS) : c.boostRate();
+		double ratio = c.boostRate() == null ? tunnelBoostRate(old, s, c, game, data) : c.boostRate();
 		if (up != 0 && game.hasLevel(level + up)) {
 			double more = game.boostSeconds(level + up) / game.boostSeconds(level);
 			boostTunnel2 = Math.min(1, boostTunnel2 * more);
 			v.put(NumberId.BOOST, Math.min(1, v.get(NumberId.BOOST) * more));
-			if (v.get(NumberId.BOOST_TICKS) > minTicks) {
-				double stat = (speedOf(strongest, v.get(NumberId.BOOST_TICKS)) - c.boostGemSpeed()) / game.boostX(level);
-				v.put(NumberId.BOOST_TICKS, Math.max(minTicks, strongest * 30.0 / (stat * game.boostX(level + up) + c.boostGemSpeed())));
-			}
+			double gemSpeed = c.boostGemSpeed() + dg;
+			double stat = (speedOf(strongest, boostTicks) - gemSpeed) / game.boostX(level);
+			boostTicks = speedOf(strongest, stat * game.boostX(level + up) + gemSpeed);
+			v.put(NumberId.BOOST_TICKS, Math.max(minTicks, boostTicks));
 		}
 		double cut = s.shaft("cooldown_reduction") / 100;
 		if (cut != 0) {
@@ -137,43 +139,84 @@ public final class StatMap {
 
 		YourNumbers out = n;
 		Map<String, LayoutNum> layouts = n.layouts();
-		boolean paceMoved = false;
-		for (NumberId id : new NumberId[] {NumberId.TICKS_4000, NumberId.TICKS_3500, NumberId.TICKS_3000, NumberId.TICKS_2500, NumberId.BOOST_TICKS,
-				NumberId.BOOST}) {
-			if (!v.get(id).equals(old.get(id))) paceMoved = true;
-		}
-		if (c.lost() && paceMoved) {
+		if (c.lost() && paceMoved(old, v)) {
 			v.put(NumberId.EFFICIENCY, rebase(old.get(NumberId.EFFICIENCY), old, v, strongest, data));
-			Map<String, LayoutNum> moved = new LinkedHashMap<>();
-			layouts.forEach((id, layout) -> {
-				GameData.Layout l = data.layout(id);
-				GameData.Gem gem = l == null ? null : data.gem(l.gem());
-				if (gem == null) {
-					moved.put(id, layout);
-					return;
-				}
-				double eff = rebase(layout.efficiency().value(), old, v, gem.strength(), data);
-				moved.put(id, new LayoutNum(with(layout.efficiency(), eff), layout.route(), layout.weight(), layout.seen(), layout.gemShafts(), layout.preset()));
-			});
-			layouts = moved;
+			layouts = rebase(layouts, old, v, data);
 		}
 		double spawn = v.get(NumberId.SPAWN);
 		double dt = s.tunnel("mining_speed") + s.tunnel("gem_speed");
-		if (dt != 0) {
-			double hand = c.handShare() == null ? 1 - v.get(NumberId.BOOST) : c.handShare();
-			double speed = c.speedTunnel() == null ? speedOf(strongest, old.get(NumberId.TICKS_4000)) : c.speedTunnel();
-			double x = c.carry() ? dt / speed : c.wholeX();
-			spawn *= 1 - hand * x / (1 + x);
-		}
+		if (dt != 0) spawn *= spawnFactor(dt, old, v, c, strongest);
 		if (boostTunnel2 != boostTunnel) spawn *= (boostTunnel * ratio + 1 - boostTunnel) / (boostTunnel2 * ratio + 1 - boostTunnel2);
 		double chance = s.tunnel("shaft_chance");
-		if (chance != 0) spawn *= blocksToPortal(c.chance() + chance / 100, c.pityBlock(), game) / blocksToPortal(c.chance(), c.pityBlock(), game);
+		if (chance != 0) {
+			double blocks = blocksToPortal(c.chance() + chance / 100, c.pityBlock(), game) / blocksToPortal(c.chance(), c.pityBlock(), game);
+			spawn *= blocks;
+			// fewer blocks to the portal also means fewer gems mined on the way
+			v.put(NumberId.COINS_PER_SPAWN, v.get(NumberId.COINS_PER_SPAWN) * blocks);
+		}
 		v.put(NumberId.SPAWN, spawn);
 
 		for (Map.Entry<NumberId, Double> e : v.entrySet()) {
 			if (!e.getValue().equals(old.get(e.getKey()))) out = out.withNum(e.getKey(), with(n.num(e.getKey()), e.getValue()));
 		}
 		return out.withLayouts(layouts);
+	}
+
+	private static boolean paceMoved(Map<NumberId, Double> old, Map<NumberId, Double> now) {
+		for (NumberId id : new NumberId[] {NumberId.TICKS_4000, NumberId.TICKS_3500, NumberId.TICKS_3000, NumberId.TICKS_2500, NumberId.BOOST_TICKS,
+				NumberId.BOOST}) {
+			if (!now.get(id).equals(old.get(id))) return true;
+		}
+		return false;
+	}
+
+	// how much faster a boost mines in the tunnels, where shaft only speed doesn't count
+	private static double tunnelBoostRate(Map<NumberId, Double> old, Sides s, Context c, Upgrades.Game game, GameData data) {
+		double ds = s.tunnel("mining_speed");
+		double dg = s.tunnel("gem_speed");
+		double ticks = old.get(NumberId.TICKS_4000);
+		if (ds == 0 && dg == 0) return ticks / old.get(NumberId.BOOST_TICKS);
+		int strongest = data.strengths().getFirst();
+		double minTicks = data.value("min_ticks");
+		double boosted = faster(realBoostTicks(old, strongest, c, game, minTicks), strongest, game.boostX(c.boostLevel()) * ds + dg, c.carry(), 0);
+		return faster(ticks, strongest, ds + dg, c.carry(), minTicks) / Math.max(minTicks, boosted);
+	}
+
+	private static double spawnFactor(double moreSpeed, Map<NumberId, Double> old, Map<NumberId, Double> now, Context c, int strongest) {
+		double hand = c.handShare() == null ? 1 - now.get(NumberId.BOOST) : c.handShare();
+		double speed = c.speedTunnel() == null ? speedOf(strongest, old.get(NumberId.TICKS_4000)) : c.speedTunnel();
+		double x = c.carry() ? moreSpeed / speed : c.wholeX();
+		return 1 - hand * x / (1 + x);
+	}
+
+	private static Map<String, LayoutNum> rebase(Map<String, LayoutNum> layouts, Map<NumberId, Double> old, Map<NumberId, Double> now, GameData data) {
+		Map<String, LayoutNum> moved = new LinkedHashMap<>();
+		layouts.forEach((id, layout) -> {
+			GameData.Layout l = data.layout(id);
+			GameData.Gem gem = l == null ? null : data.gem(l.gem());
+			if (gem == null) {
+				moved.put(id, layout);
+				return;
+			}
+			double eff = rebase(layout.efficiency().value(), old, now, gem.strength(), data);
+			moved.put(id, new LayoutNum(with(layout.efficiency(), eff), layout.route(), layout.weight(), layout.seen(), layout.gemShafts(), layout.preset()));
+		});
+		return moved;
+	}
+
+	private static double byFortune(YourNumbers n, Sides s, Context c, Upgrades.Game game) {
+		return 1 + game.baseDrops() * fortune(s.tunnel(), c.coldTunnel(), c) / 100 / perBlock(n, c);
+	}
+
+	private static double perBlock(YourNumbers n, Context c) {
+		return c.gpbTunnel() == null ? n.get(NumberId.GEMS_PER_BLOCK) : c.gpbTunnel();
+	}
+
+	// how many times the gems of a spawn, in Rough
+	private static double moreGems(YourNumbers n, Sides s, Context c, Upgrades.Game game) {
+		double flawed = c.flawedTunnel() == null ? n.get(NumberId.FLAWED) : c.flawedTunnel();
+		double tiers = GemYield.RECIPE - 1;
+		return byFortune(n, s, c, game) * (1 + tiers * s.tunnel("pristine") / 100 / (1 + tiers * flawed));
 	}
 
 	private static double fortune(Map<String, Double> side, double cold, Context c) {
@@ -191,16 +234,28 @@ public final class StatMap {
 		return sum / steps;
 	}
 
+	// at the cap a boost is faster than it shows, so read it from the normal ticks: less gear can slow it down
+	private static double realBoostTicks(Map<NumberId, Double> v, int strongest, Context c, Upgrades.Game game, double minTicks) {
+		double shown = v.get(NumberId.BOOST_TICKS);
+		if (shown > minTicks) return shown;
+		double stat = speedOf(strongest, v.get(NumberId.TICKS_4000)) - c.boostGemSpeed();
+		return Math.min(shown, speedOf(strongest, stat * game.boostX(c.boostLevel()) + c.boostGemSpeed()));
+	}
+
+	// works both ways: the speed for these ticks, or the ticks at this speed
 	static double speedOf(int strength, double ticks) {
 		return strength * 30.0 / ticks;
 	}
 
+	// not rounded like the Calculator's ticks: a reading can be 0.25 off, and near a half
+	// the rounding would make 1 Mining Speed worth 4%
 	static double faster(double ticks, int strength, double speed, boolean carry, double floor) {
 		if (speed == 0) return ticks;
 		double raw = strength * 30.0 / (speedOf(strength, ticks) + speed);
 		return Math.max(floor, carry ? raw : Math.floor(raw + 0.5));
 	}
 
+	// a block's chance is chance / pity left, added up over all blocks that comes to this
 	static double blocksToPortal(double chance, double pityBlock, Upgrades.Game game) {
 		return game.pityFull() / (chance + pityBlock);
 	}
@@ -213,11 +268,10 @@ public final class StatMap {
 	}
 
 	private static double boostTicks(Map<NumberId, Double> v, int strength, GameData data) {
-		int strongest = data.strengths().getFirst();
-		double scaled = Math.max(data.value("min_ticks"), Math.floor(v.get(NumberId.BOOST_TICKS) * strength / strongest + 0.5));
-		return Math.min(v.get(YourNumbers.ticksOf(strength)), scaled);
+		return data.boostTicks(v.get(NumberId.BOOST_TICKS), strength, v.get(YourNumbers.ticksOf(strength)));
 	}
 
+	// finds the lost ticks per block that give the old efficiency, then the efficiency at the new speed with those
 	static double rebase(double eff, Map<NumberId, Double> old, Map<NumberId, Double> now, int strength, GameData data) {
 		double lo = 0;
 		double hi = 200;

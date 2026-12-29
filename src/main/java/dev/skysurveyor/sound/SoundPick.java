@@ -15,6 +15,7 @@ public sealed interface SoundPick {
 	record OwnFile(String name) implements SoundPick {
 	}
 
+	// null = a sound this version doesn't know: the alert plays its default and the saved pick stays
 	static SoundPick parse(String saved) {
 		if (saved == null) return null;
 		if (saved.equals(NONE)) return new Silent();

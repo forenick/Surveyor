@@ -30,10 +30,18 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## owo-lib
+
+The Minecraft 26.3 build of Surveyor includes owo-lib by Wisp Forest ([wisp-forest/owo-lib](https://github.com/wisp-forest/owo-lib)), built from the community 26.3 port in [pull request #500](https://github.com/wisp-forest/owo-lib/pull/500) by Froggy-Lord. owo-lib is licensed under the MIT License; its full text is in `LICENSE_owo-lib` inside the bundled owo-lib jar.
+
 ## Kokito's upgrade data
 
 `data/upgrades-3.json` and the older `upgrades-2.json` and `upgrades-1.json` (the upgrades on the Progression tab: their stats per tier, where they count, how to buy or forge them and how to spot them on an item) is built from the upgrade data of Kokito's SkyBlock progression bot, used with permission. Surveyor fixes some of it and values the upgrades with its own model.
 
 ## SkyHanni
 
-Mining levels past 60 follow the overflow rule in SkyHanni's `SkillUtil.calculateSkillLevel` ([hannibal002/SkyHanni](https://github.com/hannibal002/SkyHanni), LGPL-2.1). No SkyHanni code is included.
+Mining levels past 60 follow the overflow rule in SkyHanni's `SkillUtil.calculateSkillLevel` ([hannibal002/SkyHanni](https://github.com/hannibal002/SkyHanni), LGPL-2.1). In `src/main/resources/skysurveyor/`, some of the shaft type names in `shaft_types.txt` and the chat pattern for island ranks in `patterns.txt` also come from SkyHanni. No other SkyHanni code is included.
+
+## Shaft pictures
+
+The pictures in `src/main/resources/assets/skysurveyor/textures/gui/shaft/` are renders of Hypixel's Glacite Mineshafts, made with Minecraft's own block textures. Those belong to Mojang and aren't covered by Surveyor's license.

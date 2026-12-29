@@ -154,6 +154,30 @@ class EntryTitleTest {
 	}
 
 	@Test
+	void chatWaitsForTheCorpses() {
+		tracker.onWorldChange(0);
+		at(500);
+		tracker.onScoreboard(now, SCOREBOARD);
+		assertNull(title.chat(500));
+		assertNull(title.chat(1_600), "settled, but the corpses aren't in yet");
+		assertNull(title.chat(3_400));
+		at(3_500);
+		tracker.onTabList(now, TAB);
+		assertNull(title.chat(3_500));
+		assertEquals("§b[Surveyor] §eTopaz 1§8, §f3 corpses: §9Lapis§7, §6Umber§7, §7Tungsten§8, §dFossil", title.chat(4_500));
+	}
+
+	@Test
+	void chatComesWithoutCorpsesInTheEnd() {
+		tracker.onWorldChange(0);
+		at(500);
+		tracker.onScoreboard(now, SCOREBOARD);
+		assertNull(title.chat(500));
+		assertNull(title.chat(5_499));
+		assertEquals("§b[Surveyor] §eTopaz 1§8, §dFossil", title.chat(5_500));
+	}
+
+	@Test
 	void recording8EveryShaft() throws IOException {
 		Path recording = RecordingReplay.RECORDINGS.resolve("2026-11-15_16-10-29.jsonl");
 		assumeTrue(Files.exists(recording), "Recording not available: " + recording);

@@ -20,15 +20,26 @@ import dev.skysurveyor.settings.MoneySettings.OldShafts;
 import dev.skysurveyor.settings.MoneySettings.OwnMetal;
 
 public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemIds ids, TextPatterns patterns) {
+	// recipes: campfire = refined umber + 16 sticks, key = 192 enchanted + handle, perfect = 5 flawless + crystal
 	private static final int CAMPFIRE_MATCH_STICKS = 16;
 	private static final int KEY_ENCHANTED = 192;
 	private static final int PERFECT_FLAWLESS = 5;
+	// NPC shop prices, the market price of these three isn't used
 	static final double FLASK = 2_500_000;
 	static final double POTATO = 250_000;
 	static final double FILET = 100_000;
 	static final List<String> COLD_POTION = List.of("ENCHANTED_GLACITE", "ENCHANTED_REDSTONE", "ENCHANTED_GLOWSTONE");
 	static final String SPLASH = "ENCHANTED_GUNPOWDER";
 	static final int POTIONS_A_BREW = 3;
+
+	public double meterCoins(String corpseType) {
+		return prices.meter().coins(corpseType, this);
+	}
+
+	public Double loot(String name, String id) {
+		Double each = each(Part.CORPSES, name);
+		return each != null ? each : sell(Part.CORPSES, id);
+	}
 
 	public Double each(String item) {
 		return each(null, item);
@@ -74,6 +85,7 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 		if (!counts(Part.MINED, ItemRules.gem(gem))) return null;
 		Double perFine = gemPerFine(Part.MINED, gem);
 		if (perFine == null) return null;
+		// Best stays at a Flawless, or one gem would show the price of a Fine next to one of a Flawless
 		return settings.gemTierUsed() == GemTier.FINE ? perFine : perFine * GemYield.RECIPE;
 	}
 
@@ -101,6 +113,7 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 		if (!counts(Part.MINED_METAL, key)) return 0.0;
 		int tier = settings.metalTierUsed().tier();
 		Double price = sell(ids.id(ladder.name(tier, null)), pick(Part.MINED_METAL, key));
+		// a plate also takes a bought item, its cost comes off the price
 		String bought = ladder.bought(tier);
 		if (price == null || bought == null) return price == null ? null : price / ladder.base(tier);
 		String id = ids.id(bought);
@@ -155,12 +168,14 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 		return Math.max(insta, sellOffer);
 	}
 
+	// older shafts were saved without NPC prices, so today's fills in
 	private Double npc(String id, ItemPrice price) {
 		if (price != null && price.npcSell() != null) return price.npcSell();
 		ItemPrice today = prices.today(id);
 		return today == null ? null : today.npcSell();
 	}
 
+	// our pick: Ironman players craft their own keys and campfires, so those cost nothing
 	public Double buy(String id) {
 		if (settings.isIronman()) return 0.0;
 		if (id == null) return null;
@@ -184,7 +199,7 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 		};
 	}
 
-	// old lines hold the whole brew
+	// one brew makes 3 potions, but the file holds the price of the whole brew: the callers divide it
 	public static Double saved(Consumable consumable, boolean splash, ShaftValue.Prices prices) {
 		if (consumable != Consumable.COLD_RESISTANCE) return market(consumable, splash, prices);
 		double sum = 0;
@@ -203,6 +218,7 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 	}
 
 	public static Double consumable(Consumable consumable, Double saved, boolean splash, MoneySettings settings, ShaftValue.Prices prices) {
+		// old lines saved a market price for the NPC ones, so their saved price is ignored
 		if (consumable != Consumable.COLD_RESISTANCE) return market(consumable, splash, prices);
 		Double today = prices == null ? null : market(consumable, splash, prices);
 		return settings.oldShafts() == OldShafts.TODAY && today != null || saved == null ? today : Double.valueOf(saved / POTIONS_A_BREW);

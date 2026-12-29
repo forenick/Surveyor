@@ -80,20 +80,22 @@ class MenuScanTest {
 	@Test
 	void oneSender() throws IOException {
 		Pattern send = Pattern.compile("sendCommand|sendChat|sendUnattendedCommand|sendUnsignedCommand|Serverbound|connection\\.send\\(|getConnection\\(\\)\\.send|handleContainerInput|handleInventoryMouseClick");
-		Pattern open = Pattern.compile("MenuCommands\\.open\\(");
+		Pattern open = Pattern.compile("MENU_COMMANDS\\.open\\(");
 		List<String> senders = new ArrayList<>();
 		List<String> openers = new ArrayList<>();
-		try (Stream<Path> files = Files.walk(Path.of("src/main/java"))) {
-			for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
-				for (String line : Files.readAllLines(f)) {
-					if (line.strip().startsWith("//")) continue;
-					if (send.matcher(line).find()) senders.add(f.getFileName().toString());
-					if (open.matcher(line).find()) openers.add(f.getFileName().toString());
+		for (String root : List.of("src/main/java", "versions")) {
+			try (Stream<Path> files = Files.walk(Path.of(root))) {
+				for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+					for (String line : Files.readAllLines(f)) {
+						if (line.strip().startsWith("//")) continue;
+						if (send.matcher(line).find()) senders.add(f.getFileName().toString());
+						if (open.matcher(line).find()) openers.add(f.getFileName().toString());
+					}
 				}
 			}
 		}
 		assertEquals(List.of("MenuCommands.java"), senders);
-		assertEquals(List.of("ProgressionPanel.java", "SellPanel.java"), openers.stream().sorted().toList());
+		assertEquals(List.of("ProgressionMenus.java", "SellPanel.java"), openers.stream().sorted().toList());
 	}
 
 	@Test
@@ -107,7 +109,7 @@ class MenuScanTest {
 		gear.slot("menu.cloak", null, NOW - 2 * HOUR);
 		gear.page(Gear.PETS, 1, 3, List.of(), NOW);
 		gear.loadoutsRead(NOW - 3 * DAY);
-		gear.perk("Mining Speed", 50, 0, true, NOW - 40 * DAY);
+		gear.perk("Mining Speed", new Gear.Perk(NOW - 40 * DAY, 50, 0, true, 0));
 		rows = MenuList.rows(gear, NOW);
 		assertEquals(List.of(Menu.ACCESSORIES, Menu.HOTM, Menu.ATTRIBUTES, Menu.LEVELS, Menu.PETS, Menu.LOADOUTS, Menu.STATS), rows.stream().map(MenuList.Row::menu).toList());
 		assertEquals(List.of("Not yet", "Not yet", "Not yet", "Not yet", "1 of 3 pages", "3d ago", "2h ago"), rows.stream().map(r -> r.read(NOW)).toList());
@@ -154,7 +156,7 @@ class MenuScanTest {
 		return e;
 	}
 
-	private static JsonObject top() {
+	static JsonObject top() {
 		for (JsonObject e : allScreens("Heart of the Mountain", "2026-12-14")) {
 			for (var s : e.getAsJsonArray("slots")) {
 				if (TextPatterns.clean(s.getAsJsonObject().get("name").getAsString()).equals("Scroll Down")) return e;
@@ -284,20 +286,20 @@ class MenuScanTest {
 	void guideTurnsPagesAndGoesBack() {
 		MenuGuide guide = new MenuGuide(PATTERNS);
 		guide.start(Menu.PETS, NOW);
-		assertEquals(MenuGuide.Step.NONE, guide.tick(null, true, NOW + 100));
-		assertEquals(MenuGuide.Step.NONE, guide.tick("§r(1/3) Pets", true, NOW + 300));
+		assertEquals(MenuGuide.Step.NONE, guide.tick(null, List.of(), true, NOW + 100));
+		assertEquals(MenuGuide.Step.NONE, guide.tick("§r(1/3) Pets", List.of(), true, NOW + 300));
 		MenuGuide.View view = guide.view("§r(1/3) Pets");
 		assertEquals("Pets", view.name());
 		assertEquals(List.of(new MenuGuide.Page(1, true), new MenuGuide.Page(2, false), new MenuGuide.Page(3, false)), view.pages());
 		assertTrue(view.outline());
 		assertFalse(view.done());
-		guide.tick("§r(2/3) Pets", true, NOW + 1000);
-		guide.tick("§r(3/3) Pets", true, NOW + 2000);
+		guide.tick("§r(2/3) Pets", List.of(), true, NOW + 1000);
+		guide.tick("§r(3/3) Pets", List.of(), true, NOW + 2000);
 		view = guide.view("§r(3/3) Pets");
 		assertTrue(view.done());
 		assertFalse(view.outline());
-		assertEquals(MenuGuide.Step.NONE, guide.tick(null, false, NOW + 3000));
-		assertEquals(MenuGuide.Step.BACK, guide.tick(null, false, NOW + 3000 + MenuGuide.CLOSED_MILLIS));
+		assertEquals(MenuGuide.Step.NONE, guide.tick(null, List.of(), false, NOW + 3000));
+		assertEquals(MenuGuide.Step.BACK, guide.tick(null, List.of(), false, NOW + 3000 + MenuGuide.CLOSED_MILLIS));
 		assertNull(guide.menu());
 		assertNull(guide.view("§r(3/3) Pets"));
 	}
@@ -336,35 +338,35 @@ class MenuScanTest {
 	void guideOnePage() {
 		MenuGuide guide = new MenuGuide(PATTERNS);
 		guide.start(Menu.PETS, NOW);
-		assertEquals(MenuGuide.Step.NONE, guide.tick("§rPets", true, NOW + 300));
+		assertEquals(MenuGuide.Step.NONE, guide.tick("§rPets", List.of(), true, NOW + 300));
 		MenuGuide.View view = guide.view("§rPets");
 		assertEquals(List.of(), view.pages());
 		assertTrue(view.done());
 		assertFalse(view.outline());
-		guide.tick(null, false, NOW + 1000);
-		assertEquals(MenuGuide.Step.BACK, guide.tick(null, false, NOW + 1300));
+		guide.tick(null, List.of(), false, NOW + 1000);
+		assertEquals(MenuGuide.Step.BACK, guide.tick(null, List.of(), false, NOW + 1300));
 		guide.start(Menu.ACCESSORIES, NOW);
-		guide.tick("§r(1/6) Accessory Bag", true, NOW + 300);
-		guide.tick("§rAccessory Bag", true, NOW + 600);
+		guide.tick("§r(1/6) Accessory Bag", List.of(), true, NOW + 300);
+		guide.tick("§rAccessory Bag", List.of(), true, NOW + 600);
 		assertNull(guide.menu());
 	}
 
 	@Test
 	void guideNoPanelOnOtherMenus() {
 		MenuGuide guide = new MenuGuide(PATTERNS);
-		assertEquals(MenuGuide.Step.NONE, guide.tick("§r(1/3) Pets", true, NOW));
-		assertEquals(MenuGuide.Step.NONE, guide.tick(null, false, NOW + 1000));
+		assertEquals(MenuGuide.Step.NONE, guide.tick("§r(1/3) Pets", List.of(), true, NOW));
+		assertEquals(MenuGuide.Step.NONE, guide.tick(null, List.of(), false, NOW + 1000));
 		assertNull(guide.view("§r(1/3) Pets"));
 		guide.start(Menu.STATS, NOW);
 		assertNull(guide.view("§r(1/3) Pets"));
-		guide.tick("§rStats & Equipment", true, NOW + 100);
+		guide.tick("§rStats & Equipment", List.of(), true, NOW + 100);
 		MenuGuide.View view = guide.view("§rStats & Equipment");
 		assertEquals(List.of(), view.pages());
 		assertTrue(view.done());
 		assertFalse(view.outline());
-		assertEquals(MenuGuide.Step.NONE, guide.tick("§rSkyBlock Menu", true, NOW + 200));
+		assertEquals(MenuGuide.Step.NONE, guide.tick("§rSkyBlock Menu", List.of(), true, NOW + 200));
 		assertNull(guide.menu());
-		assertEquals(MenuGuide.Step.NONE, guide.tick(null, false, NOW + 2000));
+		assertEquals(MenuGuide.Step.NONE, guide.tick(null, List.of(), false, NOW + 2000));
 	}
 
 	@Test
@@ -386,13 +388,13 @@ class MenuScanTest {
 	void guideTitleAloneIsNotPassed() {
 		MenuGuide guide = new MenuGuide(PATTERNS);
 		guide.start(Menu.PETS, NOW);
-		guide.tick("§rPets", true, NOW + 300);
+		guide.tick("§rPets", List.of(), true, NOW + 300);
 		assertFalse(guide.passed(Menu.PETS, NOW + 60_000));
 		guide.tick("§rPets", CLOSE, true, NOW + 400);
 		assertTrue(guide.passed(Menu.PETS, NOW + 500));
 		guide.start(Menu.ATTRIBUTES, NOW);
 		guide.tick("§r(1/2) Attribute Menu", CLOSE, true, NOW + 300);
-		guide.tick("§r(2/2) Attribute Menu", true, NOW + 400);
+		guide.tick("§r(2/2) Attribute Menu", List.of(), true, NOW + 400);
 		assertFalse(guide.passed(Menu.ATTRIBUTES, NOW + 60_000));
 	}
 
@@ -419,9 +421,9 @@ class MenuScanTest {
 		MenuGuide guide = new MenuGuide(PATTERNS);
 		assertFalse(guide.passed(Menu.PETS, NOW));
 		guide.start(Menu.PETS, NOW);
-		guide.tick("§r(1/3) Pets", true, NOW + 300);
-		guide.tick(null, false, NOW + 1000);
-		guide.tick(null, false, NOW + 2000);
+		guide.tick("§r(1/3) Pets", List.of(), true, NOW + 300);
+		guide.tick(null, List.of(), false, NOW + 1000);
+		guide.tick(null, List.of(), false, NOW + 2000);
 		assertFalse(guide.passed(Menu.PETS, NOW + 60_000));
 		guide.start(Menu.PETS, NOW + 60_000);
 		for (int page = 1; page <= 3; page++) guide.tick("§r(" + page + "/3) Pets", CLOSE, true, NOW + 60_000 + page * 100);
@@ -449,10 +451,10 @@ class MenuScanTest {
 	void guideWaitsAMinute() {
 		MenuGuide guide = new MenuGuide(PATTERNS);
 		guide.start(Menu.PETS, NOW);
-		guide.tick(null, true, NOW + MenuGuide.WAIT_MILLIS + 1);
+		guide.tick(null, List.of(), true, NOW + MenuGuide.WAIT_MILLIS + 1);
 		assertNull(guide.menu());
-		assertEquals(MenuGuide.Step.NONE, guide.tick("§r(1/3) Pets", true, NOW + MenuGuide.WAIT_MILLIS + 2));
-		assertEquals(MenuGuide.Step.NONE, guide.tick(null, false, NOW + MenuGuide.WAIT_MILLIS + 2000));
+		assertEquals(MenuGuide.Step.NONE, guide.tick("§r(1/3) Pets", List.of(), true, NOW + MenuGuide.WAIT_MILLIS + 2));
+		assertEquals(MenuGuide.Step.NONE, guide.tick(null, List.of(), false, NOW + MenuGuide.WAIT_MILLIS + 2000));
 	}
 
 	@Test
@@ -520,6 +522,28 @@ class MenuScanTest {
 		assertEquals(1, Owned.of(Upgrades.defaults(), gear).answer("cloak_base", Place.SHAFT, NOW + 31 * DAY).have().tier());
 	}
 
+	private static Gear.Item cloak(String uuid, String reforge) {
+		Gear.Item i = item("Sapphire Cloak", "SAPPHIRE_CLOAK");
+		i.data().addProperty("uuid", uuid);
+		if (reforge != null) i.data().addProperty("modifier", reforge);
+		return i;
+	}
+
+	@Test
+	void newerLookAtTheSamePieceBeatsTheLoadout() {
+		Gear gear = new Gear();
+		gear.loadout("shaft mine", Map.of("cloak", cloak("a", null)), null, NOW);
+		gear.loadoutAt(Place.SHAFT.key, "shaft mine", NOW);
+		Owned owned = Owned.of(Upgrades.defaults(), gear);
+		gear.slot("menu.cloak", cloak("a", "blazing"), NOW + 1);
+		assertEquals("menu.cloak", owned.answer("cloak_blazing", Place.SHAFT, NOW + 1).from());
+		assertEquals(State.HAS, owned.answer("cloak_blazing", Place.SHAFT, NOW + 1).state());
+		gear.slot("menu.cloak", cloak("b", "blazing"), NOW + 1);
+		assertEquals(State.NONE, owned.answer("cloak_blazing", Place.SHAFT, NOW + 1).state());
+		gear.loadout("shaft mine", Map.of("cloak", cloak("b", null)), null, NOW + 2);
+		assertEquals("loadout.shaft mine.cloak", owned.answer("cloak_blazing", Place.SHAFT, NOW + 2).from());
+	}
+
 	@Test
 	void savedKeysLast() {
 		Gear gear = new Gear();
@@ -552,7 +576,7 @@ class MenuScanTest {
 		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "trees", "loadouts", "loadouts_read", "attributes", "hotm"),
 				List.copyOf(json.keySet()));
 		JsonObject tree = json.getAsJsonObject("trees").getAsJsonObject("crystaline");
-		assertEquals(List.of("shaft", "outside", "perks", "top", "bottom"), List.copyOf(tree.keySet()));
+		assertEquals(List.of("shaft", "outside", "perks", "top", "bottom", "singles", "bar"), List.copyOf(tree.keySet()));
 		assertTrue(json.getAsJsonObject("slots").has("drill.Ender Chest (2/9).DIVAN_DRILL"));
 		Gear back = Gear.fromJson(json.toString());
 		assertEquals(json, back.toJson());
@@ -693,7 +717,7 @@ class MenuScanTest {
 		assertTrue(view.done());
 		assertFalse(view.outline());
 		assertFalse(guide.outline("§rTasks ➜ Consumables", "§aGo Back"));
-		assertEquals(MenuGuide.Step.NONE, guide.tick(null, false, NOW + 2000));
-		assertEquals(MenuGuide.Step.BACK, guide.tick(null, false, NOW + 2000 + MenuGuide.CLOSED_MILLIS));
+		assertEquals(MenuGuide.Step.NONE, guide.tick(null, List.of(), false, NOW + 2000));
+		assertEquals(MenuGuide.Step.BACK, guide.tick(null, List.of(), false, NOW + 2000 + MenuGuide.CLOSED_MILLIS));
 	}
 }

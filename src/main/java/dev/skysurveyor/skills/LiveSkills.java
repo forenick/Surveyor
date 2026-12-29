@@ -36,6 +36,14 @@ public final class LiveSkills {
 		if (f != null) f.append(line);
 	}
 
+	public int unwrittenLines() {
+		return file == null ? 0 : file.unwritten();
+	}
+
+	public void close() {
+		if (file != null) file.retry();
+	}
+
 	public void onActionBar(String legacy, long now, Long session, Long shaft) {
 		xp.onActionBar(legacy, now, session, shaft);
 	}
@@ -44,7 +52,7 @@ public final class LiveSkills {
 		xp.onShaftSaved(entry.enteredAt(), entry.sessionId(), System.currentTimeMillis());
 	}
 
-	// call after the journal
+	// after the journal: it saves the shaft first, else the shaft's XP is written as mined outside
 	public void onWorldChange() {
 		xp.onWorldChange(System.currentTimeMillis());
 		saveTotal();

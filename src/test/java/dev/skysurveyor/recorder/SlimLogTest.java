@@ -170,10 +170,17 @@ class SlimLogTest {
 	void scoreboardOnlyWhatIsRead() {
 		JsonObject board = lines("scoreboard", "§e§lSKYBLOCK", "§712/16/26 §8m19§8§y§8§80DM", "§f Early Summer 9t§f§w§fh", "§b §7 §bGreat Glacite Lake",
 				"§fCold: §b-4❄§b§s", "§fPurse: §6582,400,000");
-		assertEquals(List.of("§e§lSKYBLOCK", "§712/16/26 §8m19§8§y§8§80DM", "§fCold: §b-4❄§b§s"), strings(slim.keep(board.deepCopy())));
+		assertEquals(List.of("§e§lSKYBLOCK", "§712/16/26 §8m19§8§y§8§80DM", "§b §7 §bGreat Glacite Lake", "§fCold: §b-4❄§b§s"),
+				strings(slim.keep(board.deepCopy())));
 		assertNull(slim.keep(board.deepCopy()), "same lines");
 		slim.keep(json("{\"t\":5,\"type\":\"world_change\"}"));
 		assertNotNull(slim.keep(board.deepCopy()));
+	}
+
+	@Test
+	void aGuestIslandsOwnerIsNotAZone() {
+		JsonObject board = lines("scoreboard", "§e§lSKYBLOCK", "§a §7  §b[MVP§c+§b] Steve_1's", "§a §7✌ §7(§a2§7/6)");
+		assertEquals(List.of("§e§lSKYBLOCK"), strings(slim.keep(board)));
 	}
 
 	@Test

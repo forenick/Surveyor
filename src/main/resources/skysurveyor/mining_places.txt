@@ -1,0 +1,9 @@
+# format: <place> = <tab area>[: <zone>, <zone>]
+# first match wins, so a place with zones sits above the one that takes the rest of its area
+# the first place is the one with shafts: an entry saved without an area counts as it
+Glacite Tunnels = Mineshaft
+Glacite Tunnels = Dwarven Mines: Glacite Tunnels, Dwarven Base Camp, Great Glacite Lake, Fossil Research Center
+Dwarven Mines = Dwarven Mines
+Crystal Hollows = Crystal Hollows
+Golemforge = Golemforge
+Deep Caverns = Deep Caverns

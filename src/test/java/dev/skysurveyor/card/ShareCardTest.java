@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -16,15 +15,14 @@ import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.FiestaUse;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
-import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.NotMined;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
+import dev.skysurveyor.money.PricedShafts;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.money.Worth;
@@ -39,10 +37,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ShareCardTest {
 	private static final Path DIR = OldSaves.ROOT.resolve("0.30.0-alpha.38");
-	private static final Valuation VALUER = new Valuation(id -> null, OldSaves.OLD_MONEY.withRareDrops(MoneySettings.RareDrops.AS_DROPPED),
+	private static final Valuation VALUER = new Valuation(id -> null, PricedShafts.INSTA_SELL.withRareDrops(MoneySettings.RareDrops.AS_DROPPED),
 			ItemIds.bundled(Map.of()));
 	private static final SessionMoney MONEY = new SessionMoney(VALUER, Excluded.NONE);
-	private static final int TIER = OldSaves.OLD_MONEY.metalTierUsed().tier();
+	private static final int TIER = PricedShafts.INSTA_SELL.metalTierUsed().tier();
 	private static final long FIESTA_FLASK = 1796551991638L;
 	private static final long NO_FLASK = 1796846966465L;
 	private static final Pattern SESSION = Pattern.compile("^session (\\d+) .* coins=(\\S+) .* perHour=(\\S+) outsidePerHour");
@@ -216,15 +214,10 @@ class ShareCardTest {
 	}
 
 	private static Data data(Path dir) throws Exception {
-		List<JournalEntry> entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).load().join();
-		List<MiningEntry> mining = read(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
-		List<BreakEntry> breaks = read(dir.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from());
+		List<JournalEntry> entries = OldSaves.journal(dir);
+		List<MiningEntry> mining = OldSaves.mining(dir);
+		List<BreakEntry> breaks = OldSaves.breaks(dir);
 		return new Data(entries, mining, JournalStats.sessions(entries, mining, breaks));
-	}
-
-	private static <T> List<T> read(Path file, Class<T> type, Predicate<T> complete) throws Exception {
-		if (!Files.exists(file)) return List.of();
-		return new JsonLinesFile<>(file, type, complete, Runnable::run).load().join();
 	}
 
 	private static List<MiningEntry> inSessions(List<SessionSummary> sessions) {

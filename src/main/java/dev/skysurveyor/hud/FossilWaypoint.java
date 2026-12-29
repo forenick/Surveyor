@@ -23,7 +23,7 @@ public final class FossilWaypoint {
 		return broken >= MINED_SHARE * spot.blocks();
 	}
 
-	// unloaded chunk looks mined
+	// only counts blocks that were seen first, a chunk that is not loaded yet would look mined
 	public static final class Mined {
 		public interface Blocks {
 			boolean fossil(int x, int y, int z);

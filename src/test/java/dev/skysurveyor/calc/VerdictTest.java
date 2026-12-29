@@ -27,10 +27,21 @@ class VerdictTest {
 
 	@Test
 	void lapisDecideIt() {
-		assertEquals("§cSkip: -69.7k §7over leaving", Verdict.of(GUIDE, PLAYER, id("PERI"), corpses("Umber", "Tungsten")).text());
-		assertEquals("§eYour call: +612.3k §7over leaving", Verdict.of(GUIDE, PLAYER, id("PERI"), corpses("Lapis", "Umber")).text());
-		assertEquals("§aMine: +1.3M §7over leaving", Verdict.of(GUIDE, PLAYER, id("PERI"), corpses("Lapis", "Lapis", "Tungsten")).text());
-		assertEquals("§cSkip: -1.1M §7over leaving", Verdict.of(GUIDE, PLAYER, id("RUBY"), corpses("Lapis", "Lapis", "Lapis", "Lapis")).text());
+		assertEquals(expected(Verdict.State.SKIP, "PERI", 0), Verdict.of(GUIDE, PLAYER, id("PERI"), corpses("Umber", "Tungsten")));
+		assertEquals(expected(Verdict.State.CLOSE, "PERI", 1), Verdict.of(GUIDE, PLAYER, id("PERI"), corpses("Lapis", "Umber")));
+		assertEquals(expected(Verdict.State.MINE, "PERI", 2), Verdict.of(GUIDE, PLAYER, id("PERI"), corpses("Lapis", "Lapis", "Tungsten")));
+		assertEquals(expected(Verdict.State.SKIP, "RUBY", 4), Verdict.of(GUIDE, PLAYER, id("RUBY"), corpses("Lapis", "Lapis", "Lapis", "Lapis")));
+	}
+
+	private static Verdict expected(Verdict.State state, String gem, int lapis) {
+		return new Verdict(state, GUIDE.row(gem).lapis().get(lapis).gain());
+	}
+
+	@Test
+	void saysTheGain() {
+		assertEquals("§cSkip: -69.7k §7over leaving", new Verdict(Verdict.State.SKIP, -69_672.6).text());
+		assertEquals("§eYour call: +612.3k §7over leaving", new Verdict(Verdict.State.CLOSE, 612_317.5).text());
+		assertEquals("§aMine: +1.3M §7over leaving", new Verdict(Verdict.State.MINE, 1_294_307.5).text());
 	}
 
 	@Test
@@ -43,6 +54,10 @@ class VerdictTest {
 		assertEquals(second * two.extraSecond() - 2_810_000, Verdict.campfire(GUIDE, PLAYER, id("PERI"), corpses("Lapis", "Lapis"), 1), 1e-6);
 	}
 
+	private static double left(ShaftModel.Guide guide, long insideMillis, int placed) {
+		return Verdict.left(guide, PLAYER, null, insideMillis, placed);
+	}
+
 	@Test
 	void keyCorpseLosesItsPristineAsTheShaftRunsOut() {
 		ShaftModel.Guide keyed = ShaftModel.run(PLAYER, ShaftModelTest.PRICES, 2_810_000.0, java.util.Map.of("Tungsten", 3_213_703.1),
@@ -51,14 +66,13 @@ class VerdictTest {
 		double start = 681_990.0 + 2_989_000 - 3_213_703.1;
 		assertEquals(start, Verdict.key(keyed, PLAYER, id("PERI"), corpses, "Tungsten", 1), 0.5);
 		assertEquals(start - 681_990.0 / 2, Verdict.key(keyed, PLAYER, id("PERI"), corpses, "Tungsten", 0.5), 0.5);
-		assertEquals(1, Verdict.left(keyed, PLAYER, 30_000), 1e-9, "still setting up");
-		assertEquals(0.5, Verdict.left(keyed, PLAYER, 413_500), 1e-9);
-		assertEquals(0, Verdict.left(keyed, PLAYER, 900_000), 1e-9);
+		assertEquals(1, left(keyed, 30_000, 0), 1e-9, "still setting up");
+		assertEquals(0.5, left(keyed, 413_500, 0), 1e-9);
+		assertEquals(0, left(keyed, 900_000, 0), 1e-9);
 		double perCold = ColdModel.exposure(755) / 100;
 		double campfire = ColdModel.secondsUntil(150, perCold) - 755;
-		assertEquals((683 + campfire - 828) / 683, Verdict.left(keyed, PLAYER, 900_000, 1), 1e-9, "past the old freeze, still mining");
-		assertEquals(Verdict.left(keyed, PLAYER, 413_500), Verdict.left(keyed, PLAYER, 413_500, 0), 1e-12);
-		double withFire = Verdict.left(keyed, PLAYER, 180_000, 1);
+		assertEquals((683 + campfire - 828) / 683, left(keyed, 900_000, 1), 1e-9, "past the old freeze, still mining");
+		double withFire = left(keyed, 180_000, 1);
 		assertEquals(start - 681_990.0 * (1 - withFire), Verdict.key(keyed, PLAYER, id("PERI"), corpses, "Tungsten", withFire), 0.5);
 		assertEquals(true, withFire > 1);
 	}
@@ -95,16 +109,16 @@ class VerdictTest {
 		EnumMap<NumberId, Num> nums = new EnumMap<>(PLAYER.numbers());
 		nums.put(NumberId.TICKS_4000, new Num(11, Source.CALCULATED, null, 0, null));
 		nums.put(NumberId.TICKS_3000, new Num(8, Source.TRACKED, 8.0, 5, "shafts"));
-		YourNumbers jadeOnly = new YourNumbers(nums, "JADE");
+		YourNumbers jadeOnly = new YourNumbers(nums, "JADE", YourNumbers.PerState.NONE);
 		assertEquals(true, jadeOnly.ownPace());
 		nums.put(NumberId.TICKS_3000, new Num(8, Source.CALCULATED, null, 0, null));
-		assertEquals(false, new YourNumbers(nums, "JADE").ownPace());
+		assertEquals(false, new YourNumbers(nums, "JADE", YourNumbers.PerState.NONE).ownPace());
 	}
 
 	@Test
 	void theLayoutYouAreInDecides() {
-		YourNumbers.LayoutNum slow = new YourNumbers.LayoutNum(new Num(0.55, Source.SET, null, 0, null), 0.5, 0, 0);
-		YourNumbers.LayoutNum fast = new YourNumbers.LayoutNum(new Num(0.75, Source.SET, null, 0, null), 0.5, 0, 0);
+		YourNumbers.LayoutNum slow = ShaftModelTest.layout(new Num(0.55, Source.SET, null, 0, null), 0.5);
+		YourNumbers.LayoutNum fast = ShaftModelTest.layout(new Num(0.75, Source.SET, null, 0, null), 0.5);
 		YourNumbers yours = PLAYER.withLayouts(java.util.Map.of("PERI_1", slow, "PERI_2", fast));
 		ShaftModel.Guide guide = ShaftModel.run(yours, ShaftModelTest.PRICES, 2_810_000.0, GameData.defaults());
 		List<Corpse> corpses = corpses("Lapis", "Tungsten");
@@ -125,14 +139,14 @@ class VerdictTest {
 		assertNull(Verdict.of(GUIDE, PLAYER, null, corpses("Lapis")), "shaft id not read yet");
 		EnumMap<NumberId, Num> nums = new EnumMap<>(PLAYER.numbers());
 		nums.put(NumberId.EFFICIENCY, new Num(0.65, Source.START, null, 0, null));
-		assertNull(Verdict.of(GUIDE, new YourNumbers(nums, "PERI"), id("PERI"), corpses("Lapis")), "pace not tracked yet");
+		assertNull(Verdict.of(GUIDE, new YourNumbers(nums, "PERI", YourNumbers.PerState.NONE), id("PERI"), corpses("Lapis")), "pace not tracked yet");
 	}
 
 	@Test
 	void saysWhyWhileThePaceIsntYours() {
 		EnumMap<NumberId, Num> nums = new EnumMap<>(PLAYER.numbers());
 		nums.put(NumberId.EFFICIENCY, new Num(0.65, Source.START, null, 0, null));
-		YourNumbers starting = new YourNumbers(nums, "PERI");
+		YourNumbers starting = new YourNumbers(nums, "PERI", YourNumbers.PerState.NONE);
 		assertEquals("§7Mine or skip: after you mine a shaft for 5 minutes", Verdict.waiting(GUIDE, starting, id("PERI"), corpses("Lapis")));
 		assertNull(Verdict.waiting(GUIDE, PLAYER, id("PERI"), corpses("Lapis")), "own numbers = a verdict");
 		assertNull(Verdict.waiting(GUIDE, starting, id("TUNG"), corpses("Lapis")), "not a gem shaft");

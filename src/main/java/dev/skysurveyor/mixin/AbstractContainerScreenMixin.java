@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.util.Guard;
 
-// only badges the drawn tooltip copy
+// only adds badges to the lines drawn, the item and other mods that read its lore keep the original
 @Mixin(AbstractContainerScreen.class)
 public abstract class AbstractContainerScreenMixin {
 	@ModifyExpressionValue(method = "extractTooltip", require = 0, at = @At(value = "INVOKE",

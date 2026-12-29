@@ -2,9 +2,15 @@ package dev.skysurveyor.settings;
 
 import com.google.gson.annotations.SerializedName;
 
-// field names are saved
+import static dev.skysurveyor.settings.Records.or;
+import static dev.skysurveyor.settings.Records.with;
+
 public record BadgeSettings(Placement placement, String ownRank, String ownRankUuid) {
-	public static final BadgeSettings DEFAULTS = new BadgeSettings(Placement.FRONT, null, null);
+	public static final BadgeSettings DEFAULTS = new BadgeSettings(null, null, null);
+
+	public BadgeSettings {
+		placement = or(placement, Placement.FRONT);
+	}
 
 	public enum Placement {
 		@SerializedName("front")
@@ -15,12 +21,8 @@ public record BadgeSettings(Placement placement, String ownRank, String ownRankU
 		AFTER
 	}
 
-	public BadgeSettings repaired() {
-		return new BadgeSettings(placement == null ? DEFAULTS.placement : placement, ownRank, ownRankUuid);
-	}
-
 	public BadgeSettings withPlacement(Placement value) {
-		return new BadgeSettings(value, ownRank, ownRankUuid);
+		return with(this, "placement", value);
 	}
 
 	public BadgeSettings withOwnRank(String rank, String uuid) {

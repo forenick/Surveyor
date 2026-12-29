@@ -8,10 +8,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -29,8 +26,10 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.review.ReviewSource;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Guard;
@@ -41,13 +40,10 @@ public final class LiveMoney {
 	public static final long BAZAAR_MAX_AGE = PriceFeed.BAZAAR_MAX_AGE;
 	public static final long BINS_MAX_AGE = PriceFeed.BINS_MAX_AGE;
 
-	private final ExecutorService io = Executors.newSingleThreadExecutor(task -> {
-		Thread thread = new Thread(task, "Surveyor prices");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private final Executor io;
 	private final AtomicBoolean refreshing = new AtomicBoolean();
 	private final AtomicInteger changes = new AtomicInteger();
+	// apart from changes: leaving a shaft out redraws the screens but keeps the value caches
 	private final AtomicInteger excludedChanges = new AtomicInteger();
 	private final LiveSettings config;
 	private volatile Consumer<JsonObject> election = json -> {
@@ -55,6 +51,7 @@ public final class LiveMoney {
 	private volatile Consumer<String> priceStatus = text -> {
 	};
 	private volatile PriceFeed feed;
+	// client thread, saved entries only: these keep every entry until prices or settings change
 	private final Map<JournalEntry, ShaftValue> values = new IdentityHashMap<>();
 	private final Map<MiningEntry, List<ShaftValue.Line>> miningValues = new IdentityHashMap<>();
 	private final Map<JournalEntry, ShaftValue> untaxedValues = new IdentityHashMap<>();
@@ -65,7 +62,10 @@ public final class LiveMoney {
 	private int liveAt = -1;
 	private ShaftValue liveValue;
 	private volatile Excluded excluded = Excluded.NONE;
+	// null = not loaded yet, or broken and couldn't be moved aside, then nothing may overwrite it
 	private volatile Path excludedFile;
+	private volatile RngMeter meter = RngMeter.NONE;
+	private volatile Path meterFile;
 	private final AtomicReference<List<ConsumableUse>> uses = new AtomicReference<>(List.of());
 	private final AtomicInteger usesChanges = new AtomicInteger();
 	private volatile JsonLinesFile<ConsumableUse> usesFile;
@@ -102,18 +102,19 @@ public final class LiveMoney {
 		}
 	};
 
-	public LiveMoney(LiveSettings config) {
+	public LiveMoney(LiveSettings config, Executor io) {
 		this.config = config;
+		this.io = io;
 		config.onChange((before, after) -> {
 			if (!after.money().equals(before.money())) changes.incrementAndGet();
 		});
 	}
 
-	// call after config start
+	// config.start() goes first, reloadIfChanged() does nothing before it
 	public void start(Path folder, String version, Supplier<Set<String>> skinIds) {
 		feed = new PriceFeed(folder, version);
 		feed.onStatus(text -> priceStatus.accept(text));
-		run(() -> {
+		io.execute(() -> {
 			feed.skinIds(skinIds.get());
 			config.reloadIfChanged();
 			feed.loadCache();
@@ -121,15 +122,15 @@ public final class LiveMoney {
 			changes.incrementAndGet();
 		});
 		JsonLinesFile<ConsumableUse> consumables = new JsonLinesFile<>(folder.resolve(ConsumableUse.FILE), ConsumableUse.class,
-				ConsumableUse::complete, this::run);
+				ConsumableUse::complete, io);
 		usesFile = consumables;
-		// queued first, order matters
+		// queue the load before any append, else a new line is read back and counts twice
 		consumables.load().thenAccept(read -> {
 			if (read.isEmpty()) return;
 			uses.updateAndGet(added -> concat(read, added));
 			usesChanges.incrementAndGet();
 		});
-		JsonLinesFile<Sale> sold = new JsonLinesFile<>(folder.resolve(Sale.FILE), Sale.class, Sale::complete, this::run);
+		JsonLinesFile<Sale> sold = new JsonLinesFile<>(folder.resolve(Sale.FILE), Sale.class, Sale::complete, io);
 		salesFile = sold;
 		sold.load().thenAccept(read -> {
 			if (read.isEmpty()) return;
@@ -137,13 +138,35 @@ public final class LiveMoney {
 			salesChanges.incrementAndGet();
 		});
 		Path file = folder.resolve(Excluded.FILE);
-		run(() -> {
+		io.execute(() -> {
 			Excluded read = SmallFile.read(file, Excluded::fromJson, Excluded.NONE, "excluded shafts");
 			if (read == null) return;
 			excluded = read;
 			excludedFile = file;
 			excludedChanges.incrementAndGet();
 		});
+		Path meterPath = folder.resolve(RngMeter.FILE);
+		io.execute(() -> {
+			RngMeter read = SmallFile.read(meterPath, RngMeter::fromJson, RngMeter::toJson, RngMeter.NONE, "RNG meter");
+			if (read == null) return;
+			meter = read;
+			meterFile = meterPath;
+			changes.incrementAndGet();
+		});
+	}
+
+	// null until the file is read, or a menu read before that would overwrite it
+	public RngMeter meter() {
+		return meterFile == null ? null : meter;
+	}
+
+	void meter(RngMeter read) {
+		Path file = meterFile;
+		if (file == null || read.equals(meter)) return;
+		boolean coins = !read.sameCoins(meter);
+		meter = read;
+		if (coins) changes.incrementAndGet();
+		io.execute(() -> SmallFile.write(file, read.toJson()));
 	}
 
 	public Excluded excluded() {
@@ -189,7 +212,7 @@ public final class LiveMoney {
 
 	public void onTradeChat(String legacy, long at) {
 		MoneySettings settings = settings();
-		Sale sale = vanguard.onChat(legacy, at, settings.vanguardSalesOn() ? settings.vanguardMinutesUsed() : 0, item -> {
+		Sale sale = vanguard.onChat(legacy, at, settings.vanguardSalesOn() ? settings.vanguardMinutes() : 0, item -> {
 			PriceRules rules = rules();
 			return rules == null ? null : rules.each(item);
 		});
@@ -231,6 +254,12 @@ public final class LiveMoney {
 		return List.copyOf(all);
 	}
 
+	// for a thread of its own, nothing in it changes. valuer() is for the client thread
+	public ReviewSource reviewSource(double yellowUpTo) {
+		PriceBook book = book();
+		return new ReviewSource(prices(book), settings(), ids(), excluded, uses.get(), sales.get(), yellowUpTo);
+	}
+
 	public Valuer valuer() {
 		return cached;
 	}
@@ -262,12 +291,12 @@ public final class LiveMoney {
 		Excluded saved = now;
 		excluded = saved;
 		excludedChanges.incrementAndGet();
-		run(() -> SmallFile.write(file, saved.toJson()));
+		io.execute(() -> SmallFile.write(file, saved.toJson()));
 	}
 
 	public void refresh() {
 		if (feed == null || !refreshing.compareAndSet(false, true)) return;
-		run(() -> {
+		io.execute(() -> {
 			try {
 				MoneySettings settings = settings();
 				PriceBook book = feed.book();
@@ -324,7 +353,7 @@ public final class LiveMoney {
 
 	public PriceRules rules() {
 		PriceBook book = book();
-		return book.isEmpty() ? null : new PriceRules(book::get, settings(), ids(), TextPatterns.defaults());
+		return book.isEmpty() ? null : new PriceRules(prices(book), settings(), ids(), TextPatterns.defaults());
 	}
 
 	public Map<String, String> allItemIds() {
@@ -374,7 +403,8 @@ public final class LiveMoney {
 		return book.hasBazaar() && end - book.bazaarAt() <= SNAPSHOT_MAX_AGE;
 	}
 
-	// plain get saves npc price for ah items
+	// with old BINs only Bazaar items are saved: book.get() would save an auction item
+	// with just its NPC price, and the shaft would keep that
 	static ShaftValue.Prices forSnapshot(PriceBook book, long end) {
 		if (!freshForSnapshot(book, end)) return null;
 		if (end - book.binsAt() <= SNAPSHOT_MAX_AGE) return book::get;
@@ -406,7 +436,7 @@ public final class LiveMoney {
 		return Valuation.untaxedSettings(settings());
 	}
 
-	// containsKey, null is cached too
+	// containsKey, because null (no prices yet) is a cached answer too
 	private <K, V> V cached(Map<K, V> map, K key, Function<K, V> compute) {
 		clearIfChanged();
 		if (map.containsKey(key)) return map.get(key);
@@ -454,7 +484,11 @@ public final class LiveMoney {
 
 	private Valuation valuation(MoneySettings settings) {
 		PriceBook book = book();
-		return new Valuation(book.isEmpty() ? null : book::get, settings, ids());
+		return new Valuation(prices(book), settings, ids());
+	}
+
+	private ShaftValue.Prices prices(PriceBook book) {
+		return book.isEmpty() ? null : ShaftValue.Prices.of(book::get, counted());
 	}
 
 	public Valuation recording(Map<String, ItemPrice> prices, Map<String, String> names) {
@@ -467,12 +501,16 @@ public final class LiveMoney {
 		return book.isEmpty() ? null : new PriceRules(recorded(book, prices), settings(), recordedIds(names), TextPatterns.defaults());
 	}
 
-	private static ShaftValue.Prices recorded(PriceBook book, Map<String, ItemPrice> prices) {
-		return id -> {
+	private ShaftValue.Prices recorded(PriceBook book, Map<String, ItemPrice> prices) {
+		return ShaftValue.Prices.of(id -> {
 			ItemPrice price = book.get(id);
 			if (price != null) prices.put(id, price);
 			return price;
-		};
+		}, counted());
+	}
+
+	private RngMeter counted() {
+		return settings().countsMeter() ? meter : RngMeter.NONE;
 	}
 
 	private ItemIds recordedIds(Map<String, String> names) {
@@ -496,23 +534,17 @@ public final class LiveMoney {
 		return Valuation.usesSaved(entry.prices(), settings());
 	}
 
-	// not shutdownNow, queued saves must run
-	public void close() {
-		if (feed != null) feed.close();
-		io.shutdown();
-		try {
-			if (!io.awaitTermination(5, TimeUnit.SECONDS)) io.shutdownNow();
-		} catch (InterruptedException e) {
-			io.shutdownNow();
-			Thread.currentThread().interrupt();
-		}
+	public SavedPrices savedPrices(SessionSummary session) {
+		return SavedPrices.of(session, settings());
 	}
 
-	public void run(Runnable task) {
-		try {
-			io.execute(task);
-		} catch (RejectedExecutionException e) {
-			refreshing.set(false);
-		}
+	public int unwrittenLines() {
+		return (usesFile == null ? 0 : usesFile.unwritten()) + (salesFile == null ? 0 : salesFile.unwritten());
+	}
+
+	public void close() {
+		if (feed != null) feed.close();
+		if (usesFile != null) usesFile.retry();
+		if (salesFile != null) salesFile.retry();
 	}
 }

@@ -17,7 +17,7 @@ public record GuideProgress(int spawns, boolean spawnsIn, int mined, boolean min
 		List<JournalEntry> range = in.teaching(StatsRange.flat(in.sessions(), SessionSummary::entries));
 		List<JournalEntry> allTime = in.allTime() == null ? range : in.teaching(in.allTime());
 		int mined = (int) allTime.stream().filter(entry -> Learner.mined(entry, data)).count();
-		int shafts = (int) allTime.stream().filter(Learner::corpseShaft).count();
+		int shafts = (int) allTime.stream().filter(Learner::showedCorpses).count();
 		boolean odds = shafts >= Learner.MIN_SHAFTS
 				|| numbers.num(NumberId.EXTRA_CORPSE).source() == Source.SET && numbers.num(NumberId.LAPIS_SHARE).source() == Source.SET;
 		return new GuideProgress(spawns(in, numbers), numbers.ownSpawns(), mined, numbers.ownPace(), shafts, odds);
@@ -51,7 +51,7 @@ public record GuideProgress(int spawns, boolean spawnsIn, int mined, boolean min
 				"§7Spawn numbers: " + state(spawnsIn, spawns >= Learner.MIN_SPAWNS, spawnCount()),
 				"§7Mining numbers: " + state(minedIn, mined > 0, minedCount()),
 				"§7Corpse odds: " + state(shaftsIn, shafts >= Learner.MIN_SHAFTS, shaftCount()),
-				"§8Spawns count per Fiesta state, in the range at the top",
+				"§8Spawns count from the range at the top",
 				"§8A mined shaft is " + minutes + " minutes on its own gem",
 				"§8No colours or verdicts until spawns and mining are in",
 				"§8Typing your own number counts too");
@@ -67,6 +67,7 @@ public record GuideProgress(int spawns, boolean spawnsIn, int mined, boolean min
 	}
 
 	private String minedCount() {
+		// not the mined count: a shaft from before the newest patch teaches no ticks, it'd read 1 of 1 and still wait
 		return (minedIn ? 1 : 0) + " of 1 mined shaft";
 	}
 

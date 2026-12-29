@@ -27,8 +27,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class UnusedSettingsTest {
 	private static final Settings IRONMAN = Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withIronman(true));
 
+	private static final String BY_DATE = "HUD background";
+
 	private static List<String> unused(Settings settings) {
-		return SettingsList.CATEGORIES.stream().flatMap(c -> c.settings().stream()).filter(s -> s.unused(settings) != null)
+		return SettingsList.CATEGORIES.stream().flatMap(c -> c.settings().stream()).filter(s -> !s.name().equals(BY_DATE) && s.unused(settings) != null)
 				.map(Setting::name).toList();
 	}
 
@@ -42,16 +44,25 @@ class UnusedSettingsTest {
 		assertEquals(List.of("Leap arc", "Log screens"), unused(show(Show.BOTH)));
 		assertEquals(List.of("Leap arc"), unused(Settings.DEFAULTS.withDev(DevSettings.DEFAULTS.withFullLog(true))));
 		assertEquals(List.of("Log screens"), unused(Settings.DEFAULTS.withWaypoints(WaypointSettings.DEFAULTS.withLeap(true))));
-		assertEquals("Not used while Leap landing is off", setting("Leap arc").unused(Settings.DEFAULTS));
+		assertEquals("Not used while Leap landing is off", SettingsListTest.named("Leap arc").unused(Settings.DEFAULTS));
+	}
+
+	@Test
+	void christmasLookDrawsItsOwnHudBackground() {
+		LooksSettings on = LooksSettings.DEFAULTS.withLook(LooksSettings.Look.ON);
+		Setting boxes = SettingsListTest.named(BY_DATE);
+		assertEquals("Not used while the Christmas look is on", boxes.unused(Settings.DEFAULTS.withLooks(on)));
+		assertNull(boxes.unused(Settings.DEFAULTS.withLooks(on.withHud(false))));
+		assertNull(boxes.unused(Settings.DEFAULTS.withLooks(on.withLook(LooksSettings.Look.OFF))));
 	}
 
 	@Test
 	void ironmanDimsSellingGemsAndMetal() {
 		assertEquals(List.of("Sell to", "Bazaar tax", "Gem tier", "Gemstone Crystals", "Metal tier", "Keys", "Campfires", "Consumables",
 				"Leap arc", "Log screens"), unused(IRONMAN));
-		assertEquals("Not used while Ironman is on", setting("Gem tier").unused(IRONMAN));
-		assertNull(setting("Prices for old shafts").unused(IRONMAN), "ironman still picks saved or todays npc prices");
-		assertNull(setting("Ironman").unused(IRONMAN));
+		assertEquals("Not used while Ironman is on", SettingsListTest.named("Gem tier").unused(IRONMAN));
+		assertNull(SettingsListTest.named("Prices for old shafts").unused(IRONMAN), "ironman still picks saved or todays npc prices");
+		assertNull(SettingsListTest.named("Ironman").unused(IRONMAN));
 	}
 
 	@Test
@@ -59,7 +70,7 @@ class UnusedSettingsTest {
 		for (Show show : List.of(Show.CHAT, Show.OFF)) {
 			assertEquals(List.of("Leap arc", "Toast style", "Toast position", "Toast time", "Log screens"), unused(show(show)), show.name());
 		}
-		assertEquals("Not used while the toast is off", setting("Toast time").unused(show(Show.OFF)));
+		assertEquals("Not used while the toast is off", SettingsListTest.named("Toast time").unused(show(Show.OFF)));
 	}
 
 	private static final Map<String, ItemPrice> PRICES = Map.ofEntries(
@@ -136,10 +147,5 @@ class UnusedSettingsTest {
 
 	private static <T> List<Settings> choices(Choice<T> choice, Settings base) {
 		return choice.options().stream().map(o -> choice.set().apply(base, o.value())).toList();
-	}
-
-	private static Setting setting(String name) {
-		return SettingsList.CATEGORIES.stream().flatMap(c -> c.settings().stream()).filter(s -> s.name().equals(name)).findFirst()
-				.orElseThrow();
 	}
 }

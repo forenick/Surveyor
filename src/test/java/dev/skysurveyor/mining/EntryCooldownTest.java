@@ -53,8 +53,8 @@ class EntryCooldownTest {
 		assertEquals(5_000L, c.left(40_000));
 		assertEquals(30, MiningSettings.DEFAULTS.cooldownSeconds());
 		assertFalse(MiningSettings.DEFAULTS.isBlockEarlyEntry(), "block off by default");
-		assertEquals(30, new MiningSettings(null, null, null, null, null, null, null, null, null, 61, null).repaired().cooldownSeconds());
-		assertEquals(1, new MiningSettings(null, null, null, null, null, null, null, null, null, 1, null).repaired().cooldownSeconds());
+		assertEquals(30, MiningSettings.DEFAULTS.withCooldownSeconds(61).cooldownSeconds());
+		assertEquals(1, MiningSettings.DEFAULTS.withCooldownSeconds(1).cooldownSeconds());
 	}
 
 	@Test

@@ -1,0 +1,115 @@
+package dev.skysurveyor.gametest;
+
+import java.nio.file.Path;
+import java.util.List;
+
+import io.wispforest.owo.ui.component.TextBoxComponent;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+
+import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.debug.CrashPickup;
+import dev.skysurveyor.journal.JournalStats.SessionSummary;
+import dev.skysurveyor.screen.SurveyorScreen;
+import dev.skysurveyor.util.Guard;
+
+import static dev.skysurveyor.gametest.ShotKit.*;
+
+final class ReportShots {
+	static void crash(ClientGameTestContext context) {
+		setScale(context, 2);
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> Guard.run("shots test", () -> {
+			throw new IllegalStateException("test");
+		}));
+		context.waitTicks(10);
+		shot(context, "error-notice-chat");
+		Path file = Path.of("crash-reports", "crash-2026-12-04_10.00.00-client.txt");
+		context.runOnClient(mc -> Surveyor.lastCrash = new CrashPickup.Crash(file, true, "Ticking screen",
+				List.of("java.lang.IllegalStateException: boom", "at net.minecraft.client.Minecraft.tick(Minecraft.java:3)")));
+		openSettings(context, "Bug reports");
+		parkCursor(context);
+		shot(context, "settings-crash-scale2");
+		context.runOnClient(mc -> Surveyor.lastCrash = null);
+		context.setScreen(() -> null);
+	}
+
+	static void run(ClientGameTestContext context) {
+		context.runOnClient(mc -> mc.keyboardHandler.setClipboard(""));
+		for (int scale : SCALES) {
+			setScale(context, scale);
+			openSettings(context, "Bug reports");
+			clickButton(context, "Make a report");
+			context.waitTicks(40);
+			parkCursor(context);
+			shot(context, "report-scale" + scale);
+			if (scale == 2) {
+				clickLabel(context, "Wrong number");
+				click(context, first(TextBoxComponent.class), "report note");
+				context.getInput().typeChars("coins / h looks low");
+				clickLabel(context, "PC");
+				context.waitTicks(40);
+				parkCursor(context);
+				shot(context, "report-picked-scale2");
+				clickButton(context, "Close");
+				context.waitTicks(5);
+				parkCursor(context);
+				shot(context, "report-not-sent-scale2");
+			}
+			clickButton(context, "Copy text");
+			for (int i = 0; i < 100 && context.computeOnClient(mc -> mc.keyboardHandler.getClipboard()).isEmpty(); i++) context.waitTicks(2);
+			String copied = context.computeOnClient(mc -> mc.keyboardHandler.getClipboard());
+			if (!copied.contains("Surveyor")) throw new AssertionError("Copy text put no report on the clipboard");
+			context.waitTicks(20);
+			parkCursor(context);
+			shot(context, "report-copied-scale" + scale);
+			if (scale == 2) {
+				try {
+					java.nio.file.Path out = java.nio.file.Path.of("screenshots", "report.txt");
+					java.nio.file.Files.createDirectories(out.getParent());
+					java.nio.file.Files.writeString(out, copied);
+				} catch (java.io.IOException e) {
+					throw new AssertionError("Couldnt save the report", e);
+				}
+			}
+			context.runOnClient(mc -> mc.keyboardHandler.setClipboard(""));
+		}
+		setScale(context, 2);
+		context.setScreen(() -> null);
+	}
+
+	static void theirs(ClientGameTestContext context) {
+		String[] size = System.getProperty("skysurveyor.report").split("x");
+		context.getInput().resizeWindow(Integer.parseInt(size[0]), Integer.parseInt(size[1]));
+		setScale(context, Integer.getInteger("skysurveyor.report.scale", 2));
+		Surveyor.MONEY.refresh();
+		context.setScreen(SurveyorScreen::new);
+		context.waitTicks(20);
+		context.takeScreenshot("their-journal");
+		Long id = Long.getLong("skysurveyor.report.session");
+		SessionSummary picked = id == null ? null : context.computeOnClient(mc -> sessions().stream().filter(s -> s.id() == id).findFirst().orElse(null));
+		if (picked != null && has(context, label(clock(picked.start())))) {
+			click(context, label(clock(picked.start())), "their session");
+			context.waitTicks(10);
+			context.takeScreenshot("their-session");
+			maybeHover(context, label("Length"), "their-session-length-tip");
+		} else {
+			skip("their-session (not in the list)");
+		}
+		clickButton(context, "Stats");
+		context.waitTicks(10);
+		context.takeScreenshot("their-stats");
+		clickButton(context, "Calculator");
+		context.waitTicks(40);
+		context.takeScreenshot("their-guide");
+		clickButton(context, "Your numbers");
+		context.waitTicks(5);
+		context.takeScreenshot("their-numbers");
+		clickButton(context, "Past shafts");
+		context.waitTicks(5);
+		context.takeScreenshot("their-past");
+		clickButton(context, "Shafts");
+		openHudEditor(context);
+		context.takeScreenshot("their-hud-editor");
+		context.setScreen(() -> null);
+	}
+}

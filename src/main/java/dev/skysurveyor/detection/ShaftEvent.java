@@ -39,7 +39,7 @@ public sealed interface ShaftEvent {
 	record CorpseLooted(CorpseLoot loot) implements ShaftEvent {
 	}
 
-	// text unconfirmed
+	// the Resourceful perk, its message text is unconfirmed
 	record KeySaved() implements ShaftEvent {
 	}
 
@@ -52,6 +52,7 @@ public sealed interface ShaftEvent {
 	record CampfireUsed(int amount) implements ShaftEvent {
 	}
 
+	// spread blocks can proc without a message, so counting these comes out low
 	record Pristine(ItemCount gems) implements ShaftEvent {
 	}
 
@@ -87,5 +88,9 @@ public sealed interface ShaftEvent {
 	}
 
 	record PetOut(Pet pet) implements ShaftEvent {
+	}
+
+	// area from the tab list, zone from the scoreboard. zone is null until the scoreboard names one
+	record ZoneChanged(String area, String zone) implements ShaftEvent {
 	}
 }

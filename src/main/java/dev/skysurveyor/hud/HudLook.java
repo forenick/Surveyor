@@ -19,9 +19,16 @@ public interface HudLook {
 	record Drawn(Box box, HudRenderer.Bounds bounds, int width, int height) {
 	}
 
+	// left, top, right and bottom past the padding, null = the box keeps its own background
 	int[] room(Box box);
 
+	// boxes = all that show, only = draw just that one (editor), null = draw them all
 	void paint(GuiGraphicsExtractor graphics, List<Drawn> boxes, Drawn only, boolean moving);
+
+	// the fill of a box with a dark background
+	default int dark() {
+		return 0x80000000;
+	}
 
 	default int version() {
 		return 0;

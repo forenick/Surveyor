@@ -7,8 +7,8 @@ import io.wispforest.owo.ui.core.OwoUIGraphics;
 import io.wispforest.owo.ui.core.Size;
 import io.wispforest.owo.ui.core.Sizing;
 
-// owo has no offset getter
-final class KeptScroll extends ScrollContainer<FlowLayout> {
+// owo has no getter for the offset, and screens need it to keep their place over a rebuild
+public final class KeptScroll extends ScrollContainer<FlowLayout> {
 	static final int BAR = 2;
 	static final int GUTTER = BAR + 1;
 	private String tag;
@@ -17,10 +17,12 @@ final class KeptScroll extends ScrollContainer<FlowLayout> {
 	private int revealContext;
 	private int pinTop = -1;
 	private boolean laidOut;
+	private boolean makesRoom;
 
-	KeptScroll(Sizing horizontalSizing, Sizing verticalSizing, FlowLayout child) {
+	public KeptScroll(Sizing horizontalSizing, Sizing verticalSizing, FlowLayout child) {
 		super(ScrollDirection.VERTICAL, horizontalSizing, verticalSizing, child);
 		scrollbarThiccness(BAR);
+		// owo's own bar fades out, and then a cut off row looks like the end of the list
 		scrollbar((graphics, x, y, w, h, trackX, trackY, trackW, trackH, lastInteract, direction, active) -> {
 			if (active) graphics.fill(x, y, x + w, y + h, 0x80FFFFFF);
 		});
@@ -31,11 +33,17 @@ final class KeptScroll extends ScrollContainer<FlowLayout> {
 		child().padding(Insets.right(GUTTER));
 	}
 
-	double offset() {
+	// the bar gets room beside the text only when there's something to scroll
+	void makeRoomForBar() {
+		makesRoom = true;
+	}
+
+	public double offset() {
 		return scrollOffset;
 	}
 
-	void offset(double offset) {
+	public void offset(double offset) {
+		// before the first layout maxScroll is still 0, layout() clamps it then
 		scrollOffset = laidOut ? Math.clamp(offset, 0, maxScroll) : offset;
 		currentScrollPosition = scrollOffset;
 	}
@@ -63,6 +71,11 @@ final class KeptScroll extends ScrollContainer<FlowLayout> {
 	@Override
 	public void layout(Size space) {
 		super.layout(space);
+		if (makesRoom && maxScroll > 0) {
+			makesRoom = false;
+			child().padding(Insets.right(GUTTER + 1));
+			super.layout(space);
+		}
 		if (!laidOut) currentScrollPosition = scrollOffset;
 		laidOut = true;
 		if (revealTop >= 0) applyReveal();
@@ -93,6 +106,7 @@ final class KeptScroll extends ScrollContainer<FlowLayout> {
 
 	@Override
 	public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
+		// layout can run more than once before the first draw, so both hold until then
 		revealTop = -1;
 		pinTop = -1;
 		super.draw(graphics, mouseX, mouseY, partialTicks, delta);

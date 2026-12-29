@@ -54,6 +54,10 @@ public final class IconRules {
 		return name.replaceFirst("^Enchanted ", "").toLowerCase(Locale.ROOT).replace(' ', '_');
 	}
 
+	public boolean has(String name) {
+		return rules.stream().anyMatch(rule -> rule.matches(name));
+	}
+
 	public String itemId(String name) {
 		for (Rule rule : rules) {
 			if (rule.matches(name)) return rule.item();

@@ -12,6 +12,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ["26.2", "26.3"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -19,19 +23,19 @@ jobs:
           distribution: temurin
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v4
-      # recordings arent in git, replay tests skip
-      - run: ./gradlew build
+      # tests that need game logs skip here
+      - run: ./gradlew build -Pmc=${{ matrix.minecraft }}
       - uses: actions/upload-artifact@v4
         with:
-          name: jar
+          name: jar-${{ matrix.minecraft }}
           path: build/libs/*.jar
 
-  # tag vX.Y.Z = release w/ that changelog entry, vX.Y.Z-beta.N = pre-release
+  # a vX.Y.Z tag makes a release, vX.Y.Z-beta.N a pre-release
   release:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
-    # only job w/ write access. last 3 = attestation
+    # contents for the release, the rest for the attestation
     permissions:
       contents: write
       id-token: write
@@ -41,7 +45,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: jar
+          pattern: jar-*
+          merge-multiple: true
           path: build/libs
       - name: Release notes
         id: notes
@@ -50,18 +55,26 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           awk -v v="$version" '$0 ~ "^## " v " " {f=1; next} /^## /{f=0} f' CHANGELOG.md > notes.md
           test -s notes.md
-          printf '\nSHA-256: `%s`\n' "$(sha256sum "build/libs/skysurveyor-$version.jar" | cut -d' ' -f1)" >> notes.md
+          cd build/libs
+          printf '\nSHA-256:\n' >> ../../notes.md
+          for jar in "skysurveyor-$version.jar" "skysurveyor-$version+26.3.jar"; do
+            printf -- '- `%s`: `%s`\n' "$jar" "$(sha256sum "$jar" | cut -d' ' -f1)" >> ../../notes.md
+          done
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
           name: Surveyor ${{ steps.notes.outputs.version }}
           prerelease: ${{ contains(github.ref_name, '-') }}
           body_path: notes.md
-          # just the mod jar, not the sources one. fails if the tag doesnt match gradle.properties
-          files: build/libs/skysurveyor-${{ steps.notes.outputs.version }}.jar
+          # only the mod jars, fails when the tag and gradle.properties differ
+          files: |
+            build/libs/skysurveyor-${{ steps.notes.outputs.version }}.jar
+            build/libs/skysurveyor-${{ steps.notes.outputs.version }}+26.3.jar
           fail_on_unmatched_files: true
-      # after the release, a failed attestation never blocks one. check: gh attestation verify <jar> --repo forenick/Surveyor
+      # last, so a failed attestation can't block the release
       - name: Attest
         uses: actions/attest@v4
         with:
-          subject-path: build/libs/skysurveyor-${{ steps.notes.outputs.version }}.jar
+          subject-path: |
+            build/libs/skysurveyor-${{ steps.notes.outputs.version }}.jar
+            build/libs/skysurveyor-${{ steps.notes.outputs.version }}+26.3.jar

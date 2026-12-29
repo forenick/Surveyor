@@ -67,6 +67,7 @@ public final class MiningXp {
 		if (outsideXp > 0 && now - outsideSince >= FLUSH_MILLIS) flushOutside(now);
 	}
 
+	// the journal never saved this shaft, its XP still counts for the session
 	private void unsavedShaft(long now) {
 		if (shaftXp > 0) save(new XpGain(now, shaftSession, 0, shaftXp));
 		shaftXp = 0;

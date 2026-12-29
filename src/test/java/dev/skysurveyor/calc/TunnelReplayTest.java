@@ -13,13 +13,13 @@ import org.junit.jupiter.api.Test;
 import dev.skysurveyor.calc.Fiesta.State;
 import dev.skysurveyor.detection.RecordingReplay;
 import dev.skysurveyor.detection.RecordingReplay.Feed;
-import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.mining.MiningMeter;
 import dev.skysurveyor.util.Guard;
 
+import static dev.skysurveyor.calc.LearnerInputBuilder.input;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -42,8 +42,7 @@ class TunnelReplayTest {
 	}
 
 	private static TunnelNumbers numbers(List<JournalEntry> entries, List<MiningEntry> mining, State state) {
-		return TunnelNumbers.of(new Learner.Input(JournalStats.sessions(entries, mining, List.of()), e -> null, e -> 0.0, Map.of(), 0,
-				TextPatterns.defaults(), state, null, null, 0), GameData.defaults());
+		return TunnelNumbers.of(input(JournalStats.sessions(entries, mining, List.of())).outside(0.0).state(state).build(), GameData.defaults());
 	}
 
 	@Test

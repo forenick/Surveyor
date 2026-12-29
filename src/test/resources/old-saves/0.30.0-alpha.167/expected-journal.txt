@@ -1,0 +1,49 @@
+shafts 40
+sessions 11
+time 20635529
+powder 395027
+looted {Lapis=55, Umber=6}
+seen {Lapis=58, Umber=27, Tungsten=32}
+types {ONYX={1=2, 2=4, C=2}, PERI={1=3, 2=1, C=2}, AMBE={1=5}, UMBE={1=3}, JADE={1=3}, TOPA={1=2}, TUNG={1=2}, AMET={1=2}, AQUA={1=1, C=1}, OPAL={1=2}, CITR={2=1}, LITT={L=1}, TITA={1=1}, SAPP={1=1}, JASP={1=1}}
+average spawn 98308
+coins 312761343.6
+1796847336186 CITR_2 BYE powder=27084 corpses={Lapis=CorpseCount[looted=2, total=2], Umber=CorpseCount[looted=1, total=1]} gems=null coins=-1422843.5
+1796848093433 ONYX_2 UNKNOWN powder=5511 corpses={Lapis=CorpseCount[looted=1, total=2], Tungsten=CorpseCount[looted=0, total=2]} gems=null coins=379561.8
+1796850818342 PERI_2 BYE powder=6751 corpses={Lapis=CorpseCount[looted=1, total=1], Umber=CorpseCount[looted=0, total=1], Tungsten=CorpseCount[looted=0, total=2]} gems=null coins=689935.0
+1796852149338 UMBE_1 BYE powder=1050 corpses={Umber=CorpseCount[looted=0, total=4]} gems=null coins=290605.6
+1796852341797 ONYX_2 BYE powder=7268 corpses={Lapis=CorpseCount[looted=1, total=1], Umber=CorpseCount[looted=0, total=1], Tungsten=CorpseCount[looted=0, total=1]} gems=null coins=598130.0
+1796853251057 ONYX_2 BYE powder=7644 corpses={Lapis=CorpseCount[looted=1, total=1], Umber=CorpseCount[looted=0, total=1], Tungsten=CorpseCount[looted=0, total=1]} gems=null coins=431274.1
+1796915357804 JADE_1 BYE powder=6322 corpses={Lapis=CorpseCount[looted=1, total=1], Tungsten=CorpseCount[looted=0, total=2]} gems=null coins=182579.7
+1796915480380 TOPA_1 DEATH powder=21264 corpses={Lapis=CorpseCount[looted=2, total=2], Umber=CorpseCount[looted=1, total=1]} gems=GemYield[gem=Topaz, rough=199223, flawed=44505, fine=0, tailRough=6616, tailFlawed=1478] coins=17206155.5
+1796916320493 ONYX_2 DEATH powder=19275 corpses={Lapis=CorpseCount[looted=1, total=1], Umber=CorpseCount[looted=1, total=1]} gems=GemYield[gem=Onyx, rough=184625, flawed=40322, fine=0, tailRough=4180, tailFlawed=913] coins=19967306.9
+1796917185497 TUNG_1 BYE powder=5535 corpses={Lapis=CorpseCount[looted=1, total=1], Tungsten=CorpseCount[looted=0, total=2]} gems=null coins=422340.2
+1796917346384 LITT_L BYE powder=1000 corpses={Umber=CorpseCount[looted=0, total=1], Tungsten=CorpseCount[looted=0, total=1]} gems=null coins=0.0
+1796917386719 PERI_C DEATH powder=33207 corpses={Lapis=CorpseCount[looted=1, total=1], Umber=CorpseCount[looted=2, total=2]} gems=GemYield[gem=Peridot, rough=189738, flawed=42496, fine=0, tailRough=192, tailFlawed=43] coins=17424751.8
+1796921746655 AMET_1 BYE powder=1000 corpses={Tungsten=CorpseCount[looted=0, total=3]} gems=null coins=109057.1
+1796921885066 ONYX_C BYE powder=22950 corpses={Lapis=CorpseCount[looted=2, total=2], Umber=CorpseCount[looted=1, total=1]} gems=GemYield[gem=Onyx, rough=93161, flawed=21092, fine=0, tailRough=3821, tailFlawed=865] coins=9255559.0
+1797435373299 TITA_1 BYE powder=12234 corpses={Lapis=CorpseCount[looted=2, total=2], Umber=CorpseCount[looted=0, total=1]} gems=null coins=454201.5
+1797435477450 JADE_1 DEATH powder=5562 corpses={Lapis=CorpseCount[looted=1, total=1], Tungsten=CorpseCount[looted=0, total=1]} gems=GemYield[gem=Jade, rough=198856, flawed=37391, fine=0, tailRough=3648, tailFlawed=686] coins=17106744.9
+1797436339288 UMBE_1 BYE powder=9636 corpses={Lapis=CorpseCount[looted=2, total=2]} gems=null coins=104125.4
+1797436519471 AQUA_C DEATH powder=10256 corpses={Lapis=CorpseCount[looted=2, total=2], Tungsten=CorpseCount[looted=0, total=1]} gems=GemYield[gem=Aquamarine, rough=148917, flawed=30204, fine=0, tailRough=1523, tailFlawed=309] coins=16090376.5
+1797437399428 OPAL_1 BYE powder=15267 corpses={Lapis=CorpseCount[looted=3, total=3], Umber=CorpseCount[looted=0, total=1]} gems=null coins=495785.2
+1797437495700 PERI_1 DEATH powder=4198 corpses={Lapis=CorpseCount[looted=1, total=1], Umber=CorpseCount[looted=0, total=1]} gems=GemYield[gem=Peridot, rough=137606, flawed=26153, fine=0, tailRough=5409, tailFlawed=1028] coins=13680766.1
+1797525227620 SAPP_1 BYE powder=8411 corpses={Lapis=CorpseCount[looted=1, total=1], Tungsten=CorpseCount[looted=0, total=2]} gems=GemYield[gem=Sapphire, rough=144959, flawed=27334, fine=0, tailRough=3776, tailFlawed=712] coins=11572006.2
+1797525835941 AMBE_1 BYE powder=1000 corpses={Tungsten=CorpseCount[looted=0, total=2]} gems=null coins=71165.3
+1797525961209 JADE_1 DEATH powder=10844 corpses={Lapis=CorpseCount[looted=2, total=2], Tungsten=CorpseCount[looted=0, total=1]} gems=GemYield[gem=Jade, rough=230991, flawed=34197, fine=171, tailRough=6832, tailFlawed=1416] coins=19607274.7
+1797526801933 OPAL_1 BYE powder=5896 corpses={Lapis=CorpseCount[looted=1, total=1], Umber=CorpseCount[looted=0, total=3]} gems=null coins=118075.2
+1797526934578 ONYX_1 DEATH powder=10513 corpses={Lapis=CorpseCount[looted=2, total=2], Umber=CorpseCount[looted=0, total=1]} gems=GemYield[gem=Onyx, rough=192806, flawed=40963, fine=0, tailRough=1911, tailFlawed=406] coins=20189703.9
+1797617529538 PERI_C DEATH powder=10021 corpses={Lapis=CorpseCount[looted=2, total=2], Umber=CorpseCount[looted=0, total=1]} gems=GemYield[gem=Peridot, rough=202396, flawed=34334, fine=90, tailRough=3333, tailFlawed=684] coins=21167864.1
+1797618379813 TOPA_1 DEATH powder=14886 corpses={Lapis=CorpseCount[looted=3, total=3]} gems=GemYield[gem=Topaz, rough=182310, flawed=42208, fine=0, tailRough=752, tailFlawed=174] coins=19404866.2
+1797629404184 UMBE_1 BYE powder=5272 corpses={Lapis=CorpseCount[looted=1, total=2], Umber=CorpseCount[looted=0, total=1]} gems=null coins=26645.3
+1797629553579 TUNG_1 BYE powder=5519 corpses={Lapis=CorpseCount[looted=1, total=1], Tungsten=CorpseCount[looted=0, total=1]} gems=null coins=248299.4
+1797629705646 ONYX_1 DEATH powder=10761 corpses={Lapis=CorpseCount[looted=2, total=2], Tungsten=CorpseCount[looted=0, total=1]} gems=GemYield[gem=Onyx, rough=188146, flawed=1006, fine=474, tailRough=4969, tailFlawed=1028] coins=20063093.9
+1797630596798 AMBE_1 BYE powder=7510 corpses={Lapis=CorpseCount[looted=1, total=1], Tungsten=CorpseCount[looted=0, total=3]} gems=GemYield[gem=Amber, rough=84537, flawed=15562, fine=0, tailRough=0, tailFlawed=0] coins=7679353.3
+1797630988620 AMBE_1 BYE powder=12465 corpses={Lapis=CorpseCount[looted=2, total=2]} gems=null coins=3184386.0
+1797631125283 PERI_1 BYE powder=1000 corpses={Tungsten=CorpseCount[looted=0, total=2]} gems=null coins=35874.3
+1797631253671 AMBE_1 BYE powder=1000 corpses={Lapis=CorpseCount[looted=0, total=1], Umber=CorpseCount[looted=0, total=1], Tungsten=CorpseCount[looted=0, total=1]} gems=null coins=71754.7
+1797631325265 AMBE_1 BYE powder=15214 corpses={Lapis=CorpseCount[looted=2, total=2], Tungsten=CorpseCount[looted=0, total=1]} gems=GemYield[gem=Amber, rough=180708, flawed=36222, fine=0, tailRough=7593, tailFlawed=1522] coins=16943953.7
+1797717094243 AMET_1 BYE powder=5302 corpses={Lapis=CorpseCount[looted=1, total=1], Tungsten=CorpseCount[looted=0, total=1]} gems=null coins=140179.9
+1797717214033 PERI_1 DEATH powder=14595 corpses={Lapis=CorpseCount[looted=3, total=3], Tungsten=CorpseCount[looted=0, total=1]} gems=GemYield[gem=Peridot, rough=181027, flawed=34674, fine=68, tailRough=1931, tailFlawed=428] coins=20959861.1
+1797718074316 ONYX_C BYE powder=14616 corpses={Lapis=CorpseCount[looted=2, total=2], Umber=CorpseCount[looted=0, total=1]} gems=GemYield[gem=Onyx, rough=168933, flawed=0, fine=437, tailRough=6116, tailFlawed=1264] coins=18336260.2
+1797878060745 JASP_1 DEATH powder=4206 corpses={Lapis=CorpseCount[looted=1, total=1], Umber=CorpseCount[looted=0, total=1]} gems=GemYield[gem=Jasper, rough=129460, flawed=24963, fine=0, tailRough=301, tailFlawed=58] coins=13324459.5
+1797883159937 AQUA_1 WARP powder=12982 corpses={Lapis=CorpseCount[looted=3, total=3], Umber=CorpseCount[looted=0, total=1]} gems=GemYield[gem=Aquamarine, rough=49605, flawed=11287, fine=0, tailRough=0, tailFlawed=0] coins=6149853.7

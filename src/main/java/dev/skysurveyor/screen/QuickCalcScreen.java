@@ -7,7 +7,6 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -18,7 +17,6 @@ import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
@@ -38,7 +36,7 @@ import dev.skysurveyor.quick.QuickCalc.Answer;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
+public final class QuickCalcScreen extends OwoScreen {
 	private static final int CALC_WIDTH = 230;
 	private static final int LIST_WIDTH = 150;
 	private static final int MAX_HEIGHT = 230;
@@ -62,7 +60,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 	private FlowLayout listPart;
 	private FlowLayout listContent;
 	private FlowLayout pad;
-	private String afterEquals;
+	private String afterEquals; // the sum after =, an operator goes on from it and a number starts a new one
 	private ButtonComponent valuesButton;
 	private boolean narrow;
 	private int listInner;
@@ -87,16 +85,6 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 
 	public QuickCalcScreen() {
 		super(Component.literal("Quick calculator"));
-	}
-
-	@Override
-	protected OwoUIAdapter<FlowLayout> createAdapter() {
-		return OwoUIAdapter.create(this, UIContainers::verticalFlow);
-	}
-
-	@Override
-	public boolean isPauseScreen() {
-		return false;
 	}
 
 	@Override
@@ -158,7 +146,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 
 	private static FlowLayout panel(int width, int height) {
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.fixed(height));
-		panel.surface(ScreenParts.PANEL);
+		panel.surface(Parts.PANEL_ON_HUD);
 		panel.padding(Insets.of(6));
 		panel.gap(4);
 		return panel;
@@ -274,7 +262,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 						: new HoverFlow(Sizing.fill(100), Sizing.content(), HoverFlow.ROW);
 				row.gap(2);
 				row.padding(Insets.vertical(1));
-				String now = r.text() ? "" : "§8" + QuickValues.now(r.value(), data);
+				String now = r.text() ? "" : "§7" + QuickValues.now(r.value(), data);
 				LabelComponent nowLabel = QuickValues.row(row, font, (r.text() ? "§8" : "§f") + r.tag(), now, listInner);
 				tip(row, QuickValues.tip(r.value(), r.tag(), r.text()));
 				if (!r.text()) {
@@ -296,8 +284,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
+	protected void onTick() {
 		ticks++;
 		if (copied > 0 && --copied == 0) shownFor = null;
 		refresh();
@@ -311,7 +298,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 			calc = new QuickCalc(Surveyor.MONEY.allItemIds(), book);
 		}
 		HudData data = Surveyor.HUD.data();
-		// caxton cancels onValueChange, poll
+		// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
 		String typed = input.getValue();
 		boolean again = answer == null || calc != answerCalc || data != answerData || !typed.equals(answerTyped);
 		if (again) {
@@ -331,7 +318,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 		String query = search.getValue();
 		if (!query.equals(shownSearch)) fillList(query);
 		else if (ticks % NOW_TICKS == 0) {
-			nowLabels.forEach((label, value) -> label.text(Component.literal(QuickValues.clipNow(font, "§8" + QuickValues.now(value, data), listInner))));
+			nowLabels.forEach((label, value) -> label.text(Component.literal(QuickValues.clipNow(font, "§7" + QuickValues.now(value, data), listInner))));
 		}
 	}
 
@@ -382,6 +369,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 		}
 	}
 
+	// a list that's folded away keeps its own parents, so follow them up to the root
 	private boolean shown(UIComponent c) {
 		UIComponent p = c;
 		while (p.parent() != null) p = p.parent();
@@ -405,7 +393,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent key) {
+	protected boolean onKey(KeyEvent key) {
 		if (input != null && input.isFocused()) {
 			if (key.isConfirmation()) {
 				keep();
@@ -416,7 +404,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 				return true;
 			}
 		}
-		return super.keyPressed(key);
+		return super.onKey(key);
 	}
 
 	private void keep() {
@@ -442,12 +430,12 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	protected void onDraw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		if (focusInput && input != null) {
 			focusInput = false;
 			root.focusHandler().focus(input, UIComponent.FocusSource.MOUSE_CLICK);
 		}
-		super.extractRenderState(graphics, mouseX, mouseY, delta);
+		super.onDraw(graphics, mouseX, mouseY, delta);
 		List<FormattedCharSequence> lines = ScreenParts.pick(tips, mouseX, mouseY, this::shown);
 		if (lines != null) graphics.setTooltipForNextFrame(font, lines, ScreenParts.FIT, mouseX, mouseY, true);
 	}

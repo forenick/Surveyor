@@ -20,7 +20,7 @@ class DropListTest {
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 
 	private static DropList of(List<Line> shafts, List<Line> outside) {
-		return DropList.of(shafts, outside, false, PATTERNS);
+		return DropList.of(shafts, outside, List.of(), null, false, PATTERNS);
 	}
 
 	private static Row row(DropList list, String name) {
@@ -120,10 +120,9 @@ class DropListTest {
 	void linesSumAndWait() {
 		assertEquals(DropList.NONE, new DropList.Lines().list(false, PATTERNS), "nothing yet");
 		assertEquals(DropList.NO_PRICES, new DropList.Lines().shaft(null).outside(null).list(false, PATTERNS));
-		ShaftValue a = new ShaftValue(List.of(new Line(Part.MINED, "Flawless Jade Gemstone", 1, 100.0), new Line(Part.CORPSES, "Thing", 2, null),
-				new Line(Part.KEYS, "Umber Key", 1, -40.0)), List.of());
-		ShaftValue b = new ShaftValue(List.of(new Line(Part.MINED, "Flawless Jade Gemstone", 2, 200.0), new Line(Part.CORPSES, "Thing", 1, 5.0)),
-				List.of());
+		ShaftValue a = ShaftValues.of(new Line(Part.MINED, "Flawless Jade Gemstone", 1, 100.0), new Line(Part.CORPSES, "Thing", 2, null),
+				new Line(Part.KEYS, "Umber Key", 1, -40.0));
+		ShaftValue b = ShaftValues.of(new Line(Part.MINED, "Flawless Jade Gemstone", 2, 200.0), new Line(Part.CORPSES, "Thing", 1, 5.0));
 		DropList.Lines in = new DropList.Lines().shaft(a).shaft(null).outside(List.of(new Line(Part.MINED, "Fine Jade Gemstone", 8, 10.0)));
 		DropList.Lines all = in.plus(new DropList.Lines().shaft(b));
 		DropList plain = all.list(false, PATTERNS);
@@ -152,7 +151,7 @@ class DropListTest {
 		assertFalse(only.noPrices(), "no loot, nothing is missing");
 		assertEquals(-2_500_000, only.total(), 1e-9);
 
-		ShaftValue priced = new ShaftValue(List.of(new Line(Part.MINED, "Flawless Jade Gemstone", 1, 100.0)), List.of());
+		ShaftValue priced = ShaftValues.of(new Line(Part.MINED, "Flawless Jade Gemstone", 1, 100.0));
 		DropList.Lines both = new DropList.Lines().shaft(null).paid(flask, null).plus(new DropList.Lines().shaft(priced));
 		assertFalse(both.list(false, PATTERNS).noPrices());
 		assertFalse(both.summed().list(false, PATTERNS).noPrices());

@@ -20,6 +20,7 @@ public final class NotMined {
 	}
 
 	public static boolean of(JournalEntry entry) {
+		// older shafts can have a gem yield of all 0, the same as none
 		boolean gems = entry.gems() != null && entry.gems().fineEquivalent() > 0;
 		boolean metal = entry.metal() != null && entry.metal().raw() + entry.metal().enchanted() + entry.metal().refined() > 0;
 		return !gems && !metal;

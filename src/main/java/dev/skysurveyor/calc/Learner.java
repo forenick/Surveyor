@@ -52,58 +52,37 @@ public final class Learner {
 	static final int MIN_CORPSES = 5;
 	static final int MIN_LOOTS = 20;
 	static final int MIN_KEY_CORPSES = 20;
+	// display choices: from here a number is all yours, before that it's mixed with a start value or other states
 	private static final int FULL_SPAWN_GEM = 20;
 	private static final int FULL_EXTRA_CORPSE = 30;
 	private static final int FULL_LAPIS = 200;
 	private static final int FULL_GAPS = 10;
 	private static final int FULL_STATE_SHAFTS = 5;
+	// ends of the speed range closer than this get no ?, a display choice
+	private static final double OPEN_TICKS = 0.5;
 	private static final int FULL_STATE_SPAWNS = 10;
 	static final int MIN_SESSION_SPAWNS = 5;
-	static final long SKIPPED_MILLIS = 120_000;
+	public static final long SKIPPED_MILLIS = 120_000;
 	static final long MAX_CYCLE_MILLIS = 600_000;
+	// a guess: the mined time and the spawn timer normally differ by a few seconds
+	private static final long TIMER_SLACK_MILLIS = 60_000;
 	private static final Set<Part> OTHER_PARTS = EnumSet.of(Part.OTHER, Part.GLOSSY, Part.SCRAP, Part.FOSSIL);
 
 	private Learner() {
 	}
 
+	// sessions newest first, allTime null = only the range, state null = Fiesta unknown,
+	// minedShafts 0 = the mined shafts in the range
 	public record Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
 			Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
-			int minedShafts, String spawnGem, AverageSpawn averageSpawn, Set<Long> without) {
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
-				int minedShafts, String spawnGem, AverageSpawn averageSpawn) {
-			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, spawnGem, averageSpawn, Set.of());
-		}
-
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
-				int minedShafts, String spawnGem) {
-			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, spawnGem, AverageSpawn.AVERAGE);
-		}
-
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
-				int minedShafts) {
-			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, null);
-		}
-
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns) {
-			this(sessions, values, outside, typed, patchStart, patterns, null, null, null, 0);
-		}
-
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy) {
-			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, null, 0);
-		}
-
-		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime) {
-			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, 0);
-		}
-
+			int minedShafts, String spawnGem, AverageSpawn averageSpawn, Set<Long> without, boolean fractionalTicks) {
 		Input with(List<SessionSummary> sessions, List<JournalEntry> allTime, Set<Long> without) {
-			return new Input(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, spawnGem, averageSpawn, without);
+			return new Input(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, spawnGem, averageSpawn, without,
+					fractionalTicks);
+		}
+
+		GameData data() {
+			return GameData.of(fractionalTicks);
 		}
 
 		boolean teaches(JournalEntry shaft) {
@@ -115,7 +94,9 @@ public final class Learner {
 		}
 	}
 
-	private record Tracked(double value, int basis, String unit, double own, int covered, boolean cut, boolean older) {
+	// value can have a mix in it, own never does. covered = spawns of basis with tunnel coins,
+	// cut = outside the limits, only shown as left out
+	record Tracked(double value, int basis, String unit, double own, int covered, boolean cut, boolean older) {
 		Tracked(double value, int basis, String unit, double own) {
 			this(value, basis, unit, own, basis, false, false);
 		}
@@ -149,6 +130,7 @@ public final class Learner {
 			return new MinedShafts(window.stream().filter(counts).toList(), ever.stream().filter(counts).toList(), newest);
 		}
 
+		// filters first, then takes the newest: the other way round a Fiesta state could end up with one shaft
 		Picked pick(Predicate<JournalEntry> teaches) {
 			Picked picked = newestOf(teaches);
 			used.addAll(picked.shafts());
@@ -165,6 +147,7 @@ public final class Learner {
 			for (int i = ever.size() - 1; i >= 0 && found.size() < most; i--) {
 				if (teaches.test(ever.get(i))) found.add(ever.get(i));
 			}
+			// older shafts when the range has none, so a tracked number doesn't fall back to its starting value
 			return new Picked(found, newest <= 0 && !found.isEmpty());
 		}
 
@@ -273,11 +256,11 @@ public final class Learner {
 			put(tracked, NumberId.FREEZE, new Tracked(ColdModel.secondsUntil(ColdModel.FREEZE_COLD, prior.perCold()), prior.shafts(), "shafts"));
 		}
 		String picked = in.spawnGem() != null && data.gems().stream().anyMatch(g -> g.code().equals(in.spawnGem())) ? in.spawnGem() : null;
-		Portals portals = portals(entries, data);
-		String byPortals = portals.total() >= MIN_SHAFTS ? portals.most(data) : null;
+		Portals portals = Portals.of(entries, data);
+		String byPortals = portals.enough() ? portals.most(data) : null;
 		String guess = byPortals != null ? null : spawnGem(StatsRange.flat(in.sessions(), SessionSummary::mining), in.patterns(), data);
 		String spawnGem = picked != null ? picked : byPortals != null ? byPortals : guess != null ? guess : portals.most(data);
-		int[] own = spawnGem == null ? null : portals.byGem().get(spawnGem);
+		int[] own = portals.own(spawnGem, picked == null);
 		if (own != null) {
 			put(tracked, NumberId.SPAWN_GEM, mixed(NumberId.SPAWN_GEM, (double) own[1] / own[0], own[0], spawnRule(data), "portals", mixes));
 		} else if (guess != null && entries.size() >= MIN_SHAFTS && (picked == null || picked.equals(guess))) {
@@ -308,7 +291,8 @@ public final class Learner {
 		if (otherSpawn != null && out.get(NumberId.SPAWN).source() == Source.TRACKED) {
 			out.put(NumberId.SPAWN, out.get(NumberId.SPAWN).withDetail(new OtherSpawn(middle ? AverageSpawn.AVERAGE : AverageSpawn.MIDDLE, otherSpawn.value())));
 		}
-		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states, flasks)).withSpeed(speed);
+		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states, flasks)).withSpeed(speed)
+				.withSpawnShare(portals.shares(picked));
 		shafts.used().addAll(perState.used());
 		return new Learned(Layouts.learn(numbers, shafts, allTime, in.typed(), data), shafts.used());
 	}
@@ -341,6 +325,7 @@ public final class Learner {
 		for (State state : State.values()) {
 			Predicate<JournalEntry> here = entry -> entry.fiesta() != null && flasks.stateOf(entry) == state;
 			gemShafts.put(state, mined.only(here));
+			// a copy on purpose: each number collects its own used shafts
 			shafts.put(state, gemShafts.get(state).only(entry -> true));
 			put(gems, state, roughPerBlock(gemShafts.get(state)));
 			OtherDrops found = state == State.NONE ? null : fiestaOther(shafts.get(state), in.values());
@@ -420,6 +405,8 @@ public final class Learner {
 		}
 	}
 
+	// first one a state has: typed, its own mixed with the other states, the others scaled to it,
+	// shafts from before the Fiesta was saved, the starting value
 	private static Map<State, StateNum> resolveStates(NumberId id, int min, Map<State, Tracked> tracked, Tracked trackedPool, Map<String, Double> typed,
 			ToDoubleFunction<State> start, Scale scale) {
 		Map<State, Tracked> own = new EnumMap<>(State.class);
@@ -431,7 +418,8 @@ public final class Learner {
 		for (State state : State.values()) {
 			Tracked few = own.get(state);
 			Tracked mine = few != null && few.covered() >= min ? few : null;
-			Donor donor = mine != null && mine.covered() >= full(id) ? null : donor(id, state, mine != null ? 1 : min, own, typed, scale);
+			int missing = Math.max(1, min - (few == null ? 0 : few.covered()));
+			Donor donor = mine != null && mine.covered() >= full(id) ? null : donor(id, state, missing, own, typed, scale);
 			Double set = typed(typed, id, state);
 			if (set != null) {
 				Num num = num(set, Source.SET, mine);
@@ -524,6 +512,7 @@ public final class Learner {
 		MiningStats mining = entry.mining();
 		if (entry.gems() == null || Efficiency.record(mining) == null || mining.blocks() + mining.spread() <= 0) return false;
 		GameData.Gem gem = data.gemOfBlock(mining.block());
+		// entries without blockTicks are old ones that missed blocks and counted stone in their ticks
 		return mining.blockTicks() != null && gem != null && gem.code().equals(entry.shaftType());
 	}
 
@@ -621,7 +610,7 @@ public final class Learner {
 		return coinsPerSpawn(in, counts, in.outside());
 	}
 
-	private static Function<MiningEntry, Double> only(String item, Function<MiningEntry, Double> outside) {
+	static Function<MiningEntry, Double> only(String item, Function<MiningEntry, Double> outside) {
 		return entry -> {
 			Long count = entry.items().get(item);
 			return count == null ? null : outside.apply(new MiningEntry(entry.version(), entry.sessionId(), entry.at(), Map.of(item, count),
@@ -643,7 +632,7 @@ public final class Learner {
 		return found != null && found.covered() >= MIN_SPAWNS ? found : null;
 	}
 
-	private static Tracked anyCoinsPerSpawn(Input in, Predicate<JournalEntry> counts, Function<MiningEntry, Double> outside) {
+	static Tracked anyCoinsPerSpawn(Input in, Predicate<JournalEntry> counts, Function<MiningEntry, Double> outside) {
 		SpawnCoins found = spawnCoins(in, counts, outside);
 		if (found.covered() == 0) return null;
 		double value = found.coins() / found.spawns();
@@ -660,18 +649,41 @@ public final class Learner {
 			List<JournalEntry> shafts = session.entries().stream().sorted(Comparator.comparingLong(JournalEntry::enteredAt)).toList();
 			List<Tunnel> found = new ArrayList<>();
 			Set<JournalEntry> spoiled = Collections.newSetFromMap(new IdentityHashMap<>());
+			Map<JournalEntry, List<MiningEntry>> lines = new IdentityHashMap<>();
 			for (MiningEntry entry : session.mining()) {
 				JournalEntry shaft = shafts.stream().filter(entry::before).findFirst().orElse(null);
 				if (shaft == null) continue;
 				found.add(new Tunnel(entry, shaft, at));
+				lines.computeIfAbsent(shaft, s -> new ArrayList<>()).add(entry);
 				Double value = in.outside().apply(entry);
 				if (value != null && !Valid.atLeastZero(value)) spoiled.add(shaft);
 			}
+			lines.forEach((shaft, mined) -> {
+				if (Valid.timed(shaft) && !wholeSpawn(shaft, mined, in.patterns())) spoiled.add(shaft);
+			});
 			Predicate<JournalEntry> counted = shaft -> Valid.timed(shaft) && in.teaches(shaft) && !spoiled.contains(shaft);
 			shafts.stream().filter(counted).forEach(timed::add);
 			found.stream().filter(t -> counted.test(t.spawn())).forEach(tunnel::add);
 		}
 		return new Spawns(timed, tunnel);
+	}
+
+	private static boolean wholeSpawn(JournalEntry shaft, List<MiningEntry> lines, TextPatterns patterns) {
+		long mined = lines.stream().filter(line -> line.minedMillis() != null).mapToLong(MiningEntry::minedMillis).sum();
+		// mined longer than the timer ran: a portal before this one wasn't entered, which only restarts the timer
+		return !gemsMissing(lines, patterns) && mined <= shaft.searchMillis() + TIMER_SLACK_MILLIS;
+	}
+
+	// a full sack sends the gems to the stash without a message, so the blocks are there and the gems aren't
+	static boolean gemsMissing(List<MiningEntry> lines, TextPatterns patterns) {
+		int blocks = 0;
+		int withoutGems = 0;
+		for (MiningEntry line : lines) {
+			if (line.blocks() == null) continue;
+			blocks += line.blocks();
+			if (GemYield.fineByGem(line.items(), patterns).isEmpty()) withoutGems += line.blocks();
+		}
+		return withoutGems * 2 > blocks;
 	}
 
 	private static SpawnCoins spawnCoins(Input in, Predicate<JournalEntry> counts, Function<MiningEntry, Double> outside) {
@@ -681,7 +693,7 @@ public final class Learner {
 		int session = -1;
 		Set<JournalEntry> seen = Collections.newSetFromMap(new IdentityHashMap<>());
 		for (Tunnel tunnel : spawns.tunnel()) {
-			// same session can be drawn twice
+			// Unsure can draw a session twice, then its spawns count twice too
 			if (tunnel.session() != session) seen.clear();
 			session = tunnel.session();
 			if (!counts.test(tunnel.spawn())) continue;
@@ -701,6 +713,7 @@ public final class Learner {
 	}
 
 	private static Tracked roughPerBlock(MinedShafts mined) {
+		// with a full sack the rest goes to the stash without a message, so those shafts read too low
 		Tracked found = middle(mined, e -> e.sackFull() || !NumberId.FLAWED.validTracked(e.flawedShare()) ? null : roughPerBlock(e));
 		if (found != null) return found;
 		Tracked cut = middle(mined, Learner::roughPerBlock);
@@ -729,6 +742,8 @@ public final class Learner {
 	private record OtherDrops(Tracked tracked, FiestaDrops drops) {
 	}
 
+	// Glossy and Refined Minerals are rare and worth a lot, a median over 5 shafts is luck,
+	// so they are an average per block over every shaft of that state
 	private static OtherDrops fiestaOther(MinedShafts mined, Function<JournalEntry, ShaftValue> values) {
 		Function<JournalEntry, Double> rest = entry -> {
 			ShaftValue value = values.apply(entry);
@@ -807,7 +822,7 @@ public final class Learner {
 			if (value == null) continue;
 			for (ShaftValue.CorpseValue corpse : value.corpses()) {
 				if (!type.test(corpse.type()) || !Valid.atLeastZero(corpse.loot())) continue;
-				sum += corpse.loot();
+				sum += corpse.averageLoot();
 				count++;
 			}
 		}
@@ -830,31 +845,6 @@ public final class Learner {
 		return loots >= MIN_LOOTS ? new Tracked((double) bonus / loots, loots, "corpses") : null;
 	}
 
-	private record Portals(Map<String, int[]> byGem, int total) {
-		String most(GameData data) {
-			String best = null;
-			for (GameData.Gem gem : data.gems()) {
-				int[] counts = byGem.get(gem.code());
-				if (counts != null && (best == null || counts[0] > byGem.get(best)[0])) best = gem.code();
-			}
-			return best;
-		}
-	}
-
-	private static Portals portals(List<JournalEntry> entries, GameData data) {
-		Map<String, int[]> byGem = new HashMap<>();
-		int total = 0;
-		for (JournalEntry entry : entries) {
-			GameData.Gem gem = data.gemOfBlock(entry.spawnBlock());
-			if (gem == null) continue;
-			total++;
-			int[] counts = byGem.computeIfAbsent(gem.code(), code -> new int[2]);
-			counts[0]++;
-			if (gem.code().equals(entry.shaftType())) counts[1]++;
-		}
-		return new Portals(byGem, total);
-	}
-
 	static String spawnGem(List<MiningEntry> mining, TextPatterns patterns, GameData data) {
 		Map<String, Double> fine = new HashMap<>();
 		for (MiningEntry entry : mining) GemYield.fineByGem(entry.items(), patterns).forEach((gem, count) -> fine.merge(gem, count, Double::sum));
@@ -862,9 +852,12 @@ public final class Learner {
 				.map(e -> data.gemByName(e.getKey())).map(GameData.Gem::code).orElse(null);
 	}
 
-	static boolean corpseShaft(JournalEntry entry) {
+	static boolean showedCorpses(JournalEntry entry) {
 		String type = entry.shaftType();
-		return type != null && !type.equals("FAIR") && !type.equals("LITT");
+		// Vanguard shafts always have 1 corpse, and Littlefoot never had an extra one so far
+		if (type == null || type.equals("FAIR") || type.equals("LITT")) return false;
+		// every shaft has a corpse, none means you left before the tab list showed them
+		return !CorpseCounts.of(entry).isEmpty();
 	}
 
 	static int timedSpawns(Input in) {
@@ -877,11 +870,8 @@ public final class Learner {
 
 	static int coinSpawns(Input in, PerState fiesta) {
 		if (fiesta.now() == null) return spawnCoins(in, entry -> true, in.outside()).covered();
-		int most = spawnCoins(in, entry -> entry.fiesta() == null, in.outside()).covered();
-		for (State state : State.values()) {
-			most = Math.max(most, spawnCoins(in, entry -> entry.fiesta() != null && fiesta.flasks().stateOf(entry) == state, in.outside()).covered());
-		}
-		return most;
+		return Math.max(spawnCoins(in, entry -> entry.fiesta() == null, in.outside()).covered(),
+				spawnCoins(in, entry -> entry.fiesta() != null && fiesta.flasks().stateOf(entry) != null, in.outside()).covered());
 	}
 
 	private static void corpseRules(List<JournalEntry> entries, Map<NumberId, Tracked> tracked, GameData data, Map<NumberId, Mixed> mixes) {
@@ -890,7 +880,7 @@ public final class Learner {
 		int lapis = 0;
 		int corpses = 0;
 		for (JournalEntry entry : entries) {
-			if (!corpseShaft(entry)) continue;
+			if (!showedCorpses(entry)) continue;
 			shafts++;
 			if (entry.extraCorpses() > 0) extra++;
 			for (Map.Entry<String, CorpseCount> count : CorpseCounts.of(entry).entrySet()) {
@@ -913,7 +903,7 @@ public final class Learner {
 		List<TickRead> newest = shafts.window().stream().noneMatch(tracked) ? List.of() : shafts.pick(tracked).shafts().stream()
 				.sorted(Comparator.comparingLong(JournalEntry::enteredAt).reversed()).limit(Layouts.LAST_SHAFTS).map(read).toList();
 		List<TickRead> most = TickRead.most(newest);
-		Range now = TickRead.range(most, data);
+		SpeedRange now = TickRead.range(most, data);
 		Map<Integer, List<Double>> byStrength = new HashMap<>();
 		Map<Integer, List<Double>> cut = new HashMap<>();
 		Set<Integer> valid = new HashSet<>();
@@ -930,20 +920,20 @@ public final class Learner {
 		if (now != null) cut.keySet().removeAll(valid);
 		Map<Integer, Double> medians = new HashMap<>();
 		byStrength.forEach((strength, found) -> medians.put(strength, Stats.median(found)));
-		List<Range> own = new ArrayList<>();
+		List<SpeedRange> own = new ArrayList<>();
 		int basis = 0;
 		for (int strength : data.strengths()) {
 			Double set = typed.get(YourNumbers.ticksOf(strength).key());
 			List<Double> found = byStrength.get(strength);
 			if (set != null && Double.isFinite(set)) {
-				own.add(Range.of(strength, set, data));
+				own.add(SpeedRange.of(strength, set, data));
 				basis++;
 			} else if (found != null) {
-				own.add(Range.of(strength, medians.get(strength), data));
+				own.add(SpeedRange.of(strength, found, data));
 				basis += found.size();
 			}
 		}
-		Range range = Range.overlap(own);
+		SpeedRange range = SpeedRange.overlap(own);
 		if (range == null && now != null) {
 			range = now;
 			basis = most.size();
@@ -960,33 +950,36 @@ public final class Learner {
 					: resolve(id, mine, typed, data.ticks(strength, data.start("speed")));
 			out.put(id, num);
 			if (range == null || range.low() == range.high() || num.source() != Source.CALCULATED) continue;
-			int fast = data.ticks(strength, range.high());
-			int slow = data.ticks(strength, range.low() * (1 + 1e-9));
-			if (fast != slow) out.put(id, num.withDetail(new Open(fast, slow)));
+			double fast = data.ticks(strength, range.high());
+			// low itself isn't in the range, there the ticks already round one up
+			double slow = data.ticks(strength, range.low() * (1 + 1e-9));
+			if (slow - fast >= OPEN_TICKS) out.put(id, num.withDetail(new Open(fast, slow)));
 		}
 		out.put(NumberId.BOOST_TICKS, resolve(NumberId.BOOST_TICKS, boostTicks(shafts, patchStart, data), typed, data.start(NumberId.BOOST_TICKS.key())));
-		if (range == null) return new Speed(new Num(speed, Source.START, null, 0, null));
-		return new Speed(new Num(speed, Source.CALCULATED, null, basis, "shafts"), range.low(), range.high());
+		if (range == null) return new Speed(new Num(speed, Source.START, null, 0, null), data.fractionalTicks());
+		return new Speed(new Num(speed, Source.CALCULATED, null, basis, "shafts"), range.low(), range.high(), data.fractionalTicks());
 	}
 
 	private static Tracked boostTicks(MinedShafts shafts, long patchStart, GameData data) {
 		int strongest = data.strengths().getFirst();
 		return middle(shafts, entry -> {
 			GameData.Gem gem = data.gem(entry.shaftType());
-			Double ticks = entry.mining().boostTicks();
-			// real averages go under min_ticks
+			Double ticks = data.read(entry.mining()).boostTicks();
+			// no min_ticks check, measured averages in boost go under it
 			return entry.enteredAt() >= patchStart && gem != null && gem.strength() == strongest && ticks != null && ticks > 0 ? ticks : null;
 		});
 	}
 
-	private record TickRead(int strength, double ticks, Range range, boolean tracked) {
+	private record TickRead(int strength, double ticks, SpeedRange range, boolean tracked) {
 		static TickRead of(JournalEntry entry, long patchStart, GameData data) {
 			GameData.Gem gem = data.gem(entry.shaftType());
-			Double shown = entry.mining().shownTicks();
+			Double shown = data.read(entry.mining()).shownTicks();
 			if (entry.enteredAt() < patchStart || gem == null || !Valid.ticks(shown, data)) return null;
-			return new TickRead(gem.strength(), shown, Range.of(gem.strength(), shown, data), YourNumbers.ticksOf(gem.strength()).validTracked(shown));
+			return new TickRead(gem.strength(), shown, SpeedRange.of(gem.strength(), shown, data), YourNumbers.ticksOf(gem.strength()).validTracked(shown));
 		}
 
+		// the speed most shafts agree on, so one odd shaft can't set it. newest has a bit per shaft,
+		// newest first: on a tie the higher one has the newer shafts
 		static List<TickRead> most(List<TickRead> newestFirst) {
 			List<TickRead> best = List.of();
 			int bestNewest = 0;
@@ -1006,45 +999,15 @@ public final class Learner {
 			return best;
 		}
 
-		static Range range(List<TickRead> group, GameData data) {
+		static SpeedRange range(List<TickRead> group, GameData data) {
 			if (group.isEmpty()) return null;
 			Map<Integer, List<Double>> byStrength = new HashMap<>();
 			for (TickRead read : group) byStrength.computeIfAbsent(read.strength(), s -> new ArrayList<>()).add(read.ticks());
-			List<Range> ranges = new ArrayList<>();
-			byStrength.forEach((strength, ticks) -> ranges.add(Range.of(strength, Stats.median(ticks), data)));
-			double low = ranges.stream().mapToDouble(Range::low).max().orElseThrow();
-			double high = ranges.stream().mapToDouble(Range::high).min().orElseThrow();
-			return new Range(Math.min(low, high), high);
-		}
-	}
-
-	record Range(double low, double high) {
-		static Range of(int strength, double ticks, GameData data) {
-			double factor = strength * data.value("tick_factor");
-			double min = data.value("min_ticks");
-			double fewest = Math.max(min, Math.floor(ticks));
-			double most = Math.max(min, Math.ceil(ticks));
-			return new Range(factor / (most + 0.5), fewest <= min ? Double.POSITIVE_INFINITY : factor / (fewest - 0.5));
-		}
-
-		static Range overlap(List<Range> ranges) {
-			if (ranges.isEmpty()) return null;
-			double low = 0;
-			double high = Double.POSITIVE_INFINITY;
-			for (Range range : ranges) {
-				low = Math.max(low, range.low());
-				high = Math.min(high, range.high());
-			}
-			return low < high ? new Range(low, high) : null;
-		}
-
-		boolean touches(Range other) {
-			return other != null && low <= other.high() && other.low() <= high;
-		}
-
-		double middle(GameData data) {
-			double min = data.value("min_ticks");
-			return Double.isInfinite(high) ? low * (min + 0.5) / min : (low + high) / 2;
+			List<SpeedRange> ranges = new ArrayList<>();
+			byStrength.forEach((strength, ticks) -> ranges.add(SpeedRange.of(strength, ticks, data)));
+			double low = ranges.stream().mapToDouble(SpeedRange::low).max().orElseThrow();
+			double high = ranges.stream().mapToDouble(SpeedRange::high).min().orElseThrow();
+			return new SpeedRange(Math.min(low, high), high);
 		}
 	}
 
@@ -1069,6 +1032,7 @@ public final class Learner {
 		return bases(mined, data, unknownPet(perCorpse(new MinedShafts(mined, mined, 0), data), typed, data));
 	}
 
+	// tracked before typed: a typed golem is a what if, these shafts were mined with your real one
 	private static double unknownPet(Tracked perCorpse, Map<String, Double> typed, GameData data) {
 		if (perCorpse != null) return perCorpse.value();
 		return resolve(NumberId.PRISTINE_PER_CORPSE, null, typed, data.sharePerCorpse()).value();

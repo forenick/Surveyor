@@ -15,6 +15,7 @@ public final class SmallFile {
 	private SmallFile() {
 	}
 
+	// null = broken and could not be moved aside, then the caller must not save over it
 	public static <T> T read(Path file, Function<String, T> parse, T none, String what) {
 		if (!Files.isRegularFile(file)) return none;
 		try {
@@ -49,7 +50,7 @@ public final class SmallFile {
 			return null;
 		}
 		LOGGER.warn("Could not read all of {}, the original is kept as {}", file, backup);
-		// else every start copies it again
+		// saved right away, or every start makes another copy
 		write(file, again);
 		return read;
 	}

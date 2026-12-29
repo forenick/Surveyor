@@ -65,13 +65,13 @@ class ItemRulesTest {
 		assertTrue(rules.counts(Part.GLOSSY, null), "no key = its part");
 		assertEquals(ItemRules.NONE, rules.withSell("gem:jade", null).withCount("GLOSSY_GEMSTONE", null).with("part:mined", Rule.FOLLOW),
 				"back to follow = no rules");
-		assertNull(OldSaves.OLD_MONEY.withItemRules(ItemRules.NONE).itemRules(), "empty = none, like an old file");
-		assertEquals(OldSaves.OLD_MONEY, OldSaves.OLD_MONEY.withItemRules(ItemRules.NONE));
+		assertNull(PricedShafts.INSTA_SELL.withItemRules(ItemRules.NONE).itemRules(), "empty = none, like an old file");
+		assertEquals(PricedShafts.INSTA_SELL, PricedShafts.INSTA_SELL.withItemRules(ItemRules.NONE));
 	}
 
 	@Test
 	void keys() {
-		PriceRules rules = new PriceRules(id -> null, OldSaves.OLD_MONEY, IDS, PATTERNS);
+		PriceRules rules = new PriceRules(id -> null, PricedShafts.INSTA_SELL, IDS, PATTERNS);
 		assertEquals("gem:jade", rules.ruleKey("Rough Jade Gemstone"));
 		assertEquals("gem:jade", rules.ruleKey("Flawless Jade Gemstone"));
 		assertEquals("gem:jade", rules.ruleKey("Perfect Jade Gemstone"));
@@ -87,8 +87,8 @@ class ItemRulesTest {
 	@Test
 	void noRulesKeepEveryNumber() {
 		List<JournalEntry> entries = journal();
-		for (MoneySettings base : List.of(OldSaves.OLD_MONEY, OldSaves.OLD_MONEY.withSellPrice(SellPrice.SELL_OFFER),
-				OldSaves.OLD_MONEY.withSellPrice(SellPrice.BEST), OldSaves.OLD_MONEY.withIronman(true))) {
+		for (MoneySettings base : List.of(PricedShafts.INSTA_SELL, PricedShafts.INSTA_SELL.withSellPrice(SellPrice.SELL_OFFER),
+				PricedShafts.INSTA_SELL.withSellPrice(SellPrice.BEST), PricedShafts.INSTA_SELL.withIronman(true))) {
 			ItemRules same = ItemRules.NONE;
 			for (Part part : Part.values()) same = same.with(ItemRules.part(part), new Rule(Sell.of(base.sellPrice()), true));
 			for (JournalEntry entry : entries) {
@@ -101,12 +101,12 @@ class ItemRulesTest {
 	}
 
 	@Test
-	void pyr3() {
+	void anItemsOwnRuleBeatsItsPartsRule() {
 		JournalEntry entry = journal().stream().filter(e -> e.gems() != null && e.otherDrops() != null
 				&& e.otherDrops().containsKey("Enchanted Glacite") && e.prices() != null && e.prices().containsKey("ENCHANTED_GLACITE")).findFirst().orElseThrow();
-		MoneySettings settings = OldSaves.OLD_MONEY.withItemRules(rules(ItemRules.part(Part.MINED), new Rule(Sell.SELL_OFFER, null),
+		MoneySettings settings = PricedShafts.INSTA_SELL.withItemRules(rules(ItemRules.part(Part.MINED), new Rule(Sell.SELL_OFFER, null),
 				"ENCHANTED_GLACITE", new Rule(Sell.NPC, null)));
-		ShaftValue plain = value(entry, OldSaves.OLD_MONEY);
+		ShaftValue plain = value(entry, PricedShafts.INSTA_SELL);
 		ShaftValue value = value(entry, settings);
 		Map<String, ItemPrice> saved = entry.prices();
 
@@ -130,7 +130,7 @@ class ItemRulesTest {
 
 	@Test
 	void tombhead() {
-		MoneySettings ironman = OldSaves.OLD_MONEY.withIronman(true);
+		MoneySettings ironman = PricedShafts.INSTA_SELL.withIronman(true);
 		int priced = 0;
 		for (ItemRules off : List.of(rules("GLOSSY_GEMSTONE", new Rule(null, false)), rules(ItemRules.part(Part.GLOSSY), new Rule(null, false)))) {
 			for (JournalEntry entry : journal()) {
@@ -158,12 +158,12 @@ class ItemRulesTest {
 				&& e.loots().stream().anyMatch(l -> l.items().stream().anyMatch(i -> i.item().equals("Enchanted Umber")))).findFirst().orElseThrow();
 		ItemPrice umber = real.prices().get("ENCHANTED_UMBER");
 		JournalEntry entry = EntryBuilder.from(real).shaftId("UMBE_1").gems(null).metal(new MetalYield("Umber", 0, 100, 0)).build();
-		MoneySettings settings = OldSaves.OLD_MONEY.withItemRules(rules(ItemRules.metal("Umber"), new Rule(Sell.NPC, null)));
+		MoneySettings settings = PricedShafts.INSTA_SELL.withItemRules(rules(ItemRules.metal("Umber"), new Rule(Sell.NPC, null)));
 		ShaftValue value = value(entry, settings);
 		assertEquals(100 * umber.npcSell(), line(value, Part.MINED_METAL, "Enchanted Umber").coins(), 1e-6);
 		Line loot = line(value, Part.CORPSES, "Enchanted Umber");
 		assertEquals(loot.count() * umber.npcSell(), loot.coins(), 1e-6);
-		Line plain = line(value(entry, OldSaves.OLD_MONEY), Part.CORPSES, "Enchanted Umber");
+		Line plain = line(value(entry, PricedShafts.INSTA_SELL), Part.CORPSES, "Enchanted Umber");
 		assertEquals(plain.count() * umber.buyOrder() * TAX, plain.coins(), 1e-6);
 	}
 
@@ -171,8 +171,8 @@ class ItemRulesTest {
 	void notCountedCorpseLootLeavesCorpseValues() {
 		JournalEntry entry = journal().stream().filter(e -> e.prices() != null && e.prices().containsKey("ENCHANTED_UMBER") && e.loots().stream()
 				.anyMatch(l -> l.items().stream().anyMatch(i -> i.item().equals("Enchanted Umber")))).findFirst().orElseThrow();
-		ShaftValue all = value(entry, OldSaves.OLD_MONEY);
-		ShaftValue without = value(entry, OldSaves.OLD_MONEY.withItemRules(rules(ItemRules.metal("Umber"), new Rule(null, false))));
+		ShaftValue all = value(entry, PricedShafts.INSTA_SELL);
+		ShaftValue without = value(entry, PricedShafts.INSTA_SELL.withItemRules(rules(ItemRules.metal("Umber"), new Rule(null, false))));
 		double umber = line(all, Part.CORPSES, "Enchanted Umber").coins();
 		double corpses = all.corpses().stream().mapToDouble(ShaftValue.CorpseValue::loot).sum();
 		assertEquals(corpses - umber, without.corpses().stream().mapToDouble(ShaftValue.CorpseValue::loot).sum(), 1e-6);
@@ -186,7 +186,7 @@ class ItemRulesTest {
 		saved.put("GLOSSY_GEMSTONE", new ItemPrice(1_391_854.9, 1_459_581.0, null));
 		ItemPrice today = new ItemPrice(1_391_854.9, 1_459_581.0, null, 200_000.0);
 		JournalEntry entry = EntryBuilder.entry().otherDrops(Map.of(ShaftValue.GLOSSY, 3L)).prices(saved).build();
-		MoneySettings npc = OldSaves.OLD_MONEY.withItemRules(rules(ItemRules.part(Part.GLOSSY), new Rule(Sell.NPC, null)));
+		MoneySettings npc = PricedShafts.INSTA_SELL.withItemRules(rules(ItemRules.part(Part.GLOSSY), new Rule(Sell.NPC, null)));
 		ShaftValue value = new Valuation(id -> id.equals("GLOSSY_GEMSTONE") ? today : null, npc, IDS).value(entry);
 		assertEquals(600_000.0, line(value, Part.GLOSSY, ShaftValue.GLOSSY).coins(), 1e-6);
 		assertNull(line(new Valuation(id -> null, npc, IDS).value(entry), Part.GLOSSY, ShaftValue.GLOSSY).coins(), "no npc anywhere = no price");
@@ -194,12 +194,12 @@ class ItemRulesTest {
 
 	@Test
 	void snapshotIgnoresRules() {
-		MoneySettings off = OldSaves.OLD_MONEY.withItemRules(rules(ItemRules.part(Part.MINED), new Rule(Sell.NPC, false),
+		MoneySettings off = PricedShafts.INSTA_SELL.withItemRules(rules(ItemRules.part(Part.MINED), new Rule(Sell.NPC, false),
 				ItemRules.part(Part.CORPSES), new Rule(null, false), ItemRules.part(Part.OTHER), new Rule(null, false)));
 		List<JournalEntry> entries = journal();
 		for (JournalEntry entry : entries.subList(entries.size() - 20, entries.size())) {
 			Map<String, ItemPrice> prices = entry.prices();
-			assertEquals(ShaftValue.snapshot(entry, prices::get, OldSaves.OLD_MONEY, IDS, PATTERNS),
+			assertEquals(ShaftValue.snapshot(entry, prices::get, PricedShafts.INSTA_SELL, IDS, PATTERNS),
 					ShaftValue.snapshot(entry, prices::get, off, IDS, PATTERNS));
 		}
 	}
@@ -209,12 +209,12 @@ class ItemRulesTest {
 		JournalEntry entry = journal().stream().filter(e -> e.prices() != null && e.prices().containsKey("GLOSSY_GEMSTONE") && e.prices().containsKey("FLAWLESS_JADE_GEM"))
 				.findFirst().orElseThrow();
 		Map<String, ItemPrice> saved = entry.prices();
-		MoneySettings settings = OldSaves.OLD_MONEY.withItemRules(rules(ItemRules.part(Part.MINED), new Rule(Sell.SELL_OFFER, null),
+		MoneySettings settings = PricedShafts.INSTA_SELL.withItemRules(rules(ItemRules.part(Part.MINED), new Rule(Sell.SELL_OFFER, null),
 				"GLOSSY_GEMSTONE", new Rule(null, false)));
 		PriceRules rules = new PriceRules(saved::get, settings, IDS, PATTERNS);
 		assertEquals(saved.get("FLAWLESS_JADE_GEM").sellOffer() * TAX / GemYield.RECIPE, rules.gemPerFine(Part.MINED, "Jade"), 1e-6);
 		assertEquals(0.0, rules.sell(Part.GLOSSY, "GLOSSY_GEMSTONE"));
-		PriceRules plain = new PriceRules(saved::get, OldSaves.OLD_MONEY, IDS, PATTERNS);
+		PriceRules plain = new PriceRules(saved::get, PricedShafts.INSTA_SELL, IDS, PATTERNS);
 		assertEquals(saved.get("GLOSSY_GEMSTONE").buyOrder() * TAX, plain.sell(Part.GLOSSY, "GLOSSY_GEMSTONE"), 1e-6);
 		assertEquals(plain.sell("GLOSSY_GEMSTONE"), rules.sell("GLOSSY_GEMSTONE"), "costs ignore rules");
 	}
@@ -223,7 +223,7 @@ class ItemRulesTest {
 	void notCountedShowsGreyed() {
 		List<Line> lines = new ArrayList<>(List.of(new Line(Part.MINED, "Flawless Jade Gemstone", 2, 4_000_000.0),
 				Line.notCounted(Part.GLOSSY, ShaftValue.GLOSSY, 12)));
-		DropList list = DropList.of(lines, List.of(), true, PATTERNS);
+		DropList list = DropList.of(lines, List.of(), List.of(), null, true, PATTERNS);
 		assertEquals(1, list.items().size());
 		assertEquals(ShaftValue.GLOSSY, list.notCounted().getFirst().name());
 		assertEquals(12, list.notCounted().getFirst().count());
@@ -231,14 +231,14 @@ class ItemRulesTest {
 		assertEquals(0, list.unpriced());
 		assertTrue(list.sources().stream().noneMatch(s -> s.row().name().equals(Part.GLOSSY.displayName())));
 
-		ShaftValue value = new ShaftValue(lines, List.of());
-		MoneyStats stats = MoneyStats.of(List.of(EntryBuilder.entry().build()), e -> value, true);
+		ShaftValue value = new ShaftValue(lines, List.of(), null);
+		MoneyStats stats = MoneyStats.of(List.of(EntryBuilder.entry().build()), e -> value, List.of(), e -> null, true);
 		assertEquals(4_000_000.0, stats.coins());
 		assertFalse(stats.parts().containsKey(Part.GLOSSY));
 		List<String> hover = CoinBreakdown.detailed(stats, null, 0, false, null, 1_000);
 		assertTrue(hover.contains("§8Glossy Gemstone x12 not counted"), hover.toString());
 		assertTrue(CoinBreakdown.sources(stats, 1_000).stream().noneMatch(s -> s.name().equals(Part.GLOSSY.displayName())), "no stats bar");
-		List<String> session = CoinBreakdown.session(stats, null, 0, null, OldSaves.OLD_MONEY.withIronman(true), 1_000);
+		List<String> session = CoinBreakdown.session(stats, null, 0, null, PricedShafts.INSTA_SELL.withIronman(true), 1_000);
 		assertTrue(session.contains("§8Glossy Gemstone x12 not counted"), session.toString());
 		assertFalse(session.stream().anyMatch(l -> l.contains("without a price") || l.contains("no NPC price")));
 	}

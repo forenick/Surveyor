@@ -10,14 +10,16 @@ import dev.skysurveyor.money.Coins;
 
 public record Verdict(State state, double gain) {
 	public enum State {
-		MINE("§a"),
-		CLOSE("§e"),
-		SKIP("§c");
+		MINE("§a", "Mine"),
+		CLOSE("§e", "Your call"),
+		SKIP("§c", "Skip");
 
 		private final String colour;
+		private final String label;
 
-		State(String colour) {
+		State(String colour, String label) {
 			this.colour = colour;
+			this.label = label;
 		}
 
 		public static State of(double gain, double band) {
@@ -26,6 +28,10 @@ public record Verdict(State state, double gain) {
 
 		public String colour() {
 			return colour;
+		}
+
+		public String label() {
+			return label;
 		}
 	}
 
@@ -56,6 +62,11 @@ public record Verdict(State state, double gain) {
 		return WAITING + spawns + " and a shaft mined for " + minutes;
 	}
 
+	public static String line(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
+		Verdict verdict = of(guide, numbers, id, corpses);
+		return verdict != null ? verdict.text() : waiting(guide, numbers, id, corpses);
+	}
+
 	public static Double campfire(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, int placed) {
 		ShaftModel.Row row = row(guide, numbers, id, corpses);
 		if (row == null || row.perFine() == null || guide.campfireCost() == null) return null;
@@ -77,6 +88,7 @@ public record Verdict(State state, double gain) {
 
 	public static boolean leaving(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, int placed, boolean mining) {
 		Verdict verdict = of(guide, numbers, id, corpses);
+		// you leave a red shaft after its corpses, so looting one earns no Pristine there
 		return verdict != null && verdict.state() == State.SKIP && placed == 0 && !mining;
 	}
 
@@ -86,19 +98,12 @@ public record Verdict(State state, double gain) {
 		return key(guide, numbers, id, corpses, corpseType, left(guide, numbers, id, insideMillis, placed));
 	}
 
-	public static double left(ShaftModel.Guide guide, YourNumbers numbers, long insideMillis) {
-		return left(guide, numbers, insideMillis, 0);
-	}
-
-	public static double left(ShaftModel.Guide guide, YourNumbers numbers, long insideMillis, int placed) {
-		return left(guide, numbers, insideMillis, placed, Double.POSITIVE_INFINITY);
-	}
-
 	public static double left(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, long insideMillis, int placed) {
 		ShaftModel.Row row = guide == null || id == null || id.type() == null ? null : guide.row(id.type(), id.variant());
 		return left(guide, numbers, insideMillis, placed, row == null ? Double.POSITIVE_INFINITY : row.lapis().getFirst().route());
 	}
 
+	// share of the mining time without campfires, so over 1 is fine once one is placed
 	private static double left(ShaftModel.Guide guide, YourNumbers numbers, long insideMillis, int placed, double route) {
 		double setup = setup(guide, numbers);
 		double freezeMining = mining(guide, numbers);
@@ -125,10 +130,6 @@ public record Verdict(State state, double gain) {
 	private static final String WAITING = "§7Mine or skip: after ";
 
 	public String text() {
-		return switch (state) {
-			case MINE -> "§aMine: " + Coins.signed(gain) + OVER;
-			case CLOSE -> "§eYour call: " + Coins.signed(gain) + OVER;
-			case SKIP -> "§cSkip: " + Coins.signed(gain) + OVER;
-		};
+		return state.colour + state.label + ": " + Coins.signed(gain) + OVER;
 	}
 }

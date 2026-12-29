@@ -47,7 +47,7 @@ class GuideRunTest {
 	@Test
 	void goodNumbersPass() {
 		assertDoesNotThrow(() -> GuideRun.check(model(PLAYER), PLAYER));
-		YourNumbers route = PLAYER.withLayouts(Map.of("PERI_1", new YourNumbers.LayoutNum(new Num(0.55, Source.SET, null, 0, null), 0.5, 0, 0)));
+		YourNumbers route = PLAYER.withLayouts(Map.of("PERI_1", ShaftModelTest.layout(new Num(0.55, Source.SET, null, 0, null), 0.5)));
 		assertDoesNotThrow(() -> GuideRun.check(model(route), route));
 	}
 
@@ -73,13 +73,13 @@ class GuideRunTest {
 	}
 
 	private static GuideRun.Result run(Map<String, Double> typed, PriceRules rules) {
-		GuideRun.Setup setup = new GuideRun.Setup(typed, KeyLoot.PRISTINE_ONLY, StatsRange.ALL_TIME, 0, null, null, 0, 0, AverageSpawn.AVERAGE);
+		GuideRun.Setup setup = new GuideRun.Setup(typed, KeyLoot.PRISTINE_ONLY, StatsRange.ALL_TIME, 0, null, null, 0, 0, AverageSpawn.AVERAGE, LeftOut.NONE, false);
 		return GuideRun.run(List.of(), List.of(), List.of(), setup, e -> null, e -> null, rules);
 	}
 
 	@Test
 	void noVerdictAfterAFailedBuild() {
-		LiveGuide live = new LiveGuide(Runnable::run);
+		LiveGuide live = new LiveGuide(Runnable::run, null, null, null, () -> null);
 		try {
 			LiveGuide.Snapshot snapshot = new LiveGuide.Snapshot(null, 0, List.of(), List.of(), List.of(), null, null, SessionBook.NONE);
 			LiveGuide.Built good = new LiveGuide.Built(PLAYER, model(PLAYER), PastShafts.Check.NONE, Set.of(), GuideProgress.DONE, null, null, null,

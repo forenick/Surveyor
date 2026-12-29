@@ -7,11 +7,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
-import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.Shaft;
+import dev.skysurveyor.hud.LiveHud;
 import dev.skysurveyor.journal.Journal;
+import dev.skysurveyor.journal.JournalRun;
+import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.PriceBook;
+import dev.skysurveyor.recorder.ShaftRecorder;
 import dev.skysurveyor.screen.ScreenParts;
+import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.util.Guard;
 
 public final class DebugOverlay {
@@ -21,32 +26,46 @@ public final class DebugOverlay {
 	private static final int BACKGROUND = 0xA0000000;
 
 	private final EventLog log;
+	private final LiveSettings settings;
+	private final LiveTracker tracker;
+	private final JournalRun journal;
+	private final LiveMoney money;
+	private final LiveHud hud;
+	private final ShaftRecorder recorder;
+	private final String version;
 	private List<String> lines = List.of();
 	private int tick;
 
-	public DebugOverlay(EventLog log) {
+	public DebugOverlay(EventLog log, LiveSettings settings, LiveTracker tracker, JournalRun journal, LiveMoney money, LiveHud hud,
+			ShaftRecorder recorder, String version) {
 		this.log = log;
+		this.settings = settings;
+		this.tracker = tracker;
+		this.journal = journal;
+		this.money = money;
+		this.hud = hud;
+		this.recorder = recorder;
+		this.version = version;
 	}
 
 	public void onTick(Minecraft client) {
-		if (!Surveyor.SETTINGS.get().dev().isDebugOverlay()) {
+		if (!settings.get().dev().isDebugOverlay()) {
 			lines = List.of();
 			return;
 		}
 		if (++tick % REFRESH_TICKS != 0 && !lines.isEmpty()) return;
 		long now = System.currentTimeMillis();
-		Shaft shaft = Surveyor.TRACKER.currentShaft();
+		Shaft shaft = tracker.currentShaft();
 		String shaftText = shaft == null ? null : shaft.id() == null ? "unknown type" : shaft.id().id();
-		Journal.Session session = Surveyor.JOURNAL.activeSession(now);
+		Journal.Session session = journal.activeSession(now);
 		EventLog.Line last = log.last(EventLog.Kind.EVENT);
-		PriceBook book = Surveyor.MONEY.book();
-		String version = Surveyor.modVersion();
-		lines = DebugLines.of(new DebugLines.Values(version == null ? "dev" : version, Surveyor.TRACKER.inMiningArea(), shaftText,
+		PriceBook book = money.book();
+		lines = DebugLines.of(new DebugLines.Values(version == null ? "dev" : version, tracker.inMiningArea(), shaftText,
 				session == null ? null : session.id(), session == null ? null : session.shafts(),
-				session == null ? null : now - Surveyor.JOURNAL.lastActivity(), Surveyor.JOURNAL.spawnTimerMillis(now),
+				session == null ? null : now - journal.lastActivity(), journal.spawnTimerMillis(now),
 				last == null ? null : last.text(), last == null ? null : now - last.at(), log.unmatched(), Guard.errorCount(),
-				book.bazaarAt() <= 0 ? null : now - book.bazaarAt(), book.binsAt() <= 0 ? null : now - book.binsAt(), Surveyor.HUD.ping(now),
-				Surveyor.HUD.tps(now), LiveDebug.recording(Surveyor.RECORDER)));
+				book.bazaarAt() <= 0 ? null : now - book.bazaarAt(), book.binsAt() <= 0 ? null : now - book.binsAt(), hud.ping(now),
+				hud.tps(now), LiveDebug.recording(recorder)));
 	}
 
 	public void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {

@@ -66,15 +66,7 @@ public final class MathSheet {
 	public record Pick(String code, int layout, int lapis) {
 	}
 
-	public record Prices(String tier, String sell, UnaryOperator<String> tiers) {
-		public Prices(String tier, String sell) {
-			this(tier, sell, null);
-		}
-
-		public String tier(String gem) {
-			String own = tiers == null ? null : tiers.apply(gem);
-			return own == null ? tier : own;
-		}
+	public record Prices(UnaryOperator<String> tier, String sell) {
 	}
 
 	public record Moment(ShaftId id, List<Corpse> corpses, long insideMillis, List<ColdStep> steps, int placed, List<String> keys, boolean mining) {
@@ -108,7 +100,7 @@ public final class MathSheet {
 									t.append("       ").append(strip(row.cell())).append('\n');
 									continue;
 								}
-								t.append(String.format(Locale.ROOT, "   %2d  %-24s %13s  %6s  loop %s%s%n", row.number(), strip(row.cell()), row.rate(),
+								t.append(String.format(Locale.ROOT, "   %2d  %-24s %13s  %6s  loop %s%s\n", row.number(), strip(row.cell()), row.rate(),
 										row.often(), row.loop(), row.lowers() ? "  lowers it" : ""));
 							}
 						}
@@ -161,15 +153,6 @@ public final class MathSheet {
 		this.unsure = unsure;
 		this.now = now;
 		grey = verdicts == null || !n.own();
-	}
-
-	public static Sheet build(ShaftModel.Guide guide, YourNumbers numbers, GameData data, ShaftNames names, Pick pick, Prices prices) {
-		return build(guide, guide, numbers, data, names, pick, prices, null, null, null);
-	}
-
-	public static Sheet build(ShaftModel.Guide guide, ShaftModel.Guide verdicts, YourNumbers numbers, GameData data, ShaftNames names, Pick pick,
-			Prices prices, Moment moment, Double prior, Scope scope) {
-		return build(guide, verdicts, numbers, data, names, pick, prices, moment, prior, scope, Unsure.NONE, 0);
 	}
 
 	public static Sheet build(ShaftModel.Guide guide, ShaftModel.Guide verdicts, YourNumbers numbers, GameData data, ShaftNames names, Pick pick,
@@ -402,8 +385,8 @@ public final class MathSheet {
 		String faster = Format.percent(ColdModel.STEP_FASTER);
 		lines.add(Sum.info(Part.of("Seconds a cold"),
 				base + " × (1 + Cold Resistance ÷ 100) ÷ (1 + " + faster + " × steps of " + dur(ColdModel.STEP_SECONDS) + " inside)",
-				List.of(game(base, "Cold pace", "Game log 1, checked on 9 freezes"), Part.of(", "),
-						game(faster, "Cold speeds up", "Every " + plainNumber(ColdModel.STEP_SECONDS) + " s inside, game log 1")),
+				List.of(game(base, "Cold pace", "Measured in game, checked on 9 freezes"), Part.of(", "),
+						game(faster, "Cold speeds up", "Every " + plainNumber(ColdModel.STEP_SECONDS) + " s inside, measured in game")),
 				Part.of(""), 0));
 		lines.add(Sum.info(Part.of("Freeze at"), "", List.of(game(ColdModel.FREEZE_COLD + " cold", "Freeze", "The scoreboard shows 99, then you die")),
 				Part.of(""), 0));
@@ -412,7 +395,7 @@ public final class MathSheet {
 		double camp = n.get(NumberId.CAMPFIRE);
 		double second = ColdModel.campfireSeconds(freeze, 2) - ColdModel.campfireSeconds(freeze, 1);
 		lines.add(Sum.of(Part.of("Campfire adds"), ColdModel.CAMPFIRE_COLD + " more cold at the same pace",
-				List.of(game(String.valueOf(ColdModel.CAMPFIRE_COLD), "Campfire", "Research 05, less when you have less"),
+				List.of(game(String.valueOf(ColdModel.CAMPFIRE_COLD), "Campfire", "Measured in game, less when you have less"),
 						Part.of(" from " + clock(freeze))),
 				new Part(clock(camp), Mark.CALCULATED, List.of("§fCampfire adds", Mark.CALCULATED.line(), "§7A 2nd adds " + clock(second)), null, -1), camp, x -> ColdModel.campfireSeconds(x[0], 1), freeze));
 		return new Section("freeze", 0, "Freeze", "", Part.of(clock(freeze)), lines);
@@ -426,7 +409,7 @@ public final class MathSheet {
 		Num ticksNum = n.num(ticksId);
 		boolean ownTicks = ticksNum.source() == Source.TRACKED || ticksNum.source() == Source.SET;
 		double factor = data.value("tick_factor");
-		double minTicks = data.value("min_ticks");
+		String rounded = ", rounded" + (data.fractionalTicks() ? " down under .5" : "") + ", " + (int) data.value("min_ticks") + " at least";
 		double ticks = c.lr().ticks();
 		double boostTicks = c.lr().boostTicks();
 		String ticksName = "Ticks on " + gem.name();
@@ -445,7 +428,7 @@ public final class MathSheet {
 			List<String> tip = new ArrayList<>(List.of("§f" + ticksName, ticksNum.source().mark().line()));
 			if (open != null) tip.add("§7" + open.text() + ", your speed is " + speedRange(n.speed()));
 			tip.add("§7Until you mine one since the newest patch");
-			lines.add(Sum.of(Part.of(ticksName), "Strength × " + plainNumber(factor) + " ÷ Mining speed, rounded, " + (int) minTicks + " at least",
+			lines.add(Sum.of(Part.of(ticksName), "Strength × " + plainNumber(factor) + " ÷ Mining speed" + rounded,
 					List.of(Part.of(gem.strength() + " × "), game(Format.number((long) factor), "Tick factor", "Ticks = strength × " + plainNumber(factor) + " ÷ speed, 0.27.3 patch notes"),
 							Part.of(" ÷ " + Format.number(Math.round(speed.value())))),
 					new Part(ticks(ticks) + (open == null ? "" : " ?"), ticksNum.source().mark(), List.copyOf(tip), null, -1), ticks,
@@ -453,14 +436,14 @@ public final class MathSheet {
 			if (open != null) {
 				YourNumbers.Speed range = n.speed();
 				String top = Double.isInfinite(range.high()) ? " the faster you are, " : " at " + Format.number(Math.round(range.high())) + ", ";
-				lines.add(new Say(List.of(Part.of("§7" + open.text() + ": " + open.fast() + top + open.slow() + " at " + Format.number(Math.round(range.low()))
+				lines.add(new Say(List.of(Part.of("§7" + open.text() + ": " + ticks(open.fast()) + top + ticks(open.slow()) + " at " + Format.number(Math.round(range.low()))
 						+ ". Mine one " + YourNumbers.Open.gems(ticksId) + " shaft to know."))));
 			}
 		}
 		if (gem.strength() != strongest) {
-			lines.add(Sum.of(Part.of("Ticks in boost"), "Ticks in boost × Strength ÷ " + strongest + ", rounded, " + (int) minTicks + " at least",
+			lines.add(Sum.of(Part.of("Ticks in boost"), "Ticks in boost × Strength ÷ " + strongest + rounded,
 					List.of(num(NumberId.BOOST_TICKS, ticks(n.get(NumberId.BOOST_TICKS))), Part.of(" × " + gem.strength() + " ÷ " + strongest)),
-					new Part(ticks(boostTicks), Mark.CALCULATED, List.of("§fTicks in boost on " + gem.name(), Mark.CALCULATED.line()), null, -1), boostTicks, x -> Math.min(x[2], Math.max(minTicks, Math.floor(x[0] * x[1] / strongest + 0.5))), n.get(NumberId.BOOST_TICKS), gem.strength(), ticks));
+					new Part(ticks(boostTicks), Mark.CALCULATED, List.of("§fTicks in boost on " + gem.name(), Mark.CALCULATED.line()), null, -1), boostTicks, x -> Math.min(x[2], data.rounded(x[0] * x[1] / strongest)), n.get(NumberId.BOOST_TICKS), gem.strength(), ticks));
 		}
 		double boost = n.get(NumberId.BOOST);
 		Part boostTicksPart = gem.strength() == strongest ? num(NumberId.BOOST_TICKS, ticks(boostTicks)) : Part.of(ticks(boostTicks));
@@ -539,7 +522,7 @@ public final class MathSheet {
 		List<Part> fiestaParts = new ArrayList<>(List.of(Part.of(fiestaText)));
 		if (fiesta == Fiesta.State.COLE || fiesta == Fiesta.State.FLASK) {
 			fiestaParts.add(game(plainNumber(FiestaScale.fortune(fiesta, data)), fiesta == Fiesta.State.COLE ? "Cole's fortune" : "Fiesta Flask fortune",
-					"CW Mining_Fiesta, Fiesta_Flask"));
+					"Wiki, Mining Fiesta and Fiesta Flask"));
 		}
 		lines.add(Sum.info(Part.of("Mining Fiesta"), "", fiestaParts, Part.of(""), 0));
 		Part gpbPart = num(NumberId.GEMS_PER_BLOCK, whole(c.gpb()));
@@ -562,8 +545,7 @@ public final class MathSheet {
 				Part.of(one(s.fine())), s.fine(), x -> x[0] * x[1] * (1 + (x[3] - 1) * x[2]) / (x[3] * x[3]), c.blocks(), c.gpb(), c.flawed(), perTier));
 		double perFine = c.row().perFine();
 		String gemName = c.row().gem().name();
-		boolean flawless = prices.tier(gemName).equals("Flawless");
-		if (flawless) {
+		if (prices.tier().apply(gemName).equals("Flawless")) {
 			lines.add(Sum.of(Part.of("Price"), "Flawless " + prices.sell() + " ÷ " + Math.round(perTier),
 					List.of(price(coins(perFine * perTier), "Flawless " + gemName + " Gemstone"), Part.of(" ÷ " + Math.round(perTier))),
 					Part.of(coins(perFine) + " a Fine"), perFine, x -> x[0] / x[1], perFine * perTier, perTier));
@@ -654,7 +636,7 @@ public final class MathSheet {
 		int base = (int) data.value("corpses_base");
 		double[] corpses = {(1 - third) * (1 - extra), third * (1 - extra) + (1 - third) * extra, third * extra};
 		lines.add(Sum.of(Part.of("Corpses"), base + ", a 3rd half the time, Extra corpse chance adds 1",
-				List.of(game(String.valueOf(base), "Corpses", "Research 11"), Part.of(", "), game(Format.percent(third), "Third corpse", "Wiki, fits your journal"),
+				List.of(game(String.valueOf(base), "Corpses", "Measured in game"), Part.of(", "), game(Format.percent(third), "Third corpse", "Wiki, fits your journal"),
 						Part.of(", "), num(NumberId.EXTRA_CORPSE, Format.percent(extra))),
 				Part.of(base + ": " + Format.percent(corpses[0]) + "  " + (base + 1) + ": " + Format.percent(corpses[1]) + "  " + (base + 2) + ": "
 						+ Format.percent(corpses[2])), corpses[0], x -> (1 - x[0]) * (1 - x[1]), third, extra));
@@ -678,24 +660,23 @@ public final class MathSheet {
 		double types = data.value("shaft_types");
 		if (spawnGem == null) {
 			lines.add(Sum.of(Part.of("Shaft type"), "1 ÷ shaft types", List.of(Part.of("1 ÷ "), game(Format.number(Math.round(types)), "Shaft types",
-					"CW Glacite_Mineshafts")), Part.of(pct(type, 2)), type, x -> 1 / x[0], types));
-		} else if (spawnGem.equals(gem.code()) && n.num(NumberId.SPAWN_GEM).source() == Source.START) {
+					"Wiki, Glacite Mineshafts")), Part.of(pct(type, 2)), type, x -> 1 / x[0], types));
+		} else if (n.spawnShare(gem.code()) == 1 && n.num(NumberId.SPAWN_GEM).source() == Source.START) {
 			double weight = data.value("type_weight");
 			double last = data.value("last_block_weight");
 			lines.add(Sum.of(Part.of("Shaft type"), "your spawn gem, last block rule: (weight + last block) ÷ (types × weight + last block)",
-					List.of(Part.of("("), game(plainNumber(weight), "Weight per type", "CW Glacite_Mineshafts"), Part.of(" + "),
-							game(plainNumber(last), "Last block weight", "CW Glacite_Mineshafts, unconfirmed"), Part.of(") ÷ ("),
-							game(Format.number(Math.round(types)), "Shaft types", "CW Glacite_Mineshafts"), Part.of(" × " + plainNumber(weight) + " + "
+					List.of(Part.of("("), game(plainNumber(weight), "Weight per type", "Wiki, Glacite Mineshafts"), Part.of(" + "),
+							game(plainNumber(last), "Last block weight", "Wiki, Glacite Mineshafts, unconfirmed"), Part.of(") ÷ ("),
+							game(Format.number(Math.round(types)), "Shaft types", "Wiki, Glacite Mineshafts"), Part.of(" × " + plainNumber(weight) + " + "
 									+ plainNumber(last) + ")")),
 					Part.of(pct(type, 2)), type, x -> (x[0] + x[1]) / (x[2] * x[0] + x[1]), weight, last, types));
-		} else if (spawnGem.equals(gem.code())) {
-			lines.add(Sum.of(Part.of("Shaft type"), "your spawn gem", List.of(num(NumberId.SPAWN_GEM, Format.percent(n.get(NumberId.SPAWN_GEM)))),
-					Part.of(pct(type, 2)), type, x -> x[0], n.get(NumberId.SPAWN_GEM)));
 		} else {
-			lines.add(Sum.of(Part.of("Shaft type"), "(100% − spawn gem share) ÷ " + Math.round(types - 1),
-					List.of(Part.of("(100% − "), num(NumberId.SPAWN_GEM, Format.percent(n.get(NumberId.SPAWN_GEM))), Part.of(") ÷ "),
-							game(Format.number(Math.round(types - 1)), "Shaft types", Math.round(types) + ", the rest share it, CW Glacite_Mineshafts")),
-					Part.of(pct(type, 2)), type, x -> (1 - x[0]) / (x[1] - 1), n.get(NumberId.SPAWN_GEM), types));
+			double last = n.spawnShare(gem.code());
+			Part own = num(NumberId.SPAWN_GEM, Format.percent(n.get(NumberId.SPAWN_GEM)));
+			lines.add(Sum.of(Part.of("Shaft type"), "portals on this gem × spawn gem + the rest × (100% − spawn gem) ÷ " + Math.round(types - 1),
+					List.of(Part.of(pct(last, 1) + " × "), own, Part.of(" + " + pct(1 - last, 1) + " × (100% − "), own, Part.of(") ÷ "),
+							game(Format.number(Math.round(types - 1)), "Shaft types", Math.round(types) + ", the rest share it. Wiki, Glacite Mineshafts")),
+					Part.of(pct(type, 2)), type, x -> x[0] * x[1] + (1 - x[0]) * (1 - x[1]) / (x[2] - 1), last, n.get(NumberId.SPAWN_GEM), types));
 		}
 		boolean multi = c.layouts().size() > 1;
 		if (multi) {
@@ -809,7 +790,7 @@ public final class MathSheet {
 			} else {
 				lines.add(Sum.of(Part.of("Pace"), "your usual pace, no steps yet", List.of(usualPart(usual)), Part.of(two(pace) + "s a cold"), pace, x -> x[0], fit.prior()));
 			}
-			lines.add(new Say(List.of(Part.of("§7The last " + FreezeClock.WINDOW + " steps count, steps under " + plainNumber(FreezeClock.TOO_FAST)
+			lines.add(new Say(List.of(Part.of("§7The last " + FreezeClock.WINDOW + fit.counted() + " count, steps under " + plainNumber(FreezeClock.TOO_FAST)
 					+ " or over " + plainNumber(FreezeClock.TOO_SLOW) + " times the middle one left out (mob hits, campfires): " + fit.kept() + " of "
 					+ fit.gaps() + " kept."))));
 			ColdStep last = m.steps().isEmpty() ? new ColdStep(0, 0) : m.steps().getLast();
@@ -952,7 +933,7 @@ public final class MathSheet {
 		mixLine(lines, NumberId.BACK_MINED, "exit of a mined shaft to next entry, minus the spawn, middle", range, "the starting value");
 		lines.add(new Say(List.of(Part.of("§7Both leave out gaps with a saved break and gaps over " + Learner.MAX_CYCLE_MILLIS / 60_000
 				+ " minutes. A skip is under " + Learner.SKIPPED_MILLIS / 60_000 + " minutes inside."))));
-		stateLine(lines, NumberId.COINS_PER_SPAWN, "coins mined outside shafts ÷ spawns, from " + Learner.MIN_SPAWNS + state, range);
+		stateLine(lines, NumberId.COINS_PER_SPAWN, "coins mined outside shafts ÷ spawns, from " + Learner.MIN_SPAWNS, range);
 		yourLine(lines, NumberId.EFFICIENCY, "blocks against nonstop mining, from the 1st gem block, middle", mined);
 		yourLine(lines, NumberId.STEP_CLOSE, "× one player's measured time per close step, for the route's efficiency", "");
 		yourLine(lines, NumberId.STEP_MOVES, "× one player's measured time per move", "");
@@ -989,7 +970,7 @@ public final class MathSheet {
 		yourLine(lines, NumberId.FREEZE, "cold pace of the shafts you froze in or left at " + FreezeClock.MIN_EXIT_COLD + " cold or more, " + ColdModel.CAMPFIRE_COLD
 				+ " more cold per full campfire, middle", freezes);
 		yourLine(lines, NumberId.CAMPFIRE, ColdModel.CAMPFIRE_COLD + " more cold at your Freeze after pace", "Freeze after");
-		mixLine(lines, NumberId.SPAWN_GEM, "your spawn gem's share of the shafts its portals gave", range, "the last block rule");
+		mixLine(lines, NumberId.SPAWN_GEM, "portals that gave the gem you mined last", range, "the last block rule");
 		mixLine(lines, NumberId.EXTRA_CORPSE, "shafts with an extra corpse", every, "the starting value");
 		mixLine(lines, NumberId.LAPIS_SHARE, "Lapis ÷ corpses, Vanguard out", every, "the starting value");
 		yourLine(lines, NumberId.EXTRA_ROLL, "corpses with a bonus drop, from " + Learner.MIN_LOOTS, every);
@@ -1106,7 +1087,7 @@ public final class MathSheet {
 		if (range.low() < range.high()) tip.add("§7Between " + speedRange(range));
 		tip.add("§7From your ticks since the newest patch");
 		return Sum.of(Part.of("Mining speed"), "middle of the speeds all your ticks allow, T on strength S: S × " + factor + " ÷ (T + 0.5) to S × " + factor
-				+ " ÷ (T − 0.5), no top at " + (int) min, numbers, new Part(text, speed.source().mark(), List.copyOf(tip), null, -1),
+				+ " ÷ (T − 0.5)" + (data.fractionalTicks() ? ", ± " + SpeedRange.EXACT_NOISE + " when T isn't whole" : "") + ", no top at " + (int) min, numbers, new Part(text, speed.source().mark(), List.copyOf(tip), null, -1),
 				speed.value(), x -> Double.isInfinite(x[1]) ? x[0] * (x[2] + 0.5) / x[2] : (x[0] + x[1]) / 2, range.low(), range.high(), min);
 	}
 

@@ -1,5 +1,6 @@
 package dev.skysurveyor.looks;
 
+// w and h are on screen, bw and bh before the box's own scale
 public final class El {
 	public enum Kind {
 		HUD, BOARD
@@ -16,7 +17,6 @@ public final class El {
 	final int h;
 	final int bw;
 	final int bh;
-	final boolean ground;
 	final int header;
 
 	int seed;
@@ -27,7 +27,7 @@ public final class El {
 	Link aboveScreen;
 	Integer[] surfY;
 
-	public El(String id, Kind kind, int x, int y, int w, int h, int bw, int bh, boolean ground, int header) {
+	public El(String id, Kind kind, int x, int y, int w, int h, int bw, int bh, int header) {
 		this.id = id;
 		this.kind = kind;
 		this.x = x;
@@ -36,7 +36,6 @@ public final class El {
 		this.h = h;
 		this.bw = bw;
 		this.bh = bh;
-		this.ground = ground;
 		this.header = header;
 	}
 

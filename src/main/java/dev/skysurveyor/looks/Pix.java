@@ -1,13 +1,7 @@
 package dev.skysurveyor.looks;
 
 final class Pix {
-	private static final int[] BAYER = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
-
 	private Pix() {
-	}
-
-	static double bayer(int x, int y) {
-		return (BAYER[Math.floorMod(y, 4) * 4 + Math.floorMod(x, 4)] + 0.5) / 16;
 	}
 
 	static double hash(int n) {
@@ -21,10 +15,6 @@ final class Pix {
 
 	static double h2(int x, int y, int s) {
 		return hash((x * 73856093) ^ (y * 19349663) ^ (s * 83492791));
-	}
-
-	static double q(double v, int levels, int x, int y) {
-		return Math.max(0, Math.floor(v * levels + bayer(x, y) * 0.999)) / levels;
 	}
 
 	static int strHash(String s) {

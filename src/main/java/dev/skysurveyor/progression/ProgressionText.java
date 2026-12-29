@@ -78,12 +78,9 @@ public final class ProgressionText {
 		return coins == null ? NONE : GOLD + (coins == 0 ? "Free" : price(coins));
 	}
 
+	// under 50 coins the text says 0.0k, and that is no loss
 	public static String gain(double coins) {
-		return (coins < 0 ? LOSS + "-" : GAIN + "+") + two(coins);
-	}
-
-	public static String perMillion(Valued v) {
-		return v.perMillion() == null || v.gain() <= 0 ? NONE : GAIN + "+" + two(v.perMillion());
+		return (coins <= -50 ? LOSS + "-" : GAIN + "+") + two(coins);
 	}
 
 	public static String payback(Valued v) {
@@ -169,11 +166,6 @@ public final class ProgressionText {
 			out.add(new Extra(Upgrades.name(key), x, from));
 		});
 		return out;
-	}
-
-	public static String rarity(String tier) {
-		String c = tier == null ? null : RARITY.get(tier);
-		return c == null ? "§f" : c;
 	}
 
 	public static String chipColour(ProgressionList.Chip chip) {

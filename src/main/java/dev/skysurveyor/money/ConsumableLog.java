@@ -7,6 +7,7 @@ import java.util.function.Predicate;
 
 import dev.skysurveyor.effects.Consumable;
 
+// used before a session runs: charged to the next one, if the effect is still on when it starts
 public final class ConsumableLog {
 	private final List<ConsumableUse> waiting = new ArrayList<>();
 

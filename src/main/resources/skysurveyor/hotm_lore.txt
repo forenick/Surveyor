@@ -1,0 +1,196 @@
+# = perk @ the only level this text was seen at, for abilities the Core's < what it requires
+# {a b} is a + b per level
+= Mining Speed
+§7Grants §6+{0 20} Mining Speed§7.
+= Mining Speed Boost @ 10 < Precision Mining
+§6Pickaxe Ability: Mining Speed Boost
+§7Grants §6+250% §6Mining Speed §7for
+§a15s§7.
+§8Cooldown: §a120s
+= Precision Mining < Mining Fortune
+§7When Mining §6Ores§7 or §8Dwarven Metals§7,
+§7a particle target appears on the
+§7block that increases your §6Mining
+§6Speed §7by §a30% §7when aiming at it.
+= Mining Fortune < Mining Speed
+§7Grants §6+{0 2} Mining Fortune§7.
+= Titanium Insanium < Mining Fortune
+§7When mining §2Mithril Ore§7, you have a
+§a{2 0.1}% §7chance to convert the block
+§7into §fTitanium Ore§7.
+= Pickobulus @ 10 < Titanium Insanium
+§6Pickaxe Ability: Pickobulus
+§7Throw your pickaxe to create an
+§7explosion mining all ores in a §a3 §7block
+§7radius.
+§8Cooldown: §a60s
+= Luck of the Cave @ 1 < Mining Speed Boost
+§7Increases the chance for you to
+§7trigger rare occurrences in the §7
+§2Dwarven Mines §7by §a6%§7.
+
+§7Rare occurrences include:
+§7 • §6Golden Goblins
+§7 • §5Fallen Stars
+§7 • §6Powder Ghasts
+= Efficient Miner < Mining Fortune
+§7Grants §e+{0 3} Mining Spread§7.
+= Quick Forge @ 1 < Pickobulus
+§7Decreases the time it takes to forge
+§7by §a10.5%§7.
+= Sky Mall < Old-School
+§7Every SkyBlock day, you receive a
+§7random buff while on any §6Mining
+§6Island§7.
+
+§7Possible Buffs
+§8 ■ §7Gain §6+100 Mining Speed§7.
+§8 ■ §7Gain §6+50 Mining Fortune§7.
+§8 ■ §7Gain §a+15% §7more Powder while mining.
+§8 ■ §a-20%§7 Pickaxe Ability cooldowns.
+§8 ■ §a10x §7chance to find Golden and
+§r    §7Diamond Goblins.
+§8 ■ §7Gain §a5x §9Titanium §7drops.
+= Old-School < Professional
+§7Grants §6+{0 5} Ore Fortune§7.
+= Professional < Mole
+§7Gain §6+{50 5} Mining Speed§7 when mining
+§7Gemstones.
+= Mole < Efficient Miner
+§7Grants §e+{48.2412 1.7588} Mining Spread§7 when
+§7mining Hard Stone.
+= Gem Lover < Mole
+§7Grants §6+{20 4} Gemstone Fortune§7.
+= Seasoned Mineman < Quick Forge
+§7Grants §3+{5 0.1}☯ Mining Wisdom§7.
+= Front Loaded < Seasoned Mineman
+§7Grants the following buffs for the
+§7first §a2,500 §dGemstones§7 you mine each
+§7day.
+
+§r §8■ §d3x Gemstone Powder
+§r §8■ §6+150 Gemstone Fortune
+§r §8■ §6+250 Mining Speed
+= Daily Grind < Old-School
+§7Your first daily commission on each
+§6Mining Island§7 grants §9+500 Powder§7,
+§7multiplied by your §5HOTM§7 level.
+= Core of the Mountain @ 10
+§8+§c1 Pickaxe Ability Level
+§8+§a1 Commission Slot
+§8+§21 Base Mithril Powder §7when mining
+§2Mithril
+§8+§d2 Base Gemstone Powder §7when
+§7mining §dGemstones
+§8+§b3 Base Glacite Powder §7when mining
+§bGlacite
+§8+§a10% chance §7for §bGlacite Mineshafts
+§7to spawn.
+§8+§55 §5Token of the Mountain
+§8+§b1,000 SkyBlock XP
+= Daily Powder < Seasoned Mineman
+§7The first ore you mine each day
+§7grants §9+500 Powder§7, multiplied by
+§7your §5HOTM §7level.
+= Tunnel Vision @ 10 < Blockhead
+§6Pickaxe Ability: Tunnel Vision
+§7Increases the chances of triggering
+§7rare occurrences by §a40%§7 for §a30s§7.
+# requires unconfirmed
+= Blockhead < Daily Grind
+§7Grants §6+{0 5} Block Fortune§7.
+= Subterranean Fisher @ 1 < Keep It Cool
+§7Grants §b+5.5 Fishing Speed§7 and
+§3+1.1 Sea Creature Chance§7 while on
+§6Mining Islands§7.
+# requires unconfirmed
+= Keep It Cool < Core of the Mountain
+§7Grants §c+{0 0.4} Heat Resistance§7.
+= Lonesome Miner @ 1 < Keep It Cool
+§7Increases §cStrength§7, §9Crit
+§9Chance§7, §9Crit Damage§7, §aDefense§7,
+§7and §cHealth §7statistics gain by §a5%
+§7while on §6Mining Islands§7.
+= Great Explorer @ 1 < Lonesome Miner
+§7Boosts the chance to find treasure
+§7chests while mining in the §7§5Crystal
+§5Hollows §7by §a+§a20% §7and reduces the
+§7amount of locks on the chests by §a1§7.
+= Maniac Miner @ 10 < Great Explorer
+§6Pickaxe Ability: Maniac Miner
+§7Grants §2+1 Breaking Power§7 and a
+§7stack of §6+10 Mining Fortune §8(caps
+§8at 500) §7per block broken for §a30s§7.
+§7Each block broken consumes §b20 Mana§7.
+§8Cooldown: §a120s
+= Speedy Mineman < Blockhead
+§7Grants §6+{0 40} Mining Speed§7.
+= Powder Buff < Keep It Cool
+§7Gain §a+§a{0 1}% §7more Powder from any
+§7source.
+= Fortunate Mineman < Great Explorer
+§7Grants §6+{0 3} Mining Fortune§7.
+= Miner's Blessing < No Stone Unturned
+§7Grants §a+1 §7drop when completing the
+§5Crystal Nucleus§7.
+= No Stone Unturned < Strong Arm
+§7Increases your chances of finding a
+§9Suspicious Scrap §7when mining in a
+§bGlacite Mineshaft §7by §a{0 0.5}%§7.
+= Strong Arm < Steady Hand
+§7Gain §6+{0 5} Mining Speed§7 when mining
+§6Dwarven Metals§7.
+= Steady Hand < Powder Buff
+§7Grants §e+{0 0.1} Gemstone Spread§7 while
+§7in the §7§bGlacite Mineshafts§7.
+= Warm Heart < Steady Hand
+§7Grants §b+{0 0.4} Cold Resistance§7.
+= Surveyor < Warm Heart
+§7Increases your chances of finding a
+§bGlacite Mineshaft §7when mining in the
+§bGlacite Tunnels §7by §a{0 0.75}%§7.
+= Mineshaft Mayhem < Surveyor
+§7Every time you enter a §bGlacite
+§bMineshaft§7, you receive a random buff.
+
+§7Possible Buffs
+§8 ■ §a+5% §7chance to find a §9Suspicious Scrap§7.
+§8 ■ §7Gain §6+§6100 Mining Fortune
+§8 ■ §7Gain §6+§6200 Mining Speed
+§8 ■ §7Gain §b+§b10 Cold Resistance
+§8 ■ §7Reduce Pickaxe Ability cooldowns by §a-25%§7.
+= Metal Head < No Stone Unturned
+§7Grants §6+{0 5} Dwarven Metal Fortune§7.
+= Rags to Riches < Steady Hand
+§7Grants §6+{0 4} Mining Fortune §7while in a
+§bGlacite Mineshaft§7.
+= Eager Adventurer < Surveyor
+§7Grants §6+{0 4} Mining Speed §7while in a
+§bGlacite Mineshaft§7.
+= Gemstone Infusion @ 10 < Crystalline
+§6Pickaxe Ability: Gemstone Infusion
+§7Increases the effectiveness of
+§6every Gemstone §7in your drill's
+§7Gemstone Slots by §a100% §7for §a25s§7.
+§8Cooldown: §a120s
+= Crystalline < Gifts from the Departed
+§7Increases your chances of finding a
+§bGlacite Mineshaft§7 containing a
+§dGemstone Crystal§7 by §a{0 0.5}%§7.
+= Gifts from the Departed < Mining Master
+§7Gain a §a+§a{0 0.2}% §7chance to get §a+1 §7item
+§7when looting a §bFrozen Corpse§7.
+= Mining Master < Rags to Riches
+§7Grants §5+{0 0.1} Pristine§7.
+= Dead Man's Chest < Mining Master
+§7Gain a §a+§a{0 0.5}% §7chance to spawn §a+1
+§bFrozen Corpse §7when entering a
+§bGlacite Mineshaft §7you summoned.
+= Vanguard Seeker < Dead Man's Chest
+§7Increases your chances of finding a
+§bGlacite Mineshaft§7 containing a
+§fVanguard Corpse§7 by §a{0 1}%§7.
+= Sheer Force @ 10 < Vanguard Seeker
+§6Pickaxe Ability: Sheer Force
+§7Grants §e+200 Mining Spread§7 for §a25s§7.
+§8Cooldown: §a120s

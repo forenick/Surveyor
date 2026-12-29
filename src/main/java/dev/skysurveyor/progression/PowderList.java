@@ -47,8 +47,7 @@ public final class PowderList {
 
 	static PerkRow row(Valued.Player player, Upgrades.Perk perk, Gear.Perk seen, String tree, String side) {
 		if (seen == null || seen.level() <= 0 || !seen.enabled() || seen.max() == 0) return null;
-		// shown level has omelette plus one
-		int level = seen.next() > 0 ? seen.next() - 1 : seen.level();
+		int level = seen.bought();
 		int max = seen.max();
 		if (level >= max) return null;
 		Map<String, Double> shown = Valued.step(perk.at(level), perk.at(level + 1));

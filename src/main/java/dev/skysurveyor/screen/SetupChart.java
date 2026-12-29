@@ -2,6 +2,7 @@ package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.ToIntFunction;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.BoxComponent;
@@ -12,7 +13,6 @@ import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
-import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.gui.Font;
@@ -20,13 +20,10 @@ import net.minecraft.client.gui.Font;
 import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.progression.SetupCost;
 
-import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class SetupChart {
-	static final String TITLE = "Coins / h by setup cost";
 	static final String POINT_ID = "setup-point";
-	private static final int PAD = 6;
 	private static final int TOP = 4;
 	private static final int BELOW = 3;
 	private static final int SIDE = 3;
@@ -37,17 +34,32 @@ final class SetupChart {
 	private static final int LISTED = 6;
 	private static int zoom;
 
-	private SetupChart() {
+	private final Font font;
+	private final List<SetupCost.Point> all;
+	private final SetupCost.Worth worth;
+	private final int width;
+	private final int height;
+	private final Runnable onYou;
+
+	private SetupChart(Font font, List<SetupCost.Point> all, SetupCost.Worth worth, int width, int height, Runnable onYou) {
+		this.font = font;
+		this.all = all;
+		this.worth = worth;
+		this.width = width;
+		this.height = height;
+		this.onYou = onYou;
 	}
 
-	static FlowLayout of(Font font, List<SetupCost.Point> points, SetupCost.Worth worth, int width, int screenHeight, Runnable onYou) {
+	static FlowLayout of(Font font, List<SetupCost.Point> points, SetupCost.Worth worth, int width, int height, Runnable onYou) {
+		return new SetupChart(font, points, worth, width, height, onYou).build();
+	}
+
+	private FlowLayout build() {
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.content());
-		panel.surface(PANEL);
-		panel.padding(Insets.of(PAD));
 		panel.gap(2);
 		Runnable fill = () -> {
 			panel.clearChildren();
-			fill(panel, font, points, worth, width, screenHeight, onYou);
+			fill(panel);
 		};
 		fill.run();
 		panel.mouseScroll().subscribe((mouseX, mouseY, amount) -> {
@@ -67,10 +79,8 @@ final class SetupChart {
 		return panel;
 	}
 
-	private static void fill(FlowLayout panel, Font font, List<SetupCost.Point> all, SetupCost.Worth worth, int width, int screenHeight, Runnable onYou) {
-		panel.child(label("§7" + TITLE));
-		int chartHeight = Math.clamp(screenHeight / 8, 24, 64);
-		int base = chartHeight - BELOW;
+	private void fill(FlowLayout panel) {
+		int base = height - BELOW;
 		int plotHeight = base - TOP;
 		double min = all.getFirst().cost();
 		double max = all.getLast().cost();
@@ -86,35 +96,36 @@ final class SetupChart {
 		int axisWidth = 0;
 		for (double value : ticks) axisWidth = Math.max(axisWidth, font.width(ChartAxis.coins(value, scale.step())));
 		axisWidth += 2;
-		int plotWidth = width - 2 * PAD - axisWidth - BarChart.AXIS_GAP;
+		int plotWidth = width - axisWidth - BarChart.AXIS_GAP;
 
-		FlowLayout chart = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(chartHeight));
+		FlowLayout chart = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(height));
 		chart.gap(BarChart.AXIS_GAP);
-		StackLayout axis = UIContainers.stack(Sizing.fixed(axisWidth), Sizing.fixed(chartHeight));
-		StackLayout plot = UIContainers.stack(Sizing.fixed(plotWidth), Sizing.fixed(chartHeight));
+		StackLayout axis = UIContainers.stack(Sizing.fixed(axisWidth), Sizing.fixed(height));
+		StackLayout plot = UIContainers.stack(Sizing.fixed(plotWidth), Sizing.fixed(height));
 		for (double value : ticks) {
 			int y = scale.y(value, base, plotHeight);
-			LabelComponent tick = label("§8" + ChartAxis.coins(value, scale.step()));
+			LabelComponent tick = label("§7" + ChartAxis.coins(value, scale.step()));
 			tick.horizontalSizing(Sizing.fixed(axisWidth));
 			tick.horizontalTextAlignment(HorizontalAlignment.RIGHT);
 			tick.positioning(Positioning.absolute(0, y - 4));
 			axis.child(tick);
 			plot.child(BarChart.line(y, 0x18FFFFFF));
 		}
-
 		double span = last - first;
 		int inner = plotWidth - 2 * SIDE;
+		line(plot, points, p -> SIDE + (span <= 0 ? 0 : (int) Math.round(inner * (p.cost() - first) / span)), p -> scale.y(p.coinsPerHour(), base, plotHeight),
+				plotWidth, plotHeight);
+		chart.child(axis);
+		chart.child(plot);
+		panel.child(chart);
+		panel.child(costs(first, last, axisWidth + BarChart.AXIS_GAP, plotWidth));
+	}
+
+	private void line(StackLayout plot, List<SetupCost.Point> points, ToIntFunction<SetupCost.Point> x, ToIntFunction<SetupCost.Point> y, int plotWidth, int plotHeight) {
 		int n = points.size();
-		int[] xs = new int[n];
-		int[] ys = new int[n];
-		int[] dots = new int[n];
-		for (int i = 0; i < n; i++) {
-			SetupCost.Point p = points.get(i);
-			xs[i] = SIDE + (span <= 0 ? 0 : (int) Math.round(inner * (p.cost() - first) / span));
-			ys[i] = scale.y(p.coinsPerHour(), base, plotHeight);
-			dots[i] = p.now() ? NOW_ARGB : 0;
-		}
-		LinePlot line = new LinePlot(xs, ys, dots, LINE_ARGB);
+		int[] xs = points.stream().mapToInt(x).toArray();
+		int[] dots = points.stream().mapToInt(p -> p.now() ? NOW_ARGB : 0).toArray();
+		LinePlot line = new LinePlot(xs, points.stream().mapToInt(y).toArray(), dots, LINE_ARGB);
 		line.positioning(Positioning.absolute(0, 0));
 		plot.child(line);
 		int k = 1;
@@ -139,18 +150,18 @@ final class SetupChart {
 			});
 			plot.child(dot);
 		}
-		chart.child(axis);
-		chart.child(plot);
-		panel.child(chart);
+	}
 
+	private StackLayout costs(double first, double last, int left, int plotWidth) {
 		StackLayout costs = UIContainers.stack(Sizing.fill(100), Sizing.fixed(LABELS));
-		int left = axisWidth + BarChart.AXIS_GAP;
+		double span = last - first;
+		int inner = plotWidth - 2 * SIDE;
 		int room = font.width("0.00B") + 12;
 		ChartAxis.Scale along = ChartAxis.range(last, first, ChartAxis.COIN_STEPS, Math.clamp(inner / room, 2, 6));
 		int end = -1;
 		for (double value : along.ticks()) {
 			if (span <= 0 || value < first - along.step() / 1e6 || value > last + along.step() / 1e6) continue;
-			String text = "§8" + ChartAxis.coins(value, along.step());
+			String text = "§7" + ChartAxis.coins(value, along.step());
 			int w = font.width(text);
 			int at = left + SIDE + (int) Math.round(inner * (value - first) / span) - w / 2;
 			at = Math.clamp(at, left, left + plotWidth - w);
@@ -160,7 +171,7 @@ final class SetupChart {
 			costs.child(tick);
 			end = at + w;
 		}
-		panel.child(costs);
+		return costs;
 	}
 
 	private static BoxComponent hit(int left, int right, int height, String id, List<String> tip) {
@@ -207,7 +218,7 @@ final class SetupChart {
 	}
 
 	private static String name(SetupCost.Point p) {
-		if (p.row() != null) return ProgressionPanel.title(p.row());
+		if (p.row() != null) return ProgressionCells.title(p.row());
 		return ("§f" + p.plain().name() + " §7" + p.plain().where()).strip();
 	}
 }

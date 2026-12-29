@@ -6,7 +6,12 @@ import java.util.Map;
 
 import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 
-public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed, Num level) {
+public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed, Num level,
+		Map<String, Double> spawnShare) {
+	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed, Num level) {
+		this(numbers, spawnGem, fiesta, layouts, speed, level, Map.of());
+	}
+
 	public enum Source {
 		TRACKED(Mark.TRACKED),
 		SET(Mark.SET),
@@ -101,28 +106,20 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	}
 
 	public record LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts, Double preset) {
-		public LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts) {
-			this(efficiency, route, weight, seen, gemShafts, null);
-		}
-
-		public LayoutNum(Num efficiency, double weight, int seen, int gemShafts) {
-			this(efficiency, new Num(0, Source.CALCULATED, null, 0, null), weight, seen, gemShafts);
-		}
-
 		LayoutNum withEfficiency(Num value) {
 			return new LayoutNum(value, route, weight, seen, gemShafts, preset);
 		}
 	}
 
-	public record Speed(Num num, double low, double high) {
-		public Speed(Num num) {
-			this(num, num.value(), num.value());
+	public record Speed(Num num, double low, double high, boolean fractionalTicks) {
+		Speed(Num num, boolean fractionalTicks) {
+			this(num, num.value(), num.value(), fractionalTicks);
 		}
 	}
 
-	public record Open(int fast, int slow) implements Detail {
+	public record Open(double fast, double slow) implements Detail {
 		public String text() {
-			return slow - fast == 1 ? fast + " or " + slow : fast + " to " + slow;
+			return NumberId.TICKS_4000.format(fast) + " to " + NumberId.TICKS_4000.format(slow);
 		}
 
 		public static String gems(NumberId id) {
@@ -196,20 +193,17 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		layouts = layouts == null ? Map.of() : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(layouts));
 	}
 
-	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed) {
-		this(numbers, spawnGem, fiesta, layouts, speed, null);
-	}
-
-	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem) {
-		this(numbers, spawnGem, PerState.NONE, Map.of(), null);
-	}
-
 	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta) {
-		this(numbers, spawnGem, fiesta, Map.of(), null);
+		this(numbers, spawnGem, fiesta, Map.of(), null, null);
+	}
+
+	// the game data with the tick rule these numbers were worked out with
+	public GameData data() {
+		return GameData.of(speed != null && speed.fractionalTicks());
 	}
 
 	public YourNumbers withLayouts(Map<String, LayoutNum> value, Num level) {
-		return new YourNumbers(numbers, spawnGem, fiesta, value, speed, level);
+		return new YourNumbers(numbers, spawnGem, fiesta, value, speed, level, spawnShare);
 	}
 
 	public YourNumbers withLayouts(Map<String, LayoutNum> value) {
@@ -217,17 +211,26 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	}
 
 	public YourNumbers withSpeed(Speed value) {
-		return new YourNumbers(numbers, spawnGem, fiesta, layouts, value, level);
+		return new YourNumbers(numbers, spawnGem, fiesta, layouts, value, level, spawnShare);
 	}
 
 	public YourNumbers withNum(NumberId id, Num num) {
 		Map<NumberId, Num> map = new EnumMap<>(numbers);
 		map.put(id, num);
-		return new YourNumbers(map, spawnGem, fiesta, layouts, speed, level);
+		return new YourNumbers(map, spawnGem, fiesta, layouts, speed, level, spawnShare);
 	}
 
 	YourNumbers withSpawnGem(String value) {
-		return new YourNumbers(numbers, value, fiesta, layouts, speed, level);
+		return new YourNumbers(numbers, value, fiesta, layouts, speed, level, spawnShare);
+	}
+
+	// share of your portals per last block, empty = all of them on the spawn gem
+	YourNumbers withSpawnShare(Map<String, Double> value) {
+		return new YourNumbers(numbers, spawnGem, fiesta, layouts, speed, level, Map.copyOf(value));
+	}
+
+	double spawnShare(String gem) {
+		return spawnShare.isEmpty() ? gem.equals(spawnGem) ? 1 : 0 : spawnShare.getOrDefault(gem, 0.0);
 	}
 
 	public Num num(NumberId id) {

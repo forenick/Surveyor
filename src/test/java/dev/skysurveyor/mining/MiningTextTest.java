@@ -4,11 +4,13 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import static dev.skysurveyor.mining.MiningStatsBuilder.stats;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class MiningTextTest {
-	private static final MiningStats JASPER = new MiningStats(710_457, 50_722, 1255, 210, "magenta_stained_glass", 10.0, 4.0, 155_778, 0, 10.0);
+	private static final MiningStats JASPER = stats().millis(710_457).setup(50_722).blocks(1255).spread(210).ticks(10.0).boost(4.0, 155_778)
+			.blockTicks(10.0).build();
 
 	@Test
 	void theRowAndItsHover() {
@@ -30,7 +32,8 @@ class MiningTextTest {
 
 	@Test
 	void pausedLineAndMixedTicks() {
-		MiningText.Lines lines = MiningText.of(new MiningStats(600_000, 500, 900, 0, "x", 12.4, null, 0, 14_000));
+		MiningText.Lines lines = MiningText.of(stats().millis(600_000).setup(500).blocks(900).spread(0).ticks(12.4).noBoost().paused(14_000)
+				.blockTicks(null).build());
 		assertNull(lines.withSetup());
 		assertEquals(List.of("§fEfficiency 93%", "§7Blocks you broke §f900", "§7Nonstop mining would break §f968",
 				"§8Over 10m 0s, from your first gem block", "§8At 12.4 ticks a block", "§8Paused 14s"), lines.tooltip());
@@ -38,7 +41,7 @@ class MiningTextTest {
 
 	@Test
 	void allBoostShowsSetupWithoutANumber() {
-		MiningText.Lines lines = MiningText.of(new MiningStats(20_000, 30_000, 100, 0, "x", null, 4.0, 20_000, 0));
+		MiningText.Lines lines = MiningText.of(stats().millis(20_000).setup(30_000).blocks(100).spread(0).ticks(null).boost(4.0, 20_000).blockTicks(null).build());
 		assertNull(lines.withSetup());
 		assertEquals(List.of("§fEfficiency 100%", "§7Blocks you broke §f100", "§7Nonstop mining would break §f100",
 				"§8Over 20s, from your first gem block", "§8At 4 ticks a block in boost", "§8Boost 20s (100%)", "", "§7Not counted",
@@ -47,7 +50,7 @@ class MiningTextTest {
 
 	@Test
 	void hoverTicksMatchTheNonstopCount() {
-		MiningText.Lines lines = MiningText.of(new MiningStats(600_000, 0, 900, 0, "x", 9.0, null, 0, 0, 10.0));
+		MiningText.Lines lines = MiningText.of(stats().millis(600_000).setup(0).blocks(900).spread(0).ticks(9.0).noBoost().blockTicks(10.0).build());
 		assertEquals("§7Nonstop mining would break §f1,333", lines.tooltip().get(2));
 		assertEquals("§8At 9 ticks a block", lines.tooltip().get(4));
 	}

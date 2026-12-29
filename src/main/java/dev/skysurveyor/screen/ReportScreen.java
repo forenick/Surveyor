@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -16,7 +15,6 @@ import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
@@ -24,7 +22,6 @@ import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.debug.Checks;
@@ -38,11 +35,12 @@ import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
 
-import static dev.skysurveyor.screen.ScreenParts.PANEL;
+import static dev.skysurveyor.screen.JournalText.clock;
+import static dev.skysurveyor.screen.JournalText.day;
+import static dev.skysurveyor.screen.ScreenParts.PADDING;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
-	private static final int PADDING = 8;
+public final class ReportScreen extends OwoScreen {
 	private static final int BUTTON = 16;
 	private static final int SESSIONS = 5;
 	private static final int NOTE_WAIT = 10;
@@ -67,7 +65,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	private ButtonComponent copy;
 	private ButtonComponent save;
 	private final Map<String, UIComponent> sectionLabels = new LinkedHashMap<>();
-	private volatile int version;
+	private volatile int version; // also read on the io thread, a build for an older version stops there
 	private boolean waitingPrices = true;
 	private int pricesAt;
 	private boolean waitingRows = !rowsReady();
@@ -79,10 +77,11 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	private long zipBytes;
 	private boolean copied;
 	private boolean saved;
+	private boolean saveFailed;
 	private boolean closeArmed;
 	private String typedNote = "";
 	private int noteChangedAt = -1;
-	// owo leaves cursor at start
+	// owo leaves the cursor at the start, moving it needs the box's width, so it waits for the layout
 	private boolean noteToEnd;
 	private boolean copyWhenBuilt;
 	private boolean saveWhenBuilt;
@@ -106,16 +105,6 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	}
 
 	@Override
-	protected OwoUIAdapter<FlowLayout> createAdapter() {
-		return OwoUIAdapter.create(this, UIContainers::verticalFlow);
-	}
-
-	@Override
-	public boolean isPauseScreen() {
-		return false;
-	}
-
-	@Override
 	public void onClose() {
 		leave(parent);
 	}
@@ -132,29 +121,26 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	@Override
 	protected void build(FlowLayout root) {
 		this.root = root;
-		root.surface(Surface.VANILLA_TRANSLUCENT);
+		root.surface(Parts.DIM);
 		root.padding(Insets.of(PADDING));
 		root.gap(4);
 		fill();
 		rebuildReport();
 	}
 
-	// owo builds once, refill here
 	@Override
-	protected void init() {
-		super.init();
-		if (root != null && left != null) fill();
+	protected void refill(boolean resized) {
+		fill();
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
+	protected void onTick() {
 		ticks++;
 		if (noteToEnd && noteBox != null && noteBox.width() > 0) {
 			noteToEnd = false;
 			noteBox.moveCursorToEnd(false);
 		}
-		// caxton cancels onValueChange, poll
+		// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
 		if (noteBox != null && !noteBox.getValue().equals(typedNote)) {
 			typedNote = noteBox.getValue();
 			noteChangedAt = ticks;
@@ -200,12 +186,12 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		left.gap(2);
 		fillLeft();
 		KeptScroll leftScroll = new KeptScroll(Sizing.fixed(leftWidth()), Sizing.fill(100), left);
-		leftScroll.surface(PANEL);
+		leftScroll.surface(Parts.PANEL);
 		leftScroll.paddedWithBar(6);
 		body.child(leftScroll);
 
 		FlowLayout right = UIContainers.verticalFlow(Sizing.expand(), Sizing.fill(100));
-		right.surface(PANEL);
+		right.surface(Parts.PANEL);
 		jumps = UIContainers.ltrTextFlow(Sizing.fill(100), Sizing.content());
 		jumps.padding(Insets.of(5, 4, 7, 7));
 		jumps.gap(6);
@@ -225,17 +211,21 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		fillPreview();
 	}
 
+	private boolean fromSettings() {
+		return parent instanceof SurveyorScreen screen && screen.on(NavPage.SETTINGS);
+	}
+
 	private int leftWidth() {
 		return width >= 900 ? 190 : width >= 600 ? 170 : 150;
 	}
 
 	private FlowLayout bar() {
 		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		bar.surface(PANEL);
+		bar.surface(Parts.PANEL);
 		bar.padding(Insets.of(4));
 		bar.gap(4);
 		bar.verticalAlignment(VerticalAlignment.CENTER);
-		if (parent != null) bar.child(button(narrow() ? "◀" : parent instanceof SettingsScreen ? "◀ Bug reports" : "◀ Progression", b -> onClose()));
+		if (parent != null) bar.child(PackButton.sized(narrow() ? "◀" : fromSettings() ? "◀ Bug reports" : "◀ Upgrades", b -> onClose()));
 		FlowLayout title = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		title.gap(3);
 		title.verticalAlignment(VerticalAlignment.CENTER);
@@ -244,7 +234,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		title.child(label("§fReport" + (narrow() ? "" : " §7" + id)));
 		bar.child(title);
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-		ButtonComponent close = button(closeArmed ? "§cNot sent, close?" : "Close", b -> leave(parent instanceof SettingsScreen ? null : parent));
+		ButtonComponent close = PackButton.sized(closeArmed ? "§cNot sent, close?" : "Close", b -> leave(fromSettings() ? null : parent));
 		if (closeArmed) ScreenParts.tip(close, List.of("§fNot sent yet", "§7Save it and send the file to @forenick first.", "§7Click again to close anyway"));
 		bar.child(close);
 		return bar;
@@ -261,7 +251,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		}
 		left.child(chips);
 
-		left.child(heading("What happened? §8optional", true));
+		left.child(heading("What happened? §7optional", true));
 		String typed = noteBox == null ? typedNote : noteBox.getValue();
 		noteBox = UIComponents.textBox(Sizing.fill(100));
 		noteBox.verticalSizing(Sizing.fixed(BUTTON));
@@ -271,7 +261,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		left.child(noteBox);
 
 		left.child(heading("Which session", true));
-		List<LiveReport.SessionPick> sessions = LiveReport.sessions(SESSIONS);
+		List<LiveReport.SessionPick> sessions = Surveyor.REPORT.sessions(SESSIONS);
 		Long picked = pickedSession(sessions);
 		left.child(pickRow("None", "", picked == null, () -> change(options.withSession(ReportOptions.NONE))));
 		for (LiveReport.SessionPick session : sessions) {
@@ -285,7 +275,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		left.child(switchRow("Gear", "Tool, armor, pet, stats lines", options.gear(), on -> change(options.withGear(on))));
 		logLabel = label(logText());
 		left.child(switchRow("Game log", logLabel, options.recording(), on -> change(options.withRecording(on))));
-		LabelComponent note = ScreenParts.wrapped("§8Names are masked, nothing is sent.");
+		LabelComponent note = ScreenParts.wrapped("§7Names are masked, nothing is sent.");
 		note.margins(Insets.top(6));
 		left.child(note);
 	}
@@ -320,7 +310,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	}
 
 	private static String when(long start) {
-		return JournalScreen.day(start) + " " + JournalScreen.clock(start);
+		return day(start) + " " + clock(start);
 	}
 
 	private FlowLayout switchRow(String name, String what, boolean on, Consumer<Boolean> changed) {
@@ -376,13 +366,13 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 			}
 			if (!narrow() && !sent()) jumps.child(jump(section.title(), title));
 		}
-		LabelComponent data = label(dim("§eData §8for our tools: your settings, the shafts, the HUD layout"));
+		LabelComponent data = label(dim("§eData §7for our tools: your settings, the shafts, the HUD layout"));
 		data.margins(Insets.top(6));
 		preview.child(data);
 		for (ReportText.Part part : report.parts()) {
-			preview.child(line("§8data " + part.name() + "  " + kb(part.encoded().length()) + " packed"));
+			preview.child(line("§7data " + part.name() + "  " + kb(part.encoded().length()) + " packed"));
 		}
-		if (!report.dropped().isEmpty()) preview.child(line("§8left out, too big: " + String.join(", ", report.dropped())));
+		if (!report.dropped().isEmpty()) preview.child(line("§7left out, too big: " + String.join(", ", report.dropped())));
 		updateBottom();
 	}
 
@@ -397,10 +387,10 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		zipRow.verticalAlignment(VerticalAlignment.CENTER);
 		FlowLayout zipText = UIContainers.verticalFlow(narrow() ? Sizing.fill(100) : Sizing.expand(), Sizing.content());
 		boolean written = zip != null && zipVersion == version;
-		zipText.child(line(written ? "§f" + zip.getFileName() : "§7Saving the file..."));
+		zipText.child(line(written ? "§f" + zip.getFileName() : saveFailed ? FAILED : "§7Saving the file..."));
 		if (written) zipText.child(line("§7" + size(zipBytes) + ", in skysurveyor/reports"));
 		zipRow.child(zipText);
-		zipRow.child(button("Open folder", b -> Guard.run("report folder", this::openFolder)));
+		zipRow.child(PackButton.sized("Open folder", b -> Guard.run("report folder", this::openFolder)));
 		steps.child(zipRow);
 		send.child(steps);
 		send.child(rule());
@@ -438,7 +428,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 
 	private FlowLayout bottom() {
 		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		bar.surface(PANEL);
+		bar.surface(Parts.PANEL);
 		bar.padding(Insets.of(4, 4, 6, 4));
 		bar.gap(6);
 		bar.verticalAlignment(VerticalAlignment.CENTER);
@@ -452,8 +442,8 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		info = label("");
 		FlowLayout infoBox = UIContainers.horizontalFlow(Sizing.expand(), Sizing.content());
 		infoBox.child(info);
-		copy = button("Copy text", b -> Guard.run("report copy", this::copyReport));
-		save = button("Save report", b -> Guard.run("report save", this::saveReport));
+		copy = PackButton.sized("Copy text", b -> Guard.run("report copy", this::copyReport));
+		save = PackButton.sized("Save report", b -> Guard.run("report save", this::saveReport));
 		if (!narrow()) {
 			bar.child(meter);
 			bar.child(size);
@@ -474,7 +464,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		String text;
 		if (saved) text = "§aSaved";
 		else if (copied) text = "§aText copied";
-		else if (failedVersion == version) text = FAILED;
+		else if (saveFailed || failedVersion == version) text = FAILED;
 		else if (!ready) text = "§7Working it out...";
 		else text = narrow() ? "§eSave it, send the file" : "§eSave it and send the file to @forenick";
 		int room = width - 2 * PADDING - 18 - (narrow() ? 0 : METER + 6 + font.width("00.0 of 48 KB") + 6) - font.width("Copy text") - font.width("Save report")
@@ -502,16 +492,17 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 
 	private void rebuildReport() {
 		int asked = ++version;
+		saveFailed = false;
 		updateBottom();
-		LiveReport.Gathered gathered = Guard.get("report gather", () -> LiveReport.gather(minecraft, id, options), () -> null);
+		LiveReport.Gathered gathered = Guard.get("report gather", () -> Surveyor.REPORT.gather(minecraft, id, options), () -> null);
 		if (gathered == null) {
 			failed();
 			return;
 		}
 		Path folder = DataFolder.in(minecraft.gameDirectory.toPath());
-		Surveyor.MONEY.run(() -> {
+		Surveyor.IO.execute(() -> {
 			if (asked != version) return;
-			LiveReport.Built made = Guard.get("report build", () -> LiveReport.build(gathered, folder), () -> null);
+			LiveReport.Built made = Guard.get("report build", () -> Surveyor.REPORT.build(gathered, folder), () -> null);
 			minecraft.execute(() -> Guard.run("report shown", () -> {
 				if (asked != version) return;
 				if (made == null) {
@@ -565,24 +556,23 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		saveWhenBuilt = !ready();
 		if (saveWhenBuilt) return;
 		saved = true;
+		copied = false;
+		saveFailed = false;
 		closeArmed = false;
 		fill();
 		saveZip(() -> {
-			if (!GAMETEST) Util.getPlatform().openPath(LiveReport.folder(minecraft.gameDirectory.toPath()));
+			if (!GAMETEST) showFolder();
 		});
 	}
 
 	private void openFolder() {
-		Path folder = LiveReport.folder(minecraft.gameDirectory.toPath());
-		if (ready()) {
-			saveZip(() -> Util.getPlatform().openPath(folder));
-			return;
-		}
-		try {
-			Files.createDirectories(folder);
-		} catch (java.io.IOException e) {
-		}
-		Util.getPlatform().openPath(folder);
+		if (ready()) saveZip(this::showFolder);
+		else showFolder();
+	}
+
+	private void showFolder() {
+		Path gameDir = minecraft.gameDirectory.toPath();
+		ScreenParts.openFolder(Surveyor.EVENT_LOG, "reports", () -> LiveReport.folder(gameDir));
 	}
 
 	private void saveZip(Runnable then) {
@@ -594,10 +584,10 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		LiveReport.Built made = built;
 		int asked = version;
 		Path gameDir = minecraft.gameDirectory.toPath();
-		Surveyor.MONEY.run(() -> {
+		Surveyor.IO.execute(() -> {
 			Path written = Guard.get("report zip", () -> {
 				try {
-					return LiveReport.zip(made, gameDir);
+					return Surveyor.REPORT.zip(made, gameDir);
 				} catch (java.io.IOException e) {
 					throw new java.io.UncheckedIOException(e);
 				}
@@ -616,20 +606,15 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 					zipBytes = bytes;
 					if (sent() && preview != null) fillPreview();
 				}
-				if (then != null) {
-					try {
-						Files.createDirectories(LiveReport.folder(gameDir));
-					} catch (java.io.IOException e) {
-					}
-					then.run();
+				if (written != null && then != null) then.run();
+				if (written == null && asked == version) {
+					saveFailed = true;
+					saved = false;
+					fill();
 				}
 				updateBottom();
 			}));
 		});
-	}
-
-	private static ButtonComponent button(String text, Consumer<ButtonComponent> onPress) {
-		return PackButton.sized(text, 20, onPress);
 	}
 
 	private static FlowLayout rule() {

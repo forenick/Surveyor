@@ -23,6 +23,7 @@ public final class NameMask {
 	private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_]{3,16}");
 	private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_]+");
 	private static final Pattern OWN_MASK = Pattern.compile("You|Player\\d+");
+	// our own fields, a player called mark would break the replay if these were masked
 	private static final Set<String> STRUCTURE = Set.of("type", "auto", "category", "version", "event", "sound", "source", "color", "item",
 			"block", "particle");
 	private static final List<String> VOCABULARY_FILES = List.of("/skysurveyor/patterns.txt", "/skysurveyor/skyblock_items.txt",
@@ -110,6 +111,10 @@ public final class NameMask {
 
 	public void apply(JsonObject json) {
 		learn(json);
+		// only in chat: a menu says "To Auctions: ..." too
+		if (json.get("text") instanceof JsonPrimitive text && json.get("type") instanceof JsonPrimitive type && type.getAsString().equals("chat")) {
+			learn("recorder.unranked", text.getAsString());
+		}
 		if (masks.isEmpty()) return;
 		mask(json);
 	}
@@ -125,9 +130,14 @@ public final class NameMask {
 			for (JsonElement child : element.getAsJsonArray()) learn(child);
 		} else if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
 			String text = element.getAsString();
-			if (text.indexOf(']') < 0) return;
-			Matcher matcher = patterns.match("recorder.ranked", TextPatterns.strip(text));
-			if (matcher == null) return;
+			if (text.indexOf(']') >= 0) learn("recorder.ranked", text);
+		}
+	}
+
+	private void learn(String key, String text) {
+		for (String line : TextPatterns.strip(text).split("\n")) {
+			Matcher matcher = patterns.match(key, line);
+			if (matcher == null) continue;
 			do {
 				add(matcher.group("name"));
 			} while (matcher.find());

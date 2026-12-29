@@ -3,8 +3,10 @@ package dev.skysurveyor.debug;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.debug.EventLog.Kind;
+import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.ShaftEvent.ColdChanged;
 import dev.skysurveyor.detection.ShaftEvent.FossilEssence;
+import dev.skysurveyor.detection.ShaftEvent.Pristine;
 import dev.skysurveyor.detection.ShaftEvent.Warping;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,5 +32,10 @@ class EventLogTest {
 		assertFalse(EventLog.keeps(new FossilEssence(5)));
 		assertFalse(EventLog.keeps(new ColdChanged(-12)));
 		assertTrue(EventLog.keeps(new Warping()));
+	}
+
+	@Test
+	void pristineDoesNotPushTheRestOut() {
+		assertFalse(EventLog.keeps(new Pristine(new ItemCount("Flawed Jade Gemstone", 12))));
 	}
 }

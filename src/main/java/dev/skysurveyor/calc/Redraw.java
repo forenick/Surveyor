@@ -20,7 +20,7 @@ public final class Redraw {
 	private final KeyLoot keyLoot;
 	private final PriceRules rules;
 	private final List<JournalEntry> older;
-	// guide worker only
+	// not thread safe, in game only the guide worker uses it
 	private final Map<Long, Table> withoutShaft = new HashMap<>();
 
 	public record Table(YourNumbers learned, YourNumbers numbers, ShaftModel.Guide guide) {
@@ -42,7 +42,7 @@ public final class Redraw {
 	}
 
 	public List<JournalEntry> mined() {
-		return Learner.sample(input, GameData.defaults());
+		return Learner.sample(input, input.data());
 	}
 
 	public Table of(List<SessionSummary> sessions, Set<Long> without) {
@@ -72,6 +72,6 @@ public final class Redraw {
 	}
 
 	ShaftModel.Guide guide(YourNumbers numbers) {
-		return LiveGuide.run(numbers, rules);
+		return GuideRun.guide(numbers, rules);
 	}
 }

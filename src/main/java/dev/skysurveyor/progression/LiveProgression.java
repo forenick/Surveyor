@@ -73,7 +73,7 @@ public final class LiveProgression {
 		io.accept(() -> {
 			Gear read = SmallFile.read(target, Gear::fromJson, new Gear(), "owned gear");
 			Minecraft.getInstance().execute(() -> Guard.run("progression load", () -> {
-				// broken file, never save over it
+				// null = a broken file that couldn't be moved aside, never save over it
 				canSave = read != null;
 				gear = read == null ? new Gear() : read;
 				changes++;
@@ -114,7 +114,7 @@ public final class LiveProgression {
 			Map<String, Owned.Answer> answers = Owned.of(all, gear).all(Owned.Place.SHAFT, now);
 			Owned.Answer a = answers.get(id);
 			if (a.state() == Owned.State.HAS) from = a.have().tier();
-			gems = ProgressionList.gemsHad(all, answers, id, tier);
+			gems = PowerGems.had(all, answers, id, tier);
 		}
 		goal(new Goal(id, tier, now, 0, false, from, gems));
 	}
@@ -174,6 +174,7 @@ public final class LiveProgression {
 		if (gear == null) return;
 		long now = System.currentTimeMillis();
 		screen(client, now);
+		// other Hypixel lobbies fill the inventory too, that doesn't mean the drills are gone
 		if (tick % INVENTORY_TICKS == 0 && onSkyblock.getAsBoolean()) inventory(client, now);
 		if (dirty || timesMoved && now - savedAt >= SAVE_EVERY_MILLIS) save(now);
 	}
@@ -184,8 +185,9 @@ public final class LiveProgression {
 			read = null;
 			return;
 		}
+		// every tick until the items are in, a page can be turned again within 10
 		if (shown == read && tick % 10 != 0) return;
-		// carried item isnt gone
+		// an item on the cursor left its slot, but it isn't gone
 		if (!shown.getMenu().getCarried().isEmpty()) return;
 		String title = TextUtil.toLegacy(shown.getTitle());
 		if (text.menu(title) == null) return;
@@ -206,7 +208,7 @@ public final class LiveProgression {
 		for (ItemStack stack : client.player.getInventory().getNonEquipmentItems()) {
 			if (!stack.isEmpty()) slots.add(slot(-1, stack, false));
 		}
-		// empty on world change, keep drills
+		// empty for a moment on a world change, that must not drop the drills
 		if (slots.isEmpty()) return;
 		int reads = gear.reads();
 		changed(text.inventory(gear, slots, now));
@@ -221,7 +223,12 @@ public final class LiveProgression {
 		goalOwned();
 	}
 
-	private static GearText.Slot slot(int index, ItemStack stack, boolean withLore) {
+	int bought(Slot slot, String perk) {
+		Gear.Perk seen = text.perk(slot(slot.index, slot.getItem(), true), perk, 0);
+		return seen == null ? -1 : seen.bought();
+	}
+
+	static GearText.Slot slot(int index, ItemStack stack, boolean withLore) {
 		if (stack.isEmpty()) return null;
 		List<String> lore = new ArrayList<>();
 		ItemLore lines = withLore ? stack.get(DataComponents.LORE) : null;
@@ -254,7 +261,7 @@ public final class LiveProgression {
 		timesMoved = false;
 		savedAt = now;
 		if (!canSave || file == null) return;
-		// copy before the io thread writes
+		// a copy, gear can change while the io thread writes
 		JsonObject out = gear.toJson();
 		Path target = file;
 		io.accept(() -> SmallFile.write(target, GSON.toJson(out)));

@@ -124,6 +124,25 @@ class LiveCheckTest {
 	}
 
 	@Test
+	void zonesAreCheckedInLogsThatHaveThem() {
+		String world = "{\"t\":100,\"type\":\"world_change\"}";
+		String tab = "{\"t\":600,\"type\":\"tablist\",\"lines\":[\"§b§lArea: §7Golemforge\"]}";
+		String live = "{\"t\":600,\"type\":\"live\",\"event\":\"ZoneChanged[area=Golemforge, zone=null]\"}";
+		String with = "{\"t\":0,\"type\":\"start\",\"live\":true,\"zones\":true}";
+		assertEquals(-1, RecordingReplay.liveCheck(records("{\"t\":0,\"type\":\"start\",\"live\":true}", world, tab)).firstDifference());
+		assertEquals(0, RecordingReplay.liveCheck(records(with, world, tab)).firstDifference(), "the log says it has them and has none");
+		assertEquals(-1, RecordingReplay.liveCheck(records(with, world, tab, live)).firstDifference());
+	}
+
+	@Test
+	void minecraftVersionIsNoPartOfTheOrder() {
+		String start = "{\"t\":0,\"type\":\"start\",\"live\":true,\"version\":\"0.25.0-alpha.100+26.3\"}";
+		assertEquals("0.25.0-alpha.100", RecordingReplay.version(records(start)));
+		LiveCheck missing = RecordingReplay.liveCheck(records(start, "{\"t\":100,\"type\":\"world_change\"}", RARE_DROP.formatted(500)));
+		assertEquals(0, missing.firstDifference());
+	}
+
+	@Test
 	void versionOrder() {
 		assertTrue(RecordingReplay.compareVersions("0.25.0-alpha.16", "0.25.0-alpha.9") > 0);
 		assertTrue(RecordingReplay.compareVersions("0.25.0", "0.25.0-alpha.16") > 0);
@@ -141,10 +160,12 @@ class LiveCheckTest {
 	void recordingsMatchLive() throws IOException {
 		List<Path> files = logs();
 		assumeTrue(!files.isEmpty(), "No recordings");
+		int checked = 0;
 		for (Path file : files) {
 			List<JsonObject> records = RecordingReplay.read(file);
 			LiveCheck check = RecordingReplay.liveCheck(records);
 			if (!check.hasLive()) continue;
+			checked++;
 			String run = ", run ./gradlew replay --args=\"" + file + "\"";
 			int diff = check.firstDifference();
 			assertEquals(-1, diff, file.getFileName() + " differs at live event " + (diff + 1) + run);
@@ -155,6 +176,7 @@ class LiveCheckTest {
 				assertTrue(row.ok(), file.getFileName() + " live entry " + row.live() + " replayed as " + row.replayed() + run);
 			}
 		}
+		assumeTrue(checked > 0, "No recordings with live lines");
 	}
 
 	static List<Path> logs() throws IOException {
@@ -234,5 +256,16 @@ class LiveCheckTest {
 
 	private static List<JsonObject> records(String... lines) {
 		return Stream.of(lines).map(line -> JsonParser.parseString(line).getAsJsonObject()).toList();
+	}
+
+	@Test
+	void olderLogsMayHaveTimedALateStart() {
+		String first = LIVE_ENTRY.formatted(10, "JASP_1", 1, 1);
+		String late = LIVE_ENTRY.formatted(20, "ONYX_1", 1_000, 12_000);
+		for (String version : List.of("0.30.0-alpha.175", "0.30.0-beta.5", RecordingReplay.LATE_START_SINCE)) {
+			List<JsonObject> records = records(ENTRY_START.formatted(version), first, late);
+			EntryRow row = RecordingReplay.checkEntries(records, List.of(entry("JASP_1", 1, 1L), entry("ONYX_1", 1_000, null))).get(1);
+			assertEquals(!version.equals(RecordingReplay.LATE_START_SINCE), row.ok(), version);
+		}
 	}
 }

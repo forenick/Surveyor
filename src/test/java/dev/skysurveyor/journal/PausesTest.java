@@ -21,9 +21,9 @@ class PausesTest {
 	private static final long MINUTE = 60_000;
 	private final List<BreakEntry> saved = new ArrayList<>();
 	private final Journal journal = new Journal(TextPatterns.defaults(), () -> true, entry -> {
-	});
+	}, () -> Journal.SESSION_GAP_MILLIS);
 	private boolean inMines = true;
-	private final Pauses pauses = new Pauses(() -> inMines, journal::activeSession, saved::add);
+	private final Pauses pauses = new Pauses(() -> inMines, journal::activeSession, saved::add, () -> Pauses.SPAWN_DELAY_MILLIS);
 
 	@Test
 	void spawnSpotFromTheRecordings() {

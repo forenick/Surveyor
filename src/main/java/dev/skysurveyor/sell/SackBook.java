@@ -59,14 +59,14 @@ public final class SackBook {
 	}
 
 	public void sellSacks(SellSacks lore, long now) {
-		// hypixel shows it once more
+		// Hypixel shows the lore from before the sale for a few seconds after it
 		if (lore.equals(soldFrom)) return;
 		soldFrom = null;
 		if (!lore.equals(sellSacks)) changes++;
 		sellSacks = lore;
 		sellSacksAt = now;
 		for (SackText.SellLine line : lore.lines()) {
-			// red 0x, nothing sells
+			// a red 0x line only means nobody buys it, the sack can still hold it
 			if (line.count() == 0) continue;
 			boolean capped = line.count() >= SELL_SACKS_CAP;
 			Count known = sacks.get(line.item());
@@ -108,7 +108,7 @@ public final class SackBook {
 		String key = SackText.item(item.item());
 		Count known = sacks.get(key);
 		long left = unexplained(key, delta);
-		// else counts twice
+		// a screen read inside the message's window already has this change, it would count twice
 		if (known == null || known.at() >= since || left == 0) return;
 		sacks.put(key, new Count(Math.max(0, known.count() + left), known.atLeast(), known.source(), known.at()));
 		changes++;

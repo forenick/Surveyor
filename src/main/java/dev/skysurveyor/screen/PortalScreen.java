@@ -7,7 +7,6 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
-import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.ColorPickerComponent;
 import io.wispforest.owo.ui.component.DiscreteSliderComponent;
@@ -21,7 +20,6 @@ import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -39,7 +37,7 @@ import dev.skysurveyor.settings.PortalSettings.Whose;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
+public final class PortalScreen extends OwoScreen {
 	private static final PortalSettings D = PortalSettings.DEFAULTS;
 	private static final Identifier RESET_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/reset_icon.png");
 	private static final int PAD = 4;
@@ -85,17 +83,12 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	}
 
 	@Override
-	public boolean isPauseScreen() {
-		return false;
-	}
-
-	@Override
 	protected void build(FlowLayout root) {
 		Surveyor.PORTAL.preview(() -> current);
 		keyWidth = 0;
 		for (String key : KEYS) keyWidth = Math.max(keyWidth, font.width(key));
 		boolean flat = minecraft.level == null;
-		if (flat) root.surface(Surface.VANILLA_TRANSLUCENT);
+		if (flat) root.surface(Parts.DIM);
 		root.padding(Insets.of(PAD));
 		root.gap(PAD);
 		int panelWidth = inner() + KeptScroll.GUTTER + 2 * INNER_PAD;
@@ -110,7 +103,7 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		root.child(left);
 
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(panelWidth), Sizing.fill(100));
-		panel.surface(ScreenParts.PANEL);
+		panel.surface(Parts.PANEL_ON_HUD);
 		panel.padding(Insets.of(INNER_PAD));
 		panel.gap(4);
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -146,32 +139,34 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
+	protected void onTick() {
 		ticks++;
-		// caxton cancels onValueChange, poll
+		readText();
+		if (unsaved && ticks - changedAt >= SAVE_DELAY) save();
+	}
+
+	// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
+	private void readText() {
 		if (text != null && !text.getValue().equals(lastText)) {
 			lastText = text.getValue();
 			edit(e -> e.labelText = lastText, false);
 		}
-		if (unsaved && ticks - changedAt >= SAVE_DELAY) save();
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	protected void onDraw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		if (text != null && !text.isFocused()) ScreenParts.rehome(text);
-		super.extractRenderState(graphics, mouseX, mouseY, delta);
+		super.onDraw(graphics, mouseX, mouseY, delta);
 	}
 
 	@Override
 	public void onClose() {
-		save();
 		minecraft.gui.setScreen(parent);
 	}
 
 	@Override
-	public void removed() {
-		super.removed();
+	protected void onRemoved() {
+		readText();
 		save();
 		Surveyor.PORTAL.preview(null);
 	}
@@ -180,6 +175,7 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		if (!unsaved) return;
 		unsaved = false;
 		PortalSettings shown = current;
+		// the on switch belongs to the settings row, so its saved value stays
 		Surveyor.SETTINGS.change(s -> s.withPortal(shown.withShow(s.portal().isShow())));
 	}
 
@@ -242,7 +238,7 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 
 		heading("Label", s.label(), on -> edit(e -> e.label = on, true), p -> p.label() != D.label(), e -> e.label = D.label());
 		if (s.label()) {
-			// owo draws box one px right
+			// owo puts a 1 px margin around every text box, 2 px narrower lines it up with the other controls
 			text = UIComponents.textBox(Sizing.fixed(CONTROL - 2));
 			text.verticalSizing(Sizing.fixed(ROW));
 			text.setMaxLength(PortalSettings.MAX_TEXT);
@@ -274,7 +270,7 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	private FlowLayout resetSlot(Predicate<PortalSettings> changed, Consumer<Edit> toDefault) {
 		FlowLayout slot = UIContainers.horizontalFlow(Sizing.fixed(RESET), Sizing.fixed(RESET));
 		slot.margins(Insets.left(RESET_GAP));
-		IconButton button = new IconButton(Component.empty(), RESET_ICON, 8, 8, b -> {
+		IconButton button = new IconButton(RESET_ICON, b -> {
 			picking = null;
 			edit(toDefault, true);
 		});

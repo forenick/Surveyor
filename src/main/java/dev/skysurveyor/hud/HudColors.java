@@ -3,6 +3,7 @@ package dev.skysurveyor.hud;
 import dev.skysurveyor.hud.HudValue.Kind;
 
 public final class HudColors {
+	// only when the number changes colour, not game limits
 	static final int COLD_YELLOW = -50;
 	static final int COLD_RED = -80;
 

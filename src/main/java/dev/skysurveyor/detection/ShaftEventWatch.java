@@ -7,6 +7,8 @@ import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 
 public final class ShaftEventWatch {
+	// the banner comes before the shaft id shows, and events in the mines use the same one
+	// so outside a shaft only one right after a world change counts, 5 s is our pick
 	static final long AFTER_WORLD_CHANGE_MILLIS = 5_000;
 
 	private final TextPatterns patterns;

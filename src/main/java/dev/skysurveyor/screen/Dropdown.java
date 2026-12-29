@@ -13,6 +13,8 @@ import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.gui.Font;
 
+import static dev.skysurveyor.screen.ScreenParts.OVERLAY;
+
 final class Dropdown {
 	static final int ITEM = 12;
 	static final String ARROW = " §7▾";
@@ -34,10 +36,6 @@ final class Dropdown {
 
 		boolean isOpen() {
 			return key != null;
-		}
-
-		Object key() {
-			return key;
 		}
 
 		boolean isOpen(Object which) {
@@ -109,6 +107,7 @@ final class Dropdown {
 		}
 
 		boolean click(double x, double y) {
+			// a long list can cover its own button, a click there still closes it
 			if (key == null || over(x, y) && !anchor.contains(x, y)) return false;
 			close();
 			return true;
@@ -136,7 +135,7 @@ final class Dropdown {
 	}
 
 	static String itemText(String label, boolean picked, boolean isDefault, String colour) {
-		return (picked ? "§e" : colour) + label + (isDefault ? DEFAULT_TAG : "");
+		return (picked ? ScreenLook.on() : colour) + label + (isDefault ? DEFAULT_TAG : "");
 	}
 
 	static String itemText(String label, boolean picked, boolean isDefault) {
@@ -164,7 +163,7 @@ final class Dropdown {
 
 	static FlowLayout panel(UIComponent list) {
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
-		panel.surface(JournalScreen.OVERLAY);
+		panel.surface(OVERLAY);
 		panel.padding(Insets.of(2));
 		panel.child(list);
 		return panel;

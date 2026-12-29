@@ -2,7 +2,6 @@ package dev.skysurveyor.sound;
 
 import dev.skysurveyor.settings.SettingsList;
 
-// ids are config keys, never rename
 public enum AlertSound {
 	READY("ready", SettingsList.READY_ALERT, BuiltInSound.PLING),
 	HOLD("hold", SettingsList.HOLD_BOOST, BuiltInSound.BASS),
@@ -13,7 +12,8 @@ public enum AlertSound {
 	GOAL("goal", SettingsList.GOAL_ALERT, BuiltInSound.PLING),
 	COOLDOWN("cooldown", SettingsList.COOLDOWN_ALERT, BuiltInSound.PLING),
 	LEVEL_UP("level_up", SettingsList.LEVEL_UP_ALERT, BuiltInSound.LEVEL_UP),
-	COUNTDOWN("countdown", SettingsList.COUNTDOWN_ALERT, BuiltInSound.HARP);
+	COUNTDOWN("countdown", SettingsList.COUNTDOWN_ALERT, BuiltInSound.HARP),
+	METER("meter", SettingsList.METER_ALERT, BuiltInSound.PLING);
 
 	public static final int DEFAULT_VOLUME = 80;
 

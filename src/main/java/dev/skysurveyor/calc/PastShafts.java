@@ -35,10 +35,12 @@ public final class PastShafts {
 		for (JournalEntry entry : newestFirst) {
 			if (lines.size() >= NEWEST) break;
 			if (!Learner.mined(entry, data) || !Learner.behindState(entry, numbers, NumberId.GEMS_PER_BLOCK)) continue;
+			// the table has no campfire, its extra minutes would look like a win
 			if (entry.campfiresAt() != null && !entry.campfiresAt().isEmpty()) continue;
 			ShaftModel.Row row = guide.row(entry.shaftType(), entry.variant());
 			ShaftValue value = values.apply(entry);
 			if (row == null || row.perFine() == null || value == null) continue;
+			// every type: a looted key corpse adds the same Pristine as a Lapis one
 			int looted = CorpseCounts.looted(CorpseCounts.of(entry));
 			double made = value.total(Part.MINED) + value.total(Part.OTHER) + value.total(Part.GLOSSY) + value.total(Part.SCRAP)
 					+ value.total(Part.FOSSIL);

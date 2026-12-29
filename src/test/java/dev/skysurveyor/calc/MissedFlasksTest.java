@@ -41,7 +41,7 @@ class MissedFlasksTest {
 		return shaft(at, 5_000, true, 0, 0, 0);
 	}
 
-	private static List<JournalEntry> jzwt() {
+	private static List<JournalEntry> fourPlainThenFourWithAFlask() {
 		List<JournalEntry> out = new ArrayList<>();
 		for (double size : new double[]{30.5, 32.4, 32.5, 32.4}) out.add(none(-DAY + out.size() * 15 * MINUTE, size));
 		double[] seen = {43.9, 49.2, 50.1, 50.0};
@@ -51,7 +51,7 @@ class MissedFlasksTest {
 
 	@Test
 	void flaskSizedShaftsAndTheSkipsNextToThemCountNowhere() {
-		List<JournalEntry> entries = jzwt();
+		List<JournalEntry> entries = fourPlainThenFourWithAFlask();
 		JournalEntry missed = cole(99 * MINUTE, 49.7);
 		JournalEntry weakest = cole(116 * MINUTE, 45.5);
 		JournalEntry near = skip(150 * MINUTE);
@@ -68,7 +68,7 @@ class MissedFlasksTest {
 
 	@Test
 	void realShaftsWithoutAFlaskStay() {
-		List<JournalEntry> entries = jzwt();
+		List<JournalEntry> entries = fourPlainThenFourWithAFlask();
 		entries.add(cole(99 * MINUTE, 41.1));
 		entries.add(cole(116 * MINUTE, 39.9));
 		entries.add(skip(130 * MINUTE));
@@ -81,7 +81,7 @@ class MissedFlasksTest {
 
 	@Test
 	void shaftsWithoutFiestaAreEnoughToTell() {
-		List<JournalEntry> entries = new ArrayList<>(jzwt().subList(0, 4));
+		List<JournalEntry> entries = new ArrayList<>(fourPlainThenFourWithAFlask().subList(0, 4));
 		JournalEntry missed = cole(0, 49.7);
 		entries.add(missed);
 		entries.add(cole(15 * MINUTE, 41.1));
@@ -92,10 +92,10 @@ class MissedFlasksTest {
 	void nothingToCompareWithSaysNothing() {
 		List<JournalEntry> few = List.of(none(0, 32), none(15 * MINUTE, 32), cole(60 * MINUTE, 49.7));
 		assertEquals(Set.of(), MissedFlasks.find(few, DATA).shafts());
-		List<JournalEntry> old = new ArrayList<>(jzwt());
+		List<JournalEntry> old = new ArrayList<>(fourPlainThenFourWithAFlask());
 		old.add(cole(4 * DAY, 49.7));
 		assertEquals(Set.of(), MissedFlasks.find(old, DATA).shafts());
-		List<JournalEntry> little = new ArrayList<>(jzwt());
+		List<JournalEntry> little = new ArrayList<>(fourPlainThenFourWithAFlask());
 		little.add(shaft(99 * MINUTE, 2 * MINUTE, true, 0, 40, 55));
 		assertEquals(Set.of(), MissedFlasks.find(little, DATA).shafts());
 		assertNull(MissedFlasks.NONE.stateOf(shaft(0, MINED, null, 0, 450, 49.7)));

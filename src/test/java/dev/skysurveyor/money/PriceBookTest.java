@@ -6,6 +6,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
+import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,7 @@ class PriceBookTest {
 
 	@Test
 	void bazaarTopOfTheOrderBook() throws IOException {
-		Map<String, ItemPrice> bazaar = PriceBook.parseBazaar(json("/bazaar-2026-11-12.json"));
+		Map<String, ItemPrice> bazaar = PriceBook.parseBazaar(json("/samples/bazaar-2026-11-12.json"));
 		assertEquals(new ItemPrice(47420.4, 50872.0, null), bazaar.get("FINE_JASPER_GEM"));
 		assertEquals(new ItemPrice(28.4, 902.5, null), bazaar.get("MATCH_STICKS"));
 		assertEquals(new ItemPrice(null, 902.5, null), bazaar.get("EMPTY_SIDE"), "no buy orders = no insta-sell");
@@ -35,8 +36,8 @@ class PriceBookTest {
 	@Test
 	void lowestBinsAndCacheRoundTrip() throws IOException {
 		PriceBook book = PriceBook.EMPTY
-				.withBazaar(PriceBook.parseBazaar(json("/bazaar-2026-11-12.json")), 1_000)
-				.withBins(PriceBook.parseBins(json("/lowestbin-2026-11-12.json")), 2_000);
+				.withBazaar(PriceBook.parseBazaar(json("/samples/bazaar-2026-11-12.json")), 1_000)
+				.withBins(PriceBook.parseBins(json("/samples/lowestbin-2026-11-12.json")), 2_000);
 		assertEquals(new ItemPrice(null, null, 3_499_000.0), book.get("PORTABLE_CAMPFIRE"));
 		assertNull(book.get("JASPER_CRYSTAL"));
 		assertFalse(book.isEmpty());
@@ -51,7 +52,7 @@ class PriceBookTest {
 
 	@Test
 	void weeklyInstaBuysFromQuickStatus() throws IOException {
-		JsonObject bazaar = json("/bazaar-2026-11-12.json");
+		JsonObject bazaar = json("/samples/bazaar-2026-11-12.json");
 		PriceBook book = PriceBook.EMPTY.withBazaar(PriceBook.parseBazaar(bazaar), PriceBook.parseDepth(bazaar), PriceBook.parseWeekly(bazaar), 1_000);
 		assertEquals(13_518, book.weekly("FLAWLESS_JASPER_GEM"));
 		assertEquals(208_751, book.weekly("FINE_JASPER_GEM"));
@@ -106,11 +107,9 @@ class PriceBookTest {
 
 	@Test
 	void settingsRepairHandEdits() {
-		MoneySettings broken = new MoneySettings(null, MoneySettings.GemTier.FINE, -3.0, null, null, null, null, null);
-		MoneySettings repaired = broken.repaired();
+		MoneySettings repaired = new Gson().fromJson("{\"gemTier\": \"fine\", \"bazaarTax\": -3.0}", MoneySettings.class);
 		assertEquals(MoneySettings.GemTier.FINE, repaired.gemTier());
-		assertEquals(MoneySettings.SellPrice.INSTA_SELL, repaired.sellPrice(), "old files had insta-sell");
-		assertEquals(MoneySettings.GemTier.FLAWLESS, new MoneySettings(null, null, null, null, null, null, null, null).repaired().gemTier());
+		assertEquals(MoneySettings.SellPrice.INSTA_SELL, repaired.sellPrice(), "not in the file, so older than the setting");
 		assertEquals(1.125, repaired.bazaarTax());
 		assertEquals(MoneySettings.DEFAULTS.crystals(), repaired.crystals());
 		assertEquals(MoneySettings.MetalTier.ENCHANTED, repaired.metalTier());

@@ -9,22 +9,27 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-import dev.skysurveyor.settings.MoneySettings;
+import dev.skysurveyor.journal.BreakEntry;
+import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.JournalFile;
+import dev.skysurveyor.journal.JsonLinesFile;
+import dev.skysurveyor.journal.MiningEntry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 public final class OldSaves {
 	public static final Path ROOT = Path.of("src/test/resources/old-saves");
-	public static final MoneySettings OLD_MONEY = MoneySettings.DEFAULTS.withSellPrice(MoneySettings.SellPrice.INSTA_SELL)
-			.withGemTier(MoneySettings.GemTier.FLAWLESS);
+	public static final Path SAMPLE_JOURNAL = Path.of("src/test/resources/samples/journal-2026-11-11.jsonl");
 
 	private OldSaves() {
 	}
@@ -50,6 +55,29 @@ public final class OldSaves {
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
+	}
+
+	public static <T> List<T> lines(Path file, Class<T> type, Predicate<T> complete) {
+		JsonLinesFile<T> lines = new JsonLinesFile<>(file, type, complete, Runnable::run);
+		List<T> entries = lines.load().join();
+		assertFalse(lines.failed(), "can't read all of " + file);
+		return entries;
+	}
+
+	public static List<JournalEntry> journal(Path dir) {
+		return new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).load().join();
+	}
+
+	public static List<MiningEntry> mining(Path dir) {
+		return lines(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
+	}
+
+	public static List<BreakEntry> breaks(Path dir) {
+		return lines(dir.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from());
+	}
+
+	public static List<JournalEntry> sampleJournal() {
+		return new JournalFile(SAMPLE_JOURNAL, Runnable::run).load().join();
 	}
 
 	public static void assertExpected(Path dir, String name, String actual) {

@@ -18,16 +18,13 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 
 import dev.skysurveyor.util.DataFolder;
+import dev.skysurveyor.util.Threads;
 
 final class RecordingWriter implements AutoCloseable {
 	private static final Gson GSON = new Gson();
 	private static final long FLUSH_MILLIS = 1000;
 
-	private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(runnable -> {
-		Thread thread = new Thread(runnable, "Surveyor Recorder");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(Threads.daemon("Surveyor Recorder"));
 	private volatile Path file;
 	private BufferedWriter writer;
 	private volatile String failure;
@@ -53,6 +50,7 @@ final class RecordingWriter implements AutoCloseable {
 					continue;
 				}
 				try {
+					// sync flush, so a file cut off by a crash still opens up to the last flush
 					writer = new BufferedWriter(new OutputStreamWriter(new GZIPOutputStream(out, 1 << 16, true), StandardCharsets.UTF_8));
 				} catch (IOException e) {
 					out.close();
@@ -118,6 +116,7 @@ final class RecordingWriter implements AutoCloseable {
 		executor.shutdown();
 	}
 
+	// only when the game closes: the thread is a daemon and would die before the end of the gzip is written
 	void awaitClosed(long millis) {
 		try {
 			executor.awaitTermination(millis, TimeUnit.MILLISECONDS);

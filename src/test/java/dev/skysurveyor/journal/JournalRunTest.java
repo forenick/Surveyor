@@ -545,6 +545,18 @@ class JournalRunTest {
 	}
 
 	@Test
+	void theEndedSessionIsTheOneInTheJournal() {
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+		}, output());
+		feed.all(shaft());
+		long end = LEFT + 5 * 60_000;
+		feed.run().endSession(end);
+		feed.run().onTick(false, false, end + Journal.PAUSE_MILLIS);
+		assertEquals(summaries, feed.run().sessions(), "else the screen works its review out again");
+		assertFalse(summaries.getFirst().breaks().isEmpty());
+	}
+
+	@Test
 	void endSummaryComesAtOnceWithNothingOwed() {
 		Feed feed = new Feed(TextPatterns.defaults(), event -> {
 		}, output());
@@ -601,6 +613,32 @@ class JournalRunTest {
 		assertEquals(List.of("pause ended, shaft false, still false"), outputs);
 		assertEquals(1, feed.breaks().size());
 		assertTrue(feed.breaks().getFirst().paused());
+	}
+
+	@Test
+	void oneSacksMessageIsNeverCountedInBothFiles() {
+		line(0, "world_change");
+		line(500, "tablist").add("lines", array("§b§lArea: §7Crystal Hollows", MINES));
+		mine(1_000, ONYX);
+		sacks(20_000);
+		Feed feed = new Feed(TextPatterns.defaults()).all(lines);
+
+		assertEquals(1, feed.mining().size());
+		assertEquals(List.of(), feed.elsewhere());
+	}
+
+	@Test
+	void miningOnAnIslandWithoutShaftsStartsNoShaftSession() {
+		line(0, "world_change");
+		tab(500, "§b§lArea: §7Crystal Hollows");
+		mine(1_000, ONYX);
+		sacks(20_000);
+		Feed feed = new Feed(TextPatterns.defaults()).all(lines);
+
+		assertEquals(List.of(), feed.mining());
+		assertEquals(List.of(1_000L), feed.elsewhere().stream().map(MiningEntry::sessionId).toList());
+		assertNull(feed.run().session());
+		assertEquals(JournalRun.End.NONE, feed.run().endSession(25_000));
 	}
 
 	private JournalRun.Pricer pricer(Consumer<Object> before) {

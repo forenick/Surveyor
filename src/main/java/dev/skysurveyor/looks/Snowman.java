@@ -20,6 +20,7 @@ public final class Snowman {
 	private static final String[] SPRITE = { ".prr.....", "..rrrr...", "..wwwww..", "..WWkWkS.", "..WWWWnn.", "..aaaaaA.", "..WaWkWS.",
 			".WWaWWWWS", ".WWWWkWWS", ".WWWWWWWS", "..SWWWWS." };
 	static final int PERIOD = 26000;
+	// his moves follow the clock, missed ones are replayed to find where he stands. past this many he starts at home
 	private static final int REPLAY = 8;
 	private static final int[] JUMP_HEIGHTS = { 14, 22, 30, 40, 52 };
 	private static final double[] ARM = rgb(104, 72, 44);
@@ -159,9 +160,9 @@ public final class Snowman {
 	}
 
 	static int[] spot(El e, Style style) {
-		int lo = e.aboveScreen != null ? e.aboveScreen.x1() + 6 : 7;
+		int lo = e.aboveScreen != null ? e.aboveScreen.x1() + 6 : style == Style.GARLAND ? 11 : 7;
 		int hi = e.w - 9;
-		if (e.hero && e.kind == El.Kind.HUD) hi = e.w - (style == Style.GARLAND ? 20 : 15);
+		if (e.hero && e.kind == El.Kind.HUD && style == Style.SNOWFALL) hi = e.w - 17;
 		return hi - lo >= 6 ? new int[] { lo, hi } : null;
 	}
 

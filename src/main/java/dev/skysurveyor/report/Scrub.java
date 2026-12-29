@@ -20,6 +20,7 @@ public final class Scrub {
 	private static final Pattern HOME = Pattern.compile(
 			"(?i)(/home/|/Users/|/run/media/|/media/|[A-Z]:(?:\\\\\\\\|\\\\|/)Users(?:\\\\\\\\|\\\\|/))[^/\\\\\"\\r\\n]+");
 	private static final Pattern ENTITY_NAME = Pattern.compile("\\['([A-Za-z0-9_]{3,16})'/");
+	private static final Pattern OWN_SOUND = Pattern.compile("(?i)\\bfile:(?:[^/\\\\:\"\\p{Cntrl}]|\\\\u[0-9a-f]{4}){1,100}?\\.ogg");
 	private static final Gson GSON = ReportParts.GSON;
 
 	private final NameMask names;
@@ -46,7 +47,8 @@ public final class Scrub {
 
 	private static String plain(String text) {
 		String out = UuidMask.UUID.matcher(text).replaceAll("[uuid]");
-		return HOME.matcher(out).replaceAll("$1<name>");
+		out = HOME.matcher(out).replaceAll("$1<name>");
+		return OWN_SOUND.matcher(out).replaceAll("file:(custom)");
 	}
 
 	public String json(String json) {
@@ -58,6 +60,7 @@ public final class Scrub {
 		}
 		if (element.isJsonObject()) {
 			JsonObject object = element.getAsJsonObject();
+			// masks values only, a player called like a json key would break the json
 			names.apply(object);
 			ownSoundFiles(object);
 			return plain(GSON.toJson(object));
@@ -65,6 +68,7 @@ public final class Scrub {
 		return line(json);
 	}
 
+	// numbers instead of [uuid], so two drills stay two
 	public String numbered(String json) {
 		Map<String, String> ids = new LinkedHashMap<>();
 		String out = UuidMask.UUID.matcher(json).replaceAll(m -> ids.computeIfAbsent(m.group().toLowerCase(Locale.ROOT), id -> "item-" + (ids.size() + 1)));

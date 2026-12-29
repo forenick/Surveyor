@@ -95,6 +95,8 @@ public final class CardClipboard {
 	}
 
 	static boolean run(Route route, Path png) {
+		// wl-copy and xclip leave a child running that serves the clipboard. with a pipe we would wait for it
+		// the png goes in as a file, writing it ourselves could block past the timeout
 		ProcessBuilder builder = new ProcessBuilder(route.command()).redirectOutput(ProcessBuilder.Redirect.DISCARD)
 				.redirectError(ProcessBuilder.Redirect.DISCARD);
 		if (route.kind() == Kind.STDIN) builder.redirectInput(png.toFile());

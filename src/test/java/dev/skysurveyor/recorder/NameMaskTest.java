@@ -79,6 +79,34 @@ class NameMaskTest {
 		assertEquals("[NPC] Kalhuiki", mask.apply("[NPC] Kalhuiki"), "npcs arent ranks");
 	}
 
+	private static String chat(String text) {
+		JsonObject line = new JsonObject();
+		line.addProperty("type", "chat");
+		line.addProperty("text", TextPatterns.strip(text));
+		line.addProperty("legacy", text);
+		NameMask.defaults().apply(line);
+		assertEquals(TextPatterns.strip(line.get("legacy").getAsString()), line.get("text").getAsString());
+		return line.get("text").getAsString();
+	}
+
+	@Test
+	void namesWithoutARank() {
+		assertEquals("[MVP+] Player1 ●  Player2 ●  Player3 ●  ", chat("§b[MVP§9+§b] Alex_9§c ●  §7Steve_1§c ●  §7Notch22§a ●  "));
+		assertEquals("Party Members: Player2 ● [VIP] Player1 ●", chat("§eParty Members: §7Steve_1§a ● §a[VIP] Alex_9§a ●"));
+		assertEquals("Guild > Player1 joined.", chat("§2Guild > §7Steve_1 §ejoined."));
+		assertEquals("From Player1: hi", chat("§dFrom §7Steve_1§7: hi"));
+		assertEquals("Player1 has left the party.", chat("§7Steve_1 §ehas left the party."));
+		assertEquals("---\n Friends (Page 1 of 4)\nPlayer1 is currently offline\nPlayer2 is in SkyBlock - Garden\n---",
+				chat("---\n Friends (Page 1 of 4)\n§7Steve_1 §cis currently offline\n§7Notch22 §eis in SkyBlock - Garden\n---"));
+	}
+
+	@Test
+	void withoutARankOnlyInChat() {
+		JsonObject menu = JsonParser.parseString("{\"type\":\"screen\",\"text\":\"To Auctions: leaping\"}").getAsJsonObject();
+		new NameMask(Set.of()).apply(menu);
+		assertEquals("To Auctions: leaping", menu.get("text").getAsString());
+	}
+
 	@Test
 	void anOverrideAddsARank() {
 		TextPatterns patterns = TextPatterns.builtInWith(List.of("recorder.ranked \\[NEWRANK] (?<name>[A-Za-z0-9_]{3,16})"));

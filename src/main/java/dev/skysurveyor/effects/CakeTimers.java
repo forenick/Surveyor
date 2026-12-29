@@ -50,6 +50,7 @@ public final class CakeTimers {
 				return;
 			}
 			EffectTime time = EffectTime.parse(m.group("time"));
+			// one time for all cakes, so it only says something about ours when every cake is on
 			if (time == null || !m.group("on").equals(m.group("of"))) return;
 			for (String id : BY_STAT.values()) {
 				Long end = ends.get(id);

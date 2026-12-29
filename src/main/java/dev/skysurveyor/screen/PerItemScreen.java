@@ -8,7 +8,6 @@ import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.base.BaseUIComponent;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.ItemComponent;
@@ -54,7 +53,7 @@ import dev.skysurveyor.settings.MoneySettings;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
+public final class PerItemScreen extends OwoScreen {
 	private static final Identifier RESET_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/reset_icon.png");
 	private static final int PAD = 4;
 	private static final int INNER_PAD = 6;
@@ -101,13 +100,8 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	@Override
-	public boolean isPauseScreen() {
-		return false;
-	}
-
-	@Override
 	protected void build(FlowLayout root) {
-		root.surface(Surface.VANILLA_TRANSLUCENT);
+		root.surface(Parts.DIM);
 		root.padding(Insets.of(PAD));
 		root.gap(PAD);
 		chipWidth = 0;
@@ -125,7 +119,7 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		root.child(UIContainers.horizontalFlow(Sizing.fixed(Math.max(1, width - panelWidth - 3 * PAD)), Sizing.fill(100)));
 
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(panelWidth), Sizing.fill(100));
-		panel.surface(ScreenParts.PANEL);
+		panel.surface(Parts.PANEL);
 		panel.padding(Insets.of(INNER_PAD));
 		panel.gap(4);
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -177,11 +171,11 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
+	protected void onTick() {
 		MoneySettings now = Surveyor.SETTINGS.get().money();
 		boolean picks = !now.equals(seen);
 		if (picks || Surveyor.MONEY.changes() != seenChanges || Surveyor.JOURNAL.entryCount() != seenEntries) {
+			// new prices or a shaft aren't the player's picks, so the difference starts again from there
 			load(!picks);
 			fill();
 		}
@@ -205,6 +199,7 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				: Surveyor.MONEY.sessionMoney().breakdown(sessions, entries, mining);
 		PriceRules keys = new PriceRules(id -> null, seen, Surveyor.MONEY.ids(), TextPatterns.defaults());
 		rows = ItemPanel.rows(money, keys::ruleKey, order);
+		// keep the order from when the panel opened, or a row that's switched off would jump
 		if (order.isEmpty()) order = ItemPanel.order(rows);
 		else {
 			List<String> more = new ArrayList<>(order);
@@ -216,7 +211,7 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private String totalText(Double now) {
-		if (now == null) return TableColumns.NONE;
+		if (now == null) return ShaftCells.NONE;
 		String text = CoinBreakdown.coins(now);
 		if (before == null) return text;
 		double diff = now - before;
@@ -270,7 +265,7 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		FlowLayout slot = UIContainers.horizontalFlow(Sizing.fixed(RESET), Sizing.fixed(RESET));
 		slot.margins(Insets.right(RESET_GAP));
 		if (!own.follows()) {
-			IconButton reset = new IconButton(Component.empty(), RESET_ICON, 8, 8, b -> change(r -> r.with(key, Rule.FOLLOW)));
+			IconButton reset = new IconButton(RESET_ICON, b -> change(r -> r.with(key, Rule.FOLLOW)));
 			reset.horizontalSizing(Sizing.fixed(RESET));
 			reset.verticalSizing(Sizing.fixed(RESET));
 			reset.tooltip(Component.literal("Reset"));
@@ -301,7 +296,7 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		} else {
 			hit.child(UIContainers.horizontalFlow(Sizing.fixed(ICON_GAP - 1), Sizing.fixed(1)));
 		}
-		String count = countWidth(row) > 0 ? " §8" + row.items().size() : "";
+		String count = countWidth(row) > 0 ? " §7" + row.items().size() : "";
 		String name = ScreenParts.clip(font, row.name(), nameRoom - countWidth(row));
 		hit.child(label((on ? "§f" : "§8") + name + count));
 		if (folds) {
@@ -330,7 +325,7 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private String allTime(Double coins, boolean counted) {
-		if (!counted) return "§7All time §8not counted";
+		if (!counted) return "§7All time not counted";
 		return "§7All time " + (coins == null ? CoinBreakdown.noPrice(seen.isIronman()) : CoinBreakdown.coins(coins));
 	}
 
@@ -339,7 +334,7 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return one ? "§7Dropped §f" + n : "§7" + item + " §f" + n;
 	}
 
-	// title screen can't make stacks
+	// an ItemStack can't be made before a world is loaded, so the title screen gets an empty slot
 	private UIComponent icon(String name, Insets margins) {
 		UIComponent icon;
 		if (minecraft.level == null) icon = UIContainers.horizontalFlow(Sizing.fixed(ItemSprite.SIZE), Sizing.fixed(ItemSprite.SIZE));

@@ -35,7 +35,7 @@ public final class Rules {
 		double steps(double value, int level) {
 			if (level <= 0 || value <= 0) return 0;
 			double each = per[Math.min(level, per.length) - 1];
-			// float sums, keep the epsilon
+			// 139.99999 from adding doubles has to count as 140
 			return whole ? Math.floor(value / each + 1e-9) : value / each;
 		}
 
@@ -44,6 +44,8 @@ public final class Rules {
 		}
 	}
 
+	// totals: total -> its value -> blocks mined at that value. not in there = not known, the rule adds nothing
+	// guessed = totals worked back from other numbers, not read off the game
 	public record State(List<Rule> rules, Map<String, Map<Double, Double>> totals, Map<String, Integer> levels, List<String> guessed) {
 		public static final State NONE = new State(List.of(), Map.of(), Map.of(), List.of());
 

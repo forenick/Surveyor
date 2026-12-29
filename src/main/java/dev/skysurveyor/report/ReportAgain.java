@@ -31,6 +31,7 @@ import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.PriceRules;
+import dev.skysurveyor.money.RngMeter;
 import dev.skysurveyor.money.Sale;
 import dev.skysurveyor.money.Sales;
 import dev.skysurveyor.money.ShaftValue;
@@ -62,6 +63,7 @@ public final class ReportAgain {
 		if (!missing.isEmpty()) return new Result(null, null, null, List.of(), List.of(), missing);
 		Settings read = LiveSettings.fromJson(JsonParser.parseString(report.parts().get("config")).getAsJsonObject());
 		JsonObject shown = JsonParser.parseString(report.parts().get("view")).getAsJsonObject();
+		// no rareAvg = rare drops counted as dropped, or a report from before that setting
 		Settings settings = shown.getAsJsonObject("session").has("rareAvg") ? read
 				: read.withMoney(read.money().withRareDrops(MoneySettings.RareDrops.AS_DROPPED));
 		List<JournalEntry> entries = lines(report.parts().get("session"), JournalEntry.class);
@@ -115,6 +117,7 @@ public final class ReportAgain {
 		List<BreakEntry> breaks;
 		String from;
 		if (files.journal() != null) {
+			// the zip is written later than the report, its files can have grown
 			entries = first(lines(files.journal(), JournalEntry.class), shafts);
 			mining = first(lines(files.mining() == null ? "" : files.mining(), MiningEntry.class), miningCount);
 			breaks = first(lines(files.breaks() == null ? "" : files.breaks(), BreakEntry.class), breakCount);
@@ -126,6 +129,7 @@ public final class ReportAgain {
 			from = "the text";
 		}
 		List<String> missing = new ArrayList<>();
+		// only shafts: mining and breaks of sessions without a shaft never reach the calculator
 		if (entries.size() < shafts) missing.add(from + " has " + entries.size() + " of " + shafts + " shafts, the zip has them all");
 		if (!missing.isEmpty()) return new Calc(List.of(), missing, shown, null, setup, from);
 		Settings settings = LiveSettings.fromJson(JsonParser.parseString(report.parts().get("config")).getAsJsonObject());
@@ -148,18 +152,24 @@ public final class ReportAgain {
 		return new Calc(diff, List.of(), shown, again, setup, from, checks);
 	}
 
-	private record Saved(Map<String, ItemPrice> today, ItemIds ids, boolean empty, Settings settings) {
+	private record Saved(ShaftValue.Prices today, ItemIds ids, boolean empty, Settings settings) {
 		Saved(JsonObject part, Settings settings) {
-			this(GSON.fromJson(part.get("prices"), PRICES), ItemIds.bundled(GSON.fromJson(part.get("names"), NAMES)),
+			this(prices(part), ItemIds.bundled(GSON.fromJson(part.get("names"), NAMES)),
 					part.has("empty") && part.get("empty").getAsBoolean(), settings);
 		}
 
+		private static ShaftValue.Prices prices(JsonObject part) {
+			Map<String, ItemPrice> saved = GSON.fromJson(part.get("prices"), PRICES);
+			RngMeter meter = part.has(ReportParts.METER) ? GSON.fromJson(part.get(ReportParts.METER), RngMeter.class) : RngMeter.NONE;
+			return ShaftValue.Prices.of(saved::get, meter);
+		}
+
 		Valuation valuation() {
-			return new Valuation(empty ? null : today::get, settings.money(), ids);
+			return new Valuation(empty ? null : today, settings.money(), ids);
 		}
 
 		PriceRules rules() {
-			return empty ? null : new PriceRules(today::get, settings.money(), ids, TextPatterns.defaults());
+			return empty ? null : new PriceRules(today, settings.money(), ids, TextPatterns.defaults());
 		}
 	}
 

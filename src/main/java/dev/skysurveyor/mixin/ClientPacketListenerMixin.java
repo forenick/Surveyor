@@ -18,8 +18,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.McCompat;
 
-// after the thread check, not head
+// only reads, except for the dust of a hidden Snowrider rune. HEAD runs a first time on the network thread
+// only chat is required: if another target moves, one feature is gone instead of a crash on join
 @Mixin(value = ClientPacketListener.class, priority = 500)
 public abstract class ClientPacketListenerMixin {
 	private static final String ENSURE_THREAD =
@@ -46,6 +48,7 @@ public abstract class ClientPacketListenerMixin {
 		Guard.run("server change", () -> Surveyor.HUD.onServerChange());
 	}
 
+	// a respawn in the same dimension keeps the ClientLevel, so the level alone would miss a server change
 	@Inject(method = "handleRespawn", require = 0, at = @At(value = "INVOKE", target = ENSURE_THREAD, shift = At.Shift.AFTER))
 	private void skysurveyor$onRespawn(ClientboundRespawnPacket packet, CallbackInfo ci) {
 		Guard.run("server change", () -> Surveyor.HUD.onServerChange());
@@ -65,10 +68,12 @@ public abstract class ClientPacketListenerMixin {
 		Guard.run("corpse ping", () -> Surveyor.CORPSES.onEntitySound(packet.getSound(), packet.getPitch(), packet.getId()));
 	}
 
-	@Inject(method = "handleParticleEvent", require = 0, at = @At(value = "INVOKE", target = ENSURE_THREAD, shift = At.Shift.AFTER))
+	@Inject(method = "handleParticleEvent", require = 0, cancellable = true, at = @At(value = "INVOKE", target = ENSURE_THREAD, shift = At.Shift.AFTER))
 	private void skysurveyor$onParticle(ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
-		Guard.run("recorder particle", () -> Surveyor.RECORDER.onParticle(packet.getParticle(), packet.getX(), packet.getY(), packet.getZ(),
-				packet.getCount(), packet.getXDist(), packet.getYDist(), packet.getZDist(), packet.getMaxSpeed()));
+		Guard.run("recorder particle", () -> McCompat.particle(packet, Surveyor.RECORDER::onParticle));
+		Guard.run("snowrider dust", () -> McCompat.particle(packet, (particle, x, y, z, count, dx, dy, dz, speed) -> {
+			if (Surveyor.SNOWRIDER.hides(particle, x, y, z)) ci.cancel();
+		}));
 	}
 
 	@Inject(method = "handleSetEntityMotion", require = 0, at = @At(value = "INVOKE", target = ENSURE_THREAD, shift = At.Shift.AFTER))

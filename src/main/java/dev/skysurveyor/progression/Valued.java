@@ -41,10 +41,6 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		private final double leaving;
 		private final Rules.State rules;
 
-		public Player(YourNumbers numbers, StatMap.Context context, Map<String, Double> gemPrices, Upgrades.Game game, GameData data) {
-			this(numbers, context, gemPrices, game, data, Rules.State.NONE);
-		}
-
 		public Player(YourNumbers numbers, StatMap.Context context, Map<String, Double> gemPrices, Upgrades.Game game, GameData data, Rules.State rules) {
 			this.rules = rules;
 			this.numbers = numbers;
@@ -75,7 +71,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 			int level = context.boostLevel() + (int) Math.round(StatMap.split(stats).shaft("msb_level"));
 			StatMap.Context next = game.hasLevel(level) ? context.withBoost(level, context.boostGemSpeed()) : context;
 			Map<String, Double> expanded = Rules.expand(stats, rules);
-			return new Player(StatMap.apply(numbers, expanded, context, game, data), next.afterFortune(expanded, game), gemPrices, game, data, rules.after(stats));
+			return new Player(StatMap.apply(numbers, expanded, context, game, data), next.afterGems(numbers, expanded, game), gemPrices, game, data, rules.after(stats));
 		}
 
 		public double gain(Map<String, Double> stats) {
@@ -91,7 +87,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 				if (!key.startsWith(Rules.LEVEL)) minus.put(key, -x * part);
 			});
 			Rules.moved(rules, off).forEach((key, x) -> minus.merge(key, x, Double::sum));
-			return new Player(StatMap.apply(numbers, minus, context, game, data), context, gemPrices, game, data, off);
+			return new Player(StatMap.apply(numbers, minus, context, game, data), context.afterGems(numbers, minus, game), gemPrices, game, data, off);
 		}
 
 		public double point(String stat) {
@@ -138,10 +134,6 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		return new Valued(gain, price, perMillion, payback, Map.copyOf(step), List.copyOf(parts), Map.copyOf(derived));
 	}
 
-	public static Valued of(Player player, Upgrades all, Upgrade upgrade, int tier, Function<String, Have> mine, Map<String, Double> prices) {
-		return of(player, step(all, upgrade, tier, mine), price(upgrade, tier, mine.apply(upgrade.id()), prices));
-	}
-
 	public static Map<String, Double> step(Upgrades all, Upgrade upgrade, int tier, Function<String, Have> mine) {
 		Have have = mine.apply(upgrade.id());
 		if (!upgrade.boosts().isEmpty()) return recomb(all, upgrade, mine);
@@ -153,10 +145,11 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		for (String id : upgrade.boosts()) {
 			Upgrade row = all.get(id);
 			Have have = mine.apply(id);
-			if (row == null || have.tier() < 0) continue;
-			Map<String, Double> up = row.recombStats(have.tier(), have.rarity());
+			if (row == null || have.tier() < 0 && have.stats() == null) continue;
+			// another reforge or gem in this row's place gets stronger too
+			Map<String, Double> up = have.tier() < 0 ? row.other(have.stats(), have.rarity(), have.rarity() + 1) : row.recombStats(have.tier(), have.rarity());
 			if (up == null) continue;
-			step(row.stats(have.tier(), have.rarity()), up).forEach((key, x) -> out.merge(key, x, Double::sum));
+			step(have.statsOf(row), up).forEach((key, x) -> out.merge(key, x, Double::sum));
 		}
 		return out;
 	}
@@ -168,6 +161,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		for (String key : keys) {
 			double a = from.getOrDefault(key, 0.0);
 			double b = to.getOrDefault(key, 0.0);
+			// cooldown cuts multiply: 10% and 10% make 19%, not 20%
 			double x = Upgrades.name(key).equals("cooldown_reduction") ? 100 * (1 - (1 - b / 100) / (1 - a / 100)) : b - a;
 			if (x != 0) out.put(key, x);
 		}
@@ -179,10 +173,6 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		b.forEach((key, x) -> out.merge(key, x,
 				(one, two) -> Upgrades.name(key).equals("cooldown_reduction") ? 100 * (1 - (1 - one / 100) * (1 - two / 100)) : one + two));
 		return out;
-	}
-
-	public static Double price(Upgrade upgrade, int tier, Have have, Map<String, Double> prices) {
-		return price(upgrade, tier, have, prices, Map.of(), false);
 	}
 
 	static Double price(Upgrade upgrade, int tier, Have have, Map<String, Double> prices, Map<String, Double> paid, boolean keep) {

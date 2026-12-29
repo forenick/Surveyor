@@ -8,6 +8,8 @@ import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.journal.TrackingTimes;
 
+import static dev.skysurveyor.settings.Records.with;
+
 public record JournalSettings(boolean byDay, ChartType spawnChart, ChartType coinChart, StatsRange statsRange, boolean pauseAtSpawn,
 		boolean groupNotMined, int pauseSeconds, int breakSeconds, int sessionMinutes) {
 	public static final int MIN_PAUSE = 3;
@@ -87,38 +89,38 @@ public record JournalSettings(boolean byDay, ChartType spawnChart, ChartType coi
 	}
 
 	public JournalSettings withByDay(boolean value) {
-		return new JournalSettings(value, spawnChart, coinChart, statsRange, pauseAtSpawn, groupNotMined, pauseSeconds, breakSeconds, sessionMinutes);
+		return with(this, "byDay", value);
 	}
 
 	public JournalSettings withSpawnChart(ChartType value) {
-		return new JournalSettings(byDay, value, coinChart, statsRange, pauseAtSpawn, groupNotMined, pauseSeconds, breakSeconds, sessionMinutes);
+		return with(this, "spawnChart", value);
 	}
 
 	public JournalSettings withCoinChart(ChartType value) {
-		return new JournalSettings(byDay, spawnChart, value, statsRange, pauseAtSpawn, groupNotMined, pauseSeconds, breakSeconds, sessionMinutes);
+		return with(this, "coinChart", value);
 	}
 
 	public JournalSettings withStatsRange(StatsRange value) {
-		return new JournalSettings(byDay, spawnChart, coinChart, value, pauseAtSpawn, groupNotMined, pauseSeconds, breakSeconds, sessionMinutes);
+		return with(this, "statsRange", value);
 	}
 
 	public JournalSettings withPauseAtSpawn(boolean value) {
-		return new JournalSettings(byDay, spawnChart, coinChart, statsRange, value, groupNotMined, pauseSeconds, breakSeconds, sessionMinutes);
+		return with(this, "pauseAtSpawn", value);
 	}
 
 	public JournalSettings withGroupNotMined(boolean value) {
-		return new JournalSettings(byDay, spawnChart, coinChart, statsRange, pauseAtSpawn, value, pauseSeconds, breakSeconds, sessionMinutes);
+		return with(this, "groupNotMined", value);
 	}
 
 	public JournalSettings withPauseSeconds(int value) {
-		return new JournalSettings(byDay, spawnChart, coinChart, statsRange, pauseAtSpawn, groupNotMined, value, breakSeconds, sessionMinutes);
+		return with(this, "pauseSeconds", value);
 	}
 
 	public JournalSettings withBreakSeconds(int value) {
-		return new JournalSettings(byDay, spawnChart, coinChart, statsRange, pauseAtSpawn, groupNotMined, pauseSeconds, value, sessionMinutes);
+		return with(this, "breakSeconds", value);
 	}
 
 	public JournalSettings withSessionMinutes(int value) {
-		return new JournalSettings(byDay, spawnChart, coinChart, statsRange, pauseAtSpawn, groupNotMined, pauseSeconds, breakSeconds, value);
+		return with(this, "sessionMinutes", value);
 	}
 }

@@ -2,15 +2,21 @@ package dev.skysurveyor.settings;
 
 import dev.skysurveyor.util.Format;
 
+import static dev.skysurveyor.settings.Records.or;
+import static dev.skysurveyor.settings.Records.with;
+
 public record WaypointSettings(Boolean fossil, String color, Boolean corpse, String corpseColor, Boolean leap, String leapColor,
 		Boolean leapArc) {
-	public static final WaypointSettings DEFAULTS = new WaypointSettings(true, "#FF55FF", true, "#55FFFF", false, "#FFFF55", true);
+	public static final WaypointSettings DEFAULTS = new WaypointSettings(null, null, null, null, null, null, null);
 
-	public WaypointSettings repaired() {
-		return new WaypointSettings(fossil == null ? DEFAULTS.fossil : fossil, Format.rgb(color) == null ? DEFAULTS.color : color,
-				corpse == null ? DEFAULTS.corpse : corpse, Format.rgb(corpseColor) == null ? DEFAULTS.corpseColor : corpseColor,
-				leap == null ? DEFAULTS.leap : leap, Format.rgb(leapColor) == null ? DEFAULTS.leapColor : leapColor,
-				leapArc == null ? DEFAULTS.leapArc : leapArc);
+	public WaypointSettings {
+		fossil = or(fossil, true);
+		color = Format.rgb(color) == null ? "#FF55FF" : color;
+		corpse = or(corpse, true);
+		corpseColor = Format.rgb(corpseColor) == null ? "#55FFFF" : corpseColor;
+		leap = or(leap, false);
+		leapColor = Format.rgb(leapColor) == null ? "#FFFF55" : leapColor;
+		leapArc = or(leapArc, true);
 	}
 
 	public boolean isFossil() {
@@ -32,19 +38,19 @@ public record WaypointSettings(Boolean fossil, String color, Boolean corpse, Str
 	}
 
 	public WaypointSettings withFossil(boolean value) {
-		return new WaypointSettings(value, color, corpse, corpseColor, leap, leapColor, leapArc);
+		return with(this, "fossil", value);
 	}
 
 	public WaypointSettings withColor(int rgb) {
-		return new WaypointSettings(fossil, Format.hex(rgb), corpse, corpseColor, leap, leapColor, leapArc);
+		return with(this, "color", Format.hex(rgb));
 	}
 
 	public WaypointSettings withCorpse(boolean value) {
-		return new WaypointSettings(fossil, color, value, corpseColor, leap, leapColor, leapArc);
+		return with(this, "corpse", value);
 	}
 
 	public WaypointSettings withCorpseColor(int rgb) {
-		return new WaypointSettings(fossil, color, corpse, Format.hex(rgb), leap, leapColor, leapArc);
+		return with(this, "corpseColor", Format.hex(rgb));
 	}
 
 	public boolean isLeap() {
@@ -52,7 +58,7 @@ public record WaypointSettings(Boolean fossil, String color, Boolean corpse, Str
 	}
 
 	public WaypointSettings withLeap(boolean value) {
-		return new WaypointSettings(fossil, color, corpse, corpseColor, value, leapColor, leapArc);
+		return with(this, "leap", value);
 	}
 
 	public int leapRgb() {
@@ -61,7 +67,7 @@ public record WaypointSettings(Boolean fossil, String color, Boolean corpse, Str
 	}
 
 	public WaypointSettings withLeapColor(int rgb) {
-		return new WaypointSettings(fossil, color, corpse, corpseColor, leap, Format.hex(rgb), leapArc);
+		return with(this, "leapColor", Format.hex(rgb));
 	}
 
 	public boolean isLeapArc() {
@@ -69,6 +75,6 @@ public record WaypointSettings(Boolean fossil, String color, Boolean corpse, Str
 	}
 
 	public WaypointSettings withLeapArc(boolean value) {
-		return new WaypointSettings(fossil, color, corpse, corpseColor, leap, leapColor, value);
+		return with(this, "leapArc", value);
 	}
 }

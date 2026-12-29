@@ -20,8 +20,6 @@ import dev.skysurveyor.hud.HudValue.Range;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalFile;
-import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.money.ConsumableUse;
@@ -30,6 +28,7 @@ import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.MiningValue;
 import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.money.PricedShafts;
 import dev.skysurveyor.money.Sale;
 import dev.skysurveyor.money.Sales;
 import dev.skysurveyor.money.SessionMoney;
@@ -54,9 +53,9 @@ class HudLiveMoneyTest {
 	@BeforeAll
 	static void read() throws Exception {
 		Path dir = OldSaves.ROOT.resolve("0.28.0-alpha.4");
-		entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).load().get();
-		mining = new JsonLinesFile<>(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null, Runnable::run).load().get();
-		breaks = new JsonLinesFile<>(dir.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from(), Runnable::run).load().get();
+		entries = OldSaves.journal(dir);
+		mining = OldSaves.mining(dir);
+		breaks = OldSaves.breaks(dir);
 		assertEquals(6, of(entries, RUNNING).size());
 		assertEquals(0, of(entries, NO_SHAFT).size());
 	}
@@ -71,11 +70,11 @@ class HudLiveMoneyTest {
 	}
 
 	private static ShaftValue value(JournalEntry entry) {
-		return ShaftValue.of(entry, ShaftValue.layered(entry.prices(), id -> null), OldSaves.OLD_MONEY, IDS, PATTERNS);
+		return ShaftValue.of(entry, ShaftValue.layered(entry.prices(), id -> null), PricedShafts.INSTA_SELL, IDS, PATTERNS);
 	}
 
 	private static List<ShaftValue.Line> lines(MiningEntry entry) {
-		return MiningValue.lines(entry, ShaftValue.layered(entry.prices(), id -> null), OldSaves.OLD_MONEY, IDS, PATTERNS);
+		return MiningValue.lines(entry, ShaftValue.layered(entry.prices(), id -> null), PricedShafts.INSTA_SELL, IDS, PATTERNS);
 	}
 
 	private static Double total(MiningEntry entry) {
@@ -91,7 +90,8 @@ class HudLiveMoneyTest {
 		HudSums sums = new HudSums(new HudSums.Journal(all::size, () -> all.isEmpty() ? null : all.getFirst(), from -> all.subList(from, all.size()),
 				allMining::size, () -> allMining.isEmpty() ? null : allMining.getFirst(), from -> allMining.subList(from, allMining.size()), () -> 0,
 				List::of, () -> SessionBook.NONE), new HudSums.Money(() -> Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines),
-						() -> Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines), () -> excluded), Runnable::run, Runnable::run);
+						() -> Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines), () -> excluded, () -> Spend.NONE), Runnable::run, Runnable::run,
+						() -> Breaks.BREAK_MILLIS);
 		sums.update(1);
 		HudSums.AllTime coins = sums.allTime();
 		ShaftValue live = inside == null ? null : value(inside);
@@ -102,9 +102,9 @@ class HudLiveMoneyTest {
 		Set<Long> sessions = new HashSet<>(coins.withShaft());
 		sessions.add(start);
 		Double shaftCoins = inside != null ? MoneyStats.net(live) : lastShaftCoins;
-		SessionTotals withBreaks = SessionTotals.of(saved, PATTERNS).withBreaks(sessionBreaks);
+		SessionTotals withBreaks = SessionTotals.of(saved, PATTERNS).withBreaks(sessionBreaks, Breaks.BREAK_MILLIS);
 		HudData data = HudFixtures.live(withBreaks, Totals.NONE, null, null, null, now, ShaftNames.defaults())
-				.money(HudData.Money.live(money, start, saved, sessionMining, sessionBreaks, Breaks.BREAK_MILLIS, now, inside != null ? shaftCoins : null, shaftCoins,
+				.money(HudData.Money.live(money, start, saved, sessionMining, sessionBreaks, Breaks.BREAK_MILLIS, now, inside != null ? shaftCoins : null, null, shaftCoins,
 						coins.worth(), coins.withShaft()));
 		DropList session = HudSums.sessionLines(money, Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines), start, saved, live, sessionMining)
 				.list(false, PATTERNS);
@@ -197,7 +197,7 @@ class HudLiveMoneyTest {
 
 	@Test
 	void dropsAddUpWithConsumablesAndSales() {
-		MoneySettings settings = OldSaves.OLD_MONEY.withVanguardSales(true);
+		MoneySettings settings = PricedShafts.INSTA_SELL.withVanguardSales(true);
 		long other = entries.getFirst().sessionId();
 		List<ConsumableUse> uses = List.of(new ConsumableUse(RUNNING + 1000, "fiesta_flask", 2.5e6, RUNNING, null),
 				new ConsumableUse(RUNNING + 2000, "pristine_potato", 250e3, RUNNING, null), new ConsumableUse(RUNNING + 3000, "pristine_potato", 250e3, RUNNING, null),

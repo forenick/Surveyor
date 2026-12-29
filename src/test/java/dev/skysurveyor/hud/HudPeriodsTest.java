@@ -9,9 +9,6 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.OldSaves;
-import dev.skysurveyor.data.ShaftNames;
-import dev.skysurveyor.hud.HudData.SessionTotals;
-import dev.skysurveyor.hud.HudData.Totals;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
 import dev.skysurveyor.hud.HudValue.Range;
@@ -21,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HudPeriodsTest {
-	private static final HudData OUTSIDE = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+	private static final HudData OUTSIDE = HudFixtures.empty();
 
 	private static final Map<HudValue, List<String>> TABLE = Map.ofEntries(
 			Map.entry(HudValue.SESSION_SHAFTS, Arrays.asList(null, "Shafts: ", null, "Shafts all-time: ")),
@@ -45,7 +42,7 @@ class HudPeriodsTest {
 			Map.entry(HudValue.SINCE_LAST_SHAFT, "Since last shaft: "), Map.entry(HudValue.SESSION_TIME, "Session: "),
 			Map.entry(HudValue.SHAFT_TYPE, "Shaft: "), Map.entry(HudValue.SHAFT_NAME, "Shaft: "), Map.entry(HudValue.SHAFT_TIME, "Time inside: "),
 			Map.entry(HudValue.SHAFT_CORPSES, "Corpses: "), Map.entry(HudValue.SHAFT_COLD, "Cold: "),
-			Map.entry(HudValue.SHAFT_CAMPFIRES, "Campfires: "), Map.entry(HudValue.FREEZE_IN, "Freeze in: "), Map.entry(HudValue.SHAFT_GAIN, "Shaft gain: "), Map.entry(HudValue.CAMPFIRE_GAIN, "Campfire: "), Map.entry(HudValue.KEY_CORPSES, "Keys: "), Map.entry(HudValue.CLOSE_CALL, "Yellow up to: "), Map.entry(HudValue.GAP, ""), Map.entry(HudValue.PICKAXE_ABILITY, ""), Map.entry(HudValue.ABILITY_NAME, ""), Map.entry(HudValue.ABILITY_TIME, ""), Map.entry(HudValue.DEPLOYABLE, ""), Map.entry(HudValue.FPS, "FPS: "), Map.entry(HudValue.PING, "Ping: "), Map.entry(HudValue.EFFICIENCY, "Efficiency: "),
+			Map.entry(HudValue.SHAFT_CAMPFIRES, "Campfires: "), Map.entry(HudValue.FREEZE_IN, "Freeze in: "), Map.entry(HudValue.SHAFT_GAIN, "Shaft gain: "), Map.entry(HudValue.CAMPFIRE_GAIN, "Campfire: "), Map.entry(HudValue.KEY_CORPSES, "Keys: "), Map.entry(HudValue.CLOSE_CALL, "Yellow up to: "), Map.entry(HudValue.GAP, ""), Map.entry(HudValue.RNG_METER, ""), Map.entry(HudValue.PICKAXE_ABILITY, ""), Map.entry(HudValue.ABILITY_NAME, ""), Map.entry(HudValue.ABILITY_TIME, ""), Map.entry(HudValue.DEPLOYABLE, ""), Map.entry(HudValue.FPS, "FPS: "), Map.entry(HudValue.PING, "Ping: "), Map.entry(HudValue.EFFICIENCY, "Efficiency: "),
 			Map.entry(HudValue.TPS, "TPS: "), Map.entry(HudValue.CLOCK, "Clock: "), Map.entry(HudValue.MOD_VERSION, "Surveyor "),
 			Map.entry(HudValue.MINECRAFT_VERSION, "Minecraft "), Map.entry(HudValue.PRISTINE_POTATO, "Pristine Potato: "),
 			Map.entry(HudValue.FILET_O_FORTUNE, "Filet O' Fortune: "), Map.entry(HudValue.COLD_RESISTANCE, "Cold Resistance: "),
@@ -171,7 +168,7 @@ class HudPeriodsTest {
 	@Test
 	void pausedLinesSaySo() {
 		Box box = new Box();
-		HudData paused = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults()).paused(true);
+		HudData paused = HudFixtures.empty().paused(true);
 		Line rate = new Line(HudValue.COINS, "Coins/h: ", true, 0);
 		rate.range = Range.PER_HOUR;
 		assertTrue(strip(HudBoxText.line(box, rate, paused, false)).endsWith("(paused)"));
@@ -209,7 +206,7 @@ class HudPeriodsTest {
 						line.advanced = true;
 						line.colorRules = new ArrayList<>();
 						String advanced = HudBoxText.line(box, line, data, true);
-						assertEquals(HudTest.visible(easy), HudTest.visible(advanced), value + " " + range + " " + target + ": " + line.text);
+						assertEquals(HudFixtures.visible(easy), HudFixtures.visible(advanced), value + " " + range + " " + target + ": " + line.text);
 						assertTrue(count(strip(easy), "/h") <= 1, easy);
 					}
 				}
@@ -270,7 +267,7 @@ class HudPeriodsTest {
 		assertEquals(HudValue.SHAFTS_TODAY.periods(), HudValue.SESSION_SHAFTS.periods(), "same family both ways");
 		assertEquals("Today", HudValue.SHAFTS_TODAY.period(null).name());
 		assertEquals("Per hour", HudValue.SHAFTS_PER_HOUR.period(null).name());
-		assertEquals(57, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "57 rows in Add line");
+		assertEquals(58, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "58 rows in Add line");
 		assertEquals(HudValue.values().length, HudValue.listed().size(), "every value listed once");
 	}
 

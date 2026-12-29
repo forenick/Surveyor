@@ -12,10 +12,9 @@ import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JournalStats;
-import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MetalYield;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
@@ -27,6 +26,7 @@ import dev.skysurveyor.money.MiningValue;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.settings.MoneySettings;
 
@@ -46,8 +46,8 @@ class HudSumsTest {
 	@BeforeAll
 	static void read() throws Exception {
 		Path dir = OldSaves.ROOT.resolve("0.24.0-alpha.14");
-		entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).load().get();
-		mining = new JsonLinesFile<>(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null, Runnable::run).load().get();
+		entries = OldSaves.journal(dir);
+		mining = OldSaves.mining(dir);
 		assertTrue(entries.size() > 50 && !mining.isEmpty());
 	}
 
@@ -77,8 +77,12 @@ class HudSumsTest {
 			}, m -> {
 				computedLines++;
 				return linesOf(m, settings);
-			}), () -> excluded);
+			}), () -> excluded, () -> Spend.NONE);
 		}
+	}
+
+	private static HudSums hudSums(FakeJournal journal, FakeMoney money) {
+		return new HudSums(journal.sums(), money.sums(), Runnable::run, Runnable::run, () -> Breaks.BREAK_MILLIS);
 	}
 
 	private static ShaftValue valueOf(JournalEntry entry, MoneySettings settings) {
@@ -112,7 +116,7 @@ class HudSumsTest {
 		for (MoneySettings settings : List.of(MoneySettings.DEFAULTS, MoneySettings.DEFAULTS.withIronman(true))) {
 			FakeMoney money = new FakeMoney();
 			money.settings = settings;
-			HudSums sums = new HudSums(full().sums(), money.sums(), Runnable::run, Runnable::run);
+			HudSums sums = hudSums(full(), money);
 			sums.update(1);
 			HudSums.AllTime all = sums.allTime();
 
@@ -134,7 +138,7 @@ class HudSumsTest {
 	@Test
 	void anEndedSessionRunsToItsEndInTheGoalRate() {
 		FakeJournal journal = full();
-		HudSums sums = new HudSums(journal.sums(), new FakeMoney().sums(), Runnable::run, Runnable::run);
+		HudSums sums = hudSums(journal, new FakeMoney());
 		sums.updateGoal(0, 1);
 		Double before = sums.goal(0).perHour();
 		double made = sums.goal(0).made();
@@ -154,7 +158,7 @@ class HudSumsTest {
 	@Test
 	void eachEntryValuedOncePerPriceChange() {
 		FakeMoney money = new FakeMoney();
-		HudSums sums = new HudSums(full().sums(), money.sums(), Runnable::run, Runnable::run);
+		HudSums sums = hudSums(full(), money);
 		sums.update(1);
 		sums.updatePbs(PersonalBests.DEFAULTS, 1, true);
 		assertEquals(entries.size(), money.computed, "coins, drops + pbs share one value per shaft");
@@ -177,7 +181,7 @@ class HudSumsTest {
 		journal.shafts.addAll(entries.subList(0, half));
 		journal.outside.addAll(mining.subList(0, mining.size() / 2));
 		FakeMoney money = new FakeMoney();
-		HudSums sums = new HudSums(journal.sums(), money.sums(), Runnable::run, Runnable::run);
+		HudSums sums = hudSums(journal, money);
 		sums.update(1);
 		journal.shafts.addAll(entries.subList(half, entries.size()));
 		journal.outside.addAll(mining.subList(mining.size() / 2, mining.size()));
@@ -185,7 +189,7 @@ class HudSumsTest {
 		sums.update(1);
 		assertEquals(computed, money.computed, "new ones from the client cache");
 
-		HudSums whole = new HudSums(full().sums(), new FakeMoney().sums(), Runnable::run, Runnable::run);
+		HudSums whole = hudSums(full(), new FakeMoney());
 		whole.update(1);
 		assertEquals(whole.allTime().shafts(), sums.allTime().shafts());
 		assertEquals(whole.allTime().mining(), sums.allTime().mining());
@@ -207,7 +211,7 @@ class HudSumsTest {
 		assertFalse(itsMining.isEmpty());
 		FakeJournal journal = new FakeJournal();
 		journal.shafts.addAll(before);
-		HudSums sums = new HudSums(journal.sums(), new FakeMoney().sums(), Runnable::run, Runnable::run);
+		HudSums sums = hudSums(journal, new FakeMoney());
 		sums.update(1);
 		Double outside = sums.allTime().worth().outside();
 		journal.outside.addAll(mining);
@@ -228,7 +232,7 @@ class HudSumsTest {
 	void journalLoadedInFrontSumsAgain() {
 		FakeJournal journal = new FakeJournal();
 		journal.shafts.addAll(entries.subList(entries.size() - 3, entries.size()));
-		HudSums sums = new HudSums(journal.sums(), new FakeMoney().sums(), Runnable::run, Runnable::run);
+		HudSums sums = hudSums(journal, new FakeMoney());
 		sums.update(1);
 		assertEquals(3, sums.allTime().shafts());
 		journal.shafts.clear();
@@ -241,7 +245,7 @@ class HudSumsTest {
 	@Test
 	void excludedShaftLeavesTheMoney() {
 		FakeMoney money = new FakeMoney();
-		HudSums sums = new HudSums(full().sums(), money.sums(), Runnable::run, Runnable::run);
+		HudSums sums = hudSums(full(), money);
 		sums.update(1);
 		sums.updatePbs(PersonalBests.DEFAULTS, 1, true);
 		HudSums.AllTime before = sums.allTime();
@@ -278,7 +282,7 @@ class HudSumsTest {
 	@Test
 	void samePbsAsBefore() {
 		FakeMoney money = new FakeMoney();
-		HudSums sums = new HudSums(full().sums(), money.sums(), Runnable::run, Runnable::run);
+		HudSums sums = hudSums(full(), money);
 		sums.update(1);
 		sums.updatePbs(PersonalBests.DEFAULTS, 1, true);
 
@@ -302,7 +306,7 @@ class HudSumsTest {
 	void pbsOnlyWhileALineWantsThem() {
 		FakeJournal journal = full();
 		FakeMoney money = new FakeMoney();
-		HudSums sums = new HudSums(journal.sums(), money.sums(), Runnable::run, Runnable::run);
+		HudSums sums = hudSums(journal, money);
 		sums.updatePbs(PersonalBests.DEFAULTS, 1, false);
 		assertEquals(0, money.computed);
 		assertTrue(sums.pbTexts(PersonalBests.DEFAULTS, null, MetalYield.ENCHANTED).isEmpty());
@@ -326,7 +330,7 @@ class HudSumsTest {
 		List<Runnable> io = new ArrayList<>();
 		List<Runnable> client = new ArrayList<>();
 		FakeMoney money = new FakeMoney();
-		HudSums sums = new HudSums(full().sums(), money.sums(), io::add, client::add);
+		HudSums sums = new HudSums(full().sums(), money.sums(), io::add, client::add, () -> Breaks.BREAK_MILLIS);
 		sums.update(1);
 		sums.update(1);
 		sums.updatePbs(PersonalBests.DEFAULTS, 1, true);
@@ -349,7 +353,7 @@ class HudSumsTest {
 		HudSums sums = new HudSums(full().sums(), money.sums(), task -> {
 			if (!open[0]) throw new java.util.concurrent.RejectedExecutionException();
 			task.run();
-		}, Runnable::run);
+		}, Runnable::run, () -> Breaks.BREAK_MILLIS);
 		sums.update(1);
 		sums.updatePbs(PersonalBests.DEFAULTS, 1, true);
 		open[0] = true;

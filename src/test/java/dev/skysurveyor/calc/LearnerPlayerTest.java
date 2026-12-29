@@ -2,7 +2,6 @@ package dev.skysurveyor.calc;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -13,6 +12,7 @@ import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.settings.MoneySettings;
 
+import static dev.skysurveyor.calc.LearnerInputBuilder.input;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class LearnerPlayerTest {
@@ -21,10 +21,11 @@ class LearnerPlayerTest {
 		PlayerFiles files = PlayerFiles.load();
 		assumeTrue(files != null, "no journal at " + PlayerFiles.FOLDER);
 		for (StatsRange range : List.of(StatsRange.LAST_5_SESSIONS, StatsRange.SINCE_PATCH, StatsRange.ALL_TIME)) {
-			Learner.Input input = new Learner.Input(range.sessions(files.sessions(), System.currentTimeMillis()),
-					e -> files.value(e, MoneySettings.DEFAULTS), e -> files.outside(e, MoneySettings.DEFAULTS), Map.of(),
-					Patches.defaults().newest().startMillis(), TextPatterns.defaults(), Fiesta.State.NONE, files.prices().get("GLOSSY_GEMSTONE") == null
-							? null : files.prices().get("GLOSSY_GEMSTONE").buyOrder(), files.entries(), 5);
+			Learner.Input input = input(range.sessions(files.sessions(), System.currentTimeMillis()))
+					.values(e -> files.value(e, MoneySettings.DEFAULTS)).outside(e -> files.outside(e, MoneySettings.DEFAULTS))
+					.patchStart(Patches.defaults().newest().startMillis()).state(Fiesta.State.NONE)
+					.glossy(files.prices().get("GLOSSY_GEMSTONE") == null ? null : files.prices().get("GLOSSY_GEMSTONE").buyOrder())
+					.allTime(files.entries()).minedShafts(5).build();
 			YourNumbers numbers = Learner.learn(input, GameData.defaults());
 			System.out.println("== " + range.displayName() + ", spawn gem " + numbers.spawnGem());
 			FreezeClock.Prior cold = numbers.num(NumberId.FREEZE).cold();

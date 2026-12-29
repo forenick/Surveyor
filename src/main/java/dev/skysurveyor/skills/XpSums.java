@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-// locked, io thread loads too
+// locked: the file loads on the io thread while new lines come in
 final class XpSums {
 	private final Map<Long, Long> bySession = new HashMap<>();
 	private final Map<Long, Long> byShaft = new HashMap<>();

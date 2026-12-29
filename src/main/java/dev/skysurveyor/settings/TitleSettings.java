@@ -12,12 +12,12 @@ public record TitleSettings(Map<String, String> texts) {
 	public static final int MAX_LENGTH = 80;
 
 	// sorted keeps file order
-	public TitleSettings repaired() {
+	public TitleSettings {
 		Map<String, String> clean = new TreeMap<>();
 		if (texts != null) texts.forEach((k, v) -> {
 			if (k != null && v != null) clean.put(k, v);
 		});
-		return new TitleSettings(Collections.unmodifiableMap(clean));
+		texts = Collections.unmodifiableMap(clean);
 	}
 
 	public String title(AlertText text) {
@@ -43,13 +43,13 @@ public record TitleSettings(Map<String, String> texts) {
 		String cut = value.length() > MAX_LENGTH ? value.substring(0, MAX_LENGTH) : value;
 		if (cut.equals(fallback) || !line && cut.isBlank()) next.remove(key);
 		else next.put(key, cut);
-		return new TitleSettings(Collections.unmodifiableMap(next));
+		return new TitleSettings(next);
 	}
 
 	public TitleSettings reset(AlertText text) {
 		Map<String, String> next = new TreeMap<>(texts);
 		next.remove(text.id() + ".title");
 		next.remove(text.id() + ".line");
-		return new TitleSettings(Collections.unmodifiableMap(next));
+		return new TitleSettings(next);
 	}
 }

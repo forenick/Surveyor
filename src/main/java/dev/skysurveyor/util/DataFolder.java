@@ -7,16 +7,36 @@ import java.util.List;
 import java.util.function.BiPredicate;
 import java.util.stream.Stream;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public final class DataFolder {
 	public static final String NAME = "skysurveyor";
-	// order matters, newest first
+	// newest first, the first one found is moved and a leftover older one stays
 	static final List<String> OLD_NAMES = List.of("shaftjournal", "shafttools");
 	public static final String LOGS = "logs";
 	static final String OLD_LOGS = "recordings";
+	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 
 	private DataFolder() {
 	}
 
+	public static void moveOld(Path gameDir) {
+		try {
+			String moved = migrate(gameDir);
+			if (moved != null) LOGGER.info("Moved the old {} folder to {}", moved, in(gameDir));
+		} catch (IOException e) {
+			LOGGER.error("Could not move the old data folder, still using {}", in(gameDir), e);
+		}
+		Path folder = in(gameDir);
+		try {
+			if (migrateLogs(folder)) LOGGER.info("Moved recordings to {}", logs(folder));
+		} catch (IOException e) {
+			LOGGER.error("Could not move the recordings folder, still using {}", logs(folder), e);
+		}
+	}
+
+	// the old folder while the move has not worked, so logs never end up in two places
 	public static Path logs(Path dataFolder) {
 		Path logs = dataFolder.resolve(LOGS);
 		Path old = dataFolder.resolve(OLD_LOGS);

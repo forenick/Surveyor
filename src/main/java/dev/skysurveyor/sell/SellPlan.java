@@ -46,8 +46,8 @@ public final class SellPlan {
 		}
 
 		public static Ways of(MoneySettings money) {
-			if (money.isIronman()) return ironman(money.minGainUsed());
-			return new Ways(money.npcOn(), money.offerOn(), money.offersWithinUsed().hours(), money.minGainUsed());
+			if (money.isIronman()) return ironman(money.minGain());
+			return new Ways(money.npcOn(), money.offerOn(), money.offersWithin().hours(), money.minGain());
 		}
 
 		public Ways with(Sell rule) {
@@ -231,32 +231,29 @@ public final class SellPlan {
 		if (low < 0) return null;
 		List<Option> options = new ArrayList<>();
 		options.add(new Option(Way.SACKS, -1, null, 0, baseline, baseline, Map.of(), List.of(), null, false));
-		for (int t = high; t < counts.length; t++) {
-			Target target = target(gem, counts, t);
-			if (target.count() == 0) continue;
-			Double rest = rest(gem, target.left(), market, tax, ways.bazaar());
-			if (rest == null) continue;
-			String item = ladder.name(t, gem);
-			String id = id(gem, t);
-			if (ways.insta() && t > low) {
-				OrderBook book = market.orders().apply(id);
-				Double walk = book == null ? null : book.walk(target.count());
-				if (walk != null) options.add(option(Way.INSTA, t, item, target, walk * tax + rest, rest));
-			}
-			if (t != FLAWLESS) continue;
-			Double npc = market.npc().apply(id);
-			if (ways.npc() && npc != null) options.add(option(Way.NPC, t, item, target, target.count() * npc + rest, rest));
-			if (ways.bazaar() && ways.offer()) {
-				OrderBook book = market.orders().apply(id);
-				Double weekly = market.weekly().apply(id);
-				if (book != null && book.offer() != null && weekly != null && weekly > 0) {
-					double hours = target.count() / (weekly / HOURS_A_WEEK);
-					double coins = target.count() * (book.offer() - OFFER_UNDERCUT) * tax + rest;
-					options.add(new Option(Way.OFFER, t, item, target.count(), coins, rest, target.left(), target.crafts(), hours, hours > ways.offerHours()));
-				}
-			}
-		}
+		for (int t = high; t < counts.length; t++) options(options, gem, counts, t, t > low, market, tax, ways);
 		return new Row(gem, Map.copyOf(held), baseline, best(options, ways.minGain()), List.copyOf(options), inInventory, ways.bazaar() && !ways.insta());
+	}
+
+	// every way to sell the gem once it's crafted up to this tier
+	private void options(List<Option> options, String gem, long[] counts, int tier, boolean crafted, Market market, double tax, Ways ways) {
+		Target target = target(gem, counts, tier);
+		if (target.count() == 0) return;
+		Double rest = rest(gem, target.left(), market, tax, ways.bazaar());
+		if (rest == null) return;
+		String item = ladder.name(tier, gem);
+		String id = id(gem, tier);
+		OrderBook book = market.orders().apply(id);
+		if (ways.insta() && crafted && book != null) options.add(option(Way.INSTA, tier, item, target, book.walk(target.count()) * tax + rest, rest));
+		if (tier != FLAWLESS) return;
+		Double npc = market.npc().apply(id);
+		if (ways.npc() && npc != null) options.add(option(Way.NPC, tier, item, target, target.count() * npc + rest, rest));
+		if (!ways.bazaar() || !ways.offer()) return;
+		Double weekly = market.weekly().apply(id);
+		if (book == null || book.offer() == null || weekly == null || weekly <= 0) return;
+		double hours = target.count() / (weekly / HOURS_A_WEEK);
+		double coins = target.count() * (book.offer() - OFFER_UNDERCUT) * tax + rest;
+		options.add(new Option(Way.OFFER, tier, item, target.count(), coins, rest, target.left(), target.crafts(), hours, hours > ways.offerHours()));
 	}
 
 	private Row other(SellLine line, long count, String id, boolean fresh, Market market, double tax, Ways ways) {

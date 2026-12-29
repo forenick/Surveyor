@@ -9,9 +9,12 @@ import java.util.Set;
 import dev.skysurveyor.data.CorpseSpots.Spot;
 import dev.skysurveyor.detection.Shaft;
 
+// the pitch of a ping is the distance to the nearest unlooted corpse, so a spot closer than that is empty
+// a spot is proven by a ping no other spot fits, two corpses can send pings that all fit an empty spot too
 public final class PingFinder {
-	// hypixel rounds pitch to 63 steps
+	// pitch 2 is right on the corpse, 1 is this far away. measured, like the formula in distance()
 	static final double RANGE = 20;
+	// Hypixel sends the pitch rounded down to 1/63, so a ping gives a range and not one distance
 	static final int STEPS = 63;
 	static final double SLACK = 0.5;
 	static final int MAX_PINGS = 40;
@@ -33,7 +36,7 @@ public final class PingFinder {
 		return new Ping(x, y, z, distance((step + 1) / (double) STEPS), distance(step / (double) STEPS));
 	}
 
-	public void onPing(Shaft shaft, double x, double y, double z, float pitch, List<Spot> candidates) {
+	public void onPing(Shaft shaft, double x, double y, double z, float pitch, List<Spot> candidates, boolean complete) {
 		forShaft(shaft);
 		if (shaft == null) return;
 		pings.add(ping(x, y, z, pitch));
@@ -42,9 +45,12 @@ public final class PingFinder {
 			if (contradicted(spot, pings)) ruledOut.add(spot);
 		}
 		confirmed.removeAll(ruledOut);
+		// a corpse on a spot missing from the list can sit as far away as a listed one, however many pings agree
+		if (!complete) return;
 		confirmed.addAll(prove(candidates.stream().filter(spot -> !ruledOut.contains(spot)).toList(), pings));
 	}
 
+	// another corpse is the nearest now, older pings point at the looted one
 	public void onLoot(Shaft shaft) {
 		forShaft(shaft);
 		pings.clear();
@@ -60,14 +66,12 @@ public final class PingFinder {
 
 	static List<Spot> prove(List<Spot> candidates, List<Ping> pings) {
 		List<Spot> open = candidates.stream().filter(spot -> !contradicted(spot, pings)).toList();
-		List<Spot> out = new ArrayList<>();
-		for (Spot spot : open) {
-			List<Ping> hits = pings.stream().filter(ping -> matches(spot, ping)).toList();
-			if (hits.isEmpty()) continue;
-			boolean twin = open.stream().anyMatch(other -> other != spot && hits.stream().allMatch(ping -> matches(other, ping)));
-			if (!twin) out.add(spot);
+		Set<Spot> out = new LinkedHashSet<>();
+		for (Ping ping : pings) {
+			List<Spot> fits = open.stream().filter(spot -> matches(spot, ping)).toList();
+			if (fits.size() == 1) out.add(fits.getFirst());
 		}
-		return out;
+		return List.copyOf(out);
 	}
 
 	static boolean matches(Spot spot, Ping ping) {

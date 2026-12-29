@@ -59,7 +59,7 @@ public final class LiveCard {
 		}, LiveCard::none);
 	}
 
-	// skin cache shares this future
+	// on a copy: the skin cache shares this future, a timeout would give everyone else the empty skin
 	private static CompletableFuture<Optional<PlayerSkin>> bounded(CompletableFuture<Optional<PlayerSkin>> skin) {
 		return skin.copy().completeOnTimeout(Optional.empty(), WAIT_SECONDS, TimeUnit.SECONDS);
 	}

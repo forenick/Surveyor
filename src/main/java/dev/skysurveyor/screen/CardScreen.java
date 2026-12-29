@@ -46,6 +46,7 @@ import dev.skysurveyor.mixin.ToastManagerAccessor;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.McCompat;
 
 public final class CardScreen extends Screen implements ModScreen {
 	public static final int W = 1200;
@@ -97,7 +98,7 @@ public final class CardScreen extends Screen implements ModScreen {
 	private Path notCopied;
 	private int originX;
 	private int originY;
-	private int shown;
+	private int shown; // 2 = full size, 1 = half, 0 = the window is too small
 
 	public CardScreen(Screen parent, ShareCard card, Component name) {
 		super(Component.literal("Card"));
@@ -229,7 +230,12 @@ public final class CardScreen extends Screen implements ModScreen {
 
 	@Override
 	public void tick() {
+		if (!Guard.run("card tick", this::captureWhenReady)) onClose();
+	}
+
+	private void captureWhenReady() {
 		if (captured || shown == 0 || !ready) return;
+		// the card is saved from a screenshot, so nothing may be drawn over it
 		boolean debug = !minecraft.debugEntries.getCurrentlyEnabled().isEmpty();
 		if (debug || toasts()) {
 			readyFrames = 0;
@@ -316,7 +322,7 @@ public final class CardScreen extends Screen implements ModScreen {
 	private void openFolderButton() {
 		Path folder = notCopied;
 		int y = (originY + H * shown / 2) / minecraft.getWindow().getGuiScale() + 16;
-		addRenderableWidget(Button.builder(Component.literal("Open folder"), b -> Guard.run("card folder", () -> Util.getPlatform().openPath(folder)))
+		addRenderableWidget(Button.builder(Component.literal("Open folder"), b -> Guard.run("card folder", () -> McCompat.openPath(folder)))
 				.bounds(width / 2 - 40, y, 80, 20).build());
 	}
 
@@ -410,6 +416,7 @@ public final class CardScreen extends Screen implements ModScreen {
 	private void drawRow(GuiGraphicsExtractor g, ShareCard.Row row, int x, int y) {
 		int ty = y + 8;
 		boolean someFiesta = row.fiesta() && !card.fiesta().all();
+		// without graphics icons() only measures
 		int extras = icons(null, row, someFiesta, 0, y);
 		String name = ScreenParts.clip(value -> textWidth(value, 16), row.name(), COLUMNS[0] - 12 - extras);
 		text(g, name, x, ty, 16);

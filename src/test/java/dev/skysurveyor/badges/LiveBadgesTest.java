@@ -50,6 +50,56 @@ class LiveBadgesTest {
 		return out;
 	}
 
+	private static Plates platesFor(String plated) {
+		return new Plates() {
+			@Override
+			public Object version() {
+				return plated;
+			}
+
+			@Override
+			public Around behind(String name, Component drawn, Style style, boolean chat) {
+				return name.equals(plated) ? new Around(Component.literal("<" + drawn.getString() + ">"), Component.literal("|")) : null;
+			}
+		};
+	}
+
+	@Test
+	void aPlateGoesBehindLevelRankNameAndBadge() {
+		for (LiveBadges at : List.of(badges, front, beforeName)) at.plates(platesFor("Prinses"));
+		Component line = prinsesLine("Prinses");
+		assertEquals("<[338] α [MVP+] Prinses [ ]>[338] α [MVP+] Prinses [ ]|: fiesta flask", badges.decorate(line).getString());
+		assertEquals("<[338] α [MVP+] Prinses[ ] >[ ] [338] α [MVP+] Prinses|: fiesta flask", front.decorate(line).getString());
+		assertEquals("<[338] α [MVP+] Prinses[ ] >[338] α [MVP+] [ ] Prinses|: fiesta flask", beforeName.decorate(line).getString());
+	}
+
+	@Test
+	void aPlateWithoutABadge() {
+		front.plates(platesFor("Someone"));
+		assertEquals("<[338] α [MVP+] Someone>[338] α [MVP+] Someone|: fiesta flask", front.decorate(prinsesLine("Someone")).getString());
+		Component other = prinsesLine("Nobody");
+		assertSame(other, front.decorate(other));
+		assertEquals("<§8[§3266§8] §b§lSomeone>§8[§3266§8] §b§lSomeone|", front.decorateTab(Component.literal("§8[§3266§8] §b§lSomeone")).getString());
+	}
+
+	@Test
+	void aPlateLeavesTheChannelAndTheMessageAlone() {
+		badges.plates(platesFor("Prinses"));
+		front.plates(platesFor("Prinses"));
+		assertEquals("Guild > <[MVP+] Prinses [Officer] [ ]>[MVP+] Prinses [ ] [Officer]|: 7 lapis",
+				badges.decorate(Component.literal("Guild > [MVP+] Prinses [Officer]: 7 lapis")).getString());
+		assertEquals("[ ] From <[MVP+] Prinses>[MVP+] Prinses|: hi", front.decorate(Component.literal("From [MVP+] Prinses: hi")).getString());
+	}
+
+	@Test
+	void aPlateThatIsTakenOffIsGoneFromTheTabList() {
+		Component line = Component.literal("§8[§3266§8] §bSomeone");
+		front.plates(platesFor("Someone"));
+		front.decorateTab(line);
+		front.plates(platesFor("Nobody"));
+		assertSame(line, front.decorateTab(line));
+	}
+
 	@Test
 	void badgeInGreyBracketsAfterTheNameAndStylesStay() {
 		Component line = prinsesLine("Prinses");
@@ -106,7 +156,6 @@ class LiveBadgesTest {
 		assertEquals(TextUtil.toLegacy(line) + "§r §8[§f\uFFFC§f §8]", TextUtil.toLegacy(out));
 		Component plain = Component.literal("§8[§d338§8] §bPrinses §6§l⸕");
 		assertEquals("§8[§d338§8] §bPrinses §6§l⸕ [ ]", badges.decorateTab(plain).getString());
-		assertSame(plain, badges.decorate(plain));
 		Component other = Component.literal("§8[§5393§8] §bTunnelRat42 §b§lᛝ§7♲");
 		assertSame(other, badges.decorateTab(other));
 	}
@@ -246,7 +295,36 @@ class LiveBadgesTest {
 		assertEquals(2, parts(out).stream().filter(c -> c.getContents() instanceof ObjectContents).count());
 		assertEquals(list.replace("§9§aPrinses", "[ ] §9§9§aPrinses").replace("§9§aprinses", "[ ] §9§9§aprinses"),
 				front.decorate(Component.literal(list)).getString());
-		Component loose = Component.literal("§aPrinses §eis in SkyBlock - Garden");
-		assertSame(loose, badges.decorate(loose));
+	}
+
+	private String chat(LiveBadges placed, String line) {
+		return placed.decorate(Component.literal(line)).getString();
+	}
+
+	@Test
+	void guildListHasManyNamesOnALine() {
+		String line = "§b[MVP§0+§b] TunnelRat42§c ●  §b[MVP§c+§b] Prinses§c ●  §a[VIP] Mole22§a ●  §bmovlder§a ●  ";
+		assertEquals("§b[MVP§0+§b] TunnelRat42§c ●  [ ] §c§b[MVP§c+§b] Prinses§c ●  §a[VIP] Mole22§a ●  [ ] §a§bmovlder§a ●  ", chat(front, line));
+		assertEquals("[MVP+] TunnelRat42 ●  [MVP+] Prinses [ ] ●  [VIP] Mole22 ●  movlder [ ] ●  ", chat(badges, line).replaceAll("§.", ""));
+		Component others = Component.literal("§b[MVP§0+§b] TunnelRat42§c ●  §a[VIP] Mole22§a ●  ");
+		assertSame(others, front.decorate(others));
+	}
+
+	@Test
+	void linesFromTheGameThatNameSomeone() {
+		assertEquals("Party Members: [MVP+] Prinses [ ] ● [VIP] Mole22 ●", chat(badges, "Party Members: [MVP+] Prinses ● [VIP] Mole22 ●"));
+		assertEquals("[MVP+] Prinses [ ] joined the party.", chat(badges, "[MVP+] Prinses joined the party."));
+		assertEquals("Guild > Prinses [ ] joined.", chat(badges, "Guild > Prinses joined."));
+		assertEquals(" ☠ Prinses [ ] was killed by Ghost.", chat(badges, " ☠ Prinses was killed by Ghost."));
+		assertEquals("[MVP+] Prinses [ ]: hi movlder", chat(badges, "[MVP+] Prinses: hi movlder"));
+	}
+
+	@Test
+	void aNameSomeoneTypedGetsNoBadge() {
+		for (String line : List.of("[MVP+] TunnelRat42: hi Prinses", "[338] α [MVP+] TunnelRat42: hi Prinses", "Guild > [VIP] TunnelRat42 [Officer]: hi Prinses",
+				"From [VIP] TunnelRat42: Prinses", "TunnelRat42: a: Prinses", "xPrinses joined.", "Prinses_2 joined.")) {
+			Component said = Component.literal(line);
+			assertSame(said, badges.decorate(said), line);
+		}
 	}
 }

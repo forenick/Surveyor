@@ -20,6 +20,7 @@ import dev.skysurveyor.ability.AbilityTimer;
 import dev.skysurveyor.ability.BoostHold;
 import dev.skysurveyor.calc.FiestaText;
 import dev.skysurveyor.calc.FreezeClock;
+import dev.skysurveyor.data.MiningPlaces;
 import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.RecordingReplay;
 import dev.skysurveyor.detection.RecordingReplay.EntryRow;
@@ -31,6 +32,7 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.ColdChanged;
 import dev.skysurveyor.detection.ShaftEvent.Pristine;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
+import dev.skysurveyor.detection.ShaftEvent.ZoneChanged;
 import dev.skysurveyor.detection.ShaftTracker;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.effects.Consumable;
@@ -178,7 +180,8 @@ public final class Replay {
 			cooldown.feed(record, type, now);
 		}
 		flushPristine();
-		printMiningTotals();
+		printMiningTotals("Mined outside shafts", feed.mining());
+		printMiningTotals("Mined elsewhere", feed.elsewhere());
 		xp.print(run, now);
 		System.out.println();
 		printLiveCheck(RecordingReplay.liveCheck(records), RecordingReplay.entryCheck(records, feed.entries()));
@@ -200,7 +203,12 @@ public final class Replay {
 
 		@Override
 		public void onMining(MiningEntry entry) {
-			printMining(entry);
+			printMining("outside shafts", entry);
+		}
+
+		@Override
+		public void onElsewhere(MiningEntry entry) {
+			printMining("elsewhere, session " + entry.sessionId(), entry);
 		}
 
 		@Override
@@ -237,6 +245,11 @@ public final class Replay {
 			if (cold) line("cold " + changed.cold() + (shaftEnteredAt < 0 ? "" : ", " + Format.duration(now - shaftEnteredAt) + " inside"));
 			return;
 		}
+		if (event instanceof ZoneChanged moved) {
+			String place = MiningPlaces.defaults().place(moved.area(), moved.zone());
+			line(EventText.of(event) + (place == null ? "" : ", place " + place));
+			return;
+		}
 		line(EventText.of(event));
 	}
 
@@ -262,17 +275,17 @@ public final class Replay {
 		if (entry.perfection() != null) System.out.println(INDENT + String.format(Locale.ROOT, "| Frozen Perfection %.3f", entry.perfection()));
 	}
 
-	private void printMining(MiningEntry entry) {
+	private void printMining(String what, MiningEntry entry) {
 		flushPristine();
 		long items = entry.items().values().stream().mapToLong(Long::longValue).sum();
-		line((entry.estimated() ? "outside shafts, estimated tail: " : "outside shafts: ") + Format.number(items) + " items");
+		line(what + (entry.estimated() ? ", estimated tail: " : ": ") + Format.number(items) + " items"
+				+ (entry.area() == null ? "" : ", " + entry.place(MiningPlaces.defaults()) + ", zone " + entry.zone()));
 	}
 
-	private void printMiningTotals() {
-		List<MiningEntry> mining = feed.mining();
+	private void printMiningTotals(String title, List<MiningEntry> mining) {
 		if (mining.isEmpty()) return;
 		System.out.println();
-		System.out.println("Mined outside shafts (" + mining.size() + " entries), estimated tail in brackets");
+		System.out.println(title + " (" + mining.size() + " entries), estimated tail in brackets");
 		Map<String, long[]> totals = new LinkedHashMap<>();
 		for (MiningEntry entry : mining) {
 			entry.items().forEach((item, count) -> totals.computeIfAbsent(item, i -> new long[2])[entry.estimated() ? 1 : 0] += count);

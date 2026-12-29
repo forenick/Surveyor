@@ -9,9 +9,6 @@ import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudRenderer.Bounds;
 
 final class EditorLayers {
-	static final int HOTBAR_HEIGHT = 50;
-	static final int HOTBAR_HALF = 91;
-
 	private EditorLayers() {
 	}
 
@@ -57,6 +54,16 @@ final class EditorLayers {
 		return "No box shows here. They show " + where + ".";
 	}
 
+	static String where(Box box) {
+		List<String> places = new ArrayList<>();
+		if (box.showInMines) places.add("mines");
+		if (box.showInShaft) places.add("shafts");
+		if (box.showElsewhere) places.add("elsewhere");
+		if (places.isEmpty()) return "Nowhere";
+		String where = places.size() == 3 ? "everywhere" : String.join(", ", places);
+		return Character.toUpperCase(where.charAt(0)) + where.substring(1);
+	}
+
 	static List<Bounds> tags(List<Bounds> hidden, List<Bounds> blocked, int tagWidth, int tagHeight, int screenWidth,
 			int screenHeight) {
 		List<Bounds> taken = new ArrayList<>();
@@ -80,45 +87,5 @@ final class EditorLayers {
 			if (tag != null) taken.add(tag.grown(1));
 		}
 		return tags;
-	}
-
-	static Bounds freeSpot(int width, int height, int screenWidth, int screenHeight, List<Bounds> blocked) {
-		for (Bounds at : spots(width, height, screenWidth, screenHeight)) {
-			if (cost(at, blocked) == 0) return at;
-		}
-		return null;
-	}
-
-	static Bounds cheapestSpot(int width, int height, int screenWidth, int screenHeight, List<Bounds> blocked) {
-		Bounds best = null;
-		long bestCost = Long.MAX_VALUE;
-		for (Bounds at : spots(width, height, screenWidth, screenHeight)) {
-			long cost = cost(at, blocked);
-			if (cost < bestCost) {
-				best = at;
-				bestCost = cost;
-			}
-		}
-		return best;
-	}
-
-	private static List<Bounds> spots(int width, int height, int screenWidth, int screenHeight) {
-		int[] xs = {(screenWidth - width) / 2, screenWidth - width - 2, 2};
-		List<Bounds> spots = new ArrayList<>();
-		for (int y = screenHeight - HOTBAR_HEIGHT - 2 - height; y >= 2; y -= 4) {
-			for (int x : xs) spots.add(new Bounds(Math.max(0, x), y, width, height));
-		}
-		if (spots.isEmpty()) spots.add(new Bounds(Math.max(0, xs[0]), 0, width, height));
-		return spots;
-	}
-
-	private static long cost(Bounds at, List<Bounds> blocked) {
-		long cost = 0;
-		for (Bounds b : blocked) cost += at.overlapArea(b.grown(1));
-		return cost;
-	}
-
-	static Bounds hotbar(int screenWidth, int screenHeight) {
-		return new Bounds(screenWidth / 2 - HOTBAR_HALF, screenHeight - HOTBAR_HEIGHT, 2 * HOTBAR_HALF, HOTBAR_HEIGHT);
 	}
 }

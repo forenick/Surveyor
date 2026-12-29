@@ -20,6 +20,8 @@ public final class SessionMoney {
 	private final Valuer valuer;
 	private final Excluded excluded;
 	private final Spend spend;
+	// an excluded shaft still shows its own sale, only the sums leave it out
+	private final Sales everySale;
 
 	public SessionMoney(Valuer valuer, Excluded excluded) {
 		this(valuer, excluded, Spend.NONE);
@@ -28,7 +30,8 @@ public final class SessionMoney {
 	public SessionMoney(Valuer valuer, Excluded excluded, Spend spend) {
 		this.valuer = valuer;
 		this.excluded = excluded;
-		this.spend = spend;
+		this.spend = spend.withSales(spend.sales().without(excluded));
+		this.everySale = spend.sales();
 	}
 
 	public Double shaft(JournalEntry entry) {
@@ -36,12 +39,11 @@ public final class SessionMoney {
 	}
 
 	public Double withSales(JournalEntry entry) {
-		Double sold = sold(entry);
-		return sold == null ? valuer.net(entry) : MoneyStats.plus(valuer.net(entry), sold);
+		return MoneyStats.plus(valuer.net(entry), sold(entry));
 	}
 
 	public Double sold(JournalEntry entry) {
-		return Sales.coins(spend.sales().sales(entry.sessionId()).stream().filter(sale -> sale.shaft() == entry.enteredAt()).toList());
+		return Sales.coins(everySale.sales(entry.sessionId()).stream().filter(sale -> sale.shaft() == entry.enteredAt()).toList());
 	}
 
 	public Worth of(SessionSummary session) {
@@ -144,10 +146,6 @@ public final class SessionMoney {
 		return entries.stream().filter(entry -> !excluded.has(entry)).toList();
 	}
 
-	public Worth allTime(List<JournalEntry> shafts, List<MiningEntry> mining) {
-		return allTime(shafts, mining, withShaft(shafts));
-	}
-
 	public Worth allTime(List<JournalEntry> shafts, List<MiningEntry> mining, Set<Long> withShaft) {
 		return coins(shafts, allTimeMining(mining, withShaft), null, 0, 0);
 	}
@@ -171,10 +169,6 @@ public final class SessionMoney {
 		return spend.sales().coins(sessions);
 	}
 
-	public Double spent(Collection<Long> sessions) {
-		return spend.coins(sessions);
-	}
-
 	public static Set<Long> withShaft(List<JournalEntry> shafts) {
 		Set<Long> sessions = new HashSet<>();
 		for (JournalEntry entry : shafts) sessions.add(entry.sessionId());
@@ -185,6 +179,7 @@ public final class SessionMoney {
 		return mining.stream().filter(entry -> withShaft.contains(entry.sessionId())).toList();
 	}
 
+	// the saved total skips a session's mining until it has a saved shaft, so until then it's added here
 	public static List<MiningEntry> runningMining(List<JournalEntry> running, List<MiningEntry> mining) {
 		return running.isEmpty() ? mining : List.of();
 	}
@@ -274,9 +269,16 @@ public final class SessionMoney {
 			return b - a - Breaks.within(breaks, a, b);
 		}
 
+		// excluded time that is already a break or pause must not come off twice
 		long off(long a, long b) {
 			return withExcluded == null ? 0 : Breaks.within(withExcluded, a, b) - Breaks.within(breaks, a, b);
 		}
+	}
+
+	// the time Coins / h leaves out: breaks, pauses and excluded shafts
+	public List<long[]> off(SessionSummary session) {
+		Spans spans = spans(session.entries(), session.breaks(), session.breakAfter(), session.start(), session.end());
+		return spans.withExcluded() == null ? spans.breaks() : spans.withExcluded();
 	}
 
 	private Spans spans(List<JournalEntry> entries, List<BreakEntry> breaks, long breakAfter, long start, long until) {

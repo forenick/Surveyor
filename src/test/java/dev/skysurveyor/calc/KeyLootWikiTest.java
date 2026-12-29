@@ -26,11 +26,11 @@ class KeyLootWikiTest {
 
 	@Test
 	void averageKeepsRareRows() {
-		assertEquals(only("SUSPICIOUS_SCRAP", "CAGED_WISP", "SKELETON_KEY"), LiveGuide.wiki(RULES, 0, false), 1);
+		assertEquals(only("SUSPICIOUS_SCRAP", "CAGED_WISP", "SKELETON_KEY"), GuideRun.wiki(RULES, 0, false), 1);
 	}
 
 	@Test
 	void commonLeavesRareRowsOut() {
-		assertEquals(only("SUSPICIOUS_SCRAP"), LiveGuide.wiki(RULES, 0, true), 1);
+		assertEquals(only("SUSPICIOUS_SCRAP"), GuideRun.wiki(RULES, 0, true), 1);
 	}
 }

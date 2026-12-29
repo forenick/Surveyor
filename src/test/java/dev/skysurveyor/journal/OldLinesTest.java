@@ -40,7 +40,7 @@ class OldLinesTest {
 		return OldSaves.withFile(name).stream().map(dir -> DynamicTest.dynamicTest(dir.getFileName() + "/" + name, () -> {
 			Path file = dir.resolve(name);
 			List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8).stream().filter(line -> !line.isBlank()).toList();
-			List<T> entries = OldSessionsTest.read(file, type, complete);
+			List<T> entries = OldSaves.lines(file, type, complete);
 			assertEquals(lines.size(), entries.size(), "every line loads");
 			for (int i = 0; i < lines.size(); i++) {
 				OldSaves.assertKept(JsonParser.parseString(lines.get(i)), GSON.toJsonTree(entries.get(i)), "line[" + (i + 1) + "]", Map.of());

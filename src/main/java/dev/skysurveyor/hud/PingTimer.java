@@ -4,6 +4,8 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
+// Hypixel's tab list ping is always 1, so this times its answers to vanilla's own block packets
+// an answer can wait for the next server tick, so it can read up to 50 ms high
 public final class PingTimer {
 	static final int SAMPLES = 10;
 	static final long STALE_MILLIS = 60_000;

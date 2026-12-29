@@ -39,6 +39,7 @@ public record Valuation(ShaftValue.Prices today, MoneySettings settings, ItemIds
 	}
 
 	static MoneySettings untaxedSettings(MoneySettings settings) {
+		// without the tax the Bazaar can beat the NPC price, so there's no honest tax number then
 		boolean best = settings.sellPrice().npc() || settings.rules().picks(ItemRules.Sell.BEST);
 		return settings.isIronman() || settings.bazaarTax() == 0 || best ? null : settings.withBazaarTax(0);
 	}

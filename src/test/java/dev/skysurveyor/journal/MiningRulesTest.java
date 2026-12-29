@@ -30,8 +30,8 @@ class MiningRulesTest {
 	private final List<JournalEntry> entries = new ArrayList<>();
 	private final List<MiningEntry> mining = new ArrayList<>();
 	private final List<StashEntry> stashed = new ArrayList<>();
-	private final Journal journal = new Journal(TextPatterns.defaults(), () -> inMines, entries::add);
-	private final OutsideMining outside = new OutsideMining(TextPatterns.defaults(), () -> inMines, journal::activeSession, mining::add);
+	private final Journal journal = new Journal(TextPatterns.defaults(), () -> inMines, entries::add, () -> Journal.SESSION_GAP_MILLIS);
+	private final OutsideMining outside = new OutsideMining(TextPatterns.defaults(), () -> inMines, journal::activeSession, mining::add, block -> false);
 	private final Stash stash = new Stash(TextPatterns.defaults(), () -> inMines, journal::activeSession, stashed::add);
 	private final PriceCheck priceCheck = new PriceCheck();
 	private final List<Boolean> checks = new ArrayList<>();

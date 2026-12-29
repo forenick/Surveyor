@@ -45,7 +45,7 @@ public final class MiningClock {
 		return inShaft;
 	}
 
-	// tab list lags a world change
+	// the tab list lags a world change, so this can still be true just after entering a shaft
 	public boolean inMines() {
 		return inMiningArea.getAsBoolean();
 	}

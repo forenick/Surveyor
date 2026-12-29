@@ -2,7 +2,6 @@ package dev.skysurveyor.util;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 
 import org.junit.jupiter.api.Test;
 
@@ -78,19 +77,6 @@ class GuardTest {
 			throw new IllegalStateException("other");
 		});
 		assertEquals(List.of("tick 1 boom", "render 1 boom", "tick 1 other"), reports);
-	}
-
-	@Test
-	void aThrowingListenerDoesntStopTheNextOne() {
-		List<String> got = new ArrayList<>();
-		List<Consumer<String>> listeners = List.of(value -> {
-			throw new IllegalStateException("first");
-		}, got::add, value -> {
-			throw new IllegalStateException("third");
-		}, value -> got.add(value + "!"));
-		guard.attemptEach("listener", listeners, "event");
-		assertEquals(List.of("event", "event!"), got);
-		assertEquals(List.of("listener 1 first", "listener 1 third"), reports);
 	}
 
 	@Test

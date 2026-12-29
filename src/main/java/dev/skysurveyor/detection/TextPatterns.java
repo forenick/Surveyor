@@ -19,6 +19,7 @@ public final class TextPatterns {
 	private static List<String> builtIn;
 	private static List<String> overrides = List.of();
 
+	// swapped as a whole, every parser holds this same object
 	private volatile Map<String, List<Pattern>> patterns;
 
 	private TextPatterns(Map<String, List<Pattern>> patterns) {
@@ -39,10 +40,6 @@ public final class TextPatterns {
 		return builtIn;
 	}
 
-	static TextPatterns parse(List<String> lines) {
-		return new TextPatterns(read(lines));
-	}
-
 	private static Map<String, List<Pattern>> read(List<String> lines) {
 		Map<String, List<Pattern>> patterns = new HashMap<>();
 		for (String line : lines) {
@@ -58,6 +55,7 @@ public final class TextPatterns {
 	private static Map<String, List<Pattern>> merged(List<String> extra) {
 		Map<String, List<Pattern>> merged = read(extra);
 		Map<String, List<Pattern>> builtIn = read(builtIn());
+		// parsers read the built-in groups by name, an override without one would throw on every match
 		merged.forEach((key, list) -> {
 			List<Pattern> own = builtIn.get(key);
 			if (own == null) return;

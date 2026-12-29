@@ -10,7 +10,7 @@ import dev.skysurveyor.util.Resources;
 public final class ChatWatch {
 	private static final String RESOURCE = "/skysurveyor/dev_watch.txt";
 	private static final Pattern DIGITS = Pattern.compile("\\d[\\d,.]*");
-	private static final List<String> NOT_CHAT = List.of("scoreboard.", "tab.", "effect.", "fossil.", "consumable.duration", "recorder.", "deployable.stand", "deployable.item",
+	private static final List<String> NOT_CHAT = List.of("badge.anywhere", "scoreboard.", "tab.", "effect.", "fossil.", "consumable.duration", "recorder.", "deployable.stand", "deployable.item",
 			"portal.", "shaft.event", "log.");
 
 	private final List<String> words;

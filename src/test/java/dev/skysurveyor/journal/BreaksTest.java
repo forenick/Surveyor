@@ -32,8 +32,8 @@ class BreaksTest {
 	private final List<BreakEntry> breaks = new ArrayList<>();
 	private boolean inMines = true;
 	private final Journal journal = new Journal(TextPatterns.defaults(), () -> inMines, entry -> {
-	});
-	private final Breaks tracker = new Breaks(() -> inMines, journal::activeSession, breaks::add);
+	}, () -> Journal.SESSION_GAP_MILLIS);
+	private final Breaks tracker = new Breaks(() -> inMines, journal::activeSession, breaks::add, () -> Breaks.BREAK_MILLIS);
 
 	@Test
 	void gapOverTwoMinutesIsABreak() {
@@ -181,7 +181,7 @@ class BreaksTest {
 		Journal.Session session = journal.activeSession(0);
 		assertNull(session);
 		hit(0);
-		Breaks restarted = new Breaks(() -> inMines, journal::activeSession, breaks::add);
+		Breaks restarted = new Breaks(() -> inMines, journal::activeSession, breaks::add, () -> Breaks.BREAK_MILLIS);
 		restarted.resume(0, 30_000);
 		restarted.onBlockHit(6 * MINUTE);
 		journal.onBlockHit(6 * MINUTE);
@@ -198,7 +198,7 @@ class BreaksTest {
 		assertEquals(23 * MINUTE, session.breakMillis());
 		assertEquals(37 * MINUTE, session.rateMillis());
 		assertEquals(2 * 60.0 / 37, session.shaftsPerHour(), 1e-9);
-		assertEquals(37 * MINUTE, JournalStats.allTime(List.of(first, second), List.of(), List.of(selling)).timeMillis());
+		assertEquals(37 * MINUTE, JournalStats.allTime(List.of(first, second), List.of(), List.of(selling), Breaks.BREAK_MILLIS, SessionBook.NONE).timeMillis());
 		BreakEntry after = new BreakEntry(1, 0, 60 * MINUTE, 70 * MINUTE);
 		assertEquals(23 * MINUTE, session.withBreaks(List.of(selling, after)).breakMillis());
 	}

@@ -1,11 +1,10 @@
 package dev.skysurveyor.data;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.data.SkyblockItems.Info;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -36,8 +35,7 @@ class SkyblockItemsTest {
 
 	@Test
 	void coversRecordedLoot() throws Exception {
-		Path journal = Path.of("src/test/resources/journal-2026-11-11.jsonl");
-		var names = java.util.regex.Pattern.compile("\"item\":\"([^\"]+)\"").matcher(Files.readString(journal))
+		var names = java.util.regex.Pattern.compile("\"item\":\"([^\"]+)\"").matcher(OldSaves.read(OldSaves.SAMPLE_JOURNAL))
 				.results().map(m -> m.group(1)).distinct().toList();
 		for (String name : names) assertNotNull(items.get(name), name);
 	}

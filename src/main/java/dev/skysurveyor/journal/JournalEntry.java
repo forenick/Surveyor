@@ -15,7 +15,7 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.money.ItemPrice;
 
-// saved file, new fields last
+// saved in journal.jsonl: old lines use these field names, add new ones at the end
 public record JournalEntry(
 		int version,
 		long sessionId,
@@ -24,7 +24,7 @@ public record JournalEntry(
 		long durationMillis,
 		String exit,
 		long exitPowder,
-		Long searchMillis,
+		Long searchMillis, // null = not timed or not your portal
 		List<Corpse> corpses,
 		int extraCorpses,
 		List<CorpseLoot> loots,
@@ -40,12 +40,12 @@ public record JournalEntry(
 		List<String> crystals,
 		Map<String, Long> otherDrops,
 		Map<String, ItemPrice> prices,
-		List<Integer> campfireColds,
+		List<Integer> campfireColds, // a null inside = no cold line at that moment
 		MetalYield metal,
-		List<Integer> keysSaved,
+		List<Integer> keysSaved, // indexes into loots
 		MiningStats mining,
 		FossilYield fossil,
-		Boolean fiesta,
+		Boolean fiesta, // null = unknown, or an older shaft
 		Long flaskMillis,
 		String spawnBlock,
 		Double perfection) {
@@ -61,7 +61,7 @@ public record JournalEntry(
 				shaft.cold(), shaft.scrapFound(), shaft.pristineProcs(),
 				new LinkedHashMap<>(shaft.pristineItems()), new LinkedHashMap<>(shaft.sacksAdded()), new LinkedHashMap<>(shaft.sacksRemoved()),
 				GemYield.of(shaft, patterns), List.copyOf(shaft.crystals()), otherDrops(shaft, patterns), null,
-				// List.copyOf rejects nulls
+				// not List.copyOf, it throws on the nulls in here
 				Collections.unmodifiableList(new ArrayList<>(shaft.campfireColds())), MetalYield.of(shaft),
 				shaft.keysSaved().isEmpty() ? null : List.copyOf(shaft.keysSaved()), null, FossilYield.of(shaft), null, null, null, shaft.perfection());
 	}
@@ -123,6 +123,7 @@ public record JournalEntry(
 		return compacted != null ? compacted : gems.flawedShare();
 	}
 
+	// with a full sack gems go to the stash, so fewer arrive than the pristine messages said
 	public boolean sackFull() {
 		Double kept = gems == null ? null : gems.flawedKept(pristineItems, sacksAdded, sacksRemoved);
 		return kept != null && kept < 0.97;

@@ -92,4 +92,14 @@ class RareDropsTest {
 		assertEquals(inside.net(), live.coins(), 1e-6);
 		assertEquals(inside.net() - 40_000_000 + TUNGSTEN_AVG, live.rateCoins(), 1e-6);
 	}
+
+	@Test
+	void aLuckyCorpseTeachesItsAverage() {
+		ShaftValue lucky = value(shaft(tungsten(false, new ItemCount("Skeleton Key", 1), new ItemCount("Suspicious Scrap", 2))), AT_AVG);
+		ShaftValue plain = value(shaft(tungsten(false, new ItemCount("Suspicious Scrap", 2))), AT_AVG);
+		assertEquals(plain.corpses().getFirst().averageLoot(), lucky.corpses().getFirst().averageLoot(), 1e-6);
+		assertEquals(40_000_000 + plain.corpses().getFirst().loot(), lucky.corpses().getFirst().loot(), 1e-6);
+		ShaftValue dropped = value(shaft(tungsten(false, new ItemCount("Skeleton Key", 1))), AS_DROPPED);
+		assertEquals(40_000_000, dropped.corpses().getFirst().averageLoot(), 1e-6);
+	}
 }

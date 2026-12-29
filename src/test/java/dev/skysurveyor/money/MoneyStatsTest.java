@@ -18,11 +18,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 class MoneyStatsTest {
 	private static JournalEntry entry(long session, long entered) {
-		return EntryBuilder.entry().sessionId(session).enteredAt(entered).build();
+		return EntryBuilder.entry(session, entered).build();
 	}
 
 	private static ShaftValue worth(double net, CorpseValue... corpses) {
-		return new ShaftValue(List.of(new Line(Part.MINED, "Flawless Jade Gemstone", 1, net)), List.of(corpses));
+		return new ShaftValue(List.of(new Line(Part.MINED, "Flawless Jade Gemstone", 1, net)), List.of(corpses), null);
 	}
 
 	@Test
@@ -32,17 +32,17 @@ class MoneyStatsTest {
 		for (int i = 0; i < 5; i++) {
 			JournalEntry entry = entry(0, i * 120_000L);
 			entries.add(entry);
-			values.put(entry, worth(1_000_000, new CorpseValue("Umber", 500_000, -300_000, 0, List.of())));
+			values.put(entry, worth(1_000_000, new CorpseValue("Umber", 500_000, -300_000, 0, List.of(), null)));
 		}
 		JournalEntry rich = entry(10_000_000, 10_000_000);
 		entries.add(rich);
-		values.put(rich, worth(9_000_000, new CorpseValue("Umber", 100_000, -300_000, 1, List.of()), new CorpseValue("Lapis", 50_000, 0, 0, List.of())));
+		values.put(rich, worth(9_000_000, new CorpseValue("Umber", 100_000, -300_000, 1, List.of(), null), new CorpseValue("Lapis", 50_000, 0, 0, List.of(), null)));
 		entries.add(entry(10_000_000, 10_100_000));
 		JournalEntry empty = entry(10_000_000, 10_200_000);
 		entries.add(empty);
-		values.put(empty, new ShaftValue(List.of(), List.of()));
+		values.put(empty, ShaftValues.of());
 
-		MoneyStats stats = MoneyStats.of(entries, values::get, false);
+		MoneyStats stats = MoneyStats.of(entries, values::get, List.of(), e -> null, false);
 		assertEquals(14_000_000, stats.coins(), 1e-6);
 		assertEquals(7, stats.valued(), "the one without prices is left out, the empty one counts");
 		assertEquals(2_000_000, stats.perShaft(), 1e-6);
@@ -60,7 +60,7 @@ class MoneyStatsTest {
 	@Test
 	void noPricesAtAll() {
 		List<JournalEntry> entries = List.of(entry(0, 0), entry(0, 120_000));
-		MoneyStats stats = MoneyStats.of(entries, e -> null, false);
+		MoneyStats stats = MoneyStats.of(entries, e -> null, List.of(), e -> null, false);
 		assertNull(stats.coins());
 		assertNull(stats.perShaft());
 		assertEquals(3.0, MoneyStats.plus(null, 3.0));

@@ -98,68 +98,91 @@ public final class SellAdvice {
 
 	public static Step next(Plan plan, Function<String, Long> inventory, int freeSlots, boolean counted, Map<String, Long> offers, Predicate<String> ignored,
 			Round round) {
-		if (!counted) return new Step(Kind.OPEN_SACK, 0, 0, null);
-		long toCraft = 0;
-		long ready = 0;
-		long npc = 0;
-		long insta = 0;
-		Step offer = null;
-		Step instantly = null;
-		for (Row row : plan.rows()) {
-			if (!row.tiered() && row.best().way() == Way.NPC) npc += Math.min(inventory.apply(row.gem()), row.best().count());
-			if (!row.flawless()) continue;
-			toCraft += row.toCraft();
-			long held = Math.min(inventory.apply(row.best().item()), row.best().count());
-			ready += held;
-			switch (row.best().way()) {
-				case NPC -> npc += held;
-				case INSTA -> {
-					if (!ignored.test(row.best().item())) insta += held;
-					else if (instantly == null && held > 0) instantly = new Step(Kind.SELL_INSTANTLY, held, 0, row.best().item());
-				}
-				case OFFER -> {
-					if (offer == null && held > 0) offer = new Step(Kind.SELL_OFFER, held, 0, row.best().item());
-				}
-				default -> {
-				}
-			}
-		}
-		for (Row row : plan.all()) {
-			if (!row.tiered() || plan.rows().contains(row)) continue;
-			for (String item : row.held().keySet()) {
-				long held = inventory.apply(item);
-				if (item.startsWith("Flawless ")) ready += held;
-				if (row.npcOnly()) npc += held;
-				else if (!ignored.test(item)) insta += held;
-				else if (instantly == null && held > 0) instantly = new Step(Kind.SELL_INSTANTLY, held, 0, item);
-			}
-		}
+		if (!counted) return Step.of(Kind.OPEN_SACK);
+		Held held = new Held(inventory, ignored);
+		for (Row row : plan.rows()) held.planned(row);
+		for (Row row : plan.all()) if (row.tiered() && !plan.rows().contains(row)) held.unplanned(row);
 		boolean craftOn = switch (round) {
 			case CRAFTING -> true;
-			case SELLING -> ready == 0;
-			case NONE -> ready <= freeSlots;
+			case SELLING -> held.ready == 0;
+			case NONE -> held.ready <= freeSlots;
 		};
-		if (toCraft > 0 && freeSlots > 0 && craftOn) return new Step(Kind.SUPERCRAFT, Math.min(freeSlots, toCraft), toCraft, null);
-		if (npc > 0) return new Step(Kind.SELL_NPC, npc, 0, null);
-		// before sell inventory now
-		if (offer != null) return offer;
-		if (insta > 0) return new Step(Kind.SELL_INVENTORY, insta, 0, null);
-		if (instantly != null) return instantly;
-		if (toCraft > 0) return new Step(Kind.FREE_SLOTS, toCraft, 0, null);
+		if (held.toCraft > 0 && freeSlots > 0 && craftOn) return new Step(Kind.SUPERCRAFT, Math.min(freeSlots, held.toCraft), held.toCraft, null);
+		if (held.npc > 0) return new Step(Kind.SELL_NPC, held.npc, 0, null);
+		// Sell Inventory Now would sell the offer gems too
+		if (held.offer != null) return held.offer;
+		if (held.insta > 0) return new Step(Kind.SELL_INVENTORY, held.insta, 0, null);
+		if (held.instantly != null) return held.instantly;
+		if (held.toCraft > 0) return new Step(Kind.FREE_SLOTS, held.toCraft, 0, null);
+		Step sacks = inSacks(plan, inventory, freeSlots);
+		if (sacks != null) return sacks;
+		if (plan.rows().isEmpty() && !offers.isEmpty()) return claim(offers);
+		return Step.of(plan.soldOut() ? Kind.DONE : Kind.SELL_SACKS);
+	}
+
+	private static Step claim(Map<String, Long> offers) {
+		if (offers.size() > 1) return new Step(Kind.CLAIM, offers.size(), 0, null);
+		Map.Entry<String, Long> only = offers.entrySet().iterator().next();
+		return new Step(Kind.CLAIM, only.getValue(), 0, only.getKey());
+	}
+
+	private static Step inSacks(Plan plan, Function<String, Long> inventory, int freeSlots) {
 		for (Row row : plan.rows()) {
 			if (row.flawless() || row.best().crafts().isEmpty()) continue;
 			Craft last = row.best().crafts().getLast();
 			return new Step(Kind.CRAFT_IN_SACKS, last.count(), 0, last.item());
 		}
 		for (Row row : plan.rows()) {
-			long inSacks = row.best().count() - inventory.apply(row.gem());
-			if (row.tiered() || row.best().way() != Way.NPC || inSacks <= 0) continue;
+			long left = row.best().count() - inventory.apply(row.gem());
+			if (row.tiered() || row.best().way() != Way.NPC || left <= 0) continue;
 			if (freeSlots == 0) return Step.of(Kind.FREE_SLOTS);
-			return new Step(Kind.TAKE_OUT, Math.min(inSacks, freeSlots * STACK), 0, row.gem());
+			return new Step(Kind.TAKE_OUT, Math.min(left, freeSlots * STACK), 0, row.gem());
 		}
-		if (plan.rows().isEmpty() && offers.size() == 1) return new Step(Kind.CLAIM, offers.values().iterator().next(), 0, offers.keySet().iterator().next());
-		if (plan.rows().isEmpty() && offers.size() > 1) return new Step(Kind.CLAIM, offers.size(), 0, null);
-		return Step.of(plan.soldOut() ? Kind.DONE : Kind.SELL_SACKS);
+		return null;
+	}
+
+	// what the inventory holds, by the way it sells
+	private static final class Held {
+		private final Function<String, Long> inventory;
+		private final Predicate<String> ignored;
+		private long toCraft;
+		private long ready;
+		private long npc;
+		private long insta;
+		private Step offer;
+		private Step instantly;
+
+		Held(Function<String, Long> inventory, Predicate<String> ignored) {
+			this.inventory = inventory;
+			this.ignored = ignored;
+		}
+
+		void planned(Row row) {
+			Option best = row.best();
+			if (!row.tiered() && best.way() == Way.NPC) npc += Math.min(inventory.apply(row.gem()), best.count());
+			if (!row.flawless()) return;
+			toCraft += row.toCraft();
+			long count = Math.min(inventory.apply(best.item()), best.count());
+			ready += count;
+			if (best.way() == Way.NPC) npc += count;
+			else if (best.way() == Way.INSTA) insta(best.item(), count);
+			else if (offer == null && count > 0) offer = new Step(Kind.SELL_OFFER, count, 0, best.item());
+		}
+
+		void unplanned(Row row) {
+			for (String item : row.held().keySet()) {
+				long count = inventory.apply(item);
+				if (item.startsWith("Flawless ")) ready += count;
+				if (row.npcOnly()) npc += count;
+				else insta(item, count);
+			}
+		}
+
+		// Sell Inventory Now skips an item on Instasell Ignore, only its own page sells it
+		private void insta(String item, long count) {
+			if (!ignored.test(item)) insta += count;
+			else if (instantly == null && count > 0) instantly = new Step(Kind.SELL_INSTANTLY, count, 0, item);
+		}
 	}
 
 	public static double sacksLoss(Plan plan, Function<String, Long> inventory) {
@@ -278,14 +301,7 @@ public final class SellAdvice {
 		Option best = row.best();
 		Character color = ShaftNames.defaults().hudColorByName(row.gem());
 		tip.add(Tip.text(row.tiered() ? "§" + (color == null ? 'f' : color) + row.gem() : ItemNames.current().styled(row.gem())));
-		if (row.tiered()) {
-			Ladder ladder = Ladder.gem();
-			List<Map.Entry<String, Long>> items = new ArrayList<>(row.held().entrySet());
-			items.sort(Comparator.comparing((Map.Entry<String, Long> item) -> ladder.anyTier(item.getKey(), row.gem()), Comparator.nullsFirst(Comparator.reverseOrder())));
-			List<String> held = new ArrayList<>();
-			for (Map.Entry<String, Long> item : items) held.add(Format.number(item.getValue()) + " " + tier(item.getKey()));
-			tip.add(Tip.text("§7" + String.join(", ", held)));
-		}
+		if (row.tiered()) tip.add(heldTip(row));
 		tip.add(Tip.GAP);
 		int step = 1;
 		if (!best.crafts().isEmpty()) {
@@ -305,6 +321,21 @@ public final class SellAdvice {
 		for (Map.Entry<String, Long> item : best.left().entrySet()) left.addFirst(Format.number(item.getValue()) + " " + tier(item.getKey()));
 		if (!left.isEmpty()) tip.add(Tip.text("§7" + String.join(", ", left) + " left for Sell Sacks Now"));
 		tip.add(Tip.GAP);
+		waysTip(row, tip);
+		return List.copyOf(tip);
+	}
+
+	private static Tip heldTip(Row row) {
+		Ladder ladder = Ladder.gem();
+		List<Map.Entry<String, Long>> items = new ArrayList<>(row.held().entrySet());
+		items.sort(Comparator.comparing((Map.Entry<String, Long> item) -> ladder.anyTier(item.getKey(), row.gem()), Comparator.nullsFirst(Comparator.reverseOrder())));
+		List<String> held = new ArrayList<>();
+		for (Map.Entry<String, Long> item : items) held.add(Format.number(item.getValue()) + " " + tier(item.getKey()));
+		return Tip.text("§7" + String.join(", ", held));
+	}
+
+	private static void waysTip(Row row, List<Tip> tip) {
+		Option best = row.best();
 		Map<String, Option> ways = new LinkedHashMap<>();
 		for (Option option : row.options()) ways.merge(label(row, option), option, (a, b) -> b.coins() > a.coins() || b == best ? b : a);
 		List<Map.Entry<String, Option>> sorted = new ArrayList<>(ways.entrySet());
@@ -316,7 +347,6 @@ public final class SellAdvice {
 			if (option.slow()) tip.add(new Tip("§8" + way.getKey() + hours, "§8" + Coins.format(option.coins())));
 			else tip.add(new Tip((pick ? "§e" : "§7") + way.getKey() + hours, (pick ? "§6" : "§f") + Coins.format(option.coins())));
 		}
-		return List.copyOf(tip);
 	}
 
 	public static String about(double hours) {

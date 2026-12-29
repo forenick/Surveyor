@@ -18,7 +18,7 @@ import dev.skysurveyor.detection.RecordingReplay.Feed;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftTracker;
 import dev.skysurveyor.detection.TextPatterns;
-import dev.skysurveyor.settings.MoneySettings;
+import dev.skysurveyor.journal.JournalStats.CorpseCount;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
 
@@ -34,7 +34,7 @@ class JournalTest {
 
 	private final List<JournalEntry> entries = new ArrayList<>();
 	private boolean inMines = true;
-	private final Journal journal = new Journal(TextPatterns.defaults(), () -> inMines, entries::add);
+	private final Journal journal = new Journal(TextPatterns.defaults(), () -> inMines, entries::add, () -> Journal.SESSION_GAP_MILLIS);
 	private long now;
 	private final ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), event -> journal.onEvent(event, now));
 
@@ -121,7 +121,7 @@ class JournalTest {
 		assertEquals(0, journal.activeSession(Journal.SESSION_GAP_MILLIS).id());
 		assertNull(journal.activeSession(Journal.SESSION_GAP_MILLIS + 1));
 		assertNull(new Journal(TextPatterns.defaults(), () -> true, e -> {
-		}).activeSession(0), "no session before any activity");
+		}, () -> Journal.SESSION_GAP_MILLIS).activeSession(0), "no session before any activity");
 	}
 
 	@Test
@@ -246,7 +246,7 @@ class JournalTest {
 		visitShaft(MINUTE + 3_000, "JADE_1");
 
 		Journal restarted = new Journal(TextPatterns.defaults(), () -> true, entry -> {
-		});
+		}, () -> Journal.SESSION_GAP_MILLIS);
 		restarted.resume(entries);
 		assertEquals(journal.session(), restarted.session());
 		restarted.onBlockHit(MINUTE + 5 * MINUTE);
@@ -262,7 +262,7 @@ class JournalTest {
 		visitShaft(MINUTE + 3_000, "JADE_1");
 
 		Journal restarted = new Journal(TextPatterns.defaults(), () -> true, entry -> {
-		});
+		}, () -> Journal.SESSION_GAP_MILLIS);
 		restarted.resume(entries);
 		restarted.resumeActivity(0, 20 * MINUTE);
 		assertEquals(0, restarted.activeSession(30 * MINUTE).id());
@@ -353,8 +353,7 @@ class JournalTest {
 		JournalEntry aqua = entries.stream().filter(entry -> "AQUA_2".equals(entry.shaftId())).findFirst().orElseThrow();
 		assertEquals(1250, aqua.exitPowder());
 		assertTrue(aqua.corpses().stream().noneMatch(Corpse::looted), "tab list lagged");
-		String text = String.join("\n", SummaryText.lines(aqua, null, null, MoneySettings.DEFAULTS));
-		assertTrue(text.contains("§9Lapis 1/1§7, §fUmber 0/1§7, §fTungsten 0/2"), text);
+		assertEquals(Map.of("Lapis", new CorpseCount(1, 1), "Umber", new CorpseCount(0, 1), "Tungsten", new CorpseCount(0, 2)), CorpseCounts.of(aqua));
 	}
 
 	@Test
@@ -369,20 +368,17 @@ class JournalTest {
 	}
 
 	@Test
-	void summaryOfRecording3() throws IOException {
+	void recording3AquamarineCrystal() throws IOException {
 		Path recording = RecordingReplay.RECORDINGS.resolve("2026-11-11_14-13-53.jsonl");
 		assumeTrue(Files.exists(recording), "Recording not available: " + recording);
 		replay(recording);
 		JournalEntry aqua = entries.get(0);
 		assertNull(aqua.gems(), "can't mine Aquamarine yet, so there are no Aquamarine gems");
 		assertEquals(5759 + 4791, aqua.corpsePowder());
-
-		String text = String.join("\n", SummaryText.lines(aqua, null, null, MoneySettings.DEFAULTS));
-		assertTrue(text.contains("§3§lAquamarine crystal  §7inside §f14s"), text);
-		assertTrue(text.contains("§9Lapis 2/2§7, §fTungsten 0/1"), text);
-		assertTrue(text.contains("§7Powder §f+12,060 §8(corpses 10,550, exit 1,510)"), text);
-		assertTrue(text.contains("§7Coins §8no prices yet"), text);
-
+		assertEquals("AQUA_C", aqua.shaftId());
+		assertEquals(1510, aqua.exitPowder());
+		assertEquals(14, aqua.durationMillis() / 1000);
+		assertEquals(Map.of("Lapis", new CorpseCount(2, 2), "Tungsten", new CorpseCount(0, 1)), CorpseCounts.of(aqua));
 		assertEquals(Map.of("Enchanted Glacite", 2L, "Flawed Sapphire Gemstone", 40L, "Flawed Amethyst Gemstone", 40L,
 				"Rough Amber Gemstone", 40L, "Rough Topaz Gemstone", 40L, "Rough Jade Gemstone", 40L), aqua.otherDrops());
 	}
@@ -450,5 +446,49 @@ class JournalTest {
 	private JournalTest chat(String legacy) {
 		tracker.onChat(now, legacy, List.of());
 		return this;
+	}
+
+	@Test
+	void aSearchThatStartsWithHighPityIsNotTimed() {
+		journal.onPity(1_395);
+		at(0).hit(true);
+		at(12_000).chat(WOW);
+		visitShaft(15_000, "JADE_1");
+		assertNull(entries.get(0).searchMillis(), "most of this spawn was mined before the timer ran");
+		journal.onPity(40);
+		at(MINUTE).hit(true);
+		journal.onPity(1_600);
+		at(MINUTE + 30_000).hit(true);
+		at(2 * MINUTE).chat(WOW);
+		visitShaft(2 * MINUTE + 3_000, "JADE_2");
+		assertEquals(MINUTE, entries.get(1).searchMillis());
+	}
+
+	@Test
+	void theFreezeKeepsItsCold() {
+		at(0).hit(true);
+		at(MINUTE).chat(WOW);
+		tracker.onWorldChange(now);
+		tracker.onScoreboard(now + 1_000, List.of("§712/23/26 §8m1A §8JADE_1", "Cold: §b-99❄"));
+		at(12 * MINUTE).chat("§c ☠ §7You froze to death§7.");
+		tracker.onScoreboard(now + 400, List.of("§712/23/26 §8m1A §8JADE_1", "Cold: §b0❄"));
+		tracker.onWorldChange(now + 900);
+		assertEquals(-99, entries.get(0).coldAtExit());
+	}
+
+	@Test
+	void theSearchAfterASkippedPortalIsNotTimed() {
+		at(0).hit(true);
+		at(10_000).chat(WOW);
+		at(20_000).hit(true);
+		at(52_000).hit(true);
+		at(2 * MINUTE).hit(true);
+		at(2 * MINUTE + 5_000).chat(WOW);
+		visitShaft(2 * MINUTE + 8_000, "JADE_1");
+		assertNull(entries.get(0).searchMillis(), "the first search and its gems count for this shaft too");
+		at(4 * MINUTE).hit(true);
+		at(4 * MINUTE + 30_000).chat(WOW);
+		visitShaft(4 * MINUTE + 33_000, "JADE_2");
+		assertEquals(30_000L, entries.get(1).searchMillis());
 	}
 }

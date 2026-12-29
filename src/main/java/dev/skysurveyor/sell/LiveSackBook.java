@@ -50,7 +50,7 @@ public final class LiveSackBook {
 		this.io = io;
 		io.accept(() -> {
 			SackFile read = SmallFile.read(file, SackFile::fromJson, SackFile::toJson, SackFile.NONE, "sack contents");
-			// broken file, never save over
+			// the file is there but broken: never loaded, so the keeper never saves over it
 			if (read == null) return;
 			Minecraft.getInstance().execute(() -> Guard.run("sack book load", () -> keeper.load(read)));
 		});

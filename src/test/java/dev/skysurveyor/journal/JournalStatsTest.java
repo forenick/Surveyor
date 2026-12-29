@@ -1,8 +1,5 @@
 package dev.skysurveyor.journal;
 
-import java.io.IOException;
-import java.net.URISyntaxException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -10,6 +7,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ItemCount;
@@ -18,18 +16,14 @@ import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Valuer;
 
+import static dev.skysurveyor.journal.SessionBuilder.session;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class JournalStatsTest {
-	private static List<JournalEntry> realJournal() throws IOException, URISyntaxException {
-		Path path = Path.of(JournalStatsTest.class.getResource("/journal-2026-11-11.jsonl").toURI());
-		return new JournalFile(path, Runnable::run).read();
-	}
-
 	@Test
 	void summarisesTheRealSession() throws Exception {
-		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(realJournal());
+		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(OldSaves.sampleJournal());
 		assertEquals(1, sessions.size());
 		JournalStats.SessionSummary session = sessions.getFirst();
 		assertEquals(6, session.shafts());
@@ -41,7 +35,7 @@ class JournalStatsTest {
 
 	@Test
 	void cardSumsOfTheRealSession() throws Exception {
-		JournalStats.SessionSummary session = JournalStats.sessions(realJournal()).getFirst();
+		JournalStats.SessionSummary session = JournalStats.sessions(OldSaves.sampleJournal()).getFirst();
 		assertEquals(8_889L, session.fastestSearchMillis());
 		assertEquals(75_681, session.insideMillis());
 		assertEquals(0, session.pristineProcs());
@@ -51,7 +45,7 @@ class JournalStatsTest {
 	@Test
 	void sessionWithoutAShaftRunsToItsLastMining() {
 		List<MiningEntry> mining = List.of(new MiningEntry(MiningEntry.VERSION, 1_000, 61_000, Map.of("Glacite", 5L), false, null));
-		assertEquals(60_000, new JournalStats.SessionSummary(1_000, List.of(), mining, List.of()).lengthMillis());
+		assertEquals(60_000, session(1_000, List.of()).mining(mining).build().lengthMillis());
 		assertEquals(0, new JournalStats.SessionSummary(1_000, List.of()).lengthMillis());
 	}
 
@@ -68,7 +62,7 @@ class JournalStatsTest {
 
 	@Test
 	void dropChancesFromTheRealSession() throws Exception {
-		JournalStats.Drops lapis = JournalStats.allTime(realJournal()).drops().get("Lapis");
+		JournalStats.Drops lapis = JournalStats.allTime(OldSaves.sampleJournal(), List.of(), List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE).drops().get("Lapis");
 		assertEquals(7, lapis.corpses());
 		assertEquals(new JournalStats.ItemDrop(3, 3), lapis.items().get("Enchanted Umber"));
 		assertEquals(new JournalStats.ItemDrop(2, 140), lapis.items().get("Flawed Peridot Gemstone"));
@@ -81,13 +75,13 @@ class JournalStatsTest {
 		CorpseLoot loot = new CorpseLoot("Umber", false, List.of(new ItemCount("Enchanted Umber", 2),
 				new ItemCount("Enchanted Umber", 3)), 0);
 		JournalEntry entry = EntryBuilder.entry().loots(List.of(loot)).build();
-		JournalStats.Drops umber = JournalStats.allTime(List.of(entry)).drops().get("Umber");
+		JournalStats.Drops umber = JournalStats.allTime(List.of(entry), List.of(), List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE).drops().get("Umber");
 		assertEquals(new JournalStats.ItemDrop(1, 5), umber.items().get("Enchanted Umber"));
 	}
 
 	@Test
 	void mergesGemsBelowFlawlessIntoFine() throws Exception {
-		JournalEntry amethyst = realJournal().get(2);
+		JournalEntry amethyst = OldSaves.sampleJournal().get(2);
 		assertEquals("AMET_1", amethyst.shaftId());
 		LootSummary loot = LootSummary.of(amethyst.loots(), TextPatterns.defaults());
 		assertEquals(4.0, loot.gems().fine(), 1e-9);
@@ -114,7 +108,7 @@ class JournalStatsTest {
 
 	@Test
 	void countsCorpsesPerTypeInDisplayOrder() throws Exception {
-		JournalEntry titanium = realJournal().get(3);
+		JournalEntry titanium = OldSaves.sampleJournal().get(3);
 		assertEquals(Map.of(
 				"Lapis", new JournalStats.CorpseCount(2, 2),
 				"Umber", new JournalStats.CorpseCount(0, 1),
@@ -124,11 +118,11 @@ class JournalStatsTest {
 
 	@Test
 	void allTimeStatsOverTwoSessions() throws Exception {
-		List<JournalEntry> entries = new ArrayList<>(realJournal());
+		List<JournalEntry> entries = new ArrayList<>(OldSaves.sampleJournal());
 		long later = 1_794_500_000_000L;
 		entries.add(entry(later, later + 60_000, "JADE_C", 30_000L, 50_000,
 				List.of(new Corpse("Lapis", true), new Corpse("Lapis", true), new Corpse("Vanguard", true))));
-		JournalStats.AllTime stats = JournalStats.allTime(entries);
+		JournalStats.AllTime stats = JournalStats.allTime(entries, List.of(), List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE);
 		assertEquals(7, stats.shafts());
 		assertEquals(2, stats.sessions());
 		assertEquals(43_436 + 50_000, stats.powder());
@@ -145,24 +139,24 @@ class JournalStatsTest {
 		assertEquals(4, stats.shaftsWithCorpse().get("Umber"));
 		assertEquals(9, stats.corpsesSeen().get("Lapis"));
 		assertEquals(List.of("Lapis", "Umber", "Tungsten", "Vanguard"), List.copyOf(stats.corpsesSeen().keySet()));
-		assertEquals(realJournal().getFirst().sessionId(), best("session_rate", entries).session().id());
-		assertEquals(realJournal().getFirst().sessionId(), best("session_spawn", entries).session().id());
+		assertEquals(OldSaves.sampleJournal().getFirst().sessionId(), best("session_rate", entries).session().id());
+		assertEquals(OldSaves.sampleJournal().getFirst().sessionId(), best("session_spawn", entries).session().id());
 		assertEquals(6, best("session_shafts", entries).value());
 		assertNull(best("shaft_gems", entries).value());
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(entries);
 		assertEquals(30_000L, JournalStats.recentAverage(sessions, 1));
 		assertEquals(JournalStats.averageSearch(entries), JournalStats.recentAverage(sessions, 5));
-		assertEquals(realJournal().getFirst().sessionId(), stats.oldestFirst().getFirst().id());
+		assertEquals(OldSaves.sampleJournal().getFirst().sessionId(), stats.oldestFirst().getFirst().id());
 	}
 
 	@Test
 	void shortLuckySessionsDontHoldTheRateRecord() throws Exception {
-		List<JournalEntry> entries = new ArrayList<>(realJournal());
+		List<JournalEntry> entries = new ArrayList<>(OldSaves.sampleJournal());
 		long later = 1_794_500_000_000L;
 		for (int i = 0; i < 4; i++) {
 			entries.add(entry(later, later + 60_000 + i * 90_000L, "JADE_1", 30_000L, 1_000, List.of()));
 		}
-		assertEquals(realJournal().getFirst().sessionId(), best("session_rate", entries).session().id());
+		assertEquals(OldSaves.sampleJournal().getFirst().sessionId(), best("session_rate", entries).session().id());
 		entries.add(entry(later, later + 340_000, "JADE_1", 30_000L, 1_000, List.of()));
 		assertEquals(later, best("session_rate", entries).session().id());
 	}

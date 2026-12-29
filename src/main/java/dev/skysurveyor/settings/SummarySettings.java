@@ -2,10 +2,21 @@ package dev.skysurveyor.settings;
 
 import com.google.gson.annotations.SerializedName;
 
+import static dev.skysurveyor.settings.Records.or;
+import static dev.skysurveyor.settings.Records.with;
+import static dev.skysurveyor.settings.Records.within;
+
 public record SummarySettings(Show show, Style style, Position position, Double seconds) {
 	public static final double MIN_SECONDS = 1;
 	public static final double MAX_SECONDS = 60;
-	public static final SummarySettings DEFAULTS = new SummarySettings(Show.TOAST, Style.VANILLA, Position.TOP_RIGHT, 5.0);
+	public static final SummarySettings DEFAULTS = new SummarySettings(null, null, null, null);
+
+	public SummarySettings {
+		show = or(show, Show.TOAST);
+		style = or(style, Style.VANILLA);
+		position = or(position, Position.TOP_RIGHT);
+		seconds = within(seconds, MIN_SECONDS, MAX_SECONDS, 5.0);
+	}
 
 	public enum Show {
 		@SerializedName("toast")
@@ -42,29 +53,23 @@ public record SummarySettings(Show show, Style style, Position position, Double 
 		MOVABLE
 	}
 
-	public SummarySettings repaired() {
-		double time = seconds == null || !(seconds >= MIN_SECONDS && seconds <= MAX_SECONDS) ? DEFAULTS.seconds : seconds;
-		return new SummarySettings(show == null ? DEFAULTS.show : show, style == null ? DEFAULTS.style : style,
-				position == null ? DEFAULTS.position : position, time);
-	}
-
 	public boolean movableToast() {
 		return show.toast() && position == Position.MOVABLE;
 	}
 
 	public SummarySettings withShow(Show value) {
-		return new SummarySettings(value, style, position, seconds);
+		return with(this, "show", value);
 	}
 
 	public SummarySettings withStyle(Style value) {
-		return new SummarySettings(show, value, position, seconds);
+		return with(this, "style", value);
 	}
 
 	public SummarySettings withPosition(Position value) {
-		return new SummarySettings(show, style, value, seconds);
+		return with(this, "position", value);
 	}
 
 	public SummarySettings withSeconds(double value) {
-		return new SummarySettings(show, style, position, value);
+		return with(this, "seconds", value);
 	}
 }

@@ -1,6 +1,7 @@
 package dev.skysurveyor.mining;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -13,14 +14,24 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.AbilityExpired;
 import dev.skysurveyor.detection.ShaftEvent.ColdChanged;
 import dev.skysurveyor.detection.ShaftEvent.PickaxeAbility;
+import dev.skysurveyor.detection.ShaftTracker;
 
 public final class MiningMeter {
 	static final int MODE_MIN = 10;
 	static final long PAUSE_MILLIS = 5_000;
 	public static final String BOOST = "Mining Speed Boost";
-	static final long TICK_MILLIS = 50;
+	public static final long TICK_MILLIS = 50;
 	private static final int TIME_CAP = 40;
 	static final int MIN_TICKS = 4;
+	// under this many clean breaks the exact time reads worse than the most common count
+	static final int EXACT_MIN = 60;
+	// all three unconfirmed, a first fit on one player's shafts
+	// ping alone makes this share of the breaks one tick faster
+	private static final double NOISE = 0.18;
+	// the next count is at least this close to the most common one = the block really takes both
+	private static final double EVEN = 0.65;
+	// a smaller share of faster breaks than this counts as ping
+	private static final double SURE = 0.2;
 
 	private record Break(long at, String block, int ticks, boolean clean, boolean boost, int spread, int cold, int coldRes, Set<String> effects) {
 	}
@@ -34,19 +45,23 @@ public final class MiningMeter {
 	private record Kind(String block, boolean boost) {
 	}
 
+	private record Time(double whole, double exact) {
+	}
+
 	private final List<Break> breaks = new ArrayList<>();
 	private final List<Span> boosts = new ArrayList<>();
 	private final List<Span> pauses = new ArrayList<>();
 	private long boostSince = -1;
 	private long lastHitAt = -1;
-	private int cold = -1;
-	private int coldRes = -1;
+	private int cold = -1; // -1 = not seen since the world change
+	private int coldRes = -1; // -1 = not in the tab list, players can hide it
 	private Set<String> effects;
 
 	public void onWorldChange() {
 		breaks.clear();
 		boosts.clear();
 		pauses.clear();
+		// after a warp no message says that the boost ended
 		boostSince = -1;
 		lastHitAt = -1;
 		cold = -1;
@@ -125,17 +140,19 @@ public final class MiningMeter {
 		long start = entered;
 		for (Break b : breaks) {
 			if (sameKind(b.block(), main)) {
-				double ticks = b.clean() ? b.ticks() : breakTime(new Kind(main, b.boost()), entered);
+				double ticks = b.clean() ? b.ticks() : breakTime(new Kind(main, b.boost()), entered).whole();
 				start = Math.max(entered, b.at() - Math.round(ticks * TICK_MILLIS));
 				break;
 			}
 		}
 		long from = start;
-		Map<Kind, Double> times = new HashMap<>();
+		Map<Kind, Time> times = new HashMap<>();
 		int blocks = 0;
 		int spread = 0;
 		double normalTicks = 0;
 		double boostTicks = 0;
+		double exactNormal = 0;
+		double exactBoost = 0;
 		int normal = 0;
 		int boosted = 0;
 		long coldSum = 0;
@@ -156,23 +173,27 @@ public final class MiningMeter {
 				told = true;
 				for (String id : b.effects()) effects.merge(id, 1, Integer::sum);
 			}
-			double time = times.computeIfAbsent(new Kind(b.block(), b.boost()), kind -> breakTime(kind, from));
+			Time time = times.computeIfAbsent(new Kind(b.block(), b.boost()), kind -> breakTime(kind, from));
 			if (b.boost()) {
-				boostTicks += time;
+				boostTicks += time.whole();
+				exactBoost += time.exact();
 				boosted++;
 			} else {
-				normalTicks += time;
+				normalTicks += time.whole();
+				exactNormal += time.exact();
 				normal++;
 			}
 		}
 		Span openPause = lastHitAt >= 0 && now - lastHitAt > PAUSE_MILLIS ? new Span(lastHitAt, now) : null;
 		Kind mainNormal = new Kind(main, false);
-		Double blockTicks = breaks.stream().anyMatch(b -> b.at() >= from && !b.boost() && b.block().equals(main))
+		Time blockTime = breaks.stream().anyMatch(b -> b.at() >= from && !b.boost() && b.block().equals(main))
 				? times.computeIfAbsent(mainNormal, kind -> breakTime(kind, from)) : null;
 		return new MiningStats(Math.max(0, now - start), start - entered, blocks, spread, main,
 				normal == 0 ? null : normalTicks / normal, boosted == 0 ? null : boostTicks / boosted, boostMillis(start, now),
-				total(pauses, openPause, start, now), blockTicks, boosted, withCold == 0 ? null : (double) coldSum / withCold,
-				coldRes.isEmpty() ? null : coldRes, told ? effects : null);
+				total(pauses, openPause, start, now), blockTime == null ? null : blockTime.whole(), boosted,
+				withCold == 0 ? null : (double) coldSum / withCold, coldRes.isEmpty() ? null : coldRes, told ? effects : null,
+				exactNormal == normalTicks ? null : exactNormal / normal, exactBoost == boostTicks ? null : exactBoost / boosted,
+				blockTime == null || blockTime.exact() == blockTime.whole() ? null : blockTime.exact());
 	}
 
 	public Double window(long from, long to, String main, Double ticks, Double boostTicks) {
@@ -195,11 +216,12 @@ public final class MiningMeter {
 		return sum;
 	}
 
+	// by time and not by count, insta-mined Hard Stone would win that
 	private String mainBlock() {
 		Map<String, Long> time = new LinkedHashMap<>();
 		Set<String> slow = new HashSet<>();
 		for (Break b : breaks) {
-			if (b.ticks() > MIN_TICKS) slow.add(base(b.block()));
+			if (b.ticks() > MIN_TICKS && !ShaftTracker.FOSSIL_BLOCKS.contains(b.block())) slow.add(base(b.block()));
 		}
 		for (Break b : breaks) {
 			if (slow.contains(base(b.block()))) time.merge(base(b.block()), (long) Math.min(b.ticks(), TIME_CAP), Long::sum);
@@ -222,7 +244,7 @@ public final class MiningMeter {
 		return block.endsWith("_pane") ? block.substring(0, block.length() - "_pane".length()) : block;
 	}
 
-	private double breakTime(Kind kind, long start) {
+	private Time breakTime(Kind kind, long start) {
 		List<Integer> clean = new ArrayList<>();
 		int shortest = Integer.MAX_VALUE;
 		for (Break b : breaks) {
@@ -230,9 +252,39 @@ public final class MiningMeter {
 			shortest = Math.min(shortest, b.ticks());
 			if (b.clean()) clean.add(b.ticks());
 		}
+		double whole = clean.size() >= MODE_MIN ? mode(clean) : earlyTicks(kind, start, Math.max(1, shortest == Integer.MAX_VALUE ? 1 : shortest));
+		return new Time(whole, clean.size() >= EXACT_MIN ? exactTicks(clean) : whole);
+	}
+
+	// an average of the first few reads too slow and put efficiency over 100%
+	// a block and its pane take about as long, so together they say it sooner
+	private int earlyTicks(Kind kind, long start, int shortest) {
+		List<Integer> clean = new ArrayList<>();
+		List<Integer> all = new ArrayList<>();
+		for (Break b : breaks) {
+			if (b.at() < start || b.boost() != kind.boost() || !sameKind(b.block(), kind.block())) continue;
+			if (b.clean()) clean.add(b.ticks());
+			if (b.ticks() >= MIN_TICKS) all.add(b.ticks());
+		}
 		if (clean.size() >= MODE_MIN) return mode(clean);
-		if (clean.isEmpty()) return Math.max(1, shortest == Integer.MAX_VALUE ? 1 : shortest);
-		return Math.max(1, clean.stream().mapToInt(Integer::intValue).average().orElse(1));
+		if (all.isEmpty()) return shortest;
+		Collections.sort(all);
+		return all.get((all.size() - 1) / 2);
+	}
+
+	// Hypixel pays back the time lost to rounding up: a 10.6 tick block breaks in 11, now and then in 10
+	// rounding down stays, 10.4 is always 10
+	static double exactTicks(List<Integer> values) {
+		int mode = mode(values);
+		// at the floor ping alone gives as many 5s as a real 4.5 would
+		if (mode <= MIN_TICKS) return mode;
+		int most = Collections.frequency(values, mode);
+		int slower = Collections.frequency(values, mode + 1);
+		// both neighbours high = ping
+		int whole = slower >= 2 * Collections.frequency(values, mode - 1) && slower >= EVEN * most ? mode + 1 : mode;
+		double fast = Collections.frequency(values, whole - 1);
+		double share = (fast / (fast + Collections.frequency(values, whole)) - NOISE) / (1 - 2 * NOISE);
+		return share < SURE ? whole : whole - Math.min(0.5, share);
 	}
 
 	static int mode(List<Integer> values) {

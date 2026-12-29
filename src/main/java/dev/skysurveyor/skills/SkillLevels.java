@@ -5,7 +5,7 @@ import java.util.List;
 
 import dev.skysurveyor.util.Resources;
 
-// past 60 is skyhanni's overflow rule
+// the game stops at 60, past that this is SkyHanni's overflow rule: the step per level doubles every 10 levels
 public final class SkillLevels {
 	public static final int CAP = 60;
 	private static final long OVERFLOW_START = 7_000_000;
@@ -75,6 +75,7 @@ public final class SkillLevels {
 		return new Level(level, Math.max(0, total - base), need);
 	}
 
+	// works since no two levels up to 60 cost the same
 	public static Integer levelForNeed(long need) {
 		long[] c = costs();
 		for (int level = 0; level < CAP; level++) {

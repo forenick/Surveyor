@@ -16,8 +16,6 @@ import static dev.skysurveyor.hud.EditorParts.MENU_SWATCH;
 import static dev.skysurveyor.hud.EditorParts.OUTLINE_SELECTED;
 
 public final class ColorGrid {
-	public static final int WIDTH = 8 * MENU_SWATCH + 7 * 2 + 6;
-
 	private ColorGrid() {
 	}
 
@@ -28,9 +26,9 @@ public final class ColorGrid {
 			swatches.gap(2);
 			swatches.margins(Insets.of(2, 1, 3, 3));
 			for (int i = half * 8; i < half * 8 + 8; i++) {
-				String code = String.valueOf(HudLayout.COLOR_CODES.charAt(i));
+				String code = String.valueOf(HudColor.CODES.charAt(i));
 				FlowLayout swatch = UIContainers.horizontalFlow(Sizing.fixed(MENU_SWATCH), Sizing.fixed(MENU_SWATCH));
-				swatch.surface(Surface.flat(0xFF000000 | HudLayout.COLOR_RGB[i])
+				swatch.surface(Surface.flat(0xFF000000 | HudColor.RGB[i])
 						.and(Surface.outline(code.equals(selected) ? OUTLINE_SELECTED : 0xFF000000)));
 				tip.accept(swatch, COLOR_NAMES[i]);
 				swatch.cursorStyle(CursorStyle.HAND);

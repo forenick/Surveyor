@@ -15,6 +15,7 @@ public final class CorpseSpots {
 	private static final Pattern LINE = Pattern.compile("^(?<code>\\*_C|[A-Z]{4}_\\w)\\s*=\\s*(?<spots>[^#]+)");
 	private static final Pattern COMPLETE = Pattern.compile("^complete\\s*=\\s*(?<codes>[^#]*)");
 	private static final Pattern SPOT = Pattern.compile("^(-?[\\d.]+)\\s+(-?[\\d.]+)\\s+(-?[\\d.]+)$");
+	// crystal shafts of every gem share one map
 	private static final String CRYSTAL = "*_C";
 
 	private static CorpseSpots defaults;

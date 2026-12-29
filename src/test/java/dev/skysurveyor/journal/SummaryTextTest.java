@@ -11,6 +11,7 @@ import dev.skysurveyor.detection.Shaft.ExitReason;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.money.ShaftValues;
 import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -29,9 +30,9 @@ class SummaryTextTest {
 				.corpses(List.of(new Corpse("Lapis", true), new Corpse("Lapis", true), new Corpse("Umber", false)))
 				.loots(List.of(lapis(5_536), lapis(5_000))).exitPowder(1_250).gems(new GemYield("Jasper", 0, 160, 2, 0, 0))
 				.pristineProcs(12).campfiresAt(List.of(30_000L, 90_000L)).build();
-		ShaftValue value = new ShaftValue(List.of(new Line(Part.MINED, "Fine Jasper Gemstone", 3.6, 1_200_000.0),
+		ShaftValue value = ShaftValues.of(new Line(Part.MINED, "Fine Jasper Gemstone", 3.6, 1_200_000.0),
 				new Line(Part.CORPSES, "Yellow Goblin Egg", 2, 300_000.0), new Line(Part.KEYS, "Umber Key", 1, -121_000.0),
-				new Line(Part.CRYSTALS, "Jasper Crystal", 1, null)), List.of());
+				new Line(Part.CRYSTALS, "Jasper Crystal", 1, null));
 		assertEquals(List.of(RULE,
 				" §d§lJasper 1  §7inside §f4m 12s §7(warped out)",
 				" §7Spawned in §f1m 30s",
@@ -54,21 +55,21 @@ class SummaryTextTest {
 	@Test
 	void sessionEnded() {
 		assertEquals(List.of(RULE, " §b§lSession ended", " §7Length §f1h 04m", " §7Coins §6+12.3M", " §7Coins / h §611.5M", RULE),
-				SummaryText.sessionEnded(3_840_000, 12_300_000.0, 11_500_000.0));
+				SummaryText.sessionEnded(3_840_000, 12_300_000.0, 11_500_000.0, List.of()));
 		assertEquals(List.of(RULE, " §b§lSession ended", " §7Length §f3m 0s", " §7Coins §c-121.0k", RULE),
-				SummaryText.sessionEnded(180_000, -121_000.0, null), "too short for a rate");
-		assertEquals(List.of(RULE, " §b§lSession ended", " §7Length §f0s", RULE), SummaryText.sessionEnded(0, null, null));
+				SummaryText.sessionEnded(180_000, -121_000.0, null, List.of()), "too short for a rate");
+		assertEquals(List.of(RULE, " §b§lSession ended", " §7Length §f0s", RULE), SummaryText.sessionEnded(0, null, null, List.of()));
+		assertEquals(List.of(RULE, " §b§lSession ended", " §7Length §f1h 04m", " §7Coins §6+12.3M", " §7Coins / h §611.5M", " §7Usual", " §7Keys", RULE),
+				SummaryText.sessionEnded(3_840_000, 12_300_000.0, 11_500_000.0, List.of("§7Usual", "§7Keys")));
 	}
 
 	@Test
 	void coinsLine() {
-		assertNull(SummaryText.coins(new ShaftValue(List.of(), List.of()), false), "nothing worth coins");
-		assertEquals(" §7Coins §6+1.2M", SummaryText.coins(new ShaftValue(List.of(new Line(Part.CORPSES, "Goblin Egg", 1, 1_240_000.0)),
-				List.of()), false), "1 part = no breakdown");
-		assertEquals(" §7Coins §c-121.0k", SummaryText.coins(new ShaftValue(List.of(new Line(Part.KEYS, "Umber Key", 1, -121_000.0)),
-				List.of()), false));
+		assertNull(SummaryText.coins(ShaftValues.of(), false), "nothing worth coins");
+		assertEquals(" §7Coins §6+1.2M", SummaryText.coins(ShaftValues.of(new Line(Part.CORPSES, "Goblin Egg", 1, 1_240_000.0)), false), "1 part = no breakdown");
+		assertEquals(" §7Coins §c-121.0k", SummaryText.coins(ShaftValues.of(new Line(Part.KEYS, "Umber Key", 1, -121_000.0)), false));
 		assertEquals(" §7Coins §60 §81 item with no NPC price",
-				SummaryText.coins(new ShaftValue(List.of(new Line(Part.CRYSTALS, "Jasper Crystal", 1, null)), List.of()), true));
+				SummaryText.coins(ShaftValues.of(new Line(Part.CRYSTALS, "Jasper Crystal", 1, null)), true));
 	}
 
 	@Test

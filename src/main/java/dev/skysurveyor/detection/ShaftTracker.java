@@ -11,7 +11,9 @@ import dev.skysurveyor.detection.ShaftEvent.FossilEssence;
 import dev.skysurveyor.detection.ShaftEvent.PetOut;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
+import dev.skysurveyor.detection.ShaftEvent.ZoneChanged;
 
+// every world change starts a candidate shaft, so what comes in before it is confirmed still counts
 public final class ShaftTracker {
 	public static final Set<String> FOSSIL_BLOCKS = Set.of("quartz_block", "quartz_stairs", "quartz_slab");
 
@@ -25,11 +27,14 @@ public final class ShaftTracker {
 	private Integer cold;
 	private List<Corpse> corpses = List.of();
 	private boolean inMiningArea;
+	private String area;
+	private String zone;
+	private ZoneChanged told;
 	private String lastBar;
 	private final TextPatterns patterns;
 	private boolean hitsKnown;
 	private Pet pet;
-	// widget lags autopet chat
+	// the tab widget lags behind Autopet's message, so only a changed line counts
 	private String petLine;
 
 	public ShaftTracker(TextPatterns patterns, Consumer<ShaftEvent> listener) {
@@ -45,6 +50,14 @@ public final class ShaftTracker {
 		return inMiningArea;
 	}
 
+	public String area() {
+		return area;
+	}
+
+	public String zone() {
+		return zone;
+	}
+
 	public Shaft current() {
 		return shaft != null && shaft.confirmed ? shaft : null;
 	}
@@ -54,11 +67,15 @@ public final class ShaftTracker {
 			shaft.leave(now);
 			listener.accept(new ShaftLeft(shaft));
 		}
+		// the next Sacks message can still cover a stash transfer or mining from before the world change
 		shaft = shaft == null ? new Shaft(now, hitsKnown, -1, -1) : new Shaft(now, hitsKnown, shaft.transferAt(), shaft.minedAt());
 		chat.reset();
 		cold = null;
 		corpses = List.of();
 		inMiningArea = false;
+		area = null;
+		zone = null;
+		told = null;
 		lastBar = null;
 	}
 
@@ -71,9 +88,9 @@ public final class ShaftTracker {
 		listener.accept(event);
 	}
 
-	public void onActionBar(long now, String legacy) {
+	public void onActionBar(String legacy) {
 		boolean same = legacy.equals(lastBar);
-		// first bar beats block break
+		// the first bar can come before the block break, so a repeated one still fills a pending sample
 		if (same && (shaft == null || !shaft.essencePending())) return;
 		lastBar = legacy;
 		Matcher m = patterns.match("fossil.essence", TextPatterns.clean(legacy));
@@ -112,10 +129,18 @@ public final class ShaftTracker {
 			if (shaft != null) shaft.setCold(now, newCold);
 			listener.accept(new ColdChanged(newCold));
 		}
+		String newZone = scoreboard.zone(lines);
+		if (newZone != null) zone = newZone;
+		tellZone();
 	}
 
 	public void onTabList(long now, List<String> lines) {
-		if (!lines.isEmpty()) inMiningArea = tabList.inMiningArea(lines);
+		// an empty tab list is still loading and says nothing. first, because the events sent below read it
+		if (!lines.isEmpty()) {
+			inMiningArea = tabList.inMiningArea(lines);
+			area = tabList.area(lines);
+		}
+		tellZone();
 		if (tabList.inMineshaft(lines)) candidate(now).confirmed = true;
 		String line = pets.tabLine(lines);
 		if (line != null && !line.equals(petLine)) {
@@ -123,6 +148,7 @@ public final class ShaftTracker {
 			Pet shown = pets.tab(line);
 			if (shown != null) setPet(shown);
 		}
+		// the widget is missing for the first seconds, so empty never means no corpses
 		List<Corpse> newCorpses = tabList.corpses(lines);
 		if (!newCorpses.isEmpty() && !newCorpses.equals(corpses)) {
 			corpses = newCorpses;
@@ -148,6 +174,15 @@ public final class ShaftTracker {
 		if (next.equals(pet)) return;
 		pet = next;
 		listener.accept(new PetOut(next));
+	}
+
+	// after a world change the zone shows before the tab list has the area, and alone it says nothing
+	private void tellZone() {
+		if (area == null) return;
+		ZoneChanged now = new ZoneChanged(area, zone);
+		if (now.equals(told)) return;
+		told = now;
+		listener.accept(now);
 	}
 
 	private Shaft candidate(long now) {

@@ -10,16 +10,16 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.LerpingBossEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
@@ -27,6 +27,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -44,17 +45,19 @@ import net.minecraft.world.scores.Scoreboard;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.debug.ChatWatch;
 import dev.skysurveyor.debug.ShaftChecks;
 import dev.skysurveyor.detection.EventText;
+import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.Pet;
 import dev.skysurveyor.detection.PlayerChat;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.leap.LeapPath;
 import dev.skysurveyor.leap.LeapWatch;
+import dev.skysurveyor.leap.LiveLeap;
 import dev.skysurveyor.mixin.BossHealthOverlayAccessor;
 import dev.skysurveyor.mixin.PlayerTabOverlayAccessor;
 import dev.skysurveyor.screen.SellPanel;
@@ -75,6 +78,9 @@ public final class ShaftRecorder {
 
 	private static final long CLOSE_WAIT_MILLIS = 5_000;
 
+	private final Supplier<Settings> settings;
+	private final LiveTracker tracker;
+	private final String version;
 	private RecordingWriter writer;
 	private Long autoSession;
 	private Long failedAuto;
@@ -94,7 +100,7 @@ public final class ShaftRecorder {
 	private Near particlesNear;
 	private long particleSecond = -1;
 	private int particlesThisSecond;
-	private static boolean skipProfiles;
+	private boolean skipProfiles;
 	private long startMillis;
 	private int tick;
 
@@ -104,9 +110,16 @@ public final class ShaftRecorder {
 	private String lastTabHeaderFooter = "";
 	private String lastHeldItem = "";
 	private final Map<Integer, String> knownStands = new HashMap<>();
+	private final NearFeet nearFeet = new NearFeet(this::describeItem);
 	private AbstractContainerScreen<?> lastScreen;
 	private String lastScreenSignature = "";
 	private String lastInventory = "";
+
+	public ShaftRecorder(Supplier<Settings> settings, LiveTracker tracker, String version) {
+		this.settings = settings;
+		this.tracker = tracker;
+		this.version = version;
+	}
 
 	public boolean isRecording() {
 		return writer != null;
@@ -123,13 +136,13 @@ public final class ShaftRecorder {
 		startMillis = System.currentTimeMillis();
 		autoSession = session;
 		this.extra = extra;
-		slim = session != null && !Surveyor.SETTINGS.get().dev().isFullLog();
+		slim = session != null && !settings.get().dev().isFullLog();
 		slimLog.reset();
 		lastBossBars = "[]";
 		marked.clear();
 		names.reset();
 		uuids.reset();
-		anonymize = Surveyor.SETTINGS.get().dev().isAnonymize();
+		anonymize = settings.get().dev().isAnonymize();
 		skipProfiles = anonymize;
 		lastScreen = null;
 		lastScreenSignature = "";
@@ -138,22 +151,24 @@ public final class ShaftRecorder {
 		JsonObject event = event("start");
 		event.addProperty("time", LocalDateTime.now().toString());
 		event.addProperty("live", true);
+		// a replay checks ZoneChanged lines only in a log that says it has them
+		event.addProperty("zones", true);
 		if (slim) event.addProperty("slim", true);
-		event.addProperty("version", Surveyor.modVersion());
+		event.addProperty("version", version);
 		if (session != null) {
 			event.addProperty("auto", true);
 			event.addProperty("session", session);
 		}
-		event.add("settings", LiveSettings.toJson(Surveyor.SETTINGS.get()));
+		event.add("settings", LiveSettings.toJson(settings.get()));
 		if (anonymize) event.addProperty("anonymized", true);
 		if (extra) event.addProperty("extra", true);
-		Pet pet = Surveyor.TRACKER.pet();
+		Pet pet = tracker.pet();
 		if (pet != null) {
 			JsonObject petJson = new JsonObject();
 			petJson.addProperty("name", pet.name());
 			petJson.addProperty("level", pet.level());
 			petJson.addProperty("rarity", String.valueOf(pet.rarity()));
-			if (Surveyor.TRACKER.petLine() != null) petJson.addProperty("line", Surveyor.TRACKER.petLine());
+			if (tracker.petLine() != null) petJson.addProperty("line", tracker.petLine());
 			event.add("pet", petJson);
 		}
 		if (!TextPatterns.overrides().isEmpty()) {
@@ -247,6 +262,7 @@ public final class ShaftRecorder {
 		if (writer == null) return;
 		JsonObject event = event("mark");
 		event.addProperty("note", note);
+		event.addProperty("fps", Minecraft.getInstance().getFps());
 		write(event);
 		markListener.accept(System.currentTimeMillis(), note);
 	}
@@ -255,7 +271,7 @@ public final class ShaftRecorder {
 		markListener = listener;
 	}
 
-	public boolean quickMark(String category, String note, long at) {
+	public boolean quickMark(String category, String note, long at, int fps) {
 		if (writer == null) return false;
 		JsonObject event = new JsonObject();
 		event.addProperty("t", Math.max(0, at - startMillis));
@@ -263,6 +279,7 @@ public final class ShaftRecorder {
 		event.addProperty("note", note);
 		event.addProperty("auto", "key");
 		event.addProperty("category", category);
+		event.addProperty("fps", fps);
 		write(event);
 		markListener.accept(at, category + (note == null || note.isBlank() ? "" : ": " + note));
 		return true;
@@ -273,6 +290,7 @@ public final class ShaftRecorder {
 		JsonObject event = event("mark");
 		event.addProperty("note", note);
 		event.addProperty("auto", kind);
+		event.addProperty("fps", Minecraft.getInstance().getFps());
 		write(event);
 	}
 
@@ -337,7 +355,27 @@ public final class ShaftRecorder {
 		json.addProperty("delay", leap.delay());
 		json.addProperty("clean", leap.clean());
 		json.addProperty("sneak", leap.use().sneaking());
+		json.addProperty("clicks", leap.clicks());
 		write(json);
+	}
+
+	public void onLeapLanding(LiveLeap.Landing landing) {
+		if (writer == null) return;
+		JsonObject json = event("leap_landing");
+		addPosition(json, landing.touched());
+		if (landing.aim() != null) {
+			json.addProperty("aim_off", off(landing.aim().touch(), landing.touched()));
+			json.addProperty("aim_delay_ticks", landing.aim().delay());
+		}
+		json.addProperty("ring_off", off(landing.ring(), landing.touched()));
+		json.addProperty("delay_ticks", landing.delay());
+		json.addProperty("keys", landing.keys());
+		json.addProperty("steady", landing.steady());
+		write(json);
+	}
+
+	private static double off(LeapPath.Point ring, Vec3 touched) {
+		return Math.round(touched.distanceTo(new Vec3(ring.x(), ring.y(), ring.z())) * 100) / 100.0;
 	}
 
 	public void onEntryFailed(long since) {
@@ -401,6 +439,7 @@ public final class ShaftRecorder {
 	}
 
 	private void tickBody(Minecraft client) {
+		// counts while off too, so it reads the scoreboard and tab list on the same ticks as LiveTracker
 		tick++;
 		if (writer != null && writer.failure() != null) {
 			String why = writer.failure();
@@ -425,7 +464,10 @@ public final class ShaftRecorder {
 			return;
 		}
 		if (tick % 5 == 0) recordScreen(client.gui.screen());
-		if (extra && tick % 10 == 0) recordBossBars(client);
+		if (extra && tick % 10 == 0) {
+			recordBossBars(client);
+			recordNearFeet(client.player);
+		}
 		if (tick % 10 == 0) {
 			recordScoreboard(client.level.getScoreboard());
 			recordTabList(client);
@@ -442,8 +484,7 @@ public final class ShaftRecorder {
 	}
 
 	private void recordScreen(Screen screen) {
-		AbstractContainerScreen<?> shown = screen instanceof AbstractContainerScreen<?> container && !(screen instanceof InventoryScreen)
-				&& !(screen instanceof CreativeModeInventoryScreen) && Surveyor.SETTINGS.get().dev().isRecordScreens() ? container : null;
+		AbstractContainerScreen<?> shown = settings.get().dev().isRecordScreens() ? GameText.container(screen) : null;
 		if (shown != lastScreen) {
 			if (lastScreen != null) write(event("screen_close"));
 			lastScreen = shown;
@@ -533,7 +574,7 @@ public final class ShaftRecorder {
 	}
 
 	public void onParticle(ParticleOptions particle, double x, double y, double z, int count, float dx, float dy, float dz, float speed) {
-		if (writer == null || !extra || particlesNear == null || !particlesNear.near(x, y, z, PARTICLE_RANGE)) return;
+		if (writer == null || !extra || particlesNear == null || !NearFeet.near(x, y, z) && !particlesNear.near(x, y, z, PARTICLE_RANGE)) return;
 		long second = (System.currentTimeMillis() - startMillis) / 1000;
 		if (second != particleSecond) {
 			particleSecond = second;
@@ -543,6 +584,8 @@ public final class ShaftRecorder {
 		JsonObject event = event("particle");
 		Identifier id = BuiltInRegistries.PARTICLE_TYPE.getKey(particle.getType());
 		event.addProperty("particle", id == null ? "?" : id.toString());
+		ParticleTypes.CODEC.encodeStart(JsonOps.INSTANCE, particle).result().map(JsonElement::getAsJsonObject)
+				.filter(options -> options.size() > 1).ifPresent(options -> event.add("options", options));
 		addPosition(event, new Vec3(x, y, z));
 		event.addProperty("count", count);
 		event.addProperty("spread", Math.round(Math.max(dx, Math.max(dy, dz)) * 100) / 100.0);
@@ -564,6 +607,7 @@ public final class ShaftRecorder {
 		lastTabHeaderFooter = "";
 		lastHeldItem = "";
 		knownStands.clear();
+		nearFeet.reset();
 	}
 
 	private void recordScoreboard(Scoreboard scoreboard) {
@@ -605,6 +649,14 @@ public final class ShaftRecorder {
 		}
 	}
 
+	private void recordNearFeet(LocalPlayer player) {
+		JsonArray entities = nearFeet.changed(player);
+		if (entities == null) return;
+		JsonObject event = event("near_feet");
+		event.add("entities", entities);
+		write(event);
+	}
+
 	private void recordArmorStands(ClientLevel level, LocalPlayer player) {
 		AABB area = player.getBoundingBox().inflate(ENTITY_SCAN_RADIUS);
 		Set<Integer> seen = new HashSet<>();
@@ -628,7 +680,7 @@ public final class ShaftRecorder {
 		});
 	}
 
-	private static JsonObject describeArmorStand(ArmorStand stand) {
+	private JsonObject describeArmorStand(ArmorStand stand) {
 		JsonObject description = new JsonObject();
 		description.addProperty("id", stand.getId());
 		if (stand.hasCustomName()) {
@@ -647,7 +699,7 @@ public final class ShaftRecorder {
 		return description;
 	}
 
-	private static JsonObject describeItem(ItemStack stack) {
+	private JsonObject describeItem(ItemStack stack) {
 		if (stack.isEmpty()) return null;
 		JsonObject item = new JsonObject();
 		item.addProperty("item", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
@@ -674,7 +726,7 @@ public final class ShaftRecorder {
 		if (slim && slimLog.keep(event) == null) return;
 		if (anonymize) {
 			updateNames(Minecraft.getInstance());
-			// uuids first, order matters
+			// uuids first: a player name can match one part of a uuid, and then the rest is no longer seen as one
 			uuids.apply(event);
 			names.apply(event);
 		}

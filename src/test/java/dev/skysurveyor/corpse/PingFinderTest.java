@@ -2,6 +2,7 @@ package dev.skysurveyor.corpse;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +37,7 @@ class PingFinderTest {
 	private static List<List<Spot>> play(PingFinder finder, Shaft shaft, List<Spot> spots) {
 		List<List<Spot>> after = new ArrayList<>();
 		for (double[] p : PINGS) {
-			finder.onPing(shaft, p[0], p[1], p[2], (float) p[3], spots);
+			finder.onPing(shaft, p[0], p[1], p[2], (float) p[3], spots, true);
 			after.add(finder.confirmed(shaft));
 		}
 		return after;
@@ -67,7 +68,7 @@ class PingFinderTest {
 		List<Spot> spots = CorpseSpots.defaults().get("PERI_2");
 		Spot empty = new Spot(-116, 21.2, -161.9);
 		for (double[] p : PERI_PINGS) {
-			finder.onPing(shaft, p[0], p[1], p[2], (float) p[3], spots);
+			finder.onPing(shaft, p[0], p[1], p[2], (float) p[3], spots, true);
 			assertTrue(!finder.confirmed(shaft).contains(empty));
 		}
 		assertEquals(4, finder.confirmed(shaft).size(), finder.confirmed(shaft).toString());
@@ -93,9 +94,9 @@ class PingFinderTest {
 		Spot tungsten = new Spot(-136.6, 20.3, -178.2);
 		Spot lapis = new Spot(-105.2, 10.3, -180.9);
 		Spot empty = new Spot(-133.6, 0.3, -169.7);
-		finder.onPing(shaft, ONYX_AGAIN[0][0], ONYX_AGAIN[0][1], ONYX_AGAIN[0][2], (float) ONYX_AGAIN[0][3], spots);
+		finder.onPing(shaft, ONYX_AGAIN[0][0], ONYX_AGAIN[0][1], ONYX_AGAIN[0][2], (float) ONYX_AGAIN[0][3], spots, true);
 		assertEquals(List.of(umber), finder.confirmed(shaft), "first ping");
-		for (double[] p : ONYX_AGAIN) finder.onPing(shaft, p[0], p[1], p[2], (float) p[3], spots);
+		for (double[] p : ONYX_AGAIN) finder.onPing(shaft, p[0], p[1], p[2], (float) p[3], spots, true);
 		assertEquals(List.of(umber, tungsten, lapis), finder.confirmed(shaft));
 		assertTrue(finder.ruledOut(shaft).contains(empty));
 		finder.onLoot(shaft);
@@ -117,7 +118,7 @@ class PingFinderTest {
 		List<Spot> spots = CorpseSpots.defaults().get("PERI_C");
 		Spot umber = spots.getFirst();
 		for (double[] p : RIGHT_ON_IT) {
-			finder.onPing(shaft, p[0], p[1], p[2], (float) p[3], spots);
+			finder.onPing(shaft, p[0], p[1], p[2], (float) p[3], spots, true);
 			assertEquals(List.of(umber), finder.confirmed(shaft));
 		}
 		assertTrue(finder.ruledOut(shaft).isEmpty(), finder.ruledOut(shaft).toString());
@@ -164,14 +165,48 @@ class PingFinderTest {
 	}
 
 	@Test
+	void unfinishedListProvesNothing() {
+		ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), event -> {
+		});
+		tracker.onWorldChange(0);
+		tracker.onScoreboard(0, List.of("§711/21/26 §8m113BD RUBY_1"));
+		Shaft shaft = tracker.current();
+		CorpseSpots data = CorpseSpots.defaults();
+		Spot unlisted = new Spot(-172.5, 3.3, -173.5);
+		List<Spot> spots = data.get("RUBY_1").stream().filter(spot -> !spot.equals(unlisted)).toList();
+		assertEquals(4, spots.size());
+		double[][] asFarFromAListedSpot = { { -182, 5, -174, 1.7619 }, { -185, 5, -171, 1.5714 }, { -188, 5, -168, 1.3016 } };
+		PingFinder finder = new PingFinder();
+		for (double[] p : asFarFromAListedSpot) finder.onPing(shaft, p[0], p[1], p[2], (float) p[3], spots, data.complete("RUBY_1"));
+		assertEquals(List.of(), finder.confirmed(shaft));
+		finder.onPing(shaft, -160, 19, -165, (float) (2 - Math.pow(18 / PingFinder.RANGE, 2)), spots, data.complete("RUBY_1"));
+		assertEquals(Set.of(new Spot(-160.4, 19.3, -161.5), new Spot(-164.7, 8.3, -154.1)), finder.ruledOut(shaft), "closer than the ping says");
+	}
+
+	@Test
 	void lootKeepsProvenNewShaftClearsAll() {
 		Shaft shaft = shaft();
 		PingFinder finder = new PingFinder();
 		List<Spot> spots = CorpseSpots.defaults().get("ONYX_2");
-		finder.onPing(shaft, PINGS[0][0], PINGS[0][1], PINGS[0][2], (float) PINGS[0][3], spots);
+		finder.onPing(shaft, PINGS[0][0], PINGS[0][1], PINGS[0][2], (float) PINGS[0][3], spots, true);
 		finder.onLoot(shaft);
 		assertEquals(List.of(TUNGSTEN), finder.confirmed(shaft), "proven stays");
 		play(finder, shaft, spots);
 		assertTrue(finder.confirmed(shaft()).isEmpty(), "other shaft");
+	}
+
+	@Test
+	void twoCorpsesNeverProveTheEmptySpotBetweenThem() {
+		ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), event -> {
+		});
+		tracker.onWorldChange(0);
+		tracker.onScoreboard(0, List.of("§712/23/26 §8m113BD OPAL_1"));
+		Shaft shaft = tracker.current();
+		CorpseSpots data = CorpseSpots.defaults();
+		List<Spot> spots = data.get("OPAL_1");
+		PingFinder finder = new PingFinder();
+		finder.onPing(shaft, -120, 8, -170.875, 80 / 63f, spots, data.complete("OPAL_1"));
+		finder.onPing(shaft, -120.25, 8, -171.875, 80 / 63f, spots, data.complete("OPAL_1"));
+		assertEquals(List.of(), finder.confirmed(shaft));
 	}
 }

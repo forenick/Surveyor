@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.LongConsumer;
@@ -15,6 +16,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import dev.skysurveyor.data.MiningPlaces;
 import dev.skysurveyor.detection.ShaftEvent.AbilityExpired;
 import dev.skysurveyor.detection.ShaftEvent.FossilEssence;
 import dev.skysurveyor.detection.ShaftEvent.PetOut;
@@ -22,6 +24,7 @@ import dev.skysurveyor.detection.ShaftEvent.RareDrop;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.detection.ShaftEvent.StashTransfer;
 import dev.skysurveyor.detection.ShaftEvent.WarpFailed;
+import dev.skysurveyor.detection.ShaftEvent.ZoneChanged;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalRun;
@@ -43,6 +46,8 @@ public final class RecordingReplay {
 	static final String SPAWN_RULE_SINCE = "0.28.1-alpha.4";
 	static final String EVERY_HIT_SINCE = "0.30.0-alpha.124";
 	private static final String BETA_WITHOUT_EVERY_HIT = "0.30.0-beta.3";
+	static final String LATE_START_SINCE = "0.30.0-alpha.179";
+	private static final Set<String> BETAS_WITHOUT_LATE_START = Set.of("0.30.0-beta.1", "0.30.0-beta.2", "0.30.0-beta.3", "0.30.0-beta.4", "0.30.0-beta.5");
 	static final long ENTRY_MILLIS = 5;
 	static final double PERFECTION_OFF = 0.005;
 
@@ -67,13 +72,14 @@ public final class RecordingReplay {
 		}
 	}
 
-	public record EntryRow(Entry live, Entry replayed, boolean spawnChecked, boolean perfectionChecked, boolean beforeLog) {
+	public record EntryRow(Entry live, Entry replayed, boolean spawnChecked, boolean perfectionChecked, boolean beforeLog, boolean lateStart) {
 		public boolean ok() {
 			if (beforeLog) return true;
 			if (replayed == null) return false;
 			if (live.perfection() != null && replayed.perfection() == null) return false;
 			if (perfectionChecked && live.perfection() != null && Math.abs(live.perfection() - replayed.perfection()) > PERFECTION_OFF) return false;
 			if (!spawnChecked) return true;
+			if (!lateStart && replayed.search() == null) return true;
 			if (live.search() == null || replayed.search() == null) return Objects.equals(live.search(), replayed.search());
 			return Math.abs(live.search() - replayed.search()) <= ENTRY_MILLIS;
 		}
@@ -85,6 +91,7 @@ public final class RecordingReplay {
 		private final JournalRun run;
 		private final List<JournalEntry> entries = new ArrayList<>();
 		private final List<MiningEntry> mining = new ArrayList<>();
+		private final List<MiningEntry> elsewhere = new ArrayList<>();
 		private final List<StashEntry> stashed = new ArrayList<>();
 		private final List<BreakEntry> breaks = new ArrayList<>();
 		private long now;
@@ -106,7 +113,9 @@ public final class RecordingReplay {
 				run().onEvent(event, now);
 			});
 			JournalRun.Output then = output != null ? output : NO_OUTPUT;
-			run = new JournalRun(patterns, tracker::inMiningArea, () -> tracker.current() != null, pricer, new JournalRun.Output() {
+			MiningPlaces places = MiningPlaces.defaults();
+			run = new JournalRun(patterns, tracker::inMiningArea, () -> tracker.current() != null, () -> places.elsewhere(tracker.area(), tracker.zone()),
+					pricer, new JournalRun.Output() {
 				@Override
 				public void onShaft(JournalEntry entry) {
 					entries.add(entry);
@@ -117,6 +126,12 @@ public final class RecordingReplay {
 				public void onMining(MiningEntry entry) {
 					mining.add(entry);
 					then.onMining(entry);
+				}
+
+				@Override
+				public void onElsewhere(MiningEntry entry) {
+					elsewhere.add(entry);
+					then.onElsewhere(entry);
 				}
 
 				@Override
@@ -213,6 +228,10 @@ public final class RecordingReplay {
 			return mining;
 		}
 
+		public List<MiningEntry> elsewhere() {
+			return elsewhere;
+		}
+
 		public List<StashEntry> stashed() {
 			return stashed;
 		}
@@ -292,7 +311,7 @@ public final class RecordingReplay {
 			case "chat" -> tracker.onChat(t, record.get("legacy").getAsString(), strings(record.getAsJsonArray("hover")));
 			case "scoreboard" -> tracker.onScoreboard(t, strings(record.getAsJsonArray("lines")));
 			case "tablist" -> tracker.onTabList(t, strings(record.getAsJsonArray("lines")));
-			case "actionbar" -> tracker.onActionBar(t, record.get("legacy").getAsString());
+			case "actionbar" -> tracker.onActionBar(record.get("legacy").getAsString());
 			case "block_break" -> tracker.onBlockBreak(record.get("block").getAsString(),
 					record.has("gone") ? strings(record.getAsJsonArray("gone")) : List.of());
 			case "block_hit" -> {
@@ -307,13 +326,15 @@ public final class RecordingReplay {
 	public static LiveCheck liveCheck(List<JsonObject> records) {
 		boolean hasLive = records.stream().anyMatch(record -> type(record).equals("start") && record.has("live"));
 		String version = version(records);
+		boolean zones = records.stream().anyMatch(record -> type(record).equals("start") && record.has("zones"));
 		List<Timed> live = new ArrayList<>();
 		List<Timed> replayed = new ArrayList<>();
 		long[] now = {0};
 		boolean[] synced = {false};
 		TextPatterns patterns = patterns(records);
 		ShaftTracker tracker = new ShaftTracker(patterns, event -> {
-			if (synced[0] && knows(version, event)) replayed.add(new Timed(now[0], EventText.of(event)));
+			boolean known = event instanceof ZoneChanged ? zones : knows(version, event);
+			if (synced[0] && known) replayed.add(new Timed(now[0], EventText.of(event)));
 		});
 		long syncedAt = -1;
 		for (JsonObject record : records) {
@@ -351,6 +372,7 @@ public final class RecordingReplay {
 		String version = version(records);
 		boolean spawnRule = version != null && compareVersions(version, SPAWN_RULE_SINCE) >= 0;
 		boolean everyHit = version != null && !version.equals(BETA_WITHOUT_EVERY_HIT) && compareVersions(version, EVERY_HIT_SINCE) >= 0;
+		boolean lateStart = version != null && !BETAS_WITHOUT_LATE_START.contains(version) && compareVersions(version, LATE_START_SINCE) >= 0;
 		List<EntryRow> rows = new ArrayList<>();
 		long logStart = records.isEmpty() ? 0 : time(records.getFirst());
 		for (JsonObject record : records) {
@@ -361,7 +383,7 @@ public final class RecordingReplay {
 			Entry match = replayed.stream()
 					.filter(entry -> Objects.equals(entry.shaft(), live.shaft()) && Math.abs(entry.entered() - live.entered()) <= ENTRY_MILLIS)
 					.findFirst().orElse(null);
-			rows.add(new EntryRow(live, match, spawnRule && !rows.isEmpty(), everyHit, live.entered() < logStart));
+			rows.add(new EntryRow(live, match, spawnRule && !rows.isEmpty(), everyHit, live.entered() < logStart, lateStart));
 		}
 		return rows;
 	}
@@ -376,7 +398,7 @@ public final class RecordingReplay {
 
 	public static String version(List<JsonObject> records) {
 		return records.stream().filter(record -> type(record).equals("start") && record.has("version")
-				&& !record.get("version").isJsonNull()).map(record -> record.get("version").getAsString()).findFirst().orElse(null);
+				&& !record.get("version").isJsonNull()).map(record -> record.get("version").getAsString().split("\\+")[0]).findFirst().orElse(null);
 	}
 
 	static boolean knows(String version, ShaftEvent event) {

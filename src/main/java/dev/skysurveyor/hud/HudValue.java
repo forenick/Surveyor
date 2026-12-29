@@ -9,7 +9,7 @@ import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.journal.PersonalBests;
 
-// saved in hud.json, never rename
+// ids are saved in hud.json and tags are in saved texts, never rename one
 public enum HudValue {
 	SESSION_SHAFTS("session_shafts", "Shafts", Group.SESSION, Kind.INTEGER, "Shafts: ", Range.SESSION, Range.ALL_TIME),
 	SHAFTS_PER_HOUR("shafts_per_hour", "Shafts per hour", Group.SESSION, Kind.DECIMAL, "Shafts/h: "),
@@ -77,13 +77,14 @@ public enum HudValue {
 	NEXT_LEVEL("next_level", "Next level in", Group.SKILLS, Kind.TIME, "Next level: "),
 	ABILITY_NAME("ability_name", "Ability name", Group.OTHER, Kind.TEXT, ""),
 	ABILITY_TIME("ability_time", "Ability time", Group.OTHER, Kind.TEXT, ""),
-	GEM_PRICE("gem_price", "Gem price", Group.SHAFT, Kind.COINS, "Gem price: ");
+	GEM_PRICE("gem_price", "Gem price", Group.SHAFT, Kind.COINS, "Gem price: "),
+	RNG_METER("rng_meter", "RNG meter", Group.SESSION, Kind.TEXT, "");
 
 	public enum Group {
 		SPAWN("Spawn"),
 		SESSION("Shafts and loot"),
 		SHAFT("Current shaft"),
-		GUIDE("Calculator (WIP)"),
+		GUIDE("Calculator"),
 		MONEY("Coins"),
 		CONSUMABLES("Consumables"),
 		SKILLS("Skills"),
@@ -101,7 +102,7 @@ public enum HudValue {
 		}
 	}
 
-	// saved in hud.json, never rename
+	// hud.json has these names, never rename one
 	public enum Range {
 		SHAFT("This shaft", "The shaft you're in. Outside a shaft, the last one"),
 		SESSION("Session", "This session. It ends after a gap without mining in the Dwarven Mines or shafting, set in Journal settings"),
@@ -171,18 +172,19 @@ public enum HudValue {
 		}
 	}
 
+	// volatile because the HUD file thread reads it while it loads hud.json
 	private static volatile PbList personalBests = PbList.of(PersonalBests.DEFAULTS);
 
 	public static void personalBests(List<PersonalBests.Def> list) {
 		if (!list.equals(personalBests.list())) personalBests = PbList.of(list);
 	}
 
-	// enum constants init before statics
+	// an enum sets its constants up before its static fields, in here the lists are built on first use
 	private static final class Fixed {
 		static final List<String> SHAFTS = shafts();
 		static final List<String> CORPSES = CorpseType.ORDER.stream().map(HudValue::targetTag).toList();
 		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, PICKAXE_ABILITY, ABILITY_NAME, ABILITY_TIME, SINCE_LAST_SHAFT, DRYSTREAK, PITY, PORTAL_LEFT, SHAFT_COOLDOWN, SESSION_SHAFTS,
-				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_NAME, SHAFT_TYPE,
+				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, RNG_METER, SHAFT_NAME, SHAFT_TYPE,
 				SHAFT_TIME, SHAFT_CORPSES, CORPSES_LEFT, CORPSE_COUNT, CORPSE_LIST, MAYHEM, SHAFT_EVENT, FIESTA, FOSSIL, GEM_PRICE, SHAFT_COLD, SHAFT_CAMPFIRES,
 				FREEZE_IN, SHAFT_GAIN, VERDICT, CAMPFIRE_GAIN, KEY_CORPSES, CLOSE_CALL, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, GOAL, GOAL_LEFT, GOAL_TIME, PRISTINE_POTATO, FILET_O_FORTUNE,
 				COLD_RESISTANCE, FIESTA_FLASK, DEPLOYABLE, MINING_XP, MINING_LEVEL, NEXT_LEVEL, SESSION_TIME,
@@ -449,6 +451,7 @@ public enum HudValue {
 
 	public boolean acceptsTarget(String target) {
 		if (target() != Target.PERSONAL_BEST) return hasTarget(target);
+		// looser than hasTarget: a removed personal best stays on its line, and settings may load after hud.json
 		if (target == null) return false;
 		for (PersonalBests.Stat stat : PersonalBests.Stat.values()) {
 			if (target.equals(stat.id()) || target.startsWith(stat.id() + "_")) return true;
@@ -456,6 +459,7 @@ public enum HudValue {
 		return false;
 	}
 
+	// always saves the target: the first personal best can change, and {corpses} alone is another value
 	public boolean pinsTarget() {
 		return target() == Target.PERSONAL_BEST || this == CORPSES_LEFT;
 	}
@@ -526,7 +530,7 @@ public enum HudValue {
 			case EFFICIENCY -> "Blocks you broke against the blocks nonstop mining at your speed would break. In a shaft from "
 					+ "your first gem block, in the tunnels since you left the last shaft. Starts over after 2 min without mining. "
 					+ "Gemstone Spread doesn't count.";
-			case PERSONAL_BEST -> "One of your personal bests from the Stats tab, over all your shafts.";
+			case PERSONAL_BEST -> "One of your personal bests from Stats, over all your shafts.";
 			case SHAFT_TYPE -> "The type of the shaft you're in, or the last one, like Jade, in its own colour.";
 			case SHAFT_NAME -> "The shaft you're in, or the last one, with its layout, like Jade 1, in its own colour.";
 			case SHAFT_TIME -> "How long you've been in this shaft, or how long you were in the last one.";
@@ -538,7 +542,7 @@ public enum HudValue {
 					+ "the later you loot it.";
 			case CAMPFIRE_GAIN -> "What one more campfire makes over leaving: its extra minutes of mining, minus its cost. A 2nd "
 					+ "adds less.";
-			case SHAFT_GAIN -> "What mining this shaft makes over leaving, by its gem and Lapis corpses, like the Calculator tab. "
+			case SHAFT_GAIN -> "What mining this shaft makes over leaving, by its gem and Lapis corpses, like the Calculator. "
 					+ "- outside a gem shaft and until your mining is tracked.";
 			case FREEZE_IN -> "Time until you freeze in this shaft, from how fast your Cold builds here. Starts from your earlier "
 					+ "shafts and moves when a campfire warms you. - outside a shaft.";
@@ -551,14 +555,10 @@ public enum HudValue {
 			case DROPS -> "What your coins are made of, one row per item, biggest first. Gems count as Fine.";
 			case PRISTINE_POTATO, FILET_O_FORTUNE, COLD_RESISTANCE, FIESTA_FLASK -> "Time left on your " + displayName
 					+ ". Starts when you use one and follows the tab list and /effects. Hidden while it's off.";
-			case FPS -> "Frames per second.";
-			case PING -> "Time from your block breaks and clicks to the server's answer. Updates while you mine.";
-			case TPS -> "Server ticks per second, 20 is full speed. Shows - where the server doesn't send tick pings.";
-			case CLOCK -> "Your computer's time.";
-			case MOD_VERSION -> "The Surveyor version you're running.";
-			case MINECRAFT_VERSION -> "The Minecraft version you're running.";
+			case FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION -> gameDescription();
 			case CLOSE_CALL -> "The Calculator's Yellow up to in this shaft, in coins. For colour rules, like {shaft_gain} < {close_call} &e.";
 			case GAP -> "An empty row.";
+			case RNG_METER -> "How full your corpse RNG meter is, and the Lapis, keys or Vanguards that fill the rest.";
 			case PICKAXE_ABILITY -> "Your pickaxe ability's cooldown, from the tab list's Pickaxe Ability widget and chat. "
 					+ "Mining Speed Boost shows how long it's active first. Ready counts up in red while you mine with it ready.";
 			case ABILITY_NAME -> "Your pickaxe ability's name, like Mining Speed Boost.";
@@ -574,11 +574,23 @@ public enum HudValue {
 			case FIESTA -> "Fiesta or Fiesta + flask while Mining Fiesta is on. Empty when it's off.";
 			case FOSSIL -> "Fossil when this shaft's layout has a fossil. Empty when it doesn't.";
 			case GEM_PRICE -> "Price of one gem of this shaft at your Gem tier.";
-			case VERDICT -> "Mine, Skip or Your call with the gain over leaving, like the Calculator tab. Empty outside a gem shaft "
+			case VERDICT -> "Mine, Skip or Your call with the gain over leaving, like the Calculator. Empty outside a gem shaft "
 					+ "and until the corpses show.";
-			case GOAL -> "Coins made for your Progression goal, against its price.";
-			case GOAL_LEFT -> "Coins left for your Progression goal.";
-			case GOAL_TIME -> "Shafting time left for your Progression goal, at your Coins / h.";
+			case GOAL -> "Coins made for your Upgrades goal, against its price.";
+			case GOAL_LEFT -> "Coins left for your Upgrades goal.";
+			case GOAL_TIME -> "Shafting time left for your Upgrades goal, at your Coins / h.";
+		};
+	}
+
+	private String gameDescription() {
+		return switch (this) {
+			case FPS -> "Frames per second.";
+			case PING -> "Time from your block breaks and clicks to the server's answer. Updates while you mine.";
+			case TPS -> "Server ticks per second, 20 is full speed. Shows - where the server doesn't send tick pings.";
+			case CLOCK -> "Your computer's time.";
+			case MOD_VERSION -> "The Surveyor version you're running.";
+			case MINECRAFT_VERSION -> "The Minecraft version you're running.";
+			default -> "";
 		};
 	}
 
@@ -644,6 +656,7 @@ public enum HudValue {
 	}
 
 	public Range defaultRange() {
+		// session first, because lines and tags from before ranges all meant the session
 		return hasRange(Range.SESSION) ? Range.SESSION : ranges.isEmpty() ? null : ranges.getFirst();
 	}
 
@@ -669,7 +682,7 @@ public enum HudValue {
 	}
 
 	public boolean multiRow() {
-		return this == DROPS;
+		return this == DROPS || this == RNG_METER;
 	}
 
 	public static HudValue byTag(String name) {

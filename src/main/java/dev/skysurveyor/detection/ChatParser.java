@@ -71,7 +71,7 @@ public final class ChatParser {
 				}
 				return null;
 			}
-			// other chat can land between
+			// other chat can land between the loot lines, so an unknown line doesn't end the block
 		}
 
 		if (crystalNext) {

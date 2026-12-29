@@ -29,7 +29,7 @@ class ItemPanelTest {
 
 	private static MoneyStats money(List<JournalEntry> entries, MoneySettings settings) {
 		Valuation valuation = new Valuation(id -> null, settings, IDS);
-		return MoneyStats.of(entries, valuation::value, settings.isIronman());
+		return MoneyStats.of(entries, valuation::value, List.of(), e -> null, settings.isIronman());
 	}
 
 	private static List<ItemPanel.Row> rows(MoneyStats money, MoneySettings settings, List<String> order) {

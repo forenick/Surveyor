@@ -1,5 +1,6 @@
 package dev.skysurveyor.progression;
 
+// the commands stay a fixed list in the code, never built from data, config or the network
 public enum Menu {
 	STATS("Stats & Equipment", "stats", true, true, false, "gear.equipment_screen"),
 	PETS("Pets", "pets", true, true, true, "gear.pets_screen"),

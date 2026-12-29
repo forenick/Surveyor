@@ -2,7 +2,7 @@ package dev.skysurveyor.hud;
 
 import java.util.ArrayDeque;
 
-// skyhanni's numbers, unconfirmed
+// counts on one ping packet per server tick, like SkyHanni does. its numbers too, unconfirmed
 public final class TickRate {
 	static final long WARMUP_MILLIS = 5_000;
 	static final long STALE_MILLIS = 1_000;

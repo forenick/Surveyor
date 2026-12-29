@@ -1,9 +1,13 @@
 package dev.skysurveyor.screen;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -20,15 +24,19 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
 import org.joml.Vector2i;
 
+import dev.skysurveyor.debug.EventLog;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.McCompat;
 
 public final class ScreenParts {
-	public static final Surface PANEL = Surface.flat(0xE8141414).and(Surface.outline(0x30FFFFFF));
 	public static final Surface OPAQUE_PANEL = Surface.flat(0xFF141414).and(Surface.outline(0x30FFFFFF));
+	static final Surface OVERLAY = Surface.flat(0xFF141414).and(Surface.outline(0x50FFFFFF));
+	static final int PADDING = 8;
 	public static final int TIP_MARGIN = 5;
-	// owo tooltips leave the screen
+	// owo's own tooltips can run off the screen, this one stays inside
 	public static final ClientTooltipPositioner FIT = (screenW, screenH, x, y, w, h) -> new Vector2i(
 			clamp(x + 12 + w <= screenW - TIP_MARGIN ? x + 12 : x - 12 - w, w, screenW), clamp(y - 12, h, screenH));
 	public static final Surface GRIP = (graphics, c) -> {
@@ -64,6 +72,7 @@ public final class ScreenParts {
 		if (width.applyAsInt(text) <= max) return text;
 		int low = 0;
 		int high = text.length();
+		// binary search, because Caxton shapes the text on every width call
 		while (low < high) {
 			int mid = (low + high + 1) >>> 1;
 			if (width.applyAsInt(text.substring(0, codeSafe(text, mid)) + "…") <= max) low = mid;
@@ -94,10 +103,22 @@ public final class ScreenParts {
 		return picked;
 	}
 
-	// caxton scrolls first letter out
+	// Caxton scrolls the first letter out of a box filled at zero width, so move the cursor home after the layout
 	public static void rehome(TextBoxComponent field) {
 		field.moveCursorToEnd(false);
 		field.moveCursorToStart(false);
+	}
+
+	static void openFolder(EventLog log, String name, Supplier<Path> folder) {
+		Util.nonCriticalIoPool().execute(() -> {
+			try {
+				Path path = folder.get();
+				Files.createDirectories(path);
+				McCompat.openPath(path);
+			} catch (IOException e) {
+				log.add(System.currentTimeMillis(), EventLog.Kind.ERROR, "Could not open the " + name + " folder: " + e.getMessage());
+			}
+		});
 	}
 
 	static List<ClientTooltipComponent> tips(List<Component> lines) {

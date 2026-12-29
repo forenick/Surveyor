@@ -114,7 +114,7 @@ class SellToTest {
 	@Test
 	void ironmanStaysNpcAndFine() {
 		JournalEntry entry = entry();
-		MoneySettings old = OldSaves.OLD_MONEY.withIronman(true);
+		MoneySettings old = PricedShafts.INSTA_SELL.withIronman(true);
 		double before = ShaftValue.of(entry, ShaftValue.layered(entry.prices(), id -> null), old, IDS, PATTERNS).net();
 		for (SellPrice sell : SellPrice.values()) {
 			for (GemTier tier : GemTier.values()) {
@@ -127,7 +127,7 @@ class SellToTest {
 	@Test
 	void sellPlanReadsTheSameSetting() {
 		assertEquals(new Ways(true, false, 24, 100_000), Ways.of(MoneySettings.DEFAULTS));
-		assertEquals(new Ways(false, false, 24, 100_000), Ways.of(OldSaves.OLD_MONEY));
+		assertEquals(new Ways(false, false, 24, 100_000), Ways.of(PricedShafts.INSTA_SELL));
 		assertEquals(new Ways(true, true, 168, 250_000), Ways.of(MoneySettings.DEFAULTS.withSellTo(true, true).withOffersWithin(OfferWait.WEEK).withMinGain(250_000)));
 		assertEquals(new Ways(false, true, 1, 100_000), Ways.of(MoneySettings.DEFAULTS.withSellTo(false, true).withOffersWithin(OfferWait.HOUR)));
 		assertEquals(Ways.ironman(100_000), Ways.of(MoneySettings.DEFAULTS.withIronman(true)));
@@ -157,9 +157,9 @@ class SellToTest {
 		assertTrue(money.npcOn());
 		assertFalse(money.offerOn());
 		assertEquals(GemTier.FLAWLESS, money.gemTier());
-		assertEquals(OfferWait.DAY, money.offersWithinUsed());
-		assertTrue(money.sellPlanOn());
-		assertEquals(100_000, money.minGainUsed());
+		assertEquals(OfferWait.DAY, money.offersWithin());
+		assertTrue(money.sellPlan());
+		assertEquals(100_000, money.minGain());
 
 		MoneySettings older = load(Files.readString(OldSaves.ROOT.resolve("0.14.0/config.json")));
 		assertEquals(SellPrice.SELL_OFFER, older.sellPrice());

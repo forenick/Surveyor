@@ -5,9 +5,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.leap.LeapBook.Launch;
 import dev.skysurveyor.leap.LeapBook.Sample;
 import dev.skysurveyor.util.SmallFile;
@@ -171,5 +173,34 @@ class LeapBookTest {
 	void doubtsAreNotSaved() {
 		LeapBook book = LeapBook.EMPTY.learn(SWORD, new Sample(0, 1.3, 0.9));
 		assertEquals(book.json(), book.learn(SWORD, new Sample(0, 0.4, 0.4)).json());
+	}
+
+	@Test
+	void sneakingLeapsAreTheirOwnKind() {
+		assertEquals(SWORD, LeapBook.kind(SWORD, false, true));
+		assertEquals(SWORD, LeapBook.kind(SWORD, false, false));
+		LeapBook book = LeapBook.EMPTY.learn(SWORD, new Sample(12.01, 2.4, 0.78))
+				.learn(LeapBook.kind(SWORD, true, true), new Sample(12.28, 1.7588, 1.15));
+		assertLaunch(2.4, 0.78, book.launch(SWORD, 12));
+		assertLaunch(1.7588, 1.15, book.launch(LeapBook.kind(SWORD, true, true), 12));
+		assertNull(book.launch(LeapBook.kind(SWORD, true, false), 12));
+		assertEquals(book.json(), LeapBook.read(book.json()).json());
+	}
+
+	@Test
+	void oldFileLosesNoLeapAndSplitsTheSneakingOnes() {
+		for (Path dir : OldSaves.withFile("leaps.json")) {
+			String raw = OldSaves.read(dir.resolve("leaps.json"));
+			LeapBook book = LeapBook.read(raw);
+			int before = JsonParser.parseString(raw).getAsJsonObject().asMap().values().stream().mapToInt(list -> list.getAsJsonArray().size()).sum();
+			assertEquals(before, book.kinds().stream().mapToInt(kind -> book.samples(kind).size()).sum());
+			assertEquals(book.json(), LeapBook.read(book.json()).json());
+		}
+		LeapBook mixed = LeapBook.read(OldSaves.read(OldSaves.ROOT.resolve("0.30.0-alpha.153/leaps.json")));
+		assertEquals(List.of(new Sample(10.409786224365234, 1.7702706995464685, 1.1499725325032046)), mixed.samples(LeapBook.kind(SWORD, true, true)));
+		for (double pitch = 0; pitch <= 60; pitch += 5) {
+			assertEquals(2.4, mixed.launch(SWORD, pitch).forward(), 0.001);
+			assertEquals(0.78, mixed.launch(SWORD, pitch).up(), 0.001);
+		}
 	}
 }

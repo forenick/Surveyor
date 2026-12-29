@@ -106,15 +106,15 @@ class OldJournalTest {
 
 	private static MoneySettings settings(Path dir) {
 		Path config = dir.resolve("config.json");
-		if (!Files.exists(config)) return new Gson().fromJson("{}", MoneySettings.class).repaired();
+		if (!Files.exists(config)) return MoneySettings.DEFAULTS.withGemTier(MoneySettings.GemTier.FLAWLESS);
 		JsonObject json = JsonParser.parseString(OldSaves.read(config)).getAsJsonObject();
-		return new Gson().fromJson(json.get("money"), MoneySettings.class).repaired();
+		return new Gson().fromJson(json.get("money"), MoneySettings.class);
 	}
 
 	private static String numbers(List<JournalEntry> entries, MoneySettings settings) {
 		ItemIds ids = ItemIds.bundled(Map.of());
 		TextPatterns patterns = TextPatterns.defaults();
-		AllTime all = JournalStats.allTime(entries);
+		AllTime all = JournalStats.allTime(entries, List.of(), List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE);
 		StringBuilder out = new StringBuilder();
 		out.append("shafts ").append(all.shafts()).append('\n');
 		out.append("sessions ").append(all.sessions()).append('\n');

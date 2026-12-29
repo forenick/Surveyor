@@ -24,6 +24,7 @@ import dev.skysurveyor.util.Format;
 
 public final class CoinBreakdown {
 	public static final String SHIFT_HINT = "§7Hold §fShift §7for the short version";
+	public static final String MORE_HINT = "§7Hold §fShift §7for more";
 	public static final int LINE_HEIGHT = 10;
 	private static final int TITLE_GAP = 2;
 	public static final int GAP_HEIGHT = 4;
@@ -38,9 +39,14 @@ public final class CoinBreakdown {
 		return money.sold() != null && Math.round(money.sold()) != 0;
 	}
 
-	public static String rare(RareDrops rare) {
-		if (rare == null || Math.round(rare.avg()) == 0 && Math.round(rare.dropped()) == 0) return null;
-		return "§7Rare drops at avg §6+" + Coins.format(rare.avg()) + " §8(dropped " + Coins.format(rare.dropped()) + ")";
+	public static List<String> rare(RareDrops rare) {
+		List<String> lines = new ArrayList<>();
+		if (rare == null) return lines;
+		if (Math.round(rare.avg()) != 0 || Math.round(rare.dropped()) != 0) {
+			lines.add("§7Rare drops at avg §6+" + Coins.format(rare.avg()) + " §8(dropped " + Coins.format(rare.dropped()) + ")");
+		}
+		if (Math.round(rare.meter()) != 0) lines.add("§7RNG meter §6+" + Coins.format(rare.meter()));
+		return lines;
 	}
 
 	public static List<String> detailed(MoneyStats money, Double perHour, long timeMillis, boolean beforeOutside, Double tax,
@@ -355,7 +361,7 @@ public final class CoinBreakdown {
 		lines.add("§7Avg " + coins(type.each()) + " §7per mined shaft §8(" + type.shafts() + (type.shafts() == 1 ? " shaft)" : " shafts)"));
 		lines.add("§7Best " + coins(type.best()));
 		lines.add("§7Total " + coins(type.coins()));
-		if (share != null) lines.add("§7Share of all mined shaft coins §f" + (share <= 0 ? "0%" : share(share)) + " §8(the bar)");
+		if (share != null) lines.add("§7Share of all mined shaft coins §f" + (share <= 0 ? "0%" : share(share)));
 		List<String> parts = new ArrayList<>();
 		type.parts().forEach((part, coins) -> {
 			if (Math.round(coins / type.shafts()) != 0) parts.add("§7" + part.displayName() + " " + coins(coins / type.shafts()));

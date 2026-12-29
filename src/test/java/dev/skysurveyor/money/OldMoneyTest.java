@@ -1,7 +1,5 @@
 package dev.skysurveyor.money;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -12,7 +10,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import com.google.gson.JsonObject;
@@ -23,10 +20,8 @@ import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
-import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.report.SessionView;
@@ -36,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class OldMoneyTest {
 	private static final ItemIds IDS = ItemIds.bundled(Map.of());
-	private static final Valuation TAXED = new Valuation(id -> null, OldSaves.OLD_MONEY.withRareDrops(MoneySettings.RareDrops.AS_DROPPED), IDS);
+	private static final Valuation TAXED = new Valuation(id -> null, PricedShafts.INSTA_SELL.withRareDrops(MoneySettings.RareDrops.AS_DROPPED), IDS);
 	private static final Map<String, ItemPrice> RARE_TODAY = Map.ofEntries(Map.entry("SKELETON_KEY", new ItemPrice(null, null, 40_000_000.0)),
 			Map.entry("CAGED_WISP", new ItemPrice(null, null, 30_000_000.0)), Map.entry("FROZEN_SCUTE", new ItemPrice(null, null, 20_000_000.0)),
 			Map.entry("SHATTERED_PENDANT", new ItemPrice(null, null, 50_000_000.0)),
@@ -59,7 +54,7 @@ class OldMoneyTest {
 		}
 	};
 	private static final Valuation RARE_AS_DROPPED = new Valuation(RARE_PRICES, TAXED.settings(), IDS);
-	private static final Valuation RARE_AT_AVG = new Valuation(RARE_PRICES, OldSaves.OLD_MONEY, IDS);
+	private static final Valuation RARE_AT_AVG = new Valuation(RARE_PRICES, PricedShafts.INSTA_SELL, IDS);
 	private static final List<PersonalBests.Def> PBS = List.of(new PersonalBests.Def("shaft_coins", null, null, null),
 			new PersonalBests.Def("session_coins", null, null, null), new PersonalBests.Def("session_coin_rate", null, null, null),
 			new PersonalBests.Def("shaft_coins", "JASP", null, null), new PersonalBests.Def("session_coins", "JASP", null, null),
@@ -68,9 +63,9 @@ class OldMoneyTest {
 	@TestFactory
 	Stream<DynamicTest> oldSavesKeepTheirMoney() {
 		return OldSaves.withFile("journal.jsonl").stream().map(dir -> DynamicTest.dynamicTest(dir.getFileName().toString(), () -> {
-			List<JournalEntry> entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).load().join();
-			List<MiningEntry> mining = read(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null);
-			List<BreakEntry> breaks = read(dir.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from());
+			List<JournalEntry> entries = OldSaves.journal(dir);
+			List<MiningEntry> mining = OldSaves.mining(dir);
+			List<BreakEntry> breaks = OldSaves.breaks(dir);
 			StringBuilder out = new StringBuilder();
 			out.append("# nothing excluded\n");
 			money(out, entries, mining, breaks, Excluded.NONE);
@@ -150,7 +145,7 @@ class OldMoneyTest {
 		MoneyStats mined = money.breakdown(entries.stream().filter(Learner::mined).toList(), List.of());
 		out.append(String.format(Locale.ROOT, "mined shaftCoins=%s valued=%d\n", n(mined.coins()), mined.valued()));
 
-		Worth hud = money.allTime(entries, mining);
+		Worth hud = money.allTime(entries, mining, SessionMoney.withShaft(entries));
 		same(all.coins(), hud.coins(), "hud all time");
 		same(all.outside(), hud.outside(), "hud all time outside");
 		out.append(String.format(Locale.ROOT, "hud allTime shaftCoins=%s outside=%s coins=%s shafts=%d perShaft=%s\n", n(hud.shafts()), n(hud.outside()),
@@ -235,10 +230,5 @@ class OldMoneyTest {
 
 	private static String n(Double value) {
 		return value == null ? "-" : String.format(Locale.ROOT, "%.1f", value);
-	}
-
-	private static <T> List<T> read(Path file, Class<T> type, Predicate<T> complete) throws Exception {
-		if (!Files.exists(file)) return List.of();
-		return new JsonLinesFile<>(file, type, complete, Runnable::run).load().join();
 	}
 }

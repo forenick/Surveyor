@@ -26,6 +26,14 @@ public final class ScoreboardParser {
 		return null;
 	}
 
+	public String zone(List<String> lines) {
+		for (String line : lines) {
+			Matcher m = patterns.match("scoreboard.zone", TextPatterns.clean(line));
+			if (m != null) return m.group("zone");
+		}
+		return null;
+	}
+
 	public Integer cold(List<String> lines) {
 		for (String line : lines) {
 			Matcher m = patterns.match("scoreboard.cold", TextPatterns.clean(line));

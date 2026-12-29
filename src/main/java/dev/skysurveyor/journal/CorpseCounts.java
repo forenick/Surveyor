@@ -12,6 +12,7 @@ import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.journal.JournalStats.CorpseCount;
 
+// the tab list shows a corpse as looted up to 3 s late, too late for a quick exit, so chat counts too
 public final class CorpseCounts {
 	private CorpseCounts() {
 	}

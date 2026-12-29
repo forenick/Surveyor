@@ -59,6 +59,7 @@ public final class ItemIds {
 			JsonObject item = element.getAsJsonObject();
 			if (!item.has("name") || !item.has("id")) continue;
 			String name = TextPatterns.strip(item.get("name").getAsString()).strip();
+			// two items with one name: drop both, no price is better than the wrong one
 			if (ids.putIfAbsent(name, item.get("id").getAsString()) != null) ambiguous.add(name);
 		}
 		ambiguous.forEach(ids::remove);
@@ -68,7 +69,6 @@ public final class ItemIds {
 	public static Map<String, String> parseTiers(JsonObject json) {
 		return texts(json, "tier");
 	}
-
 
 	public static Map<String, Double> parseNpcPrices(JsonObject json) {
 		Map<String, Double> prices = new HashMap<>();
@@ -84,7 +84,6 @@ public final class ItemIds {
 	public static Map<String, String> parseModels(JsonObject json) {
 		return texts(json, "item_model");
 	}
-
 
 	private static Map<String, String> texts(JsonObject json, String key) {
 		Map<String, String> out = new HashMap<>();

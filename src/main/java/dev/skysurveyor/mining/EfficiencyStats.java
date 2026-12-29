@@ -55,10 +55,10 @@ public final class EfficiencyStats {
 		return efficiency != null && usual != null && Math.round(usual * 100) - Math.round(efficiency * 100) >= SLOW_POINTS;
 	}
 
+	// median, because one shaft with a long break drags an average down
 	private static Group group(List<JournalEntry> entries) {
 		List<Double> efficiencies = entries.stream().map(e -> Efficiency.shown(e.mining())).toList();
 		List<Double> ticks = entries.stream().map(e -> e.mining().shownTicks()).filter(t -> t != null).toList();
 		return new Group(Stats.median(efficiencies), entries.size(), ticks.isEmpty() ? null : Stats.median(ticks));
 	}
-
 }

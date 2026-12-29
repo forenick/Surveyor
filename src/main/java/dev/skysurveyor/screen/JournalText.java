@@ -1,15 +1,14 @@
 package dev.skysurveyor.screen;
 
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
-import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.journal.CorpseCounts;
+import dev.skysurveyor.journal.DayText;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.NotMined;
 import dev.skysurveyor.mining.Efficiency;
@@ -26,35 +25,32 @@ public final class JournalText {
 		}
 	}
 
+	private static final ZoneId ZONE = ZoneId.systemDefault();
+
 	private JournalText() {
+	}
+
+	public static String clock(long millis) {
+		return DayText.clock(millis, ZONE);
+	}
+
+	public static String day(long millis) {
+		return DayText.day(millis, ZONE, System.currentTimeMillis());
 	}
 
 	public static String cardValue(String id, Card card) {
 		SessionSummary session = card.session();
-		String shared = sessionNumber(id, session, card.worth());
-		if (shared != null) return shared;
 		return switch (id) {
-			case "fastest" -> spawn(session.fastestSearchMillis());
-			case "inside" -> "§f" + Format.duration(session.insideMillis());
-			case "corpses" -> corpses(CorpseCounts.of(session.entries()));
-			case "pristine" -> "§d" + Format.number(session.pristineProcs());
-			case "eff" -> card.efficiency() == null ? null : "§f" + Format.percent(card.efficiency().median());
-			case "coinRate" -> coinText(card.worth().perHour());
-			case "perShaft" -> coinText(card.worth().perShaft());
-			default -> null;
-		};
-	}
-
-	public static String sessionNumber(String key, SessionSummary session, Worth worth) {
-		return switch (key) {
-			case "length" -> "§f" + Format.duration(session.lengthMillis());
-			case "shafts" -> "§f" + session.shafts();
 			case "mined" -> "§f" + session.minedShafts();
 			case "rate" -> shaftRate(session.shaftsPerHour());
 			case "spawn" -> spawn(session.averageSearchMillis());
+			case "fastest" -> spawn(session.fastestSearchMillis());
+			case "inside" -> "§f" + Format.duration(session.insideMillis());
 			case "powder" -> "§b" + Format.number(session.powder());
-			case "lapis" -> "§9" + session.looted(CorpseType.LAPIS.label());
-			case "coins" -> coinText(worth.coins());
+			case "pristine" -> "§d" + Format.number(session.pristineProcs());
+			case "eff" -> card.efficiency() == null ? null : "§f" + Format.percent(card.efficiency().median());
+			case "coins" -> coinText(card.worth().coins());
+			case "perShaft" -> coinText(card.worth().perShaft());
 			default -> null;
 		};
 	}
@@ -64,13 +60,9 @@ public final class JournalText {
 	}
 
 	public static String coinText(Double coins) {
-		return coinText(coins, null);
-	}
-
-	public static String coinText(Double coins, String color) {
 		if (coins == null) return "§8-";
 		if (Math.round(coins) == 0) return "§80";
-		return color == null ? CoinBreakdown.coins(coins) : color + Coins.signed(coins);
+		return CoinBreakdown.coins(coins);
 	}
 
 	public static String shaftRate(Double rate) {
@@ -89,19 +81,11 @@ public final class JournalText {
 		return entry.shaftId() == null ? "§7?" : ShaftNames.defaults().coloredName(entry.shaftId());
 	}
 
-	public static String corpses(JournalEntry entry) {
-		return corpses(CorpseCounts.of(entry));
-	}
-
-	public static String corpses(Map<String, JournalStats.CorpseCount> counts) {
-		return corpses(CorpseCounts.parts(counts));
-	}
-
 	public static String shortCorpses(JournalEntry entry) {
 		return corpses(CorpseCounts.shortParts(CorpseCounts.of(entry)));
 	}
 
-	private static String corpses(List<CorpseCounts.Part> found) {
+	static String corpses(List<CorpseCounts.Part> found) {
 		List<String> parts = new ArrayList<>();
 		for (CorpseCounts.Part part : found) parts.add("§" + part.color() + part.text());
 		return parts.isEmpty() ? "§8-" : String.join(" ", parts);

@@ -66,6 +66,19 @@ class FreezeClockTest {
 	}
 
 	@Test
+	void earlyMobHitsDontSetThePace() {
+		List<ColdStep> steps = new ArrayList<>(shaft(PER_COLD, 1));
+		long hit = steps.getLast().millis();
+		for (int cold = 2; cold <= 5; cold++) steps.add(new ColdStep(hit += 2_000, -cold));
+		double built = ColdModel.exposure(hit / 1000.0) / PER_COLD;
+		long expected = Math.round(ColdModel.secondsUntil(built + 95, PER_COLD) * 1000);
+		assertEquals(expected, FreezeClock.freezeAt(steps, PER_COLD), 1_000);
+		for (int cold = 6; cold <= 8; cold++) steps.add(new ColdStep(seen(built + cold - 5, PER_COLD), -cold));
+		assertEquals(expected, FreezeClock.freezeAt(steps, PER_COLD), 5_000);
+		assertEquals(2, FreezeClock.fit(steps, PER_COLD).gaps(), "only 7 and 8");
+	}
+
+	@Test
 	void aCampfireMovesTheFreeze() {
 		List<ColdStep> steps = new ArrayList<>(shaft(PER_COLD, 80));
 		steps.add(new ColdStep(steps.getLast().millis() + 2_000, -30));
@@ -97,7 +110,6 @@ class FreezeClockTest {
 		assertEquals(0, prior.froze());
 		assertEquals(1, prior.left());
 		assertEquals(756.2, ColdModel.secondsUntil(ColdModel.FREEZE_COLD, prior.perCold()), 0.1);
-		assertEquals("1 you left at 50❄ or more", prior.mix());
 	}
 
 	@Test
@@ -109,8 +121,16 @@ class FreezeClockTest {
 		assertEquals(1, prior.left());
 		assertEquals(5, prior.shafts());
 		assertEquals(745.132, ColdModel.secondsUntil(ColdModel.FREEZE_COLD, prior.perCold()), 0.001);
-		assertEquals("4 you froze in, 1 you left at 50❄ or more", prior.mix());
-		assertEquals("1 you froze in", FreezeClock.prior(List.of(frozen(745_132).build()), 5).mix());
+		FreezeClock.Prior one = FreezeClock.prior(List.of(frozen(745_132).build()), 5);
+		assertEquals(1, one.froze());
+		assertEquals(0, one.left());
+	}
+
+	@Test
+	void saysWhichShaftsItUsed() {
+		assertEquals("4 you froze in, 1 you left at 50❄ or more", new FreezeClock.Prior(PER_COLD, 4, 1).mix());
+		assertEquals("1 you froze in", new FreezeClock.Prior(PER_COLD, 1, 0).mix());
+		assertEquals("1 you left at 50❄ or more", new FreezeClock.Prior(PER_COLD, 0, 1).mix());
 	}
 
 	@Test

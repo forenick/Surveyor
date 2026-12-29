@@ -20,7 +20,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.journal.BreakEntry;
-import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.MiningEntry;
@@ -46,10 +45,8 @@ public final class HudSums {
 			IntSupplier breakCount, Supplier<List<BreakEntry>> breaks, Supplier<SessionBook> ends) {
 	}
 
+	// valuer is cached and only for the client thread, fresh works on any thread
 	public record Money(Supplier<Valuer> valuer, Supplier<Valuer> fresh, Supplier<Excluded> excluded, Supplier<Spend> spend) {
-		public Money(Supplier<Valuer> valuer, Supplier<Valuer> fresh, Supplier<Excluded> excluded) {
-			this(valuer, fresh, excluded, () -> Spend.NONE);
-		}
 	}
 
 	public record AllTime(Worth worth, int shafts, int mining, Set<Long> withShaft, List<MiningEntry> waiting, DropList.Lines shaftLines,
@@ -95,15 +92,11 @@ public final class HudSums {
 	private GoalSums goalSums;
 	private List<Object> goalAt;
 	private boolean goalPending;
-	// null values too, keep containsKey
+	// only for the io thread. null is a value here (no prices), so containsKey and not computeIfAbsent
 	private final Map<JournalEntry, Double> nets = new IdentityHashMap<>();
 	private final Map<MiningEntry, Double> outsideNets = new IdentityHashMap<>();
 	private final Map<JournalEntry, RareDrops> rares = new IdentityHashMap<>();
 	private int valuedAt = -1;
-
-	public HudSums(Journal journal, Money money, Executor io, Executor client) {
-		this(journal, money, io, client, () -> Breaks.BREAK_MILLIS);
-	}
 
 	public HudSums(Journal journal, Money money, Executor io, Executor client, LongSupplier breakAfter) {
 		this.journal = journal;
@@ -128,7 +121,7 @@ public final class HudSums {
 		pending = true;
 		if (!submit("all-time coins", () -> sum(shafts, mining, changes), (result, error) -> {
 			pending = false;
-			// done on error, else retries forever
+			// an error counts as done too, or it would sum everything again on every refresh
 			allTime = error == null ? result
 					: new AllTime(allTime.worth, shafts.size(), mining.size(), allTime.withShaft, allTime.waiting, allTime.shaftLines, allTime.outsideLines);
 			at = changes;
@@ -248,10 +241,7 @@ public final class HudSums {
 			List<BreakEntry> breaks, long breakAfter, SessionBook ends, int changes) {
 		keep(all, mining, changes);
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks, breakAfter, ends);
-		Excluded excluded = money.excluded().get();
-		Valuer fresh = money.fresh().get();
-		SessionMoney worth = new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> rare(fresh, entry), entry -> outsideNet(fresh, entry)), excluded,
-				money.spend().get());
+		SessionMoney worth = worth();
 		Map<String, PersonalBests.Result> results = new HashMap<>();
 		for (PersonalBests.Def def : list) results.put(PersonalBests.key(def), PersonalBests.best(def, all, sessions, worth));
 		return results;
@@ -285,6 +275,7 @@ public final class HudSums {
 		}
 	}
 
+	// a reloaded journal has equal entries as new objects, and equals() would miss that
 	private static int identity(Object o) {
 		return System.identityHashCode(o);
 	}
@@ -293,10 +284,14 @@ public final class HudSums {
 			int changes) {
 		keep(all, mining, changes);
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks, breakAfter, ends);
-		Valuer fresh = money.fresh().get();
-		SessionMoney worth = new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> rare(fresh, entry), entry -> outsideNet(fresh, entry)), money.excluded().get(),
-				money.spend().get());
+		SessionMoney worth = worth();
 		return new GoalSums(setAt, Goal.made(worth, sessions, setAt), Goal.perHour(worth, sessions));
+	}
+
+	private SessionMoney worth() {
+		Valuer fresh = money.fresh().get();
+		return new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> rare(fresh, entry), entry -> outsideNet(fresh, entry)),
+				money.excluded().get(), money.spend().get());
 	}
 
 	private void keep(List<JournalEntry> all, List<MiningEntry> mining, int changes) {

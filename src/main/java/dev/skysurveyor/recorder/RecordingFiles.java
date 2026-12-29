@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
+import java.util.zip.ZipException;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -31,7 +32,14 @@ public final class RecordingFiles {
 
 	public static BufferedReader open(Path file) throws IOException {
 		InputStream in = Files.newInputStream(file);
-		if (file.getFileName().toString().endsWith(".gz")) in = new CutOffEnd(new GZIPInputStream(in, 1 << 16));
+		if (file.getFileName().toString().endsWith(".gz")) {
+			try {
+				in = new CutOffEnd(new GZIPInputStream(in, 1 << 16));
+			} catch (EOFException | ZipException e) {
+				in.close();
+				in = InputStream.nullInputStream();
+			}
+		}
 		return new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
 	}
 
@@ -56,7 +64,7 @@ public final class RecordingFiles {
 		public int read() throws IOException {
 			try {
 				return super.read();
-			} catch (EOFException e) {
+			} catch (EOFException | ZipException e) {
 				return -1;
 			}
 		}
@@ -65,7 +73,7 @@ public final class RecordingFiles {
 		public int read(byte[] b, int off, int len) throws IOException {
 			try {
 				return super.read(b, off, len);
-			} catch (EOFException e) {
+			} catch (EOFException | ZipException e) {
 				return -1;
 			}
 		}

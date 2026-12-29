@@ -18,8 +18,8 @@ class ResumeTest {
 
 	private final List<BreakEntry> breaks = new ArrayList<>();
 	private final Journal journal = new Journal(TextPatterns.defaults(), () -> true, e -> {
-	});
-	private final Breaks tracker = new Breaks(() -> true, journal::activeSession, breaks::add);
+	}, () -> Journal.SESSION_GAP_MILLIS);
+	private final Breaks tracker = new Breaks(() -> true, journal::activeSession, breaks::add, () -> Breaks.BREAK_MILLIS);
 
 	private final List<JournalEntry> entries = List.of(EntryBuilder.entry().sessionId(0).enteredAt(9 * MINUTE).durationMillis(MINUTE).build());
 
@@ -45,7 +45,7 @@ class ResumeTest {
 		assertEquals(0, journal.activeSession(20 * MINUTE + GAP).id());
 
 		Journal other = new Journal(TextPatterns.defaults(), () -> true, e -> {
-		});
+		}, () -> Journal.SESSION_GAP_MILLIS);
 		Resume.shafts(other, tracker, entries, List.of(), breaks);
 		Resume.activity(other, tracker, entries, mining, breaks);
 		assertEquals(0, other.activeSession(20 * MINUTE + GAP).id());

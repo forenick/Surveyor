@@ -63,6 +63,7 @@ public final class LiveAbility {
 		if (client.level == null) {
 			widget = null;
 		} else {
+			// finding the line is slow, reading it is not. every tick, a later look makes the timer less exact
 			if (++tick % 10 == 0) find(client);
 			read(client, now);
 		}

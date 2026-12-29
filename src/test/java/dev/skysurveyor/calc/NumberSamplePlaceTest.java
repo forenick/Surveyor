@@ -43,7 +43,7 @@ class NumberSamplePlaceTest {
 		m.setAccessible(true);
 		Map<NumberId, Num> nums = new EnumMap<>(NumberId.class);
 		nums.put(id, new Num(1, typed ? Source.SET : Source.TRACKED, null, 0, null));
-		return (boolean) m.invoke(null, id, new YourNumbers(nums, null));
+		return (boolean) m.invoke(null, id, new YourNumbers(nums, null, YourNumbers.PerState.NONE));
 	}
 
 	@Test

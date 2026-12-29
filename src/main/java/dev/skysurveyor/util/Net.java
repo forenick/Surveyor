@@ -18,7 +18,8 @@ import java.util.concurrent.TimeoutException;
 import java.util.zip.GZIPInputStream;
 
 public final class Net implements AutoCloseable {
-	static final Set<String> HOSTS = Set.of("api.hypixel.net", "api.eliteskyblock.com", "hysky.de", "raw.githubusercontent.com");
+	public static final String OWN_SERVER = "api.surveyormod.com";
+	static final Set<String> HOSTS = Set.of("api.hypixel.net", "api.eliteskyblock.com", "hysky.de", "raw.githubusercontent.com", OWN_SERVER);
 	static final int MAX_REDIRECTS = 3;
 	static final Duration WHOLE_DOWNLOAD = Duration.ofSeconds(60);
 	private static final Duration CONNECT = Duration.ofSeconds(10);
@@ -46,7 +47,7 @@ public final class Net implements AutoCloseable {
 		long deadline = System.nanoTime() + WHOLE_DOWNLOAD.toNanos();
 		URI at = checked(uri);
 		for (int redirects = 0; ; redirects++) {
-			HttpResponse<byte[]> response = send(at, maxBytes, deadline);
+			HttpResponse<byte[]> response = send(request(at).GET().build(), maxBytes, deadline);
 			int status = response.statusCode();
 			if (status == 200) return unpack(response, maxBytes);
 			if (!isRedirect(status)) {
@@ -55,6 +56,17 @@ public final class Net implements AutoCloseable {
 			if (redirects == MAX_REDIRECTS) throw new IOException(uri.getHost() + " redirected too often");
 			at = redirected(at, response.headers().firstValue("Location").orElse(null));
 		}
+	}
+
+	// the only way to send something. a redirect fails, so the token can't end up anywhere else
+	public byte[] toOwnServer(String method, URI uri, String json, String token, int maxBytes) throws IOException, InterruptedException {
+		if (!OWN_SERVER.equalsIgnoreCase(checked(uri).getHost())) throw new IOException("Not our server: " + uri.getHost());
+		HttpRequest.Builder request = request(uri).method(method, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json));
+		if (json != null) request.header("Content-Type", "application/json");
+		if (token != null) request.header("Authorization", "Bearer " + token);
+		HttpResponse<byte[]> response = send(request.build(), maxBytes, System.nanoTime() + WHOLE_DOWNLOAD.toNanos());
+		if (response.statusCode() == 200) return unpack(response, maxBytes);
+		throw new BadStatus(uri.getHost(), response.statusCode(), response.headers().firstValue("Retry-After").orElse(null));
 	}
 
 	@Override
@@ -89,15 +101,18 @@ public final class Net implements AutoCloseable {
 		return checked(to);
 	}
 
-	private HttpResponse<byte[]> send(URI uri, int maxBytes, long deadline) throws IOException, InterruptedException {
+	private HttpRequest.Builder request(URI uri) {
+		return HttpRequest.newBuilder(uri).timeout(HEADERS).header("User-Agent", userAgent).header("Accept-Encoding", "gzip");
+	}
+
+	private HttpResponse<byte[]> send(HttpRequest request, int maxBytes, long deadline) throws IOException, InterruptedException {
 		if (closed) throw new Closed();
-		HttpRequest request = HttpRequest.newBuilder(uri).timeout(HEADERS).header("User-Agent", userAgent)
-				.header("Accept-Encoding", "gzip").GET().build();
+		URI uri = request.uri();
 		CompletableFuture<HttpResponse<byte[]>> pending = http.sendAsync(request,
 				HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofByteArray(), maxBytes));
 		download = pending;
 		try {
-			// order matters
+			// close() can have run just before download was set and found nothing to cancel, so look again
 			if (closed) throw new Closed();
 			return pending.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
 		} catch (TimeoutException e) {

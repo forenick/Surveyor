@@ -49,7 +49,7 @@ public final class Checks {
 
 	public record Input(long sinceStart, boolean skyblockSeen, boolean areaSeen, int shaftsEntered, int shaftsWithCorpses,
 			int blocksBroken, long sinceFirstBlock, int sacksMessages, int unmatched, int overrides, long bazaarAge, long binsAge,
-			String lastPriceFailure, int unpriced, int skippedLines, String saveError, long errors, int errorKinds, boolean autoRecord, boolean fullLog,
+			String lastPriceFailure, int unpriced, int skippedLines, int unwrittenLines, List<String> unreadFiles, String saveError, long errors, int errorKinds, boolean autoRecord, boolean fullLog,
 			String calculatorMissing, boolean calculatorBuilt, String calculatorLeftOut) {
 	}
 
@@ -76,6 +76,13 @@ public final class Checks {
 	public static Check lastGame(CrashPickup.Crash crash) {
 		return new Check("crash", Status.WARN, "Last game", crash.line(), "Make a report, its zip gets the crash report.",
 				"Minecraft writes a crash report when the game crashes. Surveyor picks up the newest one from since the last start.");
+	}
+
+	// how many are fine and how many can't say anything yet
+	public static String count(List<Check> checks) {
+		long fine = checks.stream().filter(check -> check.status() == Status.OK).count();
+		long waiting = checks.stream().filter(check -> check.status() == Status.WAIT).count();
+		return (fine > 0 ? fine + " fine" : "") + (fine > 0 && waiting > 0 ? ", " : "") + (waiting > 0 ? waiting + " can't tell yet" : "");
 	}
 
 	public static List<Check> sorted(List<Check> checks) {
@@ -133,10 +140,10 @@ public final class Checks {
 
 	private static Check calculator(Input in) {
 		String help = "The Calculator tracks your own numbers as you mine. Until it has enough, it uses starting values, shown with their own "
-				+ "mark on the Calculator tab.";
+				+ "mark in the Calculator.";
 		Of c = new Of("calculator", "Calculator", help);
 		if (!in.calculatorBuilt()) return c.is(Status.WAIT, "Not worked out yet", null);
-		if (in.calculatorLeftOut() != null) return c.is(Status.WARN, in.calculatorLeftOut(), "Type your own on the Calculator tab.");
+		if (in.calculatorLeftOut() != null) return c.is(Status.WARN, in.calculatorLeftOut(), "Type your own in the Calculator.");
 		if (in.calculatorMissing() != null) {
 			return c.is(Status.WARN, in.calculatorMissing(), "The list is a rough guess until those are yours.");
 		}
@@ -207,6 +214,13 @@ public final class Checks {
 		if (in.saveError() != null) {
 			return c.is(Status.BAD, "Settings couldn't be saved: " + in.saveError(),
 					"Check skysurveyor/config.json, a hand edit may have broken it.");
+		}
+		if (!in.unreadFiles().isEmpty()) {
+			return c.is(Status.BAD, String.join(", ", in.unreadFiles()) + " couldn't be read", "Another program may be using it. Restart the game to try again.");
+		}
+		if (in.unwrittenLines() > 0) {
+			return c.is(Status.BAD, in.unwrittenLines() + (in.unwrittenLines() == 1 ? " journal line" : " journal lines") + " not saved yet",
+					"Is the disk full, or another program using the file? Surveyor keeps trying.");
 		}
 		if (in.skippedLines() > 0) {
 			return c.is(Status.WARN, in.skippedLines() + (in.skippedLines() == 1 ? " line" : " lines") + " couldn't be read",

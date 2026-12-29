@@ -23,7 +23,8 @@ public final class ReportZip {
 	static final int LOG_TAIL = 256 * 1024;
 	private static final List<String> JSON_LINES = List.of("journal.jsonl", "mining.jsonl", "breaks.jsonl", "stash.jsonl", "consumables.jsonl", "sales.jsonl",
 			"xp.jsonl", "events.jsonl", "events.old.jsonl");
-	private static final List<String> JSON = List.of("config.json", "hud.json", "effects.json", "excluded.json", "archived.json");
+	private static final List<String> JSON = List.of("config.json", "hud.json", "effects.json", "excluded.json", "archived.json",
+			"rng-meter.json");
 
 	public static final String GEAR = "progression.json";
 
@@ -86,7 +87,12 @@ public final class ReportZip {
 	}
 
 	static Path newestBackup(Path data) throws IOException {
-		return DataFolder.newest(data, (p, at) -> p.getFileName().toString().endsWith(".old") || p.getFileName().toString().endsWith(".bad"));
+		return DataFolder.newest(data, (p, at) -> isBackup(p.getFileName().toString()));
+	}
+
+	// only of files a report has anyway: sessions.json holds the player's own names and notes
+	private static boolean isBackup(String name) {
+		return (name.endsWith(".old") || name.endsWith(".bad")) && Stream.concat(JSON.stream(), Stream.of(GEAR)).anyMatch(file -> name.startsWith(file + "."));
 	}
 
 	static void prune(Path folder, Path keep) throws IOException {

@@ -5,6 +5,7 @@ import java.util.List;
 
 import dev.skysurveyor.hud.HudLayout.Anchor;
 
+// the code only knows the x axis, y goes through it transposed
 public final class HudSnap {
 	public static final int DISTANCE = 4;
 	private static final int OVERHANG = 3;

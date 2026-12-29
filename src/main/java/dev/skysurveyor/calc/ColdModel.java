@@ -1,5 +1,7 @@
 package dev.skysurveyor.calc;
 
+// measured in game: seconds per cold = 5 x (1 + cold resistance / 100) / (1 + 0.25 x full 150 s steps inside)
+// exposure = time inside with those steps taken out, so cold = exposure / perCold at any cold resistance
 public final class ColdModel {
 	static final double BASE_SECONDS = 5;
 	static final double STEP_SECONDS = 150;

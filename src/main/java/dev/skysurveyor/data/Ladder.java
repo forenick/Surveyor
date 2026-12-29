@@ -8,6 +8,8 @@ import java.util.Map;
 
 import dev.skysurveyor.util.Resources;
 
+// tiers from low to high. base = how many of the lowest tier are in one,
+// bought = the extra item forging that tier takes, null = none
 public record Ladder(String key, List<String> names, List<Long> base, List<String> bought) {
 	public static final String GEM = "gem";
 	private static final String MATERIAL = "{gem}";

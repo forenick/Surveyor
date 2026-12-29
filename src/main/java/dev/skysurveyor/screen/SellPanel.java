@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
@@ -33,7 +32,6 @@ import dev.skysurveyor.mixin.AbstractContainerScreenAccessor;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.PriceBook;
-import dev.skysurveyor.progression.MenuCommands;
 import dev.skysurveyor.sell.LiveSackBook;
 import dev.skysurveyor.sell.PanelLayout;
 import dev.skysurveyor.sell.SackBook;
@@ -49,7 +47,7 @@ import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.TextUtil;
 
-// only open and row clicks send
+// beside Hypixel's sell menus. only the Open button and a click on a gem row send, through MenuCommands
 public final class SellPanel {
 	private static final int BACKGROUND = 0xF0131313;
 	private static final int BORDER = 0xFF3B3B3B;
@@ -118,27 +116,25 @@ public final class SellPanel {
 		return open;
 	}
 
-	public static void register() {
-		// fabric clears these each init
-		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> Guard.run("sell panel init", () -> {
-			if (!(screen instanceof AbstractContainerScreen<?> container) || screen instanceof InventoryScreen
-					|| screen instanceof CreativeModeInventoryScreen) {
-				return;
-			}
-			// under the deferred tooltip
-			ScreenEvents.afterBackground(screen).register((s, graphics, mouseX, mouseY, delta) -> {
-				marks.clear();
-				shown = null;
-				tip = null;
-				Guard.run("sell panel", () -> draw(container, graphics, mouseX, mouseY));
-			});
-			ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> Guard.run("sell panel tip", () -> rowTip(s, graphics, mouseX, mouseY)));
-			ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> Guard.get("sell panel click", () -> click(s, event.x(), event.y(), event.button()), () -> true));
-			ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> Guard.get("sell panel release", () -> !inside(s, event.x(), event.y()), () -> true));
-			ScreenMouseEvents.allowMouseDrag(screen).register((s, event, dx, dy) -> Guard.get("sell panel drag", () -> !inside(s, event.x(), event.y()), () -> true));
-			ScreenMouseEvents.allowMouseScroll(screen).register((s, x, y, h, v) -> Guard.get("sell panel scroll", () -> !inside(s, x, y), () -> true));
-		}));
-		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> Guard.run("sell tooltip", () -> tooltip(stack, lines)));
+	// Fabric drops a screen's events on every init, so this runs again after each one
+	public static void onInit(Screen screen) {
+		if (!(screen instanceof AbstractContainerScreen<?> container) || screen instanceof InventoryScreen
+				|| screen instanceof CreativeModeInventoryScreen) {
+			return;
+		}
+		// after the background, so the items and the game's own tooltip draw over the edges and the panel
+		ScreenEvents.afterBackground(screen).register((s, graphics, mouseX, mouseY, delta) -> {
+			marks.clear();
+			shown = null;
+			tip = null;
+			Guard.run("sell panel", () -> draw(container, graphics, mouseX, mouseY));
+		});
+		ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> Guard.run("sell panel tip", () -> rowTip(s, graphics, mouseX, mouseY)));
+		// a click on the panel would reach Hypixel as a click outside the chest, which drops what the cursor holds
+		ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> Guard.get("sell panel click", () -> click(s, event.x(), event.y(), event.button()), () -> true));
+		ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> Guard.get("sell panel release", () -> !inside(s, event.x(), event.y()), () -> true));
+		ScreenMouseEvents.allowMouseDrag(screen).register((s, event, dx, dy) -> Guard.get("sell panel drag", () -> !inside(s, event.x(), event.y()), () -> true));
+		ScreenMouseEvents.allowMouseScroll(screen).register((s, x, y, h, v) -> Guard.get("sell panel scroll", () -> !inside(s, x, y), () -> true));
 	}
 
 	private static boolean inside(Screen screen, double x, double y) {
@@ -154,7 +150,7 @@ public final class SellPanel {
 		int row = now.layout().row(x, y);
 		SellGo.Go go = "go".equals(hit) ? now.go() : row >= 0 && row < now.links().size() ? now.links().get(row) : null;
 		if (go != null) {
-			MenuCommands.open(go);
+			Surveyor.MENU_COMMANDS.open(go);
 			return false;
 		}
 		if (hit == null || hit.isEmpty()) return false;
@@ -222,7 +218,7 @@ public final class SellPanel {
 
 	private static void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		MoneySettings money = Surveyor.MONEY.settings();
-		if (!money.sellPlanOn()) return;
+		if (!money.sellPlan()) return;
 		Place at = place(screen);
 		if (at == null || money.isIronman() && !at.shop()) return;
 		long now = System.currentTimeMillis();
@@ -230,59 +226,82 @@ public final class SellPanel {
 		seenAt = now;
 		AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) screen;
 		Font font = Minecraft.getInstance().font;
-		if (!open || money.isIronman()) {
-			PanelLayout button = layout(screen, a, font, false, false);
-			if (button == null) return;
-			toggle(graphics, button.toggle(), open || !money.isIronman(), mouseX, mouseY);
-			if (button.contains(mouseX, mouseY)) tip = List.of(new SellAdvice.Tip("Sell plan", null));
-			shown = new Shown(screen, button, null, List.of());
-			if (!open) return;
-		}
+		if ((!open || money.isIronman()) && !closed(screen, a, graphics, money, mouseX, mouseY)) return;
 		if (screen != refreshed && !money.isIronman()) {
 			refreshed = screen;
 			if (market == null && now - Surveyor.MONEY.book().bazaarAt() > LiveMoney.BAZAAR_MAX_AGE) Surveyor.MONEY.refresh();
 		}
 		View view = view(money);
-		SellGo.Go go = view.priced() ? GO.go(view.plan(), view.next(), at.where(), at.recipe()) : null;
-		Look look = new Look(null, false, view.next(), null, go);
-		SellGo.Mark mark = view.priced() ? SellGo.mark(view.next(), at.where()) : null;
-		if (mark != null) {
-			boolean found = false;
-			for (Slot slot : screen.getMenu().slots) {
-				if (slot.container instanceof Inventory || slot.getItem().isEmpty() || !marked(mark, TextUtil.toLegacy(slot.getItem().getHoverName()))) continue;
-				edge(graphics, a, slot, true);
-				found = true;
-			}
-			if (!found) go = GO.go(view.plan(), view.next(), null, null);
-			look = new Look(null, false, view.next(), mark == SellGo.Mark.GEM_SACK && found ? "Right-click a Gemstone Sack" : null, go);
-		}
-		if (at.recipe() != null) {
-			SellAdvice.Recipe recipe = ADVICE.recipe(view.plan(), at.recipe(), freeSlots());
-			if (recipe != null) {
-				look = new Look(recipe.row(), false, view.next(), crafting(view.next()) ? recipe.text() : null, go);
-				if (recipe.edge() && crafting(view.next())) for (Slot slot : screen.getMenu().slots) {
-					if (!(slot.container instanceof Inventory) && TEXT.supercraft(TextUtil.toLegacy(slot.getItem().getHoverName()))) edge(graphics, a, slot, true);
-				}
-			}
-		} else if (at.shop()) {
-			long green = 0;
-			Map<String, SellAdvice.Shop> edges = shopEdges(screen, view, money);
-			for (Slot slot : screen.getMenu().slots) {
-				if (!(slot.container instanceof Inventory) || slot.getItem().isEmpty()) continue;
-				SellAdvice.Shop edge = edges.get(SackText.item(TextUtil.toLegacy(slot.getItem().getHoverName())));
-				if (edge == null) continue;
-				edge(graphics, a, slot, edge.sell());
-				marks.put(slot.index, edge.sell());
-				if (edge.sell()) green += slot.getItem().getCount();
-			}
+		Look look;
+		if (at.shop()) {
+			look = shop(screen, a, graphics, view, money);
 			if (money.isIronman()) return;
-			look = new Look(null, true, green > 0 ? SellAdvice.shopStep(green) : view.next(), null, green > 0 ? null : go);
+		} else {
+			look = marked(screen, a, graphics, at, view);
+			if (at.recipe() != null) look = recipe(screen, a, graphics, at, view, look);
 		}
 		PanelLayout layout = layout(screen, a, font, look.go() != null, !view.priced() || look.step().kind() == SellAdvice.Kind.DONE);
 		if (layout == null) return;
 		links = List.of();
 		paint(graphics, font, layout, view, money, look, mouseX, mouseY);
 		shown = new Shown(screen, layout, look.go(), links);
+	}
+
+	// only the button. Ironman keeps this one, there it turns the shop edges on and off
+	private static boolean closed(Screen screen, AbstractContainerScreenAccessor a, GuiGraphicsExtractor graphics, MoneySettings money, int mouseX, int mouseY) {
+		PanelLayout button = layout(screen, a, Minecraft.getInstance().font, false, false);
+		if (button == null) return false;
+		toggle(graphics, button.toggle(), open || !money.isIronman(), mouseX, mouseY);
+		if (button.contains(mouseX, mouseY)) tip = List.of(new SellAdvice.Tip("Sell plan", null));
+		shown = new Shown(screen, button, null, List.of());
+		return open;
+	}
+
+	private static SellGo.Go go(View view, Place at) {
+		return view.priced() ? GO.go(view.plan(), view.next(), at.where(), at.recipe()) : null;
+	}
+
+	// a green edge on the menu button the next step needs
+	private static Look marked(AbstractContainerScreen<?> screen, AbstractContainerScreenAccessor a, GuiGraphicsExtractor graphics, Place at, View view) {
+		SellGo.Mark mark = view.priced() ? SellGo.mark(view.next(), at.where()) : null;
+		if (mark == null) return new Look(null, false, view.next(), null, go(view, at));
+		boolean found = false;
+		for (Slot slot : screen.getMenu().slots) {
+			if (slot.container instanceof Inventory || slot.getItem().isEmpty() || !marked(mark, TextUtil.toLegacy(slot.getItem().getHoverName()))) continue;
+			edge(graphics, a, slot, true);
+			found = true;
+		}
+		// this menu doesn't have the button, so Open goes to one that does
+		SellGo.Go go = found ? go(view, at) : GO.go(view.plan(), view.next(), null, null);
+		return new Look(null, false, view.next(), mark == SellGo.Mark.GEM_SACK && found ? "Right-click a Gemstone Sack" : null, go);
+	}
+
+	private static Look recipe(AbstractContainerScreen<?> screen, AbstractContainerScreenAccessor a, GuiGraphicsExtractor graphics, Place at, View view,
+			Look look) {
+		SellAdvice.Recipe recipe = ADVICE.recipe(view.plan(), at.recipe(), freeSlots());
+		if (recipe == null) return look;
+		boolean crafting = crafting(view.next());
+		if (recipe.edge() && crafting) {
+			for (Slot slot : screen.getMenu().slots) {
+				if (!(slot.container instanceof Inventory) && TEXT.supercraft(TextUtil.toLegacy(slot.getItem().getHoverName()))) edge(graphics, a, slot, true);
+			}
+		}
+		return new Look(recipe.row(), false, view.next(), crafting ? recipe.text() : null, look.go());
+	}
+
+	private static Look shop(AbstractContainerScreen<?> screen, AbstractContainerScreenAccessor a, GuiGraphicsExtractor graphics, View view, MoneySettings money) {
+		long green = 0;
+		Map<String, SellAdvice.Shop> edges = shopEdges(screen, view, money);
+		for (Slot slot : screen.getMenu().slots) {
+			if (!(slot.container instanceof Inventory) || slot.getItem().isEmpty()) continue;
+			SellAdvice.Shop edge = edges.get(SackText.item(TextUtil.toLegacy(slot.getItem().getHoverName())));
+			if (edge == null) continue;
+			edge(graphics, a, slot, edge.sell());
+			marks.put(slot.index, edge.sell());
+			if (edge.sell()) green += slot.getItem().getCount();
+		}
+		SellGo.Go go = view.priced() ? GO.go(view.plan(), view.next(), SellGo.Where.SHOP, null) : null;
+		return green > 0 ? new Look(null, true, SellAdvice.shopStep(green), null, null) : new Look(null, true, view.next(), null, go);
 	}
 
 	private static PanelLayout layout(Screen screen, AbstractContainerScreenAccessor a, Font font, boolean go, boolean small) {
@@ -405,33 +424,16 @@ public final class SellPanel {
 		int wayRight = gainRight - gainColumn - gap;
 		int nameX = left + 20;
 		int nameRoom = wayRight - wayColumn - gap - nameX;
+		Columns columns = new Columns(left, nameX, nameRoom, wayRight, gainRight, millions);
 		int y = layout.rowsY();
 		List<SellGo.Go> rowLinks = new ArrayList<>();
 		for (int i = 0; i < gems; i++, y += PanelLayout.ROW) {
-			Row row = rows.get(i);
-			SellGo.Go link = look.shop() ? null : GO.row(row);
+			SellGo.Go link = look.shop() ? null : GO.row(rows.get(i));
 			rowLinks.add(link);
-			boolean over = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + PanelLayout.ROW;
-			if (row == look.focus() || over) g.fill(x + 1, y, x + w - 1, y + PanelLayout.ROW, row == look.focus() ? FOCUS : HOVER);
-			if (over) {
-				tip = new ArrayList<>(SellAdvice.rowTip(row));
-				if (link != null) {
-					tip.add(SellAdvice.Tip.GAP);
-					tip.add(new SellAdvice.Tip("§eClick to view recipe!", null));
-				}
-			}
-			ItemStack stack = icons.stack(row.best().item());
-			g.item(stack, left, y + 1);
-			g.itemDecorations(font, stack, left, y + 1, Coins.whole(row.best().count()));
-			String way = way(row.best().way());
-			g.text(font, way, wayRight - font.width(way), y + 5, WHITE, true);
-			String gain = gain(row.gain(), millions);
-			g.text(font, gain, gainRight - font.width(gain), y + 5, GREEN, true);
-			g.text(font, fit(font, name(row, layout.narrow()), nameRoom), nameX, y + 5, WHITE, true);
-			if (look.shop() && row.best().way() != SellPlan.Way.NPC) g.fill(x + 1, y, x + w - 1, y + PanelLayout.ROW, DIM);
+			row(g, font, layout, columns, rows.get(i), y, look, link, over(layout, y, mouseX, mouseY));
 		}
 		if (gems < rows.size() && room >= 2) {
-			if (mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + PanelLayout.ROW) {
+			if (over(layout, y, mouseX, mouseY)) {
 				g.fill(x + 1, y, x + w - 1, y + PanelLayout.ROW, HOVER);
 				tip = SellAdvice.moreTip(rows.subList(gems, rows.size()));
 			}
@@ -446,6 +448,36 @@ public final class SellPanel {
 		g.text(font, "§7Sell Sacks Now", left + 20, y + 5, WHITE, true);
 		String sacks = Coins.format(plan.sacksAfter());
 		g.text(font, sacks, gainRight - font.width(sacks), y + 5, 0xFFAAAAAA, true);
+	}
+
+	private record Columns(int icon, int name, int nameRoom, int wayRight, int gainRight, boolean millions) {
+	}
+
+	private static boolean over(PanelLayout layout, int y, int mouseX, int mouseY) {
+		PanelLayout.Box panel = layout.panel();
+		return mouseX >= panel.x() && mouseX < panel.x() + panel.w() && mouseY >= y && mouseY < y + PanelLayout.ROW;
+	}
+
+	private static void row(GuiGraphicsExtractor g, Font font, PanelLayout layout, Columns at, Row row, int y, Look look, SellGo.Go link, boolean over) {
+		int x = layout.panel().x();
+		int right = x + layout.panel().w();
+		if (row == look.focus() || over) g.fill(x + 1, y, right - 1, y + PanelLayout.ROW, row == look.focus() ? FOCUS : HOVER);
+		if (over) {
+			tip = new ArrayList<>(SellAdvice.rowTip(row));
+			if (link != null) {
+				tip.add(SellAdvice.Tip.GAP);
+				tip.add(new SellAdvice.Tip("§eClick to view recipe!", null));
+			}
+		}
+		ItemStack stack = icons.stack(row.best().item());
+		g.item(stack, at.icon(), y + 1);
+		g.itemDecorations(font, stack, at.icon(), y + 1, Coins.whole(row.best().count()));
+		String way = way(row.best().way());
+		g.text(font, way, at.wayRight() - font.width(way), y + 5, WHITE, true);
+		String gain = gain(row.gain(), at.millions());
+		g.text(font, gain, at.gainRight() - font.width(gain), y + 5, GREEN, true);
+		g.text(font, fit(font, name(row, layout.narrow()), at.nameRoom()), at.name(), y + 5, WHITE, true);
+		if (look.shop() && row.best().way() != SellPlan.Way.NPC) g.fill(x + 1, y, right - 1, y + PanelLayout.ROW, DIM);
 	}
 
 	private static void foot(GuiGraphicsExtractor g, Font font, PanelLayout layout, Look look, int mouseX, int mouseY) {
@@ -543,39 +575,37 @@ public final class SellPanel {
 		return cut + "…";
 	}
 
-	private static void tooltip(ItemStack stack, List<Component> lines) {
+	public static void tooltip(ItemStack stack, List<Component> lines) {
 		Minecraft mc = Minecraft.getInstance();
 		MoneySettings money = Surveyor.MONEY.settings();
-		if (stack.isEmpty() || !open || !money.sellPlanOn() || !(mc.gui.screen() instanceof AbstractContainerScreen<?> screen) || screen instanceof InventoryScreen
+		if (stack.isEmpty() || !open || !money.sellPlan() || !(mc.gui.screen() instanceof AbstractContainerScreen<?> screen) || screen instanceof InventoryScreen
 				|| screen instanceof CreativeModeInventoryScreen) {
 			return;
 		}
-		boolean own = false;
-		boolean mine = false;
-		for (Slot slot : screen.getMenu().slots) {
-			own |= !(slot.container instanceof Inventory) && slot.getItem() == stack;
-			mine |= slot.container instanceof Inventory && slot.getItem() == stack;
-		}
-		Place at = own || mine ? place(screen) : null;
+		Slot slot = null;
+		for (Slot s : screen.getMenu().slots) if (s.getItem() == stack) slot = s;
+		Place at = slot == null ? null : place(screen);
 		if (at == null) return;
+		boolean mine = slot.container instanceof Inventory;
 		if (at.shop() && mine) {
 			SellAdvice.Shop shop = shopEdges(screen, view(money), money).get(SackText.item(TextUtil.toLegacy(stack.getHoverName())));
 			if (shop != null) add(lines, shop.line());
-			return;
+		} else if (at.bazaar() && !mine && !money.isIronman()) {
+			SackText.Button button = TEXT.button(TextUtil.toLegacy(stack.getHoverName()));
+			SellAdvice.Line line = button == null ? null : warning(button, LiveSackBook.lore(stack), money);
+			if (line != null) add(lines, line);
 		}
-		if (!own || !at.bazaar() || money.isIronman()) return;
-		SackText.Button button = TEXT.button(TextUtil.toLegacy(stack.getHoverName()));
-		if (button == null) return;
-		List<String> lore = LiveSackBook.lore(stack);
+	}
+
+	private static SellAdvice.Line warning(SackText.Button button, List<String> lore, MoneySettings money) {
 		View view = view(money);
 		SellPlan.Ways ways = SellPlan.Ways.of(money);
 		Predicate<String> npcFor = item -> ADVICE.ways(item, ways, money.rules(), view.market()).npc();
-		SellAdvice.Line line = switch (button) {
+		return switch (button) {
 			case SELL_SACKS -> SellAdvice.sacksLine(view.plan(), view.next(), Surveyor.SACKS.book()::inventory);
 			case SELL_INVENTORY -> SellAdvice.npcLine(ADVICE.inventoryLoss(TEXT.sellLore(lore), money.taxFactor(), view.market().npc(), npcFor));
 			case SELL_INSTANTLY -> SellAdvice.npcLine(ADVICE.instantlyLoss(TEXT.instantly(lore), view.tax(), view.market().orders(), view.market().npc(), npcFor));
 		};
-		if (line != null) add(lines, line);
 	}
 
 	private static void add(List<Component> lines, SellAdvice.Line line) {

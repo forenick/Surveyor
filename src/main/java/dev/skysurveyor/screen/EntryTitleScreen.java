@@ -7,7 +7,6 @@ import java.util.Locale;
 import java.util.Map;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -19,9 +18,7 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -53,7 +50,7 @@ import dev.skysurveyor.settings.EntryTitleSettings.ShowIn;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
+public final class EntryTitleScreen extends OwoScreen {
 	private static final int PAD = 4;
 	private static final int INNER_PAD = 5;
 	private static final int CHIP = 14;
@@ -111,20 +108,10 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 	}
 
 	@Override
-	protected OwoUIAdapter<FlowLayout> createAdapter() {
-		return OwoUIAdapter.create(this, UIContainers::verticalFlow);
-	}
-
-	@Override
-	public boolean isPauseScreen() {
-		return false;
-	}
-
-	@Override
 	protected void build(FlowLayout root) {
 		this.root = root;
 		examples();
-		if (minecraft.level == null) root.surface(Surface.VANILLA_TRANSLUCENT);
+		if (minecraft.level == null) root.surface(Parts.DIM);
 		root.padding(Insets.of(PAD));
 		root.gap(PAD);
 		root.horizontalAlignment(HorizontalAlignment.CENTER);
@@ -149,7 +136,7 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 		bottom.gap(PAD);
 
 		FlowLayout editor = UIContainers.verticalFlow(Sizing.fixed(editorWidth), Sizing.fill(100));
-		editor.surface(ScreenParts.PANEL);
+		editor.surface(Parts.PANEL_ON_HUD);
 		editor.padding(Insets.of(INNER_PAD));
 		editor.gap(3);
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -191,9 +178,10 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 		EntryTitleSettings settings = Surveyor.SETTINGS.get().entryTitle();
 		Shaft live = Surveyor.TRACKER.currentShaft();
 		if (live != null && live.id() != null) {
-			String verdict = live.corpses().isEmpty() ? null : EntryTitleOverlay.verdict(live, settings);
+			String verdict = live.corpses().isEmpty() ? null : EntryTitleOverlay.verdict(Surveyor.GUIDE, live, settings);
 			examples.add(new Example("This shaft", "The shaft you're in",
-					EntryShaft.atEntry(live, FossilSpots.defaults()::has, Surveyor.SHAFT_EVENTS.current(), EntryTitleOverlay.fiesta(), verdict)));
+					EntryShaft.atEntry(live, FossilSpots.defaults()::has, Surveyor.SHAFT_EVENTS.current(),
+							EntryTitleOverlay.fiesta(Surveyor.fiestaState()), verdict)));
 		}
 		List<JournalEntry> saved = Surveyor.JOURNAL.entries();
 		for (int i = saved.size() - 1; i >= 0 && examples.size() < SAVED_EXAMPLES; i--) {
@@ -228,7 +216,7 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 
 	private FlowLayout buildList(int width) {
 		FlowLayout part = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.fill(100));
-		part.surface(ScreenParts.PANEL);
+		part.surface(Parts.PANEL_ON_HUD);
 		part.padding(Insets.of(INNER_PAD));
 		part.gap(3);
 		part.child(label("§fValues"));
@@ -293,7 +281,7 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 		row.gap(2);
 		row.padding(Insets.vertical(1));
 		String now = value == null ? "" : QuickValues.now(value, value.defaultRange(), target, data, false);
-		QuickValues.row(row, font, "§f{" + tag + "}", "§8" + now, listInner());
+		QuickValues.row(row, font, "§f{" + tag + "}", "§7" + now, listInner());
 		if (value != null) tip(row, "§f" + value.displayName() + "\n§7" + value.description() + "\n§eClick to type {" + tag + "}");
 		row.mouseDown().subscribe((click, doubled) -> {
 			typeValue(tag);
@@ -479,10 +467,18 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
+	protected void onTick() {
 		ticks++;
-		// caxton cancels onValueChange, poll
+		readFields();
+		UIComponent focused = root.focusHandler().focused();
+		if (focused != null && fields().contains(focused)) typingIn = focused;
+		if (search != null && !search.getValue().equals(shownSearch)) fillList(search.getValue());
+		refreshPreview();
+		if (unsaved && ticks - changedAt >= SAVE_DELAY) save();
+	}
+
+	// Caxton cancels onValueChange, so owo's onChanged never fires: poll the text
+	private void readFields() {
 		EntryTemplate next = current;
 		if (titleField != null && !titleField.getValue().equals(next.title())) next = next.withTitle(titleField.getValue());
 		List<String> lines = new ArrayList<>(next.lines());
@@ -504,11 +500,6 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 			edited(next);
 			if (wasPreset || current.preset() != null) fillPresets();
 		}
-		UIComponent focused = root.focusHandler().focused();
-		if (focused != null && fields().contains(focused)) typingIn = focused;
-		if (search != null && !search.getValue().equals(shownSearch)) fillList(search.getValue());
-		refreshPreview();
-		if (unsaved && ticks - changedAt >= SAVE_DELAY) save();
 	}
 
 	private List<UIComponent> fields() {
@@ -543,7 +534,7 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 	}
 
 	@Override
-	public boolean mouseReleased(MouseButtonEvent release) {
+	protected boolean onRelease(MouseButtonEvent release) {
 		if (dragFrom >= 0) {
 			int from = dragFrom;
 			int to = dropIndex(release.y());
@@ -552,16 +543,16 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 			move(from, to);
 			return true;
 		}
-		return super.mouseReleased(release);
+		return super.onRelease(release);
 	}
 
 	@Override
-	public boolean mouseDragged(MouseButtonEvent drag, double dx, double dy) {
+	protected boolean onDrag(MouseButtonEvent drag, double dx, double dy) {
 		if (dragFrom >= 0) {
 			dropAt = dropIndex(drag.y());
 			return true;
 		}
-		return super.mouseDragged(drag, dx, dy);
+		return super.onDrag(drag, dx, dy);
 	}
 
 	private int dropIndex(double mouseY) {
@@ -573,7 +564,7 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	protected void onDraw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		if (focusNext != null) {
 			UIComponent field = focusNext;
 			focusNext = null;
@@ -583,7 +574,7 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 			if (!field.isFocused()) ScreenParts.rehome(field);
 		}
 		if (titleField != null && !titleField.isFocused()) ScreenParts.rehome(titleField);
-		super.extractRenderState(graphics, mouseX, mouseY, delta);
+		super.onDraw(graphics, mouseX, mouseY, delta);
 		drawPreview(graphics);
 		if (dragFrom >= 0 && !lineRows.isEmpty()) {
 			int at = Math.clamp(dropAt, 0, lineRows.size());
@@ -609,16 +600,12 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 		EntryTitleOverlay.draw(graphics, font, previewText, width / 2f, centerY, width - 20, size);
 	}
 
-	private ButtonComponent chip(String name, boolean on, Runnable click) {
-		ButtonComponent chip = PackButton.sized((on ? "§e" : "§f") + name, CHIP_PAD, b -> click.run());
-		chip.verticalSizing(Sizing.fixed(CHIP));
-		return chip;
+	private static ButtonComponent chip(String name, boolean on, Runnable click) {
+		return PackButton.choice(name, on, CHIP_PAD, CHIP, b -> click.run());
 	}
 
-	private ButtonComponent button(String name, Runnable click) {
-		ButtonComponent button = PackButton.sized(name, CHIP_PAD, b -> click.run());
-		button.verticalSizing(Sizing.fixed(FIELD));
-		return button;
+	private static ButtonComponent button(String name, Runnable click) {
+		return PackButton.sized(name, CHIP_PAD, FIELD, b -> click.run());
 	}
 
 	private void tip(UIComponent c, String text) {
@@ -627,13 +614,12 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 
 	@Override
 	public void onClose() {
-		save();
 		minecraft.gui.setScreen(parent);
 	}
 
 	@Override
-	public void removed() {
-		super.removed();
+	protected void onRemoved() {
+		readFields();
 		save();
 	}
 }

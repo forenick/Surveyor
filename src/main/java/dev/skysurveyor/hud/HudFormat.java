@@ -13,6 +13,8 @@ import dev.skysurveyor.util.Format;
 public final class HudFormat {
 	public static final String MISSING = "-";
 
+	// hud.json saves a format as its index in these lists, so new ones only go at the end
+	// the examples, buttons and names below follow the same order
 	private static final List<String> TIME = List.of("m:ss", "m\"m\" s\"s\"", "s\"s\"", "m\"m\"");
 	private static final List<String> INTEGER = List.of("#,##0", "0.0k", "0");
 	private static final List<String> DECIMAL = List.of("0.0", "0", "0.00");

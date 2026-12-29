@@ -18,7 +18,8 @@ import dev.skysurveyor.detection.ShaftTracker;
 import dev.skysurveyor.mining.BlockWatch;
 import dev.skysurveyor.settings.WaypointSettings;
 
-// through walls only for fixed spots
+// may show through walls only because the spot is a fixed one from the mod's own list
+// the blocks in the world are read to hide it once mined, never to find it
 public final class FossilWaypointRenderer {
 	private static final int FILL_ALPHA = 0x30000000;
 	private static final float WIDTH = 2.5f;

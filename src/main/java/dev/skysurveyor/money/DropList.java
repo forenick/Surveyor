@@ -70,11 +70,7 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		}
 	}
 
-	public static DropList of(List<Line> shafts, List<Line> outside, boolean ironman, TextPatterns patterns) {
-		return of(shafts, outside, List.of(), null, ironman, patterns);
-	}
-
-	static DropList of(List<Line> shafts, List<Line> outside, List<Spend.Line> paid, Double sold, boolean ironman, TextPatterns patterns) {
+	public static DropList of(List<Line> shafts, List<Line> outside, List<Spend.Line> paid, Double sold, boolean ironman, TextPatterns patterns) {
 		Map<String, Sum> sums = new LinkedHashMap<>();
 		Map<String, Sum> notCountedSums = new LinkedHashMap<>();
 		Map<String, Map<String, Sum>> bySource = new LinkedHashMap<>();

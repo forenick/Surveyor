@@ -17,8 +17,10 @@ import com.google.gson.JsonParser;
 
 import dev.skysurveyor.util.Resources;
 
+// the numbers come from data/upgrades-<FORMAT>.json, every upgrade with its source, so none go in the code
+// the jar's copy is read strict so a typo fails the tests, a downloaded one loose: it can be for a later version
 public final class Upgrades {
-	// bump when saved tiers move
+	// also in the data file's name. goes up when saved tiers move, older versions keep reading their own file
 	public static final int FORMAT = 3;
 	public static final Set<String> STATS = Set.of("mining_speed", "gem_speed", "mining_fortune", "gemstone_fortune", "fortune_per_cold", "pristine",
 			"gemstone_spread", "cold_resistance", "cold_saved", "msb_level", "cooldown_reduction", "shaft_chance", "extra_corpse_chance");
@@ -62,6 +64,12 @@ public final class Upgrades {
 
 	public record On(List<String> items, Map<String, Integer> rarity, String level, String value, Gem gem, Pet pet, boolean item, String typed,
 			String path, boolean second, boolean loose, String slot, String main, String without) {
+		// the rarity of the item this sits on. without one in the data: 1 with a Recombobulator, -1 without
+		public int rarityOn(String item, boolean recombed) {
+			Integer base = rarity.get(item);
+			if (base == null) return recombed ? 1 : -1;
+			return recombed ? base + 1 : base;
+		}
 	}
 
 	public record Replace(String name, String is, Map<String, Double> stats, List<Map<String, Double>> byRarity) {
@@ -156,6 +164,11 @@ public final class Upgrades {
 		public boolean hasLevel(int level) {
 			return level >= 1 && level <= boostSeconds.length;
 		}
+
+		// the starting level has a Blue Cheese omelette in it, that comes off before the player's own gear counts
+		public int boostLevel(double fromGear) {
+			return Math.clamp(start.boostLevel() - boostItems + (int) Math.round(fromGear), 1, boostX.length);
+		}
 	}
 
 	private static Upgrades defaults;
@@ -196,7 +209,7 @@ public final class Upgrades {
 		return defaults;
 	}
 
-	// can change, read once per sum
+	// newer data can come in at any time, so get it once per calculation
 	public static Upgrades current() {
 		Upgrades c = current;
 		return c != null ? c : defaults();

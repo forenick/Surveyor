@@ -6,11 +6,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
@@ -23,12 +24,17 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.Worth;
+import dev.skysurveyor.review.LiveReviews;
+import dev.skysurveyor.review.ReviewText;
+import dev.skysurveyor.review.SessionReview;
 import dev.skysurveyor.settings.DevSettings;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.Listeners;
 import dev.skysurveyor.util.SmallFile;
+import dev.skysurveyor.util.Threads;
 
 public final class LiveJournal {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
@@ -38,27 +44,29 @@ public final class LiveJournal {
 	private final FirstRunHint firstRun = new FirstRunHint();
 	private final LiveMoney money;
 	private final LiveSettings settings;
-	private final ExecutorService io = Executors.newSingleThreadExecutor(task -> {
-		Thread thread = new Thread(task, "Surveyor journal");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private final LiveReviews reviews;
+	private final ExecutorService io = Threads.single("Surveyor journal");
 	private final Saved<JournalEntry> saved = new Saved<>();
 	private final Saved<MiningEntry> savedMining = new Saved<>();
+	// only written so far: no screen reads the islands without shafts yet
+	private final Saved<MiningEntry> savedElsewhere = new Saved<>();
 	private final Saved<StashEntry> savedStash = new Saved<>();
 	private final Saved<BreakEntry> savedBreaks = new Saved<>();
 	private Consumer<ToastText> toasts = text -> {
 	};
-	private final List<Consumer<JournalEntry>> entryListeners = new ArrayList<>();
+	private final Listeners<JournalEntry> entryListeners = new Listeners<>("entry listener");
 	private Path archivedFile;
+	// false = the file is broken and couldn't be moved aside, so never write over it
 	private volatile boolean canSaveArchived = true;
 	private Path sessionsFile;
 	private boolean sessionsLoaded;
 	private volatile boolean canSaveSessions;
 
-	public LiveJournal(BooleanSupplier inMiningArea, BooleanSupplier inShaft, LiveMoney money, LiveSettings settings) {
+	public LiveJournal(BooleanSupplier inMiningArea, BooleanSupplier inShaft, Supplier<String> elsewherePlace, LiveMoney money, LiveSettings settings,
+			LiveReviews reviews) {
 		this.money = money;
 		this.settings = settings;
+		this.reviews = reviews;
 		JournalRun.Pricer pricer = new JournalRun.Pricer() {
 			@Override
 			public JournalEntry withPrices(JournalEntry entry) {
@@ -79,6 +87,12 @@ public final class LiveJournal {
 			@Override
 			public void onMining(MiningEntry entry) {
 				savedMining.append(entry);
+				money.refresh();
+			}
+
+			@Override
+			public void onElsewhere(MiningEntry entry) {
+				savedElsewhere.append(entry);
 				money.refresh();
 			}
 
@@ -112,7 +126,7 @@ public final class LiveJournal {
 				Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(Pauses.endedText(shaft, stillPaused)));
 			}
 		};
-		run = new JournalRun(TextPatterns.defaults(), inMiningArea, inShaft, pricer, output, () -> settings.get().journal().tracking());
+		run = new JournalRun(TextPatterns.defaults(), inMiningArea, inShaft, elsewherePlace, pricer, output, () -> settings.get().journal().tracking());
 	}
 
 	public void archive(Archived now) {
@@ -148,9 +162,16 @@ public final class LiveJournal {
 	}
 
 	private void sessionEnded(SessionSummary summary) {
+		// taken now: prices can change while the review is worked out, and with other rates chat leaves it out
 		Worth worth = money.sessionMoney().of(summary);
+		Guard.get("session end review", () -> reviews.ask(summary, run.sessions()), () -> CompletableFuture.<SessionReview>completedFuture(null))
+				.thenAcceptAsync(review -> Guard.run("session end summary", () -> printEnded(summary, worth, review)), Minecraft.getInstance());
+	}
+
+	private static void printEnded(SessionSummary summary, Worth worth, SessionReview review) {
+		List<String> reviewed = Guard.get("session end review text", () -> ReviewText.chat(worth.perHour(), review), List::of);
 		var chat = Minecraft.getInstance().gui.hud.getChat();
-		for (String line : SummaryText.sessionEnded(summary.lengthMillis(), worth.coins(), worth.perHour())) {
+		for (String line : SummaryText.sessionEnded(summary.lengthMillis(), worth.coins(), worth.perHour(), reviewed)) {
 			chat.addClientSystemMessage(Component.literal(line));
 		}
 	}
@@ -167,10 +188,14 @@ public final class LiveJournal {
 		entryListeners.add(listener);
 	}
 
+	public void addEntryListener(String step, Consumer<JournalEntry> listener) {
+		entryListeners.add(step, listener);
+	}
+
 	public void start(Minecraft client) {
 		Path folder = DataFolder.in(client.gameDirectory.toPath());
 		archivedFile = folder.resolve(Archived.FILE);
-		// same io thread, order matters
+		// queued before the lists on the same thread, so archived sessions never flash up
 		io.execute(() -> {
 			Archived read = SmallFile.read(archivedFile, Archived::fromJson, Archived.NONE, "archived sessions");
 			canSaveArchived = read != null;
@@ -183,7 +208,7 @@ public final class LiveJournal {
 			canSaveSessions = read != null;
 			SessionBook loaded = read == null ? SessionBook.NONE : read;
 			client.execute(() -> Guard.run("load sessions", () -> {
-				// before the merge, it saves
+				// the merge below can save, and saveSessions() does nothing until this is set
 				sessionsLoaded = true;
 				run.loadedSessionBook(loaded);
 			}));
@@ -191,6 +216,7 @@ public final class LiveJournal {
 		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), run::loadedShafts);
 		savedMining.load(client, new JsonLinesFile<>(folder.resolve("mining.jsonl"), MiningEntry.class, entry -> entry.items() != null, io),
 				run::loadedMining);
+		savedElsewhere.file = new JsonLinesFile<>(folder.resolve("elsewhere.jsonl"), MiningEntry.class, entry -> entry.items() != null, io);
 		savedStash.load(client, new JsonLinesFile<>(folder.resolve("stash.jsonl"), StashEntry.class, entry -> entry.grew() > 0, io),
 				run::loadedStash);
 		savedBreaks.load(client, new JsonLinesFile<>(folder.resolve("breaks.jsonl"), BreakEntry.class, entry -> entry.to() > entry.from(), io),
@@ -261,12 +287,13 @@ public final class LiveJournal {
 		return run.togglePause(System.currentTimeMillis());
 	}
 
-	public void onTick(boolean inMines) {
+	public void onTick(boolean inMines, boolean inPlace) {
 		if (firstRun.check(inMines, saved.complete, run.entryCount())) {
 			Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(FirstRunHint.TEXT));
-			if (settings.get().dev().autoRecord() == DevSettings.AutoRecord.MINING_AREAS) {
-				Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(FirstRunHint.RECORDING));
-			}
+		}
+		if (firstRun.checkLog(inMines || inPlace, saved.complete, run.entryCount())
+				&& settings.get().dev().autoRecord() == DevSettings.AutoRecord.MINING_AREAS) {
+			Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(FirstRunHint.RECORDING));
 		}
 	}
 
@@ -286,12 +313,24 @@ public final class LiveJournal {
 		if (!wasRunning && run.searchRunning()) LOGGER.info("Spawn timer started");
 	}
 
+	private List<JsonLinesFile<?>> files() {
+		List<JsonLinesFile<?>> files = new ArrayList<>();
+		for (Saved<?> part : List.of(saved, savedMining, savedElsewhere, savedStash, savedBreaks)) if (part.file != null) files.add(part.file);
+		return files;
+	}
+
 	public Map<String, Integer> skippedLines() {
 		Map<String, Integer> skipped = new LinkedHashMap<>();
-		for (Saved<?> part : List.of(saved, savedMining, savedStash, savedBreaks)) {
-			if (part.file != null) skipped.put(part.file.path().getFileName().toString(), part.file.skipped());
-		}
+		for (JsonLinesFile<?> file : files()) skipped.put(file.path().getFileName().toString(), file.skipped());
 		return skipped;
+	}
+
+	public int unwrittenLines() {
+		return files().stream().mapToInt(JsonLinesFile::unwritten).sum();
+	}
+
+	public List<String> unreadFiles() {
+		return files().stream().filter(JsonLinesFile::failed).map(file -> file.path().getFileName().toString()).toList();
 	}
 
 	public void newSession() {
@@ -300,6 +339,7 @@ public final class LiveJournal {
 
 	public void close() {
 		run.close(System.currentTimeMillis());
+		files().forEach(JsonLinesFile::retry);
 		io.shutdown();
 		try {
 			if (!io.awaitTermination(5, TimeUnit.SECONDS)) LOGGER.warn("Journal writes did not finish in time");
@@ -310,7 +350,7 @@ public final class LiveJournal {
 
 	private void onEntry(JournalEntry entry) {
 		saved.append(entry);
-		Guard.each("entry listener", entryListeners, entry);
+		entryListeners.each(entry);
 		SummarySettings.Show show = settings.get().summary().show();
 		if (show.chat()) {
 			Guard.run("chat summary", () -> {

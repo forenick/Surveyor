@@ -29,7 +29,7 @@ import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.progression.Gear;
 import dev.skysurveyor.progression.Goal;
 import dev.skysurveyor.progression.ProgressionList;
-import dev.skysurveyor.progression.ProgressionRows;
+import dev.skysurveyor.progression.RowsBuild;
 import dev.skysurveyor.progression.Valued;
 import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.LiveSettings;
@@ -58,20 +58,20 @@ public final class ProgressionDump {
 
 	private static Integer coldRes;
 
-	public static String dump(Path dir) throws IOException {
-		return dump(dir, Map.of());
+	record Live(String ability, Set<String> running, Goal goal, Long now, Boolean fractionalTicks) {
+		static final Live NONE = new Live(null, Set.of(), null, null, null);
 	}
 
-	record Live(String ability, Set<String> running, Goal goal, Long now) {
-		static final Live NONE = new Live(null, Set.of(), null, null);
-	}
-
-	private record Built(CalculatorSettings calc, GuideRun.Result run, dev.skysurveyor.calc.TunnelNumbers tunnel, ProgressionRows.Snapshot snapshot,
+	private record Built(CalculatorSettings calc, GuideRun.Result run, dev.skysurveyor.calc.TunnelNumbers tunnel, RowsBuild.Snapshot snapshot,
 			List<dev.skysurveyor.money.ConsumableUse> uses) {
 	}
 
 	static ProgressionList.Result result(Path dir, Live live) throws IOException {
-		return ProgressionRows.build(read(dir, Map.of(), live).snapshot());
+		return RowsBuild.build(read(dir, Map.of(), live).snapshot());
+	}
+
+	public static RowsBuild.Snapshot snapshot(Path dir) throws IOException {
+		return read(dir, Map.of(), Live.NONE).snapshot();
 	}
 
 	private static Built read(Path dir, Map<String, Integer> marks, Live live) throws IOException {
@@ -90,19 +90,20 @@ public final class ProgressionDump {
 		long now = live.now() != null ? live.now() : Math.max(book.bazaarAt(), entries.isEmpty() ? 0 : entries.getLast().enteredAt());
 		Patches.Patch patch = Patches.defaults().newest();
 		GuideRun.Setup setup = new GuideRun.Setup(calc.typed(), calc.keyLoot(), calc.range(), calc.minedShafts().count(), calc.spawnGem(), null, now,
-				patch == null ? 0 : patch.startMillis(), calc.averageSpawn(), calc.leftOutOrNone());
+				patch == null ? 0 : patch.startMillis(), calc.averageSpawn(), calc.leftOutOrNone(),
+				live.fractionalTicks() != null ? live.fractionalTicks() : calc.countsFractionalTicks());
 		GuideRun.Result run = GuideRun.run(entries, mining, breaks, setup, valuation::value, valuation::value, rules);
 		dev.skysurveyor.calc.TunnelNumbers t = run.tunnel();
 		dev.skysurveyor.calc.TunnelNumbers tunnel = coldRes == null ? t
 				: new dev.skysurveyor.calc.TunnelNumbers(t.coldShaft(), t.coldTunnel(), t.gemsPerBlock(), t.boost(), t.ability(), t.shafts(), t.spawns(), t.blocks(),
-						Map.of(coldRes, 1000L), t.mix());
+						Map.of(coldRes, 1000L), t.mix(), t.gemShare());
 		List<dev.skysurveyor.money.ConsumableUse> uses = Files.exists(dir.resolve("consumables.jsonl"))
 				? lines(dir.resolve("consumables.jsonl"), dev.skysurveyor.money.ConsumableUse.class) : List.of();
 		Gear gear = Files.exists(dir.resolve("progression.json")) ? Gear.fromJson(Files.readString(dir.resolve("progression.json"))) : new Gear();
 		marks.forEach((id, tier) -> gear.mark(id, tier, now));
 		Map<String, String> names = new HashMap<>(fetched);
 		names.putAll(SkyblockItems.defaults().ids());
-		ProgressionRows.Snapshot s = ProgressionRows.snapshot(gear, run.numbers(), tunnel, live.ability(), ProgressionRows.gemPrices(rules),
+		RowsBuild.Snapshot s = RowsBuild.snapshot(gear, run.numbers(), tunnel, live.ability(), RowsBuild.gemPrices(rules),
 				settings.money().upgradePrices(), live.goal(), live.running(), book, names, tiers, uses, now);
 		return new Built(calc, run, tunnel, s, uses);
 	}
@@ -112,14 +113,14 @@ public final class ProgressionDump {
 		CalculatorSettings calc = b.calc();
 		GuideRun.Result run = b.run();
 		dev.skysurveyor.calc.TunnelNumbers tunnel = b.tunnel();
-		ProgressionRows.Snapshot s = b.snapshot();
+		RowsBuild.Snapshot s = b.snapshot();
 		StringBuilder out = new StringBuilder();
 		for (String line : dev.skysurveyor.report.CalcView.lines(run.numbers(), run.guide(), calc)) out.append("calc  ").append(line).append('\n');
 		out.append("tunnel  ").append(tunnel).append('\n');
-		dev.skysurveyor.progression.Rules.State steps = ProgressionRows.rules(s.all(), s.shaft(), tunnel, run.numbers());
+		dev.skysurveyor.progression.Rules.State steps = RowsBuild.rules(s.all(), s.shaft(), tunnel, run.numbers());
 		out.append("rules  totals ").append(steps.totals()).append(" levels ").append(steps.levels()).append(" guessed ").append(steps.guessed()).append("\n\n");
-		ProgressionList.Result built = ProgressionRows.build(s);
-		out.insert(out.length() - 1, "used  " + new java.util.TreeMap<>(ProgressionRows.shares(s.all(), tunnel, b.uses())) + "\n");
+		ProgressionList.Result built = RowsBuild.build(s);
+		out.insert(out.length() - 1, "used  " + new java.util.TreeMap<>(RowsBuild.shares(s.all(), tunnel, b.uses())) + "\n");
 		return out + text(built);
 	}
 
@@ -173,17 +174,17 @@ public final class ProgressionDump {
 		out.append("  ").append(String.join(", ", names)).append('\n');
 	}
 
-	private static JsonObject json(Path file) throws IOException {
+	static JsonObject json(Path file) throws IOException {
 		return JsonParser.parseString(Files.readString(file)).getAsJsonObject();
 	}
 
-	private static Map<String, String> map(JsonObject o, String key) {
+	static Map<String, String> map(JsonObject o, String key) {
 		Map<String, String> out = new HashMap<>();
 		if (o.has(key)) o.getAsJsonObject(key).entrySet().forEach(e -> out.put(e.getKey(), e.getValue().getAsString()));
 		return out;
 	}
 
-	private static <T> List<T> lines(Path file, Class<T> type) throws IOException {
+	static <T> List<T> lines(Path file, Class<T> type) throws IOException {
 		List<T> out = new ArrayList<>();
 		if (!Files.exists(file)) return out;
 		for (String line : Files.readAllLines(file)) {

@@ -1,0 +1,35 @@
+package dev.skysurveyor.money;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+
+import dev.skysurveyor.util.GameText;
+import dev.skysurveyor.util.TextUtil;
+
+public final class LiveTradeMenu {
+	private final LiveMoney money;
+	private int ticks;
+
+	public LiveTradeMenu(LiveMoney money) {
+		this.money = money;
+	}
+
+	public void onTick(Minecraft client) {
+		if (++ticks % 5 != 0) return;
+		AbstractContainerScreen<?> shown = GameText.container(client.gui.screen());
+		if (shown == null) return;
+		String title = TextUtil.toLegacy(shown.getTitle());
+		if (!money.readsTradeMenu(title)) return;
+		List<VanguardSales.Item> items = new ArrayList<>();
+		for (Slot slot : shown.getMenu().slots) {
+			if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;
+			items.add(new VanguardSales.Item(slot.index, TextUtil.toLegacy(slot.getItem().getHoverName()), GameText.lore(slot.getItem())));
+		}
+		money.onTradeMenu(title, items);
+	}
+}

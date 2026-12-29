@@ -5,10 +5,33 @@ import java.time.Month;
 
 import com.google.gson.annotations.SerializedName;
 
-public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Boolean moves, Integer opacity, Boolean hud, Boolean board) {
-	public static final LooksSettings DEFAULTS = new LooksSettings(Look.AUTO, Style.SNOWFALL, Accent.RED, Snow.LIGHT, true, 85, true, true);
+import static dev.skysurveyor.settings.Records.clamp;
+import static dev.skysurveyor.settings.Records.or;
+import static dev.skysurveyor.settings.Records.with;
+
+public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Boolean moves, Integer opacity, Boolean hud, Boolean board,
+		Integer panels, Integer boxes, Highlight highlight, Boolean hideSnowrider) {
+	public static final LooksSettings DEFAULTS = new LooksSettings(null, null, null, null, null, null, null, null, null, null, null, null);
 	public static final int MIN_OPACITY = 40;
 	public static final int MAX_OPACITY = 100;
+	public static final int MIN_PANELS = 40;
+	public static final int MIN_BOXES = 10;
+	private static final int PANEL = 0x141414;
+
+	public LooksSettings {
+		look = or(look, Look.AUTO);
+		style = or(style, Style.SNOWFALL);
+		accent = or(accent, Accent.RED);
+		snow = or(snow, Snow.LIGHT);
+		moves = or(moves, true);
+		opacity = clamp(opacity, 85, MIN_OPACITY, MAX_OPACITY);
+		hud = or(hud, true);
+		board = or(board, true);
+		panels = clamp(panels, 80, MIN_PANELS, 100);
+		boxes = clamp(boxes, 50, MIN_BOXES, 100);
+		highlight = or(highlight, Highlight.YELLOW);
+		hideSnowrider = or(hideSnowrider, false);
+	}
 
 	public enum Look {
 		@SerializedName("auto")
@@ -47,6 +70,24 @@ public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Bo
 		}
 	}
 
+	// no gold, green or red, those mean coins, gains and losses, and no white, that is a button not picked
+	public enum Highlight {
+		@SerializedName("yellow")
+		YELLOW('e', 0xFFFF55),
+		@SerializedName("aqua")
+		AQUA('b', 0x55FFFF),
+		@SerializedName("pink")
+		PINK('d', 0xFF55FF);
+
+		public final char code;
+		public final int rgb;
+
+		Highlight(char code, int rgb) {
+			this.code = code;
+			this.rgb = rgb;
+		}
+	}
+
 	public enum Snow {
 		@SerializedName("light")
 		LIGHT,
@@ -54,13 +95,6 @@ public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Bo
 		HEAVY,
 		@SerializedName("off")
 		OFF
-	}
-
-	public LooksSettings repaired() {
-		int op = opacity == null ? DEFAULTS.opacity : Math.clamp(opacity, MIN_OPACITY, MAX_OPACITY);
-		return new LooksSettings(look == null ? DEFAULTS.look : look, style == null ? DEFAULTS.style : style,
-				accent == null ? DEFAULTS.accent : accent, snow == null ? DEFAULTS.snow : snow, moves == null ? DEFAULTS.moves : moves, op,
-				hud == null ? DEFAULTS.hud : hud, board == null ? DEFAULTS.board : board);
 	}
 
 	public boolean on(LocalDate today) {
@@ -83,35 +117,67 @@ public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Bo
 		return board;
 	}
 
+	public boolean isHideSnowrider() {
+		return hideSnowrider;
+	}
+
+	public int panelColour() {
+		return alpha(panels) | PANEL;
+	}
+
+	public int boxColour() {
+		return alpha(boxes);
+	}
+
+	private static int alpha(int percent) {
+		return Math.round(percent * 2.55f) << 24;
+	}
+
+	public LooksSettings withPanels(int value) {
+		return with(this, "panels", value);
+	}
+
+	public LooksSettings withBoxes(int value) {
+		return with(this, "boxes", value);
+	}
+
+	public LooksSettings withHighlight(Highlight value) {
+		return with(this, "highlight", value);
+	}
+
+	public LooksSettings withHideSnowrider(boolean value) {
+		return with(this, "hideSnowrider", value);
+	}
+
 	public LooksSettings withLook(Look value) {
-		return new LooksSettings(value, style, accent, snow, moves, opacity, hud, board);
+		return with(this, "look", value);
 	}
 
 	public LooksSettings withStyle(Style value) {
-		return new LooksSettings(look, value, accent, snow, moves, opacity, hud, board);
+		return with(this, "style", value);
 	}
 
 	public LooksSettings withAccent(Accent value) {
-		return new LooksSettings(look, style, value, snow, moves, opacity, hud, board);
+		return with(this, "accent", value);
 	}
 
 	public LooksSettings withSnow(Snow value) {
-		return new LooksSettings(look, style, accent, value, moves, opacity, hud, board);
+		return with(this, "snow", value);
 	}
 
 	public LooksSettings withMoves(boolean value) {
-		return new LooksSettings(look, style, accent, snow, value, opacity, hud, board);
+		return with(this, "moves", value);
 	}
 
 	public LooksSettings withOpacity(int value) {
-		return new LooksSettings(look, style, accent, snow, moves, Math.clamp(value, MIN_OPACITY, MAX_OPACITY), hud, board);
+		return with(this, "opacity", value);
 	}
 
 	public LooksSettings withHud(boolean value) {
-		return new LooksSettings(look, style, accent, snow, moves, opacity, value, board);
+		return with(this, "hud", value);
 	}
 
 	public LooksSettings withBoard(boolean value) {
-		return new LooksSettings(look, style, accent, snow, moves, opacity, hud, value);
+		return with(this, "board", value);
 	}
 }

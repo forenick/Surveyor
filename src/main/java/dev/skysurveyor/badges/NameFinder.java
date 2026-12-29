@@ -2,8 +2,10 @@ package dev.skysurveyor.badges;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 
+import dev.skysurveyor.detection.PlayerChat;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
 
@@ -35,6 +37,10 @@ public final class NameFinder {
 		return new NameFinder(patterns, "badge.friend");
 	}
 
+	public static NameFinder anywhere(TextPatterns patterns) {
+		return new NameFinder(patterns, "badge.anywhere");
+	}
+
 	public static NameFinder island(TextPatterns patterns) {
 		return new NameFinder(patterns, "badge.island");
 	}
@@ -57,6 +63,29 @@ public final class NameFinder {
 		return matcher == null ? null : spot(plain, pieces, matcher, 0, placement);
 	}
 
+	public record Tag(Spot from, Spot to) {
+		boolean holds(Spot spot) {
+			return compare(from, spot) <= 0 && compare(spot, to) <= 0;
+		}
+
+		boolean after(Spot spot) {
+			return compare(spot, from) < 0;
+		}
+
+		private static int compare(Spot a, Spot b) {
+			return a.piece() == b.piece() ? Integer.compare(a.at(), b.at()) : Integer.compare(a.piece(), b.piece());
+		}
+	}
+
+	// level, rank and name with what Hypixel puts in between, null where no plate goes
+	public Tag tag(List<String> pieces) {
+		Plain plain = plain(pieces);
+		Matcher matcher = patterns.match(key, plain.text());
+		if (matcher == null || !matcher.namedGroups().containsKey("plate")) return null;
+		String name = matcher.group("name");
+		return new Tag(plain.before(pieces, name, matcher.start("plate")), plain.after(pieces, name, matcher.end("plate")));
+	}
+
 	public List<Spot> findLines(List<String> pieces, Placement placement, String header) {
 		Plain plain = plain(pieces);
 		String text = plain.text();
@@ -68,6 +97,21 @@ public final class NameFinder {
 			Matcher matcher = patterns.match(key, text.substring(start, end));
 			if (matcher != null) spots.add(spot(plain, pieces, matcher, start, placement));
 			start = end + 1;
+		}
+		return spots;
+	}
+
+	// every word that can be a name, with the rank in front of it
+	public List<Spot> findAll(List<String> pieces, Placement placement, Predicate<String> wanted) {
+		Plain plain = plain(pieces);
+		String text = plain.text();
+		// what a player typed is left alone, a badge there would look like it's theirs
+		int typed = PlayerChat.anyone(patterns, text) ? text.indexOf(": ") : -1;
+		List<Spot> spots = new ArrayList<>();
+		for (Matcher matcher = patterns.match(key, text); matcher != null;) {
+			if (typed >= 0 && matcher.start("name") > typed) break;
+			if (wanted.test(matcher.group("name"))) spots.add(spot(plain, pieces, matcher, 0, placement));
+			if (!matcher.find()) break;
 		}
 		return spots;
 	}

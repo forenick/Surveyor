@@ -14,7 +14,11 @@ import dev.skysurveyor.detection.TextPatterns;
 public final class Journal {
 	public static final long SESSION_GAP_MILLIS = 15 * 60_000L;
 
+	// our pick, just over the Pickobulus cooldown. also how long a found portal can wait
 	public static final long PAUSE_MILLIS = 40_000L;
+
+	// a guess: mining while a found portal waits leaves up to 800, more means you searched before the timer ran
+	static final long LATE_PITY = 1_000;
 
 	public record Session(long id, int shafts, int timedSpawns, long searchMillis) {
 		public Long averageSearchMillis() {
@@ -37,13 +41,11 @@ public final class Journal {
 	private boolean searching;
 	private long searchMillis;
 	private long lastMiningAt;
-	private boolean warped;
+	private boolean warped; // the time around a warp isn't searching
 	private long portalFoundAt = -1;
 	private Long timedSearch;
-
-	public Journal(TextPatterns patterns, BooleanSupplier inMiningArea, Consumer<JournalEntry> listener) {
-		this(patterns, inMiningArea, listener, () -> SESSION_GAP_MILLIS);
-	}
+	private long pity = -1; // -1 = not in the tab list
+	private boolean lateStart;
 
 	public Journal(TextPatterns patterns, BooleanSupplier inMiningArea, Consumer<JournalEntry> listener, LongSupplier sessionGap) {
 		this.patterns = patterns;
@@ -106,7 +108,7 @@ public final class Journal {
 		switch (event) {
 			case PortalSpawned spawned when spawned.foundByYou() -> {
 				touch(now);
-				timedSearch = searching ? searchMillis + gap(now) : null;
+				timedSearch = searching && !lateStart ? searchMillis + gap(now) : null;
 				searching = false;
 				portalFoundAt = now;
 			}
@@ -127,7 +129,12 @@ public final class Journal {
 		}
 	}
 
+	public void onPity(long value) {
+		pity = value;
+	}
+
 	public void onWorldChange(long now) {
+		pity = -1;
 		if (!searching || warped) return;
 		searchMillis += gap(now);
 		warped = true;
@@ -159,6 +166,9 @@ public final class Journal {
 			searchMillis += gap(now);
 		} else {
 			searching = true;
+			// pity carries on over a break or a restart, the timer starts at 0
+			// after a portal you didn't enter, that search and the wait would count for the next shaft too
+			lateStart = pity >= LATE_PITY || portalFoundAt >= 0;
 			searchMillis = 0;
 			timedSearch = null;
 		}

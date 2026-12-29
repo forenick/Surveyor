@@ -14,6 +14,8 @@ public final class FreezeClock {
 	static final double PRIOR_WEIGHT = 5;
 	static final double TOO_FAST = 0.6;
 	static final double TOO_SLOW = 1.6;
+	// early on mob hits outnumber the real steps. unconfirmed, picked on logged shafts
+	static final int HITS_COLD = 6;
 	static final long START_MILLIS = 40_000;
 	static final int PRIOR_FREEZES = 10;
 	public static final int MIN_EXIT_COLD = 50;
@@ -43,14 +45,18 @@ public final class FreezeClock {
 	}
 
 	public record Fit(double perCold, int kept, int gaps, double mean, Double prior) {
+		String counted() {
+			return prior == null ? " steps" : " steps past " + HITS_COLD + " cold";
+		}
 	}
 
 	public static Fit fit(List<ColdStep> steps, Double prior) {
 		List<Double> gaps = new ArrayList<>();
+		// starts at 2: the first step is when the scoreboard showed up, not when the cold changed
 		for (int i = Math.max(2, steps.size() - WINDOW); i < steps.size(); i++) {
 			ColdStep from = steps.get(i - 1);
 			ColdStep to = steps.get(i);
-			if (level(to) != level(from) + 1) continue;
+			if (level(to) != level(from) + 1 || prior != null && level(to) <= HITS_COLD) continue;
 			gaps.add(ColdModel.exposure(to.millis() / 1000.0) - ColdModel.exposure(from.millis() / 1000.0));
 		}
 		double sum = 0;
@@ -118,6 +124,7 @@ public final class FreezeClock {
 		return cold < MIN_EXIT_COLD ? null : cold;
 	}
 
+	// null = can't use this shaft: a campfire under 50 cold wastes part of it, and old entries don't say when
 	private static Integer fullCampfires(JournalEntry entry) {
 		List<Integer> colds = entry.campfireColds();
 		if (colds == null) return entry.campfiresAt().isEmpty() ? 0 : null;
@@ -130,5 +137,4 @@ public final class FreezeClock {
 	private static int level(ColdStep step) {
 		return Math.abs(step.cold());
 	}
-
 }

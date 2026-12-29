@@ -19,8 +19,6 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 
 	String description();
 
-	String line(Settings settings);
-
 	boolean isDefault(Settings settings);
 
 	Settings reset(Settings settings);
@@ -91,12 +89,7 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		}
 
 		public String defaultText() {
-			T value = get.apply(Settings.DEFAULTS);
-			return options.stream().filter(o -> o.value().equals(value)).map(Option::label).findFirst().orElse(String.valueOf(value));
-		}
-
-		public String line(Settings settings) {
-			return description;
+			return SettingText.picked(this, Settings.DEFAULTS);
 		}
 
 		public List<String> searchText() {
@@ -129,10 +122,6 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 			this(name, description, line, unit, min, max, get, set, null);
 		}
 
-		public String line(Settings settings) {
-			return line;
-		}
-
 		public List<String> searchText() {
 			return List.of(name, description, line);
 		}
@@ -154,7 +143,7 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 				Double value = reads.parse(text);
 				return value != null && value >= min && value <= max ? value : null;
 			}
-			// comma is thousands here
+			// in coins 750,000 is 750k, in every other box a comma is a decimal point
 			if (COINS.equals(unit)) {
 				Double value = NumberId.coins(text);
 				return value != null && Double.isFinite(value) && value >= min && value <= max ? value : null;
@@ -177,7 +166,7 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 			}
 			if (reads == null) return format(value);
 			if (NumberId.isShare(value)) return format(BigDecimal.valueOf(value).movePointRight(2).doubleValue()) + "%";
-			// bare 50 would parse as percent
+			// a bare 50 would be read back as 50%, so it shows as 0.05k
 			return value < 100 ? format(BigDecimal.valueOf(value).movePointLeft(3).doubleValue()) + "k" : format(value);
 		}
 
@@ -218,10 +207,6 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 			this(name, description, line, get, set, unusedWhen, swatch, null);
 		}
 
-		public String line(Settings settings) {
-			return line;
-		}
-
 		public List<String> searchText() {
 			List<String> text = new ArrayList<>(List.of(name, description, line));
 			if (beside != null) text.add(beside.name());
@@ -253,9 +238,11 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 	record Flag(String label, String tip, Predicate<Settings> get, BiFunction<Settings, Boolean, Settings> set) {
 	}
 
-	record Flags(String name, String description, List<Flag> flags, Unused unusedWhen) implements Setting {
-		public String line(Settings settings) {
-			return description;
+	// any mix of the flags, none = what it says with all of them off
+	record Flags(String name, String description, String none, List<Flag> flags, Unused unusedWhen) implements Setting {
+		public String picked(Settings settings) {
+			List<String> on = flags.stream().filter(f -> f.get().test(settings)).map(Flag::label).toList();
+			return on.isEmpty() ? none : String.join(", ", on);
 		}
 
 		public boolean isDefault(Settings settings) {
@@ -269,8 +256,7 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		}
 
 		public String defaultText() {
-			List<String> on = flags.stream().filter(f -> f.get().test(Settings.DEFAULTS)).map(Flag::label).toList();
-			return on.isEmpty() ? "None" : String.join(", ", on);
+			return picked(Settings.DEFAULTS);
 		}
 
 		public List<String> searchText() {
@@ -280,9 +266,9 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		}
 	}
 
-	record Action(String id, String name, String description, String line, String button) implements Setting {
-		public String line(Settings settings) {
-			return line;
+	record Action(String id, String name, String description, String line, String button, Unused unusedWhen) implements Setting {
+		public Action(String id, String name, String description, String line, String button) {
+			this(id, name, description, line, button, null);
 		}
 
 		public boolean isDefault(Settings settings) {
@@ -295,10 +281,6 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 
 		public String defaultText() {
 			return "";
-		}
-
-		public Unused unusedWhen() {
-			return null;
 		}
 
 		public List<String> searchText() {

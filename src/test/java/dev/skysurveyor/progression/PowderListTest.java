@@ -83,7 +83,7 @@ class PowderListTest {
 		Gear.Trees trees = gear.trees(NOW);
 		assertEquals("crystaline", trees.shaft());
 		assertEquals("crystaline", trees.tunnels());
-		Valued.Player p = ConsumableRowsTest.player();
+		Valued.Player p = ProgressionTest.r19Player();
 		List<PerkRow> rows = PowderList.build(p, ALL, trees);
 		assertEquals(List.of("hotm:speedy_mineman"), rows.stream().map(PerkRow::id).toList());
 		PerkRow r = rows.getFirst();
@@ -119,17 +119,17 @@ class PowderListTest {
 		shaft.put("Mining Fortune", seen(51, 0, 0));
 		shaft.put("Warm Heart", new Gear.Perk(NOW, 20, 50, false, 21));
 		shaft.put("Steady Hand", seen(0, 100, 0));
-		gear.tree("shaft mine", true, shaft, NOW);
+		gear.tree("shaft mine", true, shaft, true, true, NOW);
 		Map<String, Gear.Perk> spawn = new LinkedHashMap<>();
 		spawn.put("Rags to Riches", seen(10, 50, 11));
 		spawn.put("Surveyor", seen(5, 20, 6));
 		spawn.put("Mining Master", seen(3, 10, 4));
-		gear.tree("spawning", false, spawn, NOW);
-		gear.tree("shaft mine", false, Map.of("Rags to Riches", seen(21, 50, 21)), NOW + 1);
+		gear.tree("spawning", false, spawn, true, true, NOW);
+		gear.tree("shaft mine", false, Map.of("Rags to Riches", seen(21, 50, 21)), true, true, NOW + 1);
 		Gear.Trees trees = gear.trees(NOW + 2);
 		assertEquals("shaft mine", trees.shaft());
 		assertEquals("spawning", trees.tunnels());
-		Valued.Player p = ConsumableRowsTest.player();
+		Valued.Player p = ProgressionTest.r19Player();
 		List<PerkRow> rows = PowderList.build(p, ALL, trees);
 		Map<String, PerkRow> by = new LinkedHashMap<>();
 		for (PerkRow r : rows) by.put(r.id(), r);
@@ -148,11 +148,43 @@ class PowderListTest {
 	}
 
 	@Test
+	void loadoutsSayWhichTreeIsWhere() {
+		Gear gear = new Gear();
+		gear.tree("mining tree", false, Map.of("Speedy Mineman", seen(41, 50, 41)), true, true, NOW);
+		gear.tree("spawn tree", false, Map.of("Surveyor", seen(5, 20, 6)), true, true, NOW + 1);
+		assertEquals("spawn tree", gear.trees(NOW + 2).shaft());
+		gear.loadout("mining", Map.of(), "mining tree", NOW);
+		gear.loadout("spawning", Map.of(), "spawn tree", NOW);
+		gear.loadoutAt(Owned.Place.SHAFT.key, "mining", NOW);
+		assertEquals("mining tree", gear.trees(NOW + 2).shaft());
+		assertEquals("spawn tree", gear.trees(NOW + 2).tunnels());
+		gear.loadoutAt(Owned.Place.TUNNELS.key, "spawning", NOW);
+		gear.tree("dungeon tree", false, Map.of("Surveyor", seen(1, 20, 2)), true, true, NOW + 1);
+		Gear.Trees trees = gear.trees(NOW + 2);
+		assertEquals("mining tree", trees.shaft());
+		assertEquals("spawn tree", trees.tunnels());
+		assertEquals(List.of("hotm:speedy_mineman:mining tree", "hotm:surveyor:spawn tree"),
+				PowderList.build(ProgressionTest.r19Player(), ALL, trees).stream().map(PerkRow::id).sorted().toList());
+	}
+
+	@Test
+	void loadoutTreeNeverOpenedFallsBack() {
+		Gear gear = new Gear();
+		gear.tree("spawn tree", false, Map.of("Surveyor", seen(5, 20, 6)), true, true, NOW);
+		gear.loadout("mining", Map.of(), "mining tree", NOW);
+		gear.loadout("bare", Map.of(), null, NOW);
+		gear.loadoutAt(Owned.Place.SHAFT.key, "mining", NOW);
+		gear.loadoutAt(Owned.Place.TUNNELS.key, "bare", NOW);
+		assertEquals("spawn tree", gear.trees(NOW).shaft());
+		assertEquals("spawn tree", gear.trees(NOW).tunnels());
+	}
+
+	@Test
 	void saveWithoutPerks() {
 		Gear empty = new Gear();
 		assertFalse(empty.toJson().has("trees"));
 		assertSame(Gear.Trees.NONE, empty.trees(NOW));
-		assertEquals(List.of(), PowderList.build(ConsumableRowsTest.player(), ALL, Gear.Trees.NONE));
+		assertEquals(List.of(), PowderList.build(ProgressionTest.r19Player(), ALL, Gear.Trees.NONE));
 		String old = "{\"version\":1,\"slots\":{},\"pages\":{},\"perks\":{\"Speedy Mineman\":{\"at\":" + NOW
 				+ ",\"level\":42,\"max\":50,\"enabled\":true}},\"active_pet\":{},\"marks\":{}}";
 		Gear back = Gear.fromJson(old);
@@ -161,8 +193,7 @@ class PowderListTest {
 		assertEquals(42, back.perk("Speedy Mineman", NOW).level());
 		assertEquals(0, back.perk("Speedy Mineman", NOW).next());
 		Owned owned = Owned.of(ALL, back);
-		ProgressionList.Input in = new ProgressionList.Input(ConsumableRowsTest.player(), ALL, owned.all(Owned.Place.SHAFT, NOW),
-				owned.all(Owned.Place.TUNNELS, NOW), Map.of(), UpgradePrices.of(ALL, id -> null, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of());
+		ProgressionList.Input in = ProgressionInputBuilder.input(ProgressionTest.r19Player(), ALL, owned, NOW).book(id -> null).build();
 		ProgressionList.Result result = ProgressionList.build(in);
 		assertFalse(result.perksSeen());
 		assertEquals(List.of(), result.perks());

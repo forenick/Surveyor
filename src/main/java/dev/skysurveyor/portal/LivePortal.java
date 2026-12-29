@@ -24,7 +24,7 @@ import dev.skysurveyor.portal.PortalStands.Portal;
 import dev.skysurveyor.settings.PortalSettings;
 import dev.skysurveyor.util.TextUtil;
 
-// never through walls
+// found by reading the world, so it's drawn with depth: never setAlwaysOnTop here
 public final class LivePortal {
 	private static final int SCAN_TICKS = 10;
 	private static final double BEAM_HALF = 0.15;
@@ -145,7 +145,7 @@ public final class LivePortal {
 	}
 
 	private void label(Minecraft client, Camera camera, PortalSettings s, Portal portal, double distance, long now) {
-		// valueOf avoids null unboxing
+		// valueOf keeps the ?: a Long. with a plain long Java unboxes the null of left() and throws
 		Long despawn = portal == preview ? Long.valueOf(PortalStands.LIFE_MILLIS - (now - portal.since()) % PortalStands.LIFE_MILLIS)
 				: stands.left(portal, ownName(), now);
 		Long cooldown = portal == preview ? Long.valueOf(PREVIEW_COOLDOWN - (now - portal.since()) % PREVIEW_COOLDOWN) : cooldownLeft.get();

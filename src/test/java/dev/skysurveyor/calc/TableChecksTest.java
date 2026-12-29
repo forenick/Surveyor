@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.ShaftId;
 import dev.skysurveyor.detection.TextPatterns;
@@ -22,14 +23,11 @@ import dev.skysurveyor.journal.DayText;
 import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
-import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.journal.StatsRange;
-import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.PriceBook;
@@ -40,6 +38,7 @@ import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.Settings;
 
+import static dev.skysurveyor.mining.MiningStatsBuilder.stats;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -65,7 +64,7 @@ class TableChecksTest {
 		}
 
 		GuideRun.Setup setup(LeftOut leftOut) {
-			return new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, entries.getLast().endedAt(), 0, AverageSpawn.AVERAGE, leftOut);
+			return new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, entries.getLast().endedAt(), 0, AverageSpawn.AVERAGE, leftOut, false);
 		}
 
 		GuideRun.Result run(LeftOut leftOut) throws IOException {
@@ -77,7 +76,7 @@ class TableChecksTest {
 		}
 	}
 
-	private static PriceBook prices() throws IOException {
+	static PriceBook prices() throws IOException {
 		return PriceBook.fromJson(JsonParser.parseString(Files.readString(Path.of("src/gametest/resources/seed/prices.json"))).getAsJsonObject());
 	}
 
@@ -93,7 +92,7 @@ class TableChecksTest {
 		EntryBuilder entry = EntryBuilder.entry().sessionId(session).enteredAt(at).searchMillis(100_000L).shaftId("JASP_1")
 				.corpses(List.of(new Corpse("Lapis", false), new Corpse("Umber", false))).durationMillis(gems > 0 ? 760_000 : 10_000);
 		if (gems > 0) entry.gems(new GemYield("Jasper", gems * 1_100, 0, 0, 0, 0))
-				.mining(new MiningStats(700_000, 60_000, 1_000, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0));
+				.mining(stats().build());
 		return entry.build();
 	}
 
@@ -120,9 +119,9 @@ class TableChecksTest {
 	}
 
 	private static Played saved() {
-		return new Played(new JournalFile(SAVE.resolve("journal.jsonl"), Runnable::run).load().join(),
-				new JsonLinesFile<>(SAVE.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null, Runnable::run).load().join(),
-				new JsonLinesFile<>(SAVE.resolve("breaks.jsonl"), BreakEntry.class, e -> true, Runnable::run).load().join());
+		return new Played(OldSaves.journal(SAVE),
+				OldSaves.mining(SAVE),
+				OldSaves.breaks(SAVE));
 	}
 
 	private static void sameTable(Redraw.Table expected, GuideRun.Result found) {
@@ -252,11 +251,11 @@ class TableChecksTest {
 	void youMadeAndTheJournalKeepIt() throws IOException {
 		Played saved = saved();
 		List<SessionSummary> sessions = JournalStats.sessions(saved.entries(), saved.mining(), saved.breaks());
-		LiveMoney money = new LiveMoney(new LiveSettings());
-		LiveGuide live = new LiveGuide(Runnable::run);
+		LiveMoney money = new LiveMoney(new LiveSettings(), Runnable::run);
+		LiveGuide live = new LiveGuide(Runnable::run, null, null, money, () -> null);
 		try {
-			LiveGuide.Built all = live.build(snapshot(saved, LeftOut.NONE), money);
-			LiveGuide.Built left = live.build(snapshot(saved, LeftOut.NONE.withSession(sessions.getFirst().id())), money);
+			LiveGuide.Built all = live.build(snapshot(saved, LeftOut.NONE));
+			LiveGuide.Built left = live.build(snapshot(saved, LeftOut.NONE.withSession(sessions.getFirst().id())));
 			assertNotNull(all.made());
 			assertEquals(all.made(), left.made());
 			assertEquals(all.read(), left.read());
@@ -269,7 +268,7 @@ class TableChecksTest {
 	private static LiveGuide.Snapshot snapshot(Played p, LeftOut leftOut) throws IOException {
 		GuideRun.Setup setup = p.setup(leftOut);
 		LiveGuide.Inputs inputs = new LiveGuide.Inputs(0, null, 0, null, 0, null, 0, 0, Map.of(), setup.keyLoot(), setup.range(), null, 5, null,
-				setup.averageSpawn(), 0, 120_000, leftOut, Map.of());
+				setup.averageSpawn(), 0, 120_000, leftOut, Map.of(), false);
 		return new LiveGuide.Snapshot(inputs, setup.millis(), p.entries(), p.mining(), p.breaks(), rules(), setup, SessionBook.NONE);
 	}
 
@@ -313,7 +312,7 @@ class TableChecksTest {
 		Played played = luckySession();
 		LeftOut later = LeftOut.NONE.withShaft(played.entries().getFirst().enteredAt());
 		BlockingQueue<Runnable> client = new LinkedBlockingQueue<>();
-		LiveGuide live = new LiveGuide(client::add);
+		LiveGuide live = new LiveGuide(client::add, null, null, null, () -> null);
 		try {
 			live.land(snapshot(played, LeftOut.NONE), priced(played, LeftOut.NONE));
 			assertSame(TableChecks.NONE, live.checks());

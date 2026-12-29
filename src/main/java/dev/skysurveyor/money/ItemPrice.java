@@ -8,7 +8,8 @@ import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
 
-// saved in journal, never reorder
+// the journal saves this as an array, so the order can't change
+// buyOrder is what insta-sell pays, sellOffer what insta-buy costs
 @JsonAdapter(ItemPrice.Json.class)
 public record ItemPrice(Double buyOrder, Double sellOffer, Double lowestBin, Double npcSell) {
 	public ItemPrice(Double buyOrder, Double sellOffer, Double lowestBin) {
@@ -19,7 +20,7 @@ public record ItemPrice(Double buyOrder, Double sellOffer, Double lowestBin, Dou
 		return buyOrder != null || sellOffer != null;
 	}
 
-	// old saves use objects, still read
+	// trailing nulls are cut to keep the journal small, and the oldest lines hold an object instead
 	static final class Json extends TypeAdapter<ItemPrice> {
 		@Override
 		public void write(JsonWriter out, ItemPrice price) throws IOException {

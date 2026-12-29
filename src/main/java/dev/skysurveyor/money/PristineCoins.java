@@ -13,8 +13,6 @@ import dev.skysurveyor.journal.JournalStats.CorpseCount;
 import dev.skysurveyor.money.ShaftValue.Part;
 
 public record PristineCoins(double coins, int shafts, Map<String, Type> types) {
-	public static final PristineCoins NONE = new PristineCoins(0, 0, Map.of());
-
 	public record Type(int corpses, double coins) {
 		public double each() {
 			return corpses == 0 ? 0 : coins / corpses;
@@ -45,6 +43,8 @@ public record PristineCoins(double coins, int shafts, Map<String, Type> types) {
 		return new PristineCoins(total, shafts, out);
 	}
 
+	// a pristine rough becomes a flawed, worth 80 rough, so gems grow with 1 + 79 x share
+	// share already includes the corpses, so their part is gems x 79 x perCorpse / (1 + 79 x share)
 	static double perCorpse(double gemCoins, double share, double perCorpse) {
 		double step = GemYield.RECIPE - 1;
 		return gemCoins * step * (perCorpse / 100) / (1 + step * share);
