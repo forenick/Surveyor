@@ -193,6 +193,7 @@ public final class LiveJournal {
 	}
 
 	public void start(Minecraft client) {
+		money.journal(run::allEntries, run::allMining);
 		Path folder = DataFolder.in(client.gameDirectory.toPath());
 		archivedFile = folder.resolve(Archived.FILE);
 		// queued before the lists on the same thread, so archived sessions never flash up
@@ -213,9 +214,14 @@ public final class LiveJournal {
 				run.loadedSessionBook(loaded);
 			}));
 		});
-		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), run::loadedShafts);
-		savedMining.load(client, new JsonLinesFile<>(folder.resolve("mining.jsonl"), MiningEntry.class, entry -> entry.items() != null, io),
-				run::loadedMining);
+		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), shafts -> {
+			run.loadedShafts(shafts);
+			money.journalRead();
+		});
+		savedMining.load(client, new JsonLinesFile<>(folder.resolve("mining.jsonl"), MiningEntry.class, entry -> entry.items() != null, io), mining -> {
+			run.loadedMining(mining);
+			money.journalRead();
+		});
 		savedElsewhere.file = new JsonLinesFile<>(folder.resolve("elsewhere.jsonl"), MiningEntry.class, entry -> entry.items() != null, io);
 		savedStash.load(client, new JsonLinesFile<>(folder.resolve("stash.jsonl"), StashEntry.class, entry -> entry.grew() > 0, io),
 				run::loadedStash);

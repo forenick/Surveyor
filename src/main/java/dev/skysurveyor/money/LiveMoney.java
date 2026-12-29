@@ -4,7 +4,6 @@ import java.nio.file.Path;
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -13,7 +12,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -51,12 +49,7 @@ public final class LiveMoney {
 	private volatile Consumer<String> priceStatus = text -> {
 	};
 	private volatile PriceFeed feed;
-	// client thread, saved entries only: these keep every entry until prices or settings change
-	private final Map<JournalEntry, ShaftValue> values = new IdentityHashMap<>();
-	private final Map<MiningEntry, List<ShaftValue.Line>> miningValues = new IdentityHashMap<>();
-	private final Map<JournalEntry, ShaftValue> untaxedValues = new IdentityHashMap<>();
-	private final Map<MiningEntry, List<ShaftValue.Line>> untaxedMining = new IdentityHashMap<>();
-	private int valuesAt = -1;
+	private final KeptValues kept;
 	private Shaft liveShaft;
 	private int liveVersion;
 	private int liveAt = -1;
@@ -79,34 +72,16 @@ public final class LiveMoney {
 	private record SpendAt(int changes, int uses, int sales, Spend spend) {
 	}
 
-	private final Valuer cachedUntaxed = Valuer.of(this::untaxed, this::untaxedLines);
-	private final Valuer cached = new Valuer() {
-		@Override
-		public ShaftValue value(JournalEntry entry) {
-			return LiveMoney.this.value(entry);
-		}
-
-		@Override
-		public List<ShaftValue.Line> lines(MiningEntry entry) {
-			return LiveMoney.this.lines(entry);
-		}
-
-		@Override
-		public Valuer untaxed() {
-			return taxed() ? cachedUntaxed : null;
-		}
-
-		@Override
-		public boolean ironman() {
-			return settings().isIronman();
-		}
-	};
-
 	public LiveMoney(LiveSettings config, Executor io) {
+		this(config, io, Runnable::run, Runnable::run);
+	}
+
+	public LiveMoney(LiveSettings config, Executor io, Executor worker, Executor client) {
 		this.config = config;
 		this.io = io;
+		kept = new KeptValues(() -> valuation(settings()), worker, client, changes::incrementAndGet);
 		config.onChange((before, after) -> {
-			if (!after.money().equals(before.money())) changes.incrementAndGet();
+			if (!after.money().equals(before.money())) kept.refresh();
 		});
 	}
 
@@ -119,7 +94,7 @@ public final class LiveMoney {
 			config.reloadIfChanged();
 			feed.loadCache();
 			ItemNames.use(itemNames());
-			changes.incrementAndGet();
+			kept.refresh();
 		});
 		JsonLinesFile<ConsumableUse> consumables = new JsonLinesFile<>(folder.resolve(ConsumableUse.FILE), ConsumableUse.class,
 				ConsumableUse::complete, io);
@@ -151,7 +126,7 @@ public final class LiveMoney {
 			if (read == null) return;
 			meter = read;
 			meterFile = meterPath;
-			changes.incrementAndGet();
+			kept.refresh();
 		});
 	}
 
@@ -165,7 +140,7 @@ public final class LiveMoney {
 		if (file == null || read.equals(meter)) return;
 		boolean coins = !read.sameCoins(meter);
 		meter = read;
-		if (coins) changes.incrementAndGet();
+		if (coins) kept.refresh();
 		io.execute(() -> SmallFile.write(file, read.toJson()));
 	}
 
@@ -174,7 +149,7 @@ public final class LiveMoney {
 	}
 
 	public SessionMoney sessionMoney() {
-		return sessionMoney(cached);
+		return sessionMoney(kept.valuer());
 	}
 
 	public SessionMoney sessionMoney(Valuer valuer) {
@@ -261,7 +236,7 @@ public final class LiveMoney {
 	}
 
 	public Valuer valuer() {
-		return cached;
+		return kept.valuer();
 	}
 
 	public Valuer freshValuer() {
@@ -305,7 +280,7 @@ public final class LiveMoney {
 				Map<String, String> tiers = feed.tiers();
 				if (feed.stale(now)) feed.fetchStale(now);
 				if (feed.tiers() != tiers) ItemNames.use(itemNames());
-				if (!settings().equals(settings) || feed.book() != book || feed.tiers() != tiers) changes.incrementAndGet();
+				if (!settings().equals(settings) || feed.book() != book || feed.tiers() != tiers) kept.refresh();
 				JsonObject mayor = feed.fetchElection(now);
 				if (mayor != null) Guard.run("election", () -> election.accept(mayor));
 			} finally {
@@ -415,71 +390,27 @@ public final class LiveMoney {
 	}
 
 	public ShaftValue value(JournalEntry entry) {
-		return cached(values, entry, e -> compute(e, settings()));
+		return kept.valuer().value(entry);
 	}
 
-	private ShaftValue untaxed(JournalEntry entry) {
-		MoneySettings untaxed = untaxedSettings();
-		return untaxed == null ? value(entry) : cached(untaxedValues, entry, e -> compute(e, untaxed));
+	public void journal(Supplier<List<JournalEntry>> entries, Supplier<List<MiningEntry>> mining) {
+		kept.source(entries, mining);
 	}
 
-	private List<ShaftValue.Line> untaxedLines(MiningEntry entry) {
-		MoneySettings untaxed = untaxedSettings();
-		return untaxed == null ? lines(entry) : cached(untaxedMining, entry, e -> computeLines(e, untaxed));
-	}
-
-	private boolean taxed() {
-		return untaxedSettings() != null;
-	}
-
-	private MoneySettings untaxedSettings() {
-		return Valuation.untaxedSettings(settings());
-	}
-
-	// containsKey, because null (no prices yet) is a cached answer too
-	private <K, V> V cached(Map<K, V> map, K key, Function<K, V> compute) {
-		clearIfChanged();
-		if (map.containsKey(key)) return map.get(key);
-		V value = compute.apply(key);
-		map.put(key, value);
-		return value;
-	}
-
-	private void clearIfChanged() {
-		int now = changes.get();
-		if (now == valuesAt) return;
-		values.clear();
-		miningValues.clear();
-		untaxedValues.clear();
-		untaxedMining.clear();
-		valuesAt = now;
-	}
-
-	private List<ShaftValue.Line> lines(MiningEntry entry) {
-		return cached(miningValues, entry, e -> computeLines(e, settings()));
-	}
-
-	private List<ShaftValue.Line> computeLines(MiningEntry entry, MoneySettings settings) {
-		return valuation(settings).lines(entry);
+	// client thread, once the journal is read
+	public void journalRead() {
+		kept.fill();
 	}
 
 	public ShaftValue live(Shaft shaft) {
 		int now = changes.get();
 		if (shaft != liveShaft || shaft.version() != liveVersion || now != liveAt) {
-			liveValue = compute(JournalEntry.of(shaft, 0, null, TextPatterns.defaults()));
+			liveValue = valuation(settings()).value(JournalEntry.of(shaft, 0, null, TextPatterns.defaults()));
 			liveShaft = shaft;
 			liveVersion = shaft.version();
 			liveAt = now;
 		}
 		return liveValue;
-	}
-
-	private ShaftValue compute(JournalEntry entry) {
-		return compute(entry, settings());
-	}
-
-	private ShaftValue compute(JournalEntry entry, MoneySettings settings) {
-		return valuation(settings).value(entry);
 	}
 
 	private Valuation valuation(MoneySettings settings) {
