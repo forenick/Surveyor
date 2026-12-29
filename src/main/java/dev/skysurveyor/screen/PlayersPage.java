@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
+import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -22,6 +23,8 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.badges.BadgeList;
 import dev.skysurveyor.badges.LiveBadges;
 import dev.skysurveyor.coleweight.LiveColeweight;
+import dev.skysurveyor.coleweight.Lookups;
+import dev.skysurveyor.coleweight.PlayerNumbers;
 import dev.skysurveyor.coleweight.Standing;
 import dev.skysurveyor.coleweight.WeightBoard;
 import dev.skysurveyor.coleweight.WeightBoard.Row;
@@ -48,6 +51,9 @@ final class PlayersPage implements Page {
 	private boolean failed;
 	private WeightBoard board;
 	private Standing you;
+	// also when you're too low for the list
+	private Standing me;
+	private int lookupsSeen;
 	private boolean around = true;
 	private boolean reveal = true;
 	private String query = "";
@@ -68,13 +74,24 @@ final class PlayersPage implements Page {
 		source = coleweight.board();
 		failed = coleweight.failed();
 		you = coleweight.standing();
+		me = coleweight.you();
+		lookupsSeen = coleweight.lookupChanges();
 		board = source == null ? null : source.with(you);
 		search = null;
 	}
 
 	private Row shown() {
-		Row row = pointed == null ? null : board.find(pointed);
-		return row != null || you == null ? row : board.at(you.place());
+		if (pointed == null) return you == null ? null : board.at(you.place());
+		Row row = board.find(pointed);
+		// your own number without what you mined since would be too low
+		if (row != null || coleweight.isYou(pointed)) return row;
+		PlayerNumbers numbers = coleweight.numbers(pointed);
+		return numbers == null || numbers.weight() == null ? null
+				: new Row(board.place(numbers.name(), numbers.weight()), numbers.name(), numbers.weight(), numbers.at());
+	}
+
+	private String subject() {
+		return pointed == null ? coleweight.name() : pointed;
 	}
 
 	// with To pass and At your pace, both are empty below you
@@ -87,18 +104,23 @@ final class PlayersPage implements Page {
 	}
 
 	private boolean isYou(Row row) {
-		return you != null && row.place() == you.place();
+		return coleweight.isYou(row.name());
 	}
 
 	@Override
 	public Answer answer() {
 		if (board == null) return null;
 		Row row = shown();
-		if (row == null) return new Answer(YOU + coleweight.name(), "", "", "§7Not on ninjune.dev's list", "");
-		boolean own = isYou(row);
-		String side = "§7" + PlayersText.place(row.place());
-		String line = own && you.pace() != null ? "§f" + PlayersText.perHour(you.pace()) : "";
-		return new Answer((own ? YOU : "§f") + row.name(), side, "§f" + PlayersText.weight(row.weight()), line, "");
+		boolean own = coleweight.isYou(subject());
+		String title = (own ? YOU : "§f") + (row == null ? subject() : row.name());
+		String problem = PlayersText.problem(coleweight.lookupState(subject()));
+		boolean unlisted = row == null || row.place() > board.rows().size();
+		if (row == null && (!own || me == null)) {
+			return new Answer(title, "", "", problem != null ? problem : coleweight.numbers(subject()) != null ? "" : "§7Not on ninjune.dev's list", "");
+		}
+		double weight = row == null ? me.weight() : row.weight();
+		String line = problem != null ? problem : own && me.pace() != null ? "§f" + PlayersText.perHour(me.pace()) : "";
+		return new Answer(title, unlisted ? "" : "§7" + PlayersText.place(row.place()), "§f" + PlayersText.weight(weight), line, "");
 	}
 
 	@Override
@@ -187,7 +209,10 @@ final class PlayersPage implements Page {
 		List<Row> rows = rows();
 		if (rows.isEmpty()) {
 			String size = Format.number(board.rows().size());
-			table.child(Parts.message(jump() == null ? "§7Nobody by that name in the top " + size : "§7The list stops at #" + size));
+			FlowLayout message = Parts.message(jump() == null ? "§7Nobody by that name in the top " + size : "§7The list stops at #" + size);
+			// there the panel with the button is behind Details
+			if (!host.wide() && LiveColeweight.LOOKUP && PlayersText.isName(query) && coleweight.canLookUp(query)) message.child(Parts.button("Look up", () -> lookUp(query)));
+			table.child(message);
 			return;
 		}
 		List<ListTable.Column> columns = new ArrayList<>(List.of(PLACE, NAME, WEIGHT));
@@ -222,7 +247,7 @@ final class PlayersPage implements Page {
 	}
 
 	private ListRow view(ListTable cells, List<ListTable.Column> columns, Row row) {
-		ListRow view = new ListRow(look.row(), () -> row.name().equals(pointed) || pointed == null && isYou(row), () -> {
+		ListRow view = new ListRow(look.row(), () -> row.name().equalsIgnoreCase(pointed) || pointed == null && isYou(row), () -> {
 			pointed = row.name();
 			host.answerChanged();
 		});
@@ -256,24 +281,65 @@ final class PlayersPage implements Page {
 	public List<FlowLayout> details(Metrics look, int width) {
 		if (board == null) return List.of();
 		Row row = shown();
-		if (row == null) return notListed(look);
-		if (you == null) return List.of();
-		if (isYou(row)) return yours(look);
-		if (row.place() > you.place()) {
-			return List.of(Parts.part(Parts.section("Behind you"), Parts.value(look, "Coleweight", "§f" + PlayersText.weight(-you.to(row)))));
+		boolean own = coleweight.isYou(subject());
+		List<FlowLayout> parts = new ArrayList<>();
+		if (own) parts.addAll(you == null ? notListed(look) : yours(look));
+		PlayerNumbers numbers = coleweight.numbers(subject());
+		PlayerNumbers yours = own ? null : coleweight.numbers(coleweight.name());
+		if (numbers != null) parts.add(PlayerCompare.weight(look, numbers, yours));
+		if (!own && row != null && me != null) parts.add(gap(look, row));
+		FlowLayout shafting = numbers == null ? null : PlayerCompare.shafting(look, numbers, yours);
+		if (shafting != null) parts.add(shafting);
+		return parts;
+	}
+
+	private FlowLayout gap(Metrics look, Row row) {
+		if (row.weight() < me.weight()) {
+			return Parts.part(Parts.section("Behind you"), Parts.value(look, "Coleweight", "§f" + PlayersText.weight(-me.to(row))));
 		}
-		FlowLayout pass = Parts.part(Parts.section("To pass"), Parts.value(look, "Coleweight", "§f" + PlayersText.weight(you.to(row))));
-		if (you.pace() != null) pass.child(Parts.value(look, "At your pace", "§f" + PlayersText.time(you.millisTo(row))));
-		return List.of(pass);
+		FlowLayout pass = Parts.part(Parts.section("To pass"), Parts.value(look, "Coleweight", "§f" + PlayersText.weight(me.to(row))));
+		if (me.pace() != null) pass.child(Parts.value(look, "At your pace", "§f" + PlayersText.time(me.millisTo(row))));
+		return pass;
+	}
+
+	@Override
+	public List<ButtonComponent> buttons() {
+		if (board == null || !LiveColeweight.LOOKUP) return List.of();
+		List<ButtonComponent> buttons = new ArrayList<>();
+		if (coleweight.lookupState(subject()) == Lookups.State.ASKING) {
+			ButtonComponent busy = Parts.button("Looking up...", () -> {
+			});
+			busy.active(false);
+			buttons.add(busy);
+		} else if (coleweight.canLookUp(subject())) {
+			buttons.add(Parts.button("Look up", () -> lookUp(subject())));
+		}
+		// a typed name that isn't on the list, while the panel shows the first one that looks like it
+		if (PlayersText.isName(query) && !query.equalsIgnoreCase(subject()) && board.find(query) == null && coleweight.canLookUp(query)) {
+			buttons.add(Parts.button("Look up " + query, () -> lookUp(query)));
+		}
+		return buttons;
+	}
+
+	private void lookUp(String player) {
+		pointed = player;
+		coleweight.lookUp(player);
+		host.showDetails();
+		host.answerChanged();
+	}
+
+	private void addTotal(List<FlowLayout> parts, Metrics look) {
+		PlayerNumbers looked = coleweight.numbers(me.name());
+		boolean fresh = looked != null && looked.at() == me.since();
+		double since = me.weight() - me.listed();
+		if (!PlayersText.shows(since)) return;
+		parts.add(Parts.part(Parts.section("Your total"), Parts.value(look, fresh ? "On Hypixel" : "On ninjune.dev", "§f" + PlayersText.weight(me.listed())),
+				Parts.value(look, "Mined since " + JournalText.day(me.since()), PlayersText.gained(since))));
 	}
 
 	private List<FlowLayout> yours(Metrics look) {
 		List<FlowLayout> parts = new ArrayList<>();
-		double since = you.weight() - you.listed();
-		if (PlayersText.shows(since)) {
-			parts.add(Parts.part(Parts.section("Your total"), Parts.value(look, "On ninjune.dev", "§f" + PlayersText.weight(you.listed())),
-					Parts.value(look, "Mined since " + JournalText.day(you.since()), PlayersText.gained(since))));
-		}
+		addTotal(parts, look);
 		addSession(parts, look);
 		List<PlayersText.Mark> marks = PlayersText.marks(board, you.place());
 		if (marks.isEmpty()) return parts;
@@ -294,21 +360,26 @@ final class PlayersPage implements Page {
 
 	private List<FlowLayout> notListed(Metrics look) {
 		List<FlowLayout> parts = new ArrayList<>();
+		if (me != null) addTotal(parts, look);
 		addSession(parts, look);
-		LiveColeweight.Counted counted = coleweight.counted();
+		LiveColeweight.Counted counted = me == null ? coleweight.counted() : null;
 		if (counted != null) {
 			parts.add(Parts.part(Parts.section("Counted by Surveyor"),
 					Parts.value(look, "Since " + JournalText.day(counted.from()), "§f" + PlayersText.weight(counted.weight()))));
 		}
 		Row last = board.rows().getLast();
-		parts.add(Parts.part(Parts.section("Place " + Format.number(last.place())), Parts.value(look, "Coleweight", "§f" + PlayersText.weight(last.weight()))));
+		parts.add(me == null
+				? Parts.part(Parts.section("Place " + Format.number(last.place())), Parts.value(look, "Coleweight", "§f" + PlayersText.weight(last.weight())))
+				: Parts.part(Parts.section("Next"), Parts.value(look, PlayersText.place(last.place()), PlayersText.toGo(me, last))));
 		return parts;
 	}
 
 	@Override
 	public List<Help> help() {
-		return List.of(new Help("Coleweight", "all you ever mined"), new Help("Your total", "ninjune.dev plus mined since"),
-				new Help("Your pace", "your last 5 sessions"), new Help("Not on the list", "not high enough, or nobody looked you up yet"));
+		List<Help> help = new ArrayList<>(List.of(new Help("Coleweight", "all you ever mined"), new Help("Your total", LiveColeweight.LOOKUP ? "ninjune.dev or Hypixel, plus mined since" : "ninjune.dev plus mined since"),
+				new Help("Your pace", "your last 5 sessions"), new Help("Not on the list", "not high enough, or nobody looked you up yet")));
+		if (LiveColeweight.LOOKUP) help.add(new Help("Look up", "asks Hypixel through Surveyor's server, which keeps your name and UUID"));
+		return help;
 	}
 
 	@Override
@@ -319,14 +390,14 @@ final class PlayersPage implements Page {
 		reveal = true;
 		List<Row> found = query.isEmpty() ? List.of() : rows();
 		Row first = found.isEmpty() ? null : jump() == null ? found.getFirst() : start();
-		pointed = first == null ? null : first.name();
+		pointed = first != null ? first.name() : LiveColeweight.LOOKUP && PlayersText.isName(query) ? query : null;
 		fill();
 		host.answerChanged();
 	}
 
 	@Override
 	public boolean stale() {
-		return coleweight.board() != source || coleweight.failed() != failed || !PlayersText.same(coleweight.standing(), you);
+		return coleweight.board() != source || coleweight.failed() != failed || coleweight.lookupChanges() != lookupsSeen || !PlayersText.same(coleweight.you(), me);
 	}
 
 	@Override

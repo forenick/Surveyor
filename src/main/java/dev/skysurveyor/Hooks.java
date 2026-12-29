@@ -161,6 +161,7 @@ final class Hooks {
 		// quitting ends the shaft you are in, and the game log and journal have to be open to save it
 		Guard.run("quit", TRACKER::onQuit);
 		Guard.run("cosmetics close", COSMETICS::close);
+		Guard.run("coleweight close", COLEWEIGHT::close);
 		Guard.run("wear close", WEAR::close);
 		Guard.run("recorder stop", () -> RECORDER.stop(true));
 		Guard.run("journal close", LIVE_JOURNAL::close);

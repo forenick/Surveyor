@@ -40,10 +40,17 @@ public record WeightBoard(long at, Map<String, Double> costs, List<Row> rows) {
 
 	// the list with you on the place you have now, everyone below you moves down
 	public WeightBoard with(Standing you) {
-		if (you == null) return this;
+		return you == null ? this : with(you.name(), you.weight());
+	}
+
+	// it stays as long as it was, and who is too low for it doesn't get on
+	WeightBoard with(String name, double weight) {
+		int place = place(name, weight);
+		if (place > rows.size()) return this;
 		List<Row> now = new ArrayList<>(rows);
-		now.removeIf(row -> row.name().equalsIgnoreCase(you.name()));
-		now.add(you.place() - 1, new Row(you.place(), you.name(), you.weight(), at));
+		now.removeIf(row -> row.name().equalsIgnoreCase(name));
+		now.add(place - 1, new Row(place, name, weight, at));
+		if (now.size() > rows.size()) now.removeLast();
 		for (int i = 0; i < now.size(); i++) {
 			Row row = now.get(i);
 			if (row.place() != i + 1) now.set(i, new Row(i + 1, row.name(), row.weight(), row.since()));

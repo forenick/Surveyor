@@ -3,7 +3,10 @@ package dev.skysurveyor.screen;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
+import dev.skysurveyor.coleweight.Lookups;
+import dev.skysurveyor.coleweight.PlayerNumbers;
 import dev.skysurveyor.coleweight.Standing;
 import dev.skysurveyor.coleweight.WeightBoard;
 import dev.skysurveyor.coleweight.WeightBoard.Row;
@@ -12,6 +15,7 @@ import dev.skysurveyor.util.Format;
 
 final class PlayersText {
 	private static final int MARKS_SHOWN = 3;
+	private static final int PARTS_SHOWN = 6;
 
 	private PlayersText() {
 	}
@@ -47,6 +51,42 @@ final class PlayersText {
 
 	static String gained(double weight) {
 		return "§a+" + weight(weight);
+	}
+
+	record Part(String name, double them, Double you) {
+	}
+
+	// their biggest first, what's left is one row. you = null without your own
+	static List<Part> parts(PlayerNumbers them, PlayerNumbers you) {
+		boolean both = you != null && you.weight() != null;
+		List<Part> parts = new ArrayList<>();
+		double left = them.weight();
+		double yours = both ? you.weight() : 0;
+		for (Map.Entry<String, Double> part : them.parts().entrySet().stream()
+				.sorted(Map.Entry.<String, Double>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey())).limit(PARTS_SHOWN).toList()) {
+			double own = both ? you.parts().getOrDefault(part.getKey(), 0.0) : 0;
+			parts.add(new Part(part.getKey().replace("Experience", "XP"), part.getValue(), both ? own : null));
+			left -= part.getValue();
+			yours -= own;
+		}
+		if (left >= 0.5 || yours >= 0.5) parts.add(new Part("Other", Math.max(left, 0), both ? Math.max(yours, 0) : null));
+		return parts;
+	}
+
+	// null when there is nothing to say
+	static String problem(Lookups.State state) {
+		if (state == null) return null;
+		return switch (state) {
+			case NO_PROFILE -> "§7No SkyBlock profile";
+			case NO_LOGIN -> "§cMinecraft account login failed";
+			case TOO_MANY -> "§cToo many, try again in a minute";
+			case FAILED -> "§cServer not reached, try again later";
+			case ASKING, FOUND -> null;
+		};
+	}
+
+	static boolean isName(String text) {
+		return text.matches("\\w{3,16}");
 	}
 
 	static boolean shows(double weight) {

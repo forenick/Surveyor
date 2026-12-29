@@ -71,6 +71,18 @@ class WeightBoardTest {
 		assertNull(first.millisTo(first.next()));
 	}
 
+	private static String names(WeightBoard board) {
+		return String.join(" ", board.rows().stream().map(row -> row.place() + row.name()).toList());
+	}
+
+	@Test
+	void aLookedUpPlayerMoves() {
+		assertEquals("1Ann 2Dee 3Ben 4Cas", names(BOARD.with("Dee", 350)));
+		assertEquals("1Ann 2Eva 3Ben 4Cas", names(BOARD.with("Eva", 350)), "a new one pushes the last off");
+		assertEquals("1Ann 2Ben 3Cas 4Dee", names(BOARD.with("Eva", 50)), "too low for the list");
+		assertEquals("1Ann 2Ben 3Cas 4Dee", names(BOARD.with("Dee", 50)));
+	}
+
 	@Test
 	void youOnTheList() {
 		WeightBoard now = BOARD.with(cas(150, 6.0));

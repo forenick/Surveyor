@@ -1,6 +1,7 @@
 package dev.skysurveyor.gametest;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,6 +12,8 @@ import io.wispforest.owo.ui.component.TextBoxComponent;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.coleweight.LiveColeweight;
+import dev.skysurveyor.coleweight.PlayerNumbers;
 import dev.skysurveyor.coleweight.WeightBoard;
 import dev.skysurveyor.hud.HudLayout;
 
@@ -74,6 +77,7 @@ final class PlayersShots {
 		shot(context, "players-past-end-scale" + scale);
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
+		if (LiveColeweight.LOOKUP) lookups(context, scale);
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withSkills(s.skills().withColeweightList(false))));
 		context.waitTicks(10);
 		shot(context, "players-off-scale" + scale);
@@ -84,6 +88,85 @@ final class PlayersShots {
 		hud(context, scale);
 		setBoard(context, null);
 		context.setScreen(() -> null);
+	}
+
+	private static void lookups(ClientGameTestContext context, int scale) {
+		String you = context.computeOnClient(mc -> mc.getUser().getName());
+		parkCursor(context);
+		clickButton(context, "Top");
+		click(context, first(TextBoxComponent.class), "search");
+		context.getInput().typeChars("Nobody_Knows");
+		context.waitTicks(5);
+		shot(context, "lookup-unlisted-scale" + scale);
+		if (scale > 2) {
+			clickButton(context, "Look up");
+			context.waitTicks(60);
+			shot(context, "lookup-from-list-scale" + scale);
+			clickButton(context, "Details");
+		}
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(5);
+		if (scale == 2) {
+			click(context, first(TextBoxComponent.class), "search");
+			context.getInput().typeChars("toad");
+			context.waitTicks(5);
+			shot(context, "lookup-two-buttons-scale" + scale);
+			// the dev client has no account key, so this one fails
+			clickButton(context, "Look up toad");
+			context.waitTicks(60);
+			shot(context, "lookup-no-login-scale" + scale);
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitTicks(5);
+		}
+		keep(context, player("Quartzel", 37_045.1, 10));
+		clickButton(context, "Top");
+		hoverLabel(context, "Quartzel");
+		shot(context, "lookup-them-only-scale" + scale);
+		keep(context, player(you, 3_402.6, 1));
+		keep(context, new PlayerNumbers("IceVein", System.currentTimeMillis(), null, Map.of(), 812L, null, null, 7L));
+		clickButton(context, "Top");
+		hoverLabel(context, "Quartzel");
+		shot(context, "lookup-them-scale" + scale);
+		if (has(context, button("Details"))) {
+			clickButton(context, "Details");
+			shot(context, "lookup-details-scale" + scale);
+			clickButton(context, "Details");
+		}
+		hoverLabel(context, "IceVein");
+		shot(context, "lookup-hidden-scale" + scale);
+		clickButton(context, "Around you");
+		shot(context, "lookup-you-scale" + scale);
+		setBoard(context, board(null));
+		keep(context, player(you, 912.4, 1));
+		shot(context, "lookup-you-low-scale" + scale);
+		click(context, first(TextBoxComponent.class), "search");
+		context.getInput().typeChars(you);
+		context.waitTicks(5);
+		shot(context, "lookup-you-typed-scale" + scale);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(5);
+	}
+
+	private static PlayerNumbers player(String name, double weight, int times) {
+		Map<String, Double> parts = Map.of("Gemstone", weight * 0.6, "Mining Experience", weight * 0.12, "Glacite", weight * 0.08, "Glacite Powder", weight * 0.06,
+				"Mithril", weight * 0.04, "Umber", weight * 0.03, "Timite", weight * 0.02, "Coal", weight * 0.05);
+		return new PlayerNumbers(name, System.currentTimeMillis(), weight, parts, 2_299L * times, 3_227L * times, 77L * times, 10L);
+	}
+
+	private static void keep(ClientGameTestContext context, PlayerNumbers player) {
+		context.runOnClient(mc -> {
+			try {
+				Field field = LiveColeweight.class.getDeclaredField("lookups");
+				field.setAccessible(true);
+				Object lookups = field.get(Surveyor.COLEWEIGHT);
+				Method keep = lookups.getClass().getDeclaredMethod("keep", PlayerNumbers.class);
+				keep.setAccessible(true);
+				keep.invoke(lookups, player);
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+		});
+		context.waitTicks(10);
 	}
 
 	private static void hud(ClientGameTestContext context, int scale) {
