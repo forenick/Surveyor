@@ -33,6 +33,7 @@ public final class LiveLooks implements HudLook {
 	private final Snowman previewSnowman = new Snowman();
 	private final Frame hudFrame = new Frame();
 	private final Frame previewFrame = new Frame();
+	private final Frame boardFrame = new Frame();
 	private int next;
 	// the header's fill waits here until the lines fill, the look paints both as one box
 	private int[] header;
@@ -112,33 +113,16 @@ public final class LiveLooks implements HudLook {
 	}
 
 	private final class Frame {
-		private String key;
-		private List<El> els = List.of();
-		private final List<Buf> bufs = new ArrayList<>();
+		private final Painted painted = new Painted();
 
 		void paint(GuiGraphicsExtractor graphics, LooksSettings s, List<El> fresh, float[] scales, int only, Snowman man) {
-			long t = Util.getMillis() / FRAME * FRAME;
-			XmasPaint.Opts opts = opts(s, t);
-			StringBuilder k = new StringBuilder().append(opts);
-			for (El e : fresh) {
-				k.append('|').append(e.id).append(e.x).append(',').append(e.y).append(',').append(e.w).append(',').append(e.h).append(',')
-						.append(e.bw).append(',').append(e.bh);
-			}
-			if (!k.toString().equals(key)) {
-				key = k.toString();
-				XmasPaint.plan(fresh);
-				bufs.clear();
-				for (El e : fresh) {
-					Buf b = XmasPaint.paint(e, opts);
-					bufs.add(b);
-					upload(e.id, b);
-				}
-				els = fresh;
-			}
+			boolean changed = painted.update(fresh, opts(s, Util.getMillis() / FRAME * FRAME));
+			List<El> els = painted.els();
 			for (int i = 0; i < els.size(); i++) {
-				if (only >= 0 && i != only) continue;
 				El e = els.get(i);
-				blit(graphics, e.id, bufs.get(i), e.x, e.y, scales == null ? 1 : scales[i]);
+				if (changed) upload(e.id, painted.buf(i));
+				if (only >= 0 && i != only) continue;
+				blit(graphics, e.id, painted.buf(i), e.x, e.y, scales == null ? 1 : scales[i]);
 			}
 			if (man != null) {
 				man.draw(els, s.style(), s.accent().rgb, s.isMoves(), Util.getMillis(), (x, y, argb) -> graphics.fill(x, y, x + 1, y + 1, argb));
@@ -169,12 +153,8 @@ public final class LiveLooks implements HudLook {
 		int bw = Math.max(1, x1 - bx);
 		int bh = Math.max(1, y1 - by + room[3] + 1);
 		El e = new El("board", El.Kind.BOARD, bx, by, bw, bh, bw, bh, y0 - by);
-		XmasPaint.plan(List.of(e));
-		Buf b = XmasPaint.paint(e, opts(s, Util.getMillis() / FRAME * FRAME));
-		upload(e.id, b);
-		blit(graphics, e.id, b, bx, by, 1);
+		boardFrame.paint(graphics, s, List.of(e), null, -1, null);
 		header = null;
-		sweep();
 		return true;
 	}
 

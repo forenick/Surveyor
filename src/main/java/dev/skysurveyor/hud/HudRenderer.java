@@ -78,7 +78,7 @@ public final class HudRenderer {
 				Math.round((measured.height() + rim.height()) * box.scale));
 	}
 
-	public static void draw(GuiGraphicsExtractor graphics, Font font, Box box, Measured measured, Bounds bounds) {
+	static void draw(GuiGraphicsExtractor graphics, Font font, HudTexts texts, Box box, Measured measured, Bounds bounds) {
 		List<HudRow> rows = measured.rows();
 		float hintScale = measured.hintScale();
 		int hintWidth = measured.hintWidth();
@@ -105,9 +105,9 @@ public final class HudRenderer {
 				y += HudRow.RULE_HEIGHT;
 			}
 			if (row.columns()) {
-				drawColumns(graphics, font, row, measured.rightWidths()[i], y, textWidth);
+				drawColumns(graphics, font, texts, row, measured.rightWidths()[i], y, textWidth);
 			} else if (row.text() != null) {
-				drawLine(graphics, font, row.text(), PADDING + (int) alignX(box.align, textWidth, measured.textWidths()[i]), y);
+				drawLine(graphics, font, texts, row.text(), PADDING + (int) alignX(box.align, textWidth, measured.textWidths()[i]), y);
 			}
 			if (row.graph() != null) {
 				drawGraph(graphics, row.graph(), box.align, PADDING, y + (row.text() == null ? 0 : font.lineHeight) + HudGraph.ABOVE, textWidth);
@@ -120,7 +120,7 @@ public final class HudRenderer {
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(x, y + HINT_GAP);
 			graphics.pose().scale(hintScale, hintScale);
-			graphics.text(font, HINT, 0, 0, 0xFFFFFFFF, true);
+			texts.draw(graphics, font, HINT, 0, 0);
 			graphics.pose().popMatrix();
 		}
 		graphics.pose().popMatrix();
@@ -146,9 +146,9 @@ public final class HudRenderer {
 		};
 	}
 
-	private static void drawColumns(GuiGraphicsExtractor graphics, Font font, HudRow row, int rightWidth, int y, int textWidth) {
-		if (row.text() != null) drawLine(graphics, font, row.text(), PADDING + row.indent(), y);
-		if (!row.right().isEmpty()) drawLine(graphics, font, row.right(), PADDING + textWidth - rightWidth, y);
+	private static void drawColumns(GuiGraphicsExtractor graphics, Font font, HudTexts texts, HudRow row, int rightWidth, int y, int textWidth) {
+		if (row.text() != null) drawLine(graphics, font, texts, row.text(), PADDING + row.indent(), y);
+		if (!row.right().isEmpty()) drawLine(graphics, font, texts, row.right(), PADDING + textWidth - rightWidth, y);
 	}
 
 	private static void drawGraph(GuiGraphicsExtractor graphics, HudGraph graph, HudLayout.Align align, int x, int y, int width) {
@@ -205,14 +205,14 @@ public final class HudRenderer {
 		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, FrameRim.BORDER, x, x, w, h, color);
 	}
 
-	private static void drawLine(GuiGraphicsExtractor graphics, Font font, String line, int x, int y) {
+	private static void drawLine(GuiGraphicsExtractor graphics, Font font, HudTexts texts, String line, int x, int y) {
 		if (!line.contains(HudBoxText.HIDE_START)) {
-			graphics.text(font, line, x, y, 0xFFFFFFFF, true);
+			texts.draw(graphics, font, line, x, y);
 			return;
 		}
 		List<String> pieces = HudBoxText.pieces(line);
 		for (int i = 0; i < pieces.size(); i++) {
-			if (i % 2 == 0) graphics.text(font, pieces.get(i), x, y, 0xFFFFFFFF, true);
+			if (i % 2 == 0) texts.draw(graphics, font, pieces.get(i), x, y);
 			x += font.width(pieces.get(i));
 		}
 	}

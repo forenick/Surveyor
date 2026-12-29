@@ -9782,7 +9782,7 @@
    ],
    "swap": true,
    "source": "WIKI",
-   "note": "A 2nd Divan's Drill for the tunnels when yours has Glacial: Lustrous is the better one at low Cold. Valued on the spawn only, as Lustrous against Glacial at the same rarity; the first Cold of a Mineshaft isn't counted."
+   "note": "A 2nd Divan's Drill for the tunnels when yours has Glacial: Lustrous is the better one at low Cold. Valued as Lustrous against Glacial at the same rarity. These stats are the spawn side; the low Cold start of a Mineshaft is worked out in the code (ColdSwap)."
   },
   {
    "id": "glacite_golem_pet",

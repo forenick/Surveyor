@@ -14,6 +14,7 @@ import dev.skysurveyor.settings.LooksSettings.Style;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LooksPaintTest {
@@ -153,5 +154,21 @@ class LooksPaintTest {
 		assertTrue(auto.on(LocalDate.of(2026, 12, 24)));
 		assertTrue(!auto.on(LocalDate.of(2027, 1, 1)));
 		assertTrue(auto.withLook(LooksSettings.Look.ON).on(LocalDate.of(2027, 6, 1)));
+	}
+
+	@Test
+	void paintsAgainOnlyWhenSomethingChanged() {
+		Painted painted = new Painted();
+		XmasPaint.Opts opts = new XmasPaint.Opts(Style.GARLAND, 0xFF5555, 0.85, Snow.LIGHT, 1000);
+		assertTrue(painted.update(List.of(board(90)), opts));
+		Buf first = painted.buf(0);
+		assertFalse(painted.update(List.of(board(90)), opts));
+		assertSame(first, painted.buf(0));
+		assertTrue(painted.update(List.of(board(99)), opts));
+		assertTrue(painted.update(List.of(board(99)), new XmasPaint.Opts(Style.GARLAND, 0xFF5555, 0.85, Snow.LIGHT, 1050)));
+	}
+
+	private static El board(int height) {
+		return new El("board", El.Kind.BOARD, 5, 5, 120, height, 120, height, 10);
 	}
 }
