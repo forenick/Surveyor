@@ -33,13 +33,14 @@ public final class GuideRun {
 	}
 
 	public record Setup(Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, int minedShafts, String spawnGem, Fiesta.State fiesta,
-			long millis, long patchStart, AverageSpawn averageSpawn, LeftOut leftOut, Boolean fractionalTicks) {
+			long millis, long patchStart, AverageSpawn averageSpawn, LeftOut leftOut, Boolean fractionalTicks, Boolean openMetal) {
 		public Setup {
 			// null = a report from before this setting, the calculator always used the middle then
 			if (averageSpawn == null) averageSpawn = AverageSpawn.MIDDLE;
 			if (leftOut == null) leftOut = LeftOut.NONE;
 			// null = a report from before this setting, ticks were always whole then
 			if (fractionalTicks == null) fractionalTicks = false;
+			if (openMetal == null) openMetal = false;
 		}
 	}
 
@@ -52,7 +53,7 @@ public final class GuideRun {
 	public static Result run(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, Setup setup,
 			Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside, PriceRules rules) {
 		Learner.Input input = input(entries, mining, breaks, setup, values, outside, rules);
-		Redraw.Table table = table(input, setup.keyLoot(), rules);
+		Redraw.Table table = table(input, setup.keyLoot(), setup.openMetal(), rules);
 		return new Result(input, table.learned(), table.numbers(), table.guide(),
 				TunnelNumbers.of(input, input.data()).withGemShare(SpawnGems.share(input, table.learned(), input.data())));
 	}
@@ -74,16 +75,16 @@ public final class GuideRun {
 		long until = newest.enteredAt();
 		try {
 			return table(input(entries.stream().filter(entry -> entry != newest).toList(), mining.stream().filter(entry -> entry.at() <= until).toList(),
-					breaks.stream().filter(entry -> entry.from() <= until).toList(), setup, values, outside, rules), setup.keyLoot(), rules);
+					breaks.stream().filter(entry -> entry.from() <= until).toList(), setup, values, outside, rules), setup.keyLoot(), setup.openMetal(), rules);
 		} catch (IllegalStateException e) {
 			return null;
 		}
 	}
 
-	static Redraw.Table table(Learner.Input input, KeyLoot keyLoot, PriceRules rules) {
+	static Redraw.Table table(Learner.Input input, KeyLoot keyLoot, boolean openMetal, PriceRules rules) {
 		YourNumbers learned = Learner.learn(input, input.data());
 		YourNumbers numbers = rules == null ? learned : withKeyLoot(learned, rules, keyLoot);
-		ShaftModel.Guide guide = guide(numbers, rules);
+		ShaftModel.Guide guide = guide(numbers, openMetal, rules);
 		if (guide != null) check(guide, numbers);
 		return new Redraw.Table(learned, numbers, guide);
 	}
@@ -159,7 +160,7 @@ public final class GuideRun {
 		}, total);
 	}
 
-	static ShaftModel.Guide guide(YourNumbers numbers, PriceRules rules) {
+	static ShaftModel.Guide guide(YourNumbers numbers, boolean openMetal, PriceRules rules) {
 		if (rules == null) return null;
 		Map<String, Double> prices = new HashMap<>();
 		for (GameData.Gem gem : GameData.defaults().gems()) {
@@ -172,7 +173,7 @@ public final class GuideRun {
 			Double key = rules.key(CorpseType.key(type.label()));
 			if (key != null) keys.put(type.label(), key);
 		}
-		return ShaftModel.run(numbers, prices, rules.campfireCost(), keys, numbers.data());
+		return ShaftModel.run(numbers, prices, rules.campfireCost(), keys, openMetal, numbers.data());
 	}
 
 	static YourNumbers withKeyLoot(YourNumbers numbers, PriceRules rules, KeyLoot choice) {

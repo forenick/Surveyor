@@ -59,9 +59,9 @@ class UnsureTest {
 		Valuation values = new Valuation(book::get, Settings.DEFAULTS.money(), ids);
 		PriceRules rules = new PriceRules(book::get, Settings.DEFAULTS.money(), ids, TextPatterns.defaults());
 		GuideRun.Setup setup = new GuideRun.Setup(typed, KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, state, entries.getLast().endedAt(), 0,
-				AverageSpawn.AVERAGE, LeftOut.NONE, false);
+				AverageSpawn.AVERAGE, LeftOut.NONE, false, false);
 		GuideRun.Result result = GuideRun.run(entries, mining, breaks, setup, values::value, values::value, rules);
-		return new Run(result, new Redraw(result.input(), setup.keyLoot(), rules));
+		return new Run(result, new Redraw(result.input(), setup.keyLoot(), setup.openMetal(), rules));
 	}
 
 	private static Run saved(Map<String, Double> typed) throws IOException {

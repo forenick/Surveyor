@@ -64,7 +64,7 @@ class ReportTest {
 	private static final Map<String, String> FETCHED = Map.of("Glossy Gemstone", "GLOSSY_GEMSTONE");
 
 	private static GuideRun.Setup lastFive(long millis) {
-		return new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, millis, 0, AverageSpawn.AVERAGE, LeftOut.NONE, false);
+		return new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, millis, 0, AverageSpawn.AVERAGE, LeftOut.NONE, false, false);
 	}
 
 	@Test
@@ -290,6 +290,8 @@ class ReportTest {
 		assertEquals(AverageSpawn.MIDDLE, ReportParts.GSON.fromJson(json, GuideRun.Setup.class).averageSpawn());
 		json.remove("fractionalTicks");
 		assertEquals(false, ReportParts.GSON.fromJson(json, GuideRun.Setup.class).fractionalTicks());
+		json.remove("openMetal");
+		assertEquals(false, ReportParts.GSON.fromJson(json, GuideRun.Setup.class).openMetal());
 	}
 
 	@Test
@@ -302,9 +304,9 @@ class ReportTest {
 		long now = entries.getLast().enteredAt() + 3_600_000;
 		for (GuideRun.Setup setup : List.of(lastFive(now),
 				new GuideRun.Setup(Map.of("spawn", 92.0), KeyLoot.OWN, StatsRange.ALL_TIME, 0, "JADE", Fiesta.State.COLE, now, 0, AverageSpawn.MIDDLE,
-						LeftOut.NONE, false),
+						LeftOut.NONE, false, false),
 				new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.ALL_TIME, 0, null, null, now, 0, AverageSpawn.AVERAGE,
-						LeftOut.NONE.withSession(sessions.get(1).id()).withShaft(sessions.getFirst().entries().getFirst().enteredAt()), true))) {
+						LeftOut.NONE.withSession(sessions.get(1).id()).withShaft(sessions.getFirst().entries().getFirst().enteredAt()), true, true))) {
 			Valuation live = new Valuation(TODAY::get, settings.money(), ItemIds.bundled(FETCHED));
 			PriceRules rules = new PriceRules(TODAY::get, settings.money(), ItemIds.bundled(FETCHED), TextPatterns.defaults());
 			GuideRun.Result shown = GuideRun.run(entries, mining, breaks, setup, live::value, live::value, rules);
@@ -392,7 +394,7 @@ class ReportTest {
 		shown.add("numbers", numbers);
 		for (boolean fractional : List.of(true, false)) {
 			GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, 0, 0, AverageSpawn.AVERAGE, LeftOut.NONE,
-					fractional);
+					fractional, false);
 			String line = ReportReference.lines(shown, setup).getFirst();
 			assertTrue(line.contains(fractional ? "+0%" : "-5%"), line);
 		}

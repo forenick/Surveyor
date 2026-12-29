@@ -1354,8 +1354,8 @@ class LearnerTest {
 		entries.add(EntryBuilder.from(jasper(5_000_000L)).mining(stats().millis(306_000).paused(0).blocks(600).ticks(10.0).blockTicks(10.0).noBoost().exact(10.5).build()).build());
 		LearnerInputBuilder input = input(new SessionSummary(1, entries)).outside(100_000.0).allTime(entries).minedShafts(5);
 		JournalEntry oldest = entries.getFirst();
-		assertFalse(new Redraw(input.build(), CalculatorSettings.KeyLoot.WIKI, null).mined().contains(oldest));
-		assertTrue(new Redraw(input.fractionalTicks().build(), CalculatorSettings.KeyLoot.WIKI, null).mined().contains(oldest));
+		assertFalse(new Redraw(input.build(), CalculatorSettings.KeyLoot.WIKI, false, null).mined().contains(oldest));
+		assertTrue(new Redraw(input.fractionalTicks().build(), CalculatorSettings.KeyLoot.WIKI, false, null).mined().contains(oldest));
 	}
 
 	// ticks and efficiency come from the same shafts, so the pace on a gem you mined can't depend on the setting

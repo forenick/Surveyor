@@ -115,7 +115,7 @@ final class CalculatorTable {
 	private List<Col> columns() {
 		List<Col> out = new ArrayList<>();
 		out.add(new Col(Kind.NAME, 0, new ListTable.Column("name", "Shaft", false, 15, 0), List.of()));
-		out.add(new Col(Kind.FROM, 0, new ListTable.Column("from", brief ? "From" : "Mine from", false, 10, 0), CalculatorTips.FROM_TIP));
+		out.add(new Col(Kind.FROM, 0, new ListTable.Column("from", brief ? "From" : "Mine from", false, 10, 0), CalculatorTips.fromTip(worth)));
 		if (CalculatorTips.sameCampfire(worth) == null) {
 			out.add(new Col(Kind.CAMPFIRE, 0, new ListTable.Column("campfire", "Campfire", false, 10, 0), CalculatorTips.CAMPFIRE_TIP));
 		}
@@ -196,7 +196,7 @@ final class CalculatorTable {
 	}
 
 	private String from(ShaftModel.Row row) {
-		if (row.mineFrom() == null) return "§cSkip";
+		if (row.mineFrom() == null) return GuideText.never(worth, row);
 		return "§f" + (brief && row.mineFrom() > 0 ? String.valueOf(row.mineFrom()) : GuideText.from(row.mineFrom()));
 	}
 

@@ -51,7 +51,7 @@ public record TableChecks(Changed changed, List<Without> rows) {
 		Function<MiningEntry, Double> tunnel = entry -> tunnels.containsKey(entry) ? tunnels.get(entry) : outside.apply(entry);
 		GuideRun.Result run = GuideRun.run(entries, mining, breaks, setup, shafts::get, tunnel, rules);
 		if (!run.table().coloured()) return null;
-		return find(new Redraw(run.input(), setup.keyLoot(), rules), run.table(),
+		return find(new Redraw(run.input(), setup.keyLoot(), setup.openMetal(), rules), run.table(),
 				() -> GuideRun.beforeNewest(entries, mining, breaks, setup, shafts::get, tunnel, rules), () -> false);
 	}
 

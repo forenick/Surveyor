@@ -40,16 +40,22 @@ public record Verdict(State state, double gain) {
 		return guide.row(id.type(), id.variant());
 	}
 
+	// the table has the usual number of metal corpses, a shaft has its own
+	static ShaftModel.Opened opened(ShaftModel.Guide guide, ShaftModel.Row row, List<Corpse> corpses) {
+		List<String> metal = guide.metal().in(corpses);
+		return row.with(lapis(corpses), metal.size(), guide.metal().of(metal));
+	}
+
 	public static Verdict of(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
 		ShaftModel.Row row = row(guide, numbers, id, corpses);
 		if (row == null || row.perFine() == null) return null;
-		ShaftModel.Shaft shaft = row.lapis().get(lapis(corpses));
-		return new Verdict(State.of(shaft.gain(), guide.band(shaft)), shaft.gain());
+		ShaftModel.Opened shaft = opened(guide, row, corpses);
+		return new Verdict(State.of(shaft.gain(), guide.band(shaft.coins())), shaft.gain());
 	}
 
 	public static Double band(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
 		ShaftModel.Row row = row(guide, numbers, id, corpses);
-		return row == null || row.perFine() == null ? null : guide.band(row.lapis().get(lapis(corpses)));
+		return row == null || row.perFine() == null ? null : guide.band(opened(guide, row, corpses).coins());
 	}
 
 	public static String waiting(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
@@ -73,7 +79,7 @@ public record Verdict(State state, double gain) {
 		ShaftModel.Shaft shaft = row.lapis().get(lapis(corpses));
 		double after = Math.max(0, shaft.route() - mining(guide, numbers));
 		double extra = Math.min(ColdModel.campfireSeconds(guide.freeze(), placed + 1), after) - Math.min(ColdModel.campfireSeconds(guide.freeze(), placed), after);
-		return extra * shaft.extraSecond() - guide.campfireCost();
+		return extra * opened(guide, row, corpses).extraSecond() - guide.campfireCost();
 	}
 
 	public static Double key(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, String corpseType, double left) {
