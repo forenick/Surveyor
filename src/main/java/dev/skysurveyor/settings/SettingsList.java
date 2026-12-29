@@ -89,11 +89,14 @@ public final class SettingsList {
 	public static final String BADGES = "badges";
 	public static final String COSMETICS = "cosmetics";
 	public static final String LOOKS = "looks";
+	public static final String PERFORMANCE = "performance";
 	public static final String DEV = "dev";
 	public static final String MAKE_REPORT = "make_report";
 	public static final String OPEN_LOGS = "open_logs";
 	public static final String PER_ITEM = "per_item";
 	public static final String DELETE_DATA = "delete_data";
+	public static final String VIDEO_SETTINGS = "video_settings";
+	public static final String FRAME_TIME = "frame_time";
 
 	public static final String READY_ALERT = "Ability ready alert";
 	public static final String HOLD_BOOST = "Hold your boost";
@@ -449,6 +452,12 @@ public final class SettingsList {
 									(s, v) -> s.withLooks(s.looks().withHud(v)), NO_LOOK),
 							new Toggle("Scoreboard", "The look on the scoreboard sidebar.", "The look on the scoreboard sidebar.", s -> s.looks().isBoard(),
 									(s, v) -> s.withLooks(s.looks().withBoard(v)), NO_LOOK))))),
+			new Category(PERFORMANCE, "Performance", List.of(
+					new Section("Game", List.of(
+							new Action(VIDEO_SETTINGS, "Video settings", "Game settings that cost a lot of fps in the mines.",
+									"Game settings that cost a lot of fps in the mines.", "Open Video Settings"),
+							new Action(FRAME_TIME, "Surveyor's frame time", "What Surveyor adds to each frame.",
+									"What Surveyor adds to each frame.", ""))))),
 			new Category(DEV, "Bug reports", List.of(
 					new Section("Report a bug", List.of(
 							new Action(MAKE_REPORT, "Make a report", "Copies what we need to find a bug.",
@@ -494,7 +503,7 @@ public final class SettingsList {
 
 	public enum Preview {
 		TOAST, BACKGROUND, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN,
-		SERVER, METER
+		SERVER, METER, VIDEO, FRAMES
 	}
 
 	// the log settings stay: back at 7 days, the next start would delete logs the player kept
@@ -575,6 +584,7 @@ public final class SettingsList {
 					+ "left out.";
 			case "Log screens" -> "Never your own inventory.";
 			case "Debug overlay" -> "/sv debug log lists the last events.";
+			case "Surveyor's frame time" -> "The average of your last 5 minutes of play. Time with a menu open is left out.";
 			case "Christmas look" -> "Auto goes by your computer's date.";
 			default -> null;
 		};
@@ -599,6 +609,8 @@ public final class SettingsList {
 			case LEVEL_UP_ALERT -> Preview.LEVEL_UP;
 			case COUNTDOWN_ALERT -> Preview.COUNTDOWN;
 			case METER_ALERT -> Preview.METER;
+			case "Video settings" -> Preview.VIDEO;
+			case "Surveyor's frame time" -> Preview.FRAMES;
 			case "Menu background", "HUD background", "Highlight" -> Preview.BACKGROUND;
 			case "Christmas look", "Style", "Colour", "Falling snow", "Snowman moves", "Opacity", "HUD boxes", "Scoreboard" -> Preview.LOOKS;
 			default -> null;

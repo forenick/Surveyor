@@ -87,6 +87,10 @@ final class SettingControls {
 		box.child(unused);
 		controls();
 		box.child(preview);
+		// its line in the list has a value where the button would be
+		if (setting instanceof Action action && PerformanceParts.value(action) != null && !action.button().isEmpty()) {
+			box.child(Parts.button(action.button(), () -> SettingLinks.run(action, host.screen())).margins(Insets.top(TOP)));
+		}
 		if (!texts.isEmpty()) titleText();
 		refresh();
 	}

@@ -99,6 +99,8 @@ final class SettingsPreviews {
 			case LOOKS -> looks(out, settings.looks(), font, width);
 			case READY -> alert(out, settings.mining().isReadyAlert(),
 					LiveAbility.readyText("Mining Speed Boost", settings.titles()), font, width);
+			case VIDEO -> out.addAll(PerformanceParts.video());
+			case FRAMES -> out.addAll(PerformanceParts.frames());
 			case SERVER -> status(out, Surveyor.COSMETICS::deleteStatus, font, width);
 			case PORTAL -> {
 				if (!settings.portal().isShow()) break;

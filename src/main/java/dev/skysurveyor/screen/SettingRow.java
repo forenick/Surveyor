@@ -51,7 +51,7 @@ final class SettingRow extends PickRow {
 			toggled.run();
 			host.apply(s -> t.set().apply(s, on));
 		}) : null;
-		control = toggle != null ? wholeRow(toggle, look) : setting instanceof Action action ? button(action, host) : null;
+		control = toggle != null ? wholeRow(toggle, look) : setting instanceof Action action && PerformanceParts.value(action) == null ? button(action, host) : null;
 	}
 
 	// a click anywhere in the switch's part of the row is a click on the switch
@@ -90,7 +90,8 @@ final class SettingRow extends PickRow {
 		if (control instanceof ButtonComponent button) button.active(used);
 		boolean changed = !setting.isDefault(settings);
 		Integer colour = colour(settings);
-		String value = SettingText.value(setting, settings);
+		String live = setting instanceof Action action ? PerformanceParts.value(action) : null;
+		String value = live != null ? live : SettingText.value(setting, settings);
 		String now = used + " " + changed + " " + colour + " " + value;
 		if (now.equals(shown)) return;
 		shown = now;
