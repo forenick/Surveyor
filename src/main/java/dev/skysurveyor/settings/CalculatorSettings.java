@@ -19,9 +19,9 @@ import dev.skysurveyor.journal.StatsRange;
 import static dev.skysurveyor.settings.Records.with;
 
 public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, MinedShafts minedShafts, StatsRange range, String spawnGem,
-		List<String> folded, AverageSpawn averageSpawn, LeftOut leftOut, Boolean legacyCells, Boolean fractionalTicks) {
+		List<String> folded, AverageSpawn averageSpawn, LeftOut leftOut, Boolean legacyCells, Boolean fractionalTicks, Boolean openMetal) {
 	public static final CalculatorSettings DEFAULTS = new CalculatorSettings(Map.of(), KeyLoot.WIKI, MinedShafts.NEWEST_5,
-			StatsRange.LAST_5_SESSIONS, null, null, AverageSpawn.AVERAGE, null, null, null);
+			StatsRange.LAST_5_SESSIONS, null, null, AverageSpawn.AVERAGE, null, null, null, null);
 
 	public enum KeyLoot {
 		@SerializedName("wiki")
@@ -82,6 +82,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		if (leftOut != null && leftOut.isEmpty()) leftOut = null;
 		if (!Boolean.TRUE.equals(legacyCells)) legacyCells = null;
 		if (!Boolean.FALSE.equals(fractionalTicks)) fractionalTicks = null;
+		if (!Boolean.TRUE.equals(openMetal)) openMetal = null;
 	}
 
 	public LeftOut leftOutOrNone() {
@@ -120,7 +121,8 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 				pick(json.getAsJsonObject().get("minedShafts"), MinedShafts.class),
 				JournalSettings.range(json.getAsJsonObject().get("range"), DEFAULTS.range), spawnGem, folded(json.getAsJsonObject().get("folded")),
 				pick(json.getAsJsonObject().get("averageSpawn"), AverageSpawn.class), LeftOut.read(json.getAsJsonObject().get("leftOut")),
-				pick(json.getAsJsonObject().get("legacyCells"), Boolean.class), pick(json.getAsJsonObject().get("fractionalTicks"), Boolean.class));
+				pick(json.getAsJsonObject().get("legacyCells"), Boolean.class), pick(json.getAsJsonObject().get("fractionalTicks"), Boolean.class),
+				pick(json.getAsJsonObject().get("openMetal"), Boolean.class));
 	}
 
 	// older versions saved the panel titles, now it's ids that never change
@@ -213,6 +215,14 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 
 	public CalculatorSettings withFractionalTicks(boolean value) {
 		return with(this, "fractionalTicks", value);
+	}
+
+	public boolean opensMetal() {
+		return Boolean.TRUE.equals(openMetal);
+	}
+
+	public CalculatorSettings withOpenMetal(boolean value) {
+		return with(this, "openMetal", value);
 	}
 
 	public CalculatorSettings withAverageSpawn(AverageSpawn value) {

@@ -62,7 +62,7 @@ class MathSheetTest {
 	}
 
 	private static ShaftModel.Guide guide(YourNumbers n) {
-		return ShaftModel.run(n, ShaftModelTest.PRICES, 3_250_000.0, KEYS, DATA);
+		return ShaftModel.run(n, ShaftModelTest.PRICES, 3_250_000.0, KEYS, false, DATA);
 	}
 
 	@Test
@@ -87,7 +87,34 @@ class MathSheetTest {
 	@Test
 	void resultsAreTheGuides() {
 		YourNumbers n = seeded();
-		ShaftModel.Guide g = guide(n);
+		resultsAre(guide(n), n);
+	}
+
+	@Test
+	void resultsAreTheGuidesWithMetalCorpses() {
+		YourNumbers n = seeded();
+		for (double loot : new double[] {0, 3_400_000, 9_000_000}) {
+			YourNumbers rich = n.withNum(NumberId.KEY_LOOT, new Num(loot, Source.SET, null, 0, null));
+			resultsAre(ShaftModel.run(rich, ShaftModelTest.PRICES, 3_250_000.0, KEYS, true, DATA), rich);
+		}
+	}
+
+	@Test
+	void liveGainCountsTheMetalCorpsesInYourShaft() {
+		YourNumbers n = seeded();
+		ShaftModel.Guide g = ShaftModel.run(n, ShaftModelTest.PRICES, 3_250_000.0, KEYS, true, DATA);
+		ShaftId id = new ShaftId("CITR_2", "CITR", "2");
+		List<Corpse> corpses = List.of(new Corpse("Lapis", true), new Corpse("Tungsten", false), new Corpse("Umber", true));
+		MathSheet.Moment moment = new MathSheet.Moment(id, corpses, 60_000, List.of(new ColdStep(2_000, 0)), 0, List.of("Tungsten"), true);
+		MathSheet.Sheet sheet = MathSheet.build(g, g, n, DATA, NAMES, new MathSheet.Pick("CITR", 1, 1), PRICES, moment, 4.0, null, Unsure.NONE, 0);
+		for (String name : List.of("Shaft gain", "1st campfire")) {
+			Sum sum = last(sheet, "live", name);
+			assertEquals(name.equals("Shaft gain") ? Verdict.of(g, n, id, corpses).gain() : Verdict.campfire(g, n, id, corpses, 0), sum.value(), 1e-6);
+			assertEquals(sum.value(), sum.check().applyAsDouble(sum.inputs()), 1e-3);
+		}
+	}
+
+	private static void resultsAre(ShaftModel.Guide g, YourNumbers n) {
 		int sheets = 0;
 		for (ShaftModel.Row row : g.rows()) {
 			List<GameData.Layout> layouts = MathSheet.layouts(g, DATA, row.gem().code());

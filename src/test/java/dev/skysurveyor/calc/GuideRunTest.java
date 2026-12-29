@@ -73,7 +73,7 @@ class GuideRunTest {
 	}
 
 	private static GuideRun.Result run(Map<String, Double> typed, PriceRules rules) {
-		GuideRun.Setup setup = new GuideRun.Setup(typed, KeyLoot.PRISTINE_ONLY, StatsRange.ALL_TIME, 0, null, null, 0, 0, AverageSpawn.AVERAGE, LeftOut.NONE, false);
+		GuideRun.Setup setup = new GuideRun.Setup(typed, KeyLoot.PRISTINE_ONLY, StatsRange.ALL_TIME, 0, null, null, 0, 0, AverageSpawn.AVERAGE, LeftOut.NONE, false, false);
 		return GuideRun.run(List.of(), List.of(), List.of(), setup, e -> null, e -> null, rules);
 	}
 
@@ -103,7 +103,7 @@ class GuideRunTest {
 
 	private static String extras(double keyLoot, Double key, Double campfire) {
 		YourNumbers numbers = PLAYER.withNum(NumberId.KEY_LOOT, new Num(keyLoot, Source.SET, null, 0, null));
-		ShaftModel.Guide guide = ShaftModel.run(numbers, ShaftModelTest.PRICES, campfire, key == null ? Map.of() : Map.of("Umber", key), GameData.defaults());
+		ShaftModel.Guide guide = ShaftModel.run(numbers, ShaftModelTest.PRICES, campfire, key == null ? Map.of() : Map.of("Umber", key), false, GameData.defaults());
 		try {
 			GuideRun.check(guide, numbers);
 			return null;
@@ -132,16 +132,16 @@ class GuideRunTest {
 		ShaftModel.Shaft s = row.lapis().getFirst();
 		for (double bad : new double[] {Double.NaN, Double.POSITIVE_INFINITY}) {
 			assertEquals("campfire gain " + bad, gain(good, row, new ShaftModel.Shaft(s.seconds(), s.fine(), s.gems(), s.other(), s.gain(), bad, s.extraSecond(),
-					s.pristine(), s.away(), s.route())));
+					s.pristine(), s.away(), s.route(), s.metal(), s.keys(), s.pristineSecond())));
 			assertEquals("key gain " + bad, gain(good, row, new ShaftModel.Shaft(s.seconds(), s.fine(), s.gems(), s.other(), s.gain(), s.campfire(), s.extraSecond(),
-					bad, s.away(), s.route())));
+					bad, s.away(), s.route(), s.metal(), s.keys(), s.pristineSecond())));
 		}
 	}
 
 	private static String gain(ShaftModel.Guide g, ShaftModel.Row row, ShaftModel.Shaft shaft) {
 		ShaftModel.Row broken = new ShaftModel.Row(row.gem(), row.ticks(), row.boostTicks(), row.perFine(), List.of(shaft), row.mineFrom(), row.chance());
 		ShaftModel.Guide guide = new ShaftModel.Guide(g.leaving(), g.greenOnly(), g.skipAll(), g.minedShare(), g.closeShare(), g.freeze(), g.campfire(),
-				g.yellowUpTo(), List.of(broken), Map.of(), g.lapisChance(), g.campfireCost(), g.keyLoot(), g.keyCosts(), g.keyBand(), g.away(), g.walk());
+				g.yellowUpTo(), List.of(broken), Map.of(), g.lapisChance(), g.campfireCost(), g.keyLoot(), g.keyCosts(), g.keyBand(), g.away(), g.walk(), g.metal());
 		return assertThrows(IllegalStateException.class, () -> GuideRun.check(guide, PLAYER)).getMessage()
 				.replaceAll("^Calculator gave .* 0 Lapis |, inputs.*", "");
 	}

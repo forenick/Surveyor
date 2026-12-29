@@ -180,7 +180,7 @@ public final class LiveGuide {
 
 	record Inputs(int entries, JournalEntry firstEntry, int mining, MiningEntry firstMining, int breaks, BreakEntry firstBreak,
 			int changes, int views, Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, Fiesta.State fiesta, int minedShafts, String spawnGem,
-			AverageSpawn averageSpawn, int moneyChanges, long breakAfter, LeftOut leftOut, Map<Long, Long> ends, boolean fractionalTicks) {
+			AverageSpawn averageSpawn, int moneyChanges, long breakAfter, LeftOut leftOut, Map<Long, Long> ends, boolean fractionalTicks, boolean openMetal) {
 	}
 
 	record Snapshot(Inputs inputs, long millis, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks,
@@ -204,13 +204,13 @@ public final class LiveGuide {
 		Inputs now = new Inputs(journal.entryCount(), journal.firstEntry(), journal.miningCount(), journal.firstMining(), journal.breakCount(),
 				journal.firstBreak(), money.priceChanges(), journal.views(), settings.typed(), settings.keyLoot(), settings.range(), fiesta.get(),
 				settings.minedShafts().count(), settings.spawnGem(), settings.averageSpawn(), money.changes(),
-				config.get().journal().tracking().breakMillis(), settings.leftOutOrNone(), ends.ends(), settings.countsFractionalTicks());
+				config.get().journal().tracking().breakMillis(), settings.leftOutOrNone(), ends.ends(), settings.countsFractionalTicks(), settings.opensMetal());
 		long millis = System.currentTimeMillis();
 		boolean aged = settings.range() == StatsRange.LAST_7_DAYS && millis - builtAt >= AGE_MILLIS;
 		if (!aged && now.equals(built)) return;
 		Patches.Patch patch = Patches.defaults().newest();
 		GuideRun.Setup setup = new GuideRun.Setup(now.typed(), now.keyLoot(), now.range(), now.minedShafts(), now.spawnGem(), now.fiesta(), millis,
-				patch == null ? 0 : patch.startMillis(), now.averageSpawn(), now.leftOut(), now.fractionalTicks());
+				patch == null ? 0 : patch.startMillis(), now.averageSpawn(), now.leftOut(), now.fractionalTicks(), now.openMetal());
 		Snapshot snapshot = new Snapshot(now, millis, journal.entries(), journal.mining(0), journal.breaks(), money.rules(), setup, ends);
 		pending = true;
 		asked++;
@@ -272,7 +272,7 @@ public final class LiveGuide {
 				GameData.defaults()), measured, progress, FreezeClock.prior(teaching), s.setup(),
 				new Read(s.entries().size(), s.mining().size(), s.breaks().size()), run.tunnel(),
 				GuideRun.made(s.entries(), s.mining(), s.breaks(), in.breakAfter(), s.ends(), in.range(), s.millis(), money.sessionMoney(GuideRun.valuer(value, total))),
-				new Redraw(run.input(), s.setup().keyLoot(), rules), run.table(),
+				new Redraw(run.input(), s.setup().keyLoot(), s.setup().openMetal(), rules), run.table(),
 				() -> GuideRun.beforeNewest(s.entries(), s.mining(), s.breaks(), s.setup(), value, total, rules));
 	}
 

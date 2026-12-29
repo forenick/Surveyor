@@ -60,7 +60,7 @@ class VerdictTest {
 
 	@Test
 	void keyCorpseLosesItsPristineAsTheShaftRunsOut() {
-		ShaftModel.Guide keyed = ShaftModel.run(PLAYER, ShaftModelTest.PRICES, 2_810_000.0, java.util.Map.of("Tungsten", 3_213_703.1),
+		ShaftModel.Guide keyed = ShaftModel.run(PLAYER, ShaftModelTest.PRICES, 2_810_000.0, java.util.Map.of("Tungsten", 3_213_703.1), false,
 				GameData.defaults());
 		List<Corpse> corpses = corpses("Lapis", "Lapis", "Tungsten");
 		double start = 681_990.0 + 2_989_000 - 3_213_703.1;
@@ -79,7 +79,7 @@ class VerdictTest {
 
 	@Test
 	void aSkipHasNoPristineInItsKey() {
-		ShaftModel.Guide keyed = ShaftModel.run(PLAYER, ShaftModelTest.PRICES, 2_810_000.0, java.util.Map.of("Tungsten", 3_213_703.1),
+		ShaftModel.Guide keyed = ShaftModel.run(PLAYER, ShaftModelTest.PRICES, 2_810_000.0, java.util.Map.of("Tungsten", 3_213_703.1), false,
 				GameData.defaults());
 		double loot = 2_989_000 - 3_213_703.1;
 		double pristine = keyed.row("PERI").lapis().getFirst().pristine();
