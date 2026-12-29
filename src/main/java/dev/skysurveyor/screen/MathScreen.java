@@ -35,9 +35,11 @@ import dev.skysurveyor.detection.ShaftId;
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.money.CoinBreakdown;
+import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.MoneySettings;
+import dev.skysurveyor.settings.MoneySettings.GemTier;
 import dev.skysurveyor.util.Guard;
 
 import static dev.skysurveyor.screen.ScreenParts.clickable;
@@ -242,7 +244,11 @@ public final class MathScreen extends OwoScreen {
 
 	private static MathSheet.Prices prices() {
 		MoneySettings settings = Surveyor.MONEY.settings();
-		return new MathSheet.Prices(settings.gemTierUsed() == MoneySettings.GemTier.FINE ? "Fine" : "Flawless", CoinBreakdown.sellName(settings, ShaftValue.Part.MINED));
+		PriceRules rules = Surveyor.MONEY.rules();
+		return new MathSheet.Prices(gem -> {
+			GemTier tier = rules == null ? settings.gemTierUsed() : rules.gemTier(ShaftValue.Part.MINED, gem);
+			return tier == GemTier.FINE ? "Fine" : "Flawless";
+		}, CoinBreakdown.sellName(settings, ShaftValue.Part.MINED));
 	}
 
 	private FlowLayout bar(ShaftModel.Guide guide) {

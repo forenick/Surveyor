@@ -215,7 +215,7 @@ class UnsureTest {
 
 	private static String math(ShaftModel.Guide guide, ShaftModel.Guide verdicts, YourNumbers numbers, int lapis, Unsure unsure) {
 		return MathSheet.build(guide, verdicts, numbers, GameData.defaults(), ShaftNames.defaults(), new MathSheet.Pick("PERI", 0, lapis),
-				new MathSheet.Prices("Fine", "sell offer"), null, null, null, unsure, 0).plain();
+				new MathSheet.Prices(gem -> "Fine", "sell offer"), null, null, null, unsure, 0).plain();
 	}
 
 	private static JournalEntry shaft(int at, long gems, Boolean fiesta, boolean full) {

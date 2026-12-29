@@ -270,7 +270,7 @@ class ConfigFileTest {
 				{
 				  "money": {
 				    "sellPrice": "insta_sell_or_npc",
-				    "gemTier": "flawless",
+				    "gemTier": "best",
 				    "bazaarTax": 1.125,
 				    "oldShafts": "that_day",
 				    "crystals": "perfect_minus_flawless",
@@ -281,7 +281,9 @@ class ConfigFileTest {
 				    "rareDrops": "at_avg",
 				    "vanguardSales": false,
 				    "vanguardMinutes": 3,
-				    "rngMeter": true
+				    "rngMeter": true,
+				    "offersWithin": "day",
+				    "sellPlan": true
 				  },
 				  "journal": {
 				    "byDay": false,
@@ -863,15 +865,17 @@ class ConfigFileTest {
 	}
 
 	@Test
-	void onlyNewInstallsStartOnInstaSellOrNpc(@TempDir Path tmp) throws Exception {
+	void onlyNewInstallsStartOnTheNewSellDefaults(@TempDir Path tmp) throws Exception {
 		new ConfigFile(tmp).reloadIfChanged();
 		assertEquals("insta_sell_or_npc", money(tmp.resolve("config.json")).get("sellPrice").getAsString());
+		assertEquals("best", money(tmp.resolve("config.json")).get("gemTier").getAsString());
 		for (String old : List.of("{}", "{\"journal\": {}}", "{\"money\": {\"gemTier\": \"fine\"}}", "{\"money\": {\"sellPrice\": \"insta_sell\"}}")) {
 			Path folder = Files.createTempDirectory(tmp, "game");
 			Files.writeString(folder.resolve("config.json"), old);
 			ConfigFile config = new ConfigFile(folder);
 			config.reloadIfChanged();
 			assertEquals(MoneySettings.SellPrice.INSTA_SELL, config.get().money().sellPrice(), old);
+			assertEquals(old.contains("fine") ? MoneySettings.GemTier.FINE : MoneySettings.GemTier.FLAWLESS, config.get().money().gemTier(), old);
 		}
 	}
 

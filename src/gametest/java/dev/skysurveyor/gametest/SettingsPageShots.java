@@ -223,10 +223,18 @@ final class SettingsPageShots {
 		context.waitTicks(3);
 		gone(context, label("Toast style"), "Toast settings stayed with the toast off");
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withIronman(true))));
-		open(context, "Sell price");
+		open(context, "Sell to");
 		shot(context, NAME + "unused" + end);
 		must(context, label("Not used while Ironman is on."), "Nothing says why it isn't used");
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withIronman(false))));
+		context.waitTicks(3);
+		click(context, switchOf("Sell offer"), "Sell offer switch");
+		context.waitTicks(3);
+		check(context, s -> s.money().npcOn() && s.money().offerOn(), "The Sell offer switch didn't add offers next to the NPC");
+		shot(context, NAME + "sell-to" + end);
+		click(context, switchOf("Sell offer"), "Sell offer switch");
+		context.waitTicks(3);
+		check(context, s -> s.money().npcOn() && !s.money().offerOn(), "The Sell offer switch didn't turn off");
 		context.waitTicks(3);
 		gone(context, label("Not used while Ironman is on."), "A change from outside isn't on the page");
 	}
@@ -354,7 +362,7 @@ final class SettingsPageShots {
 		open(context, "Per item");
 		shot(context, NAME + "per-item" + end);
 		there(context, "Edit", PerItemScreen.class);
-		must(context, label("Everything at Sell price."), "Per item didn't come back to its setting");
+		must(context, label("Everything follows Sell to."), "Per item didn't come back to its setting");
 		open(context, SettingsList.DEV);
 		clickButton(context, "Make a report");
 		context.waitTicks(10);

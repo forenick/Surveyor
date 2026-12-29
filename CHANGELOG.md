@@ -4,6 +4,16 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.30
+- Sell plan: a button beside the Bazaar, your sacks, NPC shops and gem recipes opens a plan for selling everything in your sacks for the most coins, one step at a time.
+- Each step has a button that opens the right menu, and a green edge on what to click there.
+- Only gems that earn more than you'd mine in the time they take get a row.
+- Sell Sacks Now, Sell Inventory Now and Sell Instantly show what a click would lose.
+- NPC shops: green edge on what to sell there, red on what the Bazaar pays more for. Ironman too.
+- Sell to replaces Sell price: insta-sell, plus NPC and Sell offer where they pay more.
+- Gem tier Best: each gem counts as Fine or Flawless, whichever pays more. The default for new installs.
+- Fixed the icon of Enchanted Gold and other vanilla items.
+
 ### 0.31.0-alpha.28
 No changes in game.
 

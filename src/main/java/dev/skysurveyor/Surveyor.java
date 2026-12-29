@@ -67,6 +67,7 @@ import dev.skysurveyor.report.LiveGear;
 import dev.skysurveyor.report.LiveReport;
 import dev.skysurveyor.review.LiveReviews;
 import dev.skysurveyor.screen.HotmMenuOverlay;
+import dev.skysurveyor.sell.LiveSackBook;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.skills.LiveSkills;
 import dev.skysurveyor.sound.LiveSounds;
@@ -111,6 +112,7 @@ public class Surveyor implements ClientModInitializer {
 			ABILITY::view);
 	static final HotmMenuOverlay HOTM_MENU = new HotmMenuOverlay(HOTM_PLANS);
 	public static final MenuCommands MENU_COMMANDS = new MenuCommands(EFFECTS::onSkyblock);
+	public static final LiveSackBook SACKS = new LiveSackBook(EFFECTS::onSkyblock);
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing, ABILITY::view,
 			ABILITY::widgetMissing, DEPLOYABLES::view, GUIDE, SKILLS, PORTAL::ownLeft, ENTRY_COOLDOWN::left, SHAFT_EVENTS::current,
 			Surveyor::fiestaState, PROGRESSION, PROGRESSION_ROWS, Surveyor::meterView, VERSION);

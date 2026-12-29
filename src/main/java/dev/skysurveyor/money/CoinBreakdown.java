@@ -20,7 +20,6 @@ import dev.skysurveyor.money.MoneyStats.ItemCoins;
 import dev.skysurveyor.money.MoneyStats.TypeCoins;
 import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.settings.MoneySettings;
-import dev.skysurveyor.settings.MoneySettings.GemTier;
 import dev.skysurveyor.util.Format;
 
 public final class CoinBreakdown {
@@ -114,7 +113,11 @@ public final class CoinBreakdown {
 	}
 
 	public static String gemTierName(MoneySettings settings) {
-		return settings.gemTier() == GemTier.FINE ? "Fine" : "Flawless";
+		return switch (settings.gemTier()) {
+			case FINE -> "Fine";
+			case FLAWLESS -> "Flawless";
+			case BEST -> "Fine or Flawless";
+		};
 	}
 
 	public static String sellName(MoneySettings settings) {
@@ -132,6 +135,7 @@ public final class CoinBreakdown {
 			case SELL_OFFER -> "sell offer";
 			case BEST -> "insta-sell or NPC";
 			case NPC -> "NPC";
+			case NPC_AND_OFFER -> "insta-sell, NPC or sell offer";
 		};
 	}
 

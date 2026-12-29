@@ -33,8 +33,7 @@ public final class Owned {
 		}
 	}
 
-	// partly = not every page was read, a better one may be on the rest
-	// top = the highest rung of a pet owned at any level, have can be a lower one worth more. -1 = same as have
+	// partly = a page wasn't read, a better one may be there. top = a pet's highest rung owned, -1 = same as have
 	// otherGems = a gem in a Relic of Power whose nine gems without mining stats are all Perfect
 	public record Answer(State state, Have have, boolean recombed, String from, long at, boolean partly, int top, boolean otherGems) {
 		public static final Answer NOT_SEEN = new Answer(State.NOT_SEEN, Have.NONE, false, null, -1);

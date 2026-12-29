@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.DoubleFunction;
 import java.util.function.ToDoubleFunction;
+import java.util.function.UnaryOperator;
 
 import dev.skysurveyor.calc.YourNumbers.Num;
 import dev.skysurveyor.calc.YourNumbers.Source;
@@ -63,7 +64,7 @@ public final class MathSheet {
 	public record Pick(String code, int layout, int lapis) {
 	}
 
-	public record Prices(String tier, String sell) {
+	public record Prices(UnaryOperator<String> tier, String sell) {
 	}
 
 	public record Moment(ShaftId id, List<Corpse> corpses, long insideMillis, List<ColdStep> steps, int placed, List<String> keys, boolean mining) {
@@ -543,8 +544,7 @@ public final class MathSheet {
 				Part.of(one(s.fine())), s.fine(), x -> x[0] * x[1] * (1 + (x[3] - 1) * x[2]) / (x[3] * x[3]), c.blocks(), c.gpb(), c.flawed(), perTier));
 		double perFine = c.row().perFine();
 		String gemName = c.row().gem().name();
-		boolean flawless = prices.tier().equals("Flawless");
-		if (flawless) {
+		if (prices.tier().apply(gemName).equals("Flawless")) {
 			lines.add(Sum.of(Part.of("Price"), "Flawless " + prices.sell() + " ÷ " + Math.round(perTier),
 					List.of(price(coins(perFine * perTier), "Flawless " + gemName + " Gemstone"), Part.of(" ÷ " + Math.round(perTier))),
 					Part.of(coins(perFine) + " a Fine"), perFine, x -> x[0] / x[1], perFine * perTier, perTier));
