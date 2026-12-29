@@ -227,14 +227,15 @@ public final class SellPlan {
 		double baseline = 0;
 		double inInventory = 0;
 		for (int t = 0; t < counts.length; t++) {
+			if (sacks[t] + inventory[t] == 0) continue;
+			Double coins = tierBaseline(gem, t, sacks[t], lines.get(ladder.name(t, gem)), fresh, market, tax, ways.bazaar());
+			Double after = inventoryBaseline(gem, t, sacks[t], inventory[t], market, tax, ways.bazaar());
+			// no price for this tier, the others can still be sold
+			if (coins == null || after == null) continue;
 			counts[t] = sacks[t] + inventory[t];
-			if (counts[t] == 0) continue;
 			if (low < 0) low = t;
 			high = t;
 			held.put(ladder.name(t, gem), counts[t]);
-			Double coins = tierBaseline(gem, t, sacks[t], lines.get(ladder.name(t, gem)), fresh, market, tax, ways.bazaar());
-			Double after = inventoryBaseline(gem, t, sacks[t], inventory[t], market, tax, ways.bazaar());
-			if (coins == null || after == null) return null;
 			baseline += coins + after;
 			inInventory += after;
 		}
