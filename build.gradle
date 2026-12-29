@@ -83,6 +83,9 @@ tasks.withType(JavaCompile).configureEach {
 	it.options.release = 25
 }
 
+// names of local variables are only for a debugger and take 0.4 MB of the jar, crash reports need the lines
+compileJava.options.debugOptions.debugLevel = 'source,lines'
+
 java {
 	withSourcesJar()
 	sourceCompatibility = JavaVersion.VERSION_25
