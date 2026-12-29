@@ -40,6 +40,7 @@ import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.screen.MenuGuideOverlay;
 import dev.skysurveyor.screen.ScreenLook;
 import dev.skysurveyor.util.DataFolder;
+import dev.skysurveyor.util.FrameTimes;
 import dev.skysurveyor.util.Guard;
 
 import static dev.skysurveyor.Surveyor.*;
@@ -52,7 +53,7 @@ final class Hooks {
 
 	static void register() {
 		WEAR.register();
-		ClientTickEvents.END_CLIENT_TICK.register(Hooks::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(client -> FRAMES.time(FrameTimes.Part.TICKS, () -> tick(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(Hooks::started);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> stopping());
 		events();
@@ -63,7 +64,11 @@ final class Hooks {
 		settings();
 		errors();
 		slots();
-		LevelRenderEvents.BEFORE_GIZMOS.register(context -> gizmos());
+		LevelRenderEvents.BEFORE_GIZMOS.register(context -> {
+			Minecraft client = Minecraft.getInstance();
+			FRAMES.frame(System.nanoTime(), client.gui.screen() == null && client.gui.overlay() == null);
+			FRAMES.time(FrameTimes.Part.WAYPOINTS, Hooks::gizmos);
+		});
 		hudElements();
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> screenInit(screen));
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> attackBlock(player, level, hand, pos));
@@ -281,7 +286,7 @@ final class Hooks {
 	// the later one lands next to the vanilla element: debug draws over the HUD, the entry title over alerts
 	private static void hudElements() {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
-				(graphics, delta) -> Guard.run("hud render", () -> HUD.render(graphics, delta)));
+				(graphics, delta) -> FRAMES.time(FrameTimes.Part.HUD, () -> Guard.run("hud render", () -> HUD.render(graphics, delta))));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "entry_title"),
 				(graphics, delta) -> Guard.run("entry title render", () -> ENTRY_TITLE.render(graphics, HUD.layout().entryTitle)));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "pity_stall"),

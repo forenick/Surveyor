@@ -12,6 +12,7 @@
 		"ClientPacketListenerMixin",
 		"EntityRenderDispatcherMixin",
 		"EntryClickMixin",
+		"GuiGraphicsExtractorAccessor",
 		"HudSidebarMixin",
 		"LevelExtractorMixin",
 		"MultiPlayerGameModeMixin",

@@ -170,7 +170,7 @@ final class EditorCanvas {
 			for (HudLook.Drawn d : looked) {
 				if (d.box() == box) Guard.run("hud look", () -> HudRenderer.look().paint(graphics, looked, d, false));
 			}
-			HudRenderer.draw(graphics, font(), box, measured(box), bounds);
+			HudRenderer.draw(graphics, font(), HudTexts.PLAIN, box, measured(box), bounds);
 			if (!hud.visible(box)) {
 				graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), HIDDEN_SHADE);
 			}

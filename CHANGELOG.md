@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.21
+- The Christmas look on the sidebar costs a lot less FPS.
+- HUD boxes cost less FPS.
+- Bug reports show your FPS and how long Surveyor takes per frame.
+
 ### 0.31.0-alpha.11
 - Anonymized game logs also hide names without a rank in guild, party and friend lists.
 
