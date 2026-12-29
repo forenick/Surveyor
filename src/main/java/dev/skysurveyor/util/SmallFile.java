@@ -55,11 +55,14 @@ public final class SmallFile {
 		return read;
 	}
 
-	public static void write(Path file, String text) {
+	// false = not saved
+	public static boolean write(Path file, String text) {
 		try {
 			SafeWrite.write(file, text);
+			return true;
 		} catch (IOException e) {
 			LOGGER.warn("Could not save {}: {}", file, e.toString());
+			return false;
 		}
 	}
 }

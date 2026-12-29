@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 
 import dev.skysurveyor.progression.HotmTree.Kind;
@@ -25,6 +26,10 @@ public final class HotmPlan {
 	public record Changes(List<Step> order, List<Step> takenOut, Map<String, Long> needs, Map<String, Long> have) {
 		public boolean reset() {
 			return !takenOut.isEmpty();
+		}
+
+		boolean paid() {
+			return needs.entrySet().stream().allMatch(e -> have.getOrDefault(e.getKey(), 0L) >= e.getValue());
 		}
 
 		public boolean done() {
@@ -164,9 +169,13 @@ public final class HotmPlan {
 
 	// started = the perk levelled last, it goes on to its planned level even when another one gets better
 	public Step next(Changes changes, String started) {
+		return next(changes, started, perk -> true);
+	}
+
+	Step next(Changes changes, String started, Predicate<Perk> from) {
 		Step best = null;
 		for (Step s : changes.order()) {
-			if (!canBuy(s)) continue;
+			if (!canBuy(s) || !from.test(s.perk())) continue;
 			if (s.unlock() || s.perk().name().equals(started)) return s;
 			if (best == null) best = s;
 		}

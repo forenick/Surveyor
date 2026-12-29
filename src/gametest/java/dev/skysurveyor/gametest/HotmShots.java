@@ -48,7 +48,7 @@ final class HotmShots {
 		open(context);
 		check(plan(context, p -> p.tree().equals("crystaline")), "The planner opened on another tree");
 		shot(context, NAME + "yours" + end);
-		if (has(context, button("Show in menu"))) throw new AssertionError("Your own tree can be shown in the menu");
+		if (has(context, button("Open HOTM"))) throw new AssertionError("Nothing is planned, but there is something to buy");
 		clicks(context, end);
 		planned(context, end);
 		inMenu(context, end);
@@ -158,14 +158,7 @@ final class HotmShots {
 	}
 
 	private static void inMenu(ClientGameTestContext context, String end) {
-		check(plan(context, LiveHotmPlans::shows), "A new plan isn't shown in the menu");
-		clickButton(context, "Show in menu");
-		check(!plan(context, LiveHotmPlans::shows), "Show in menu didn't turn off");
-		shot(context, NAME + "menu-off" + end);
-		check(!outlined(context), "The menu shows a plan that is turned off");
-		open(context);
-		clickButton(context, "Show in menu");
-		check(plan(context, LiveHotmPlans::shows), "Show in menu didn't turn on");
+		check(!context.computeOnClient(mc -> find(root(mc), "Open HOTM").active()), "The menu can be opened without SkyBlock");
 		check(outlined(context), "The menu shows nothing");
 		open(context);
 	}

@@ -141,14 +141,14 @@ class HotmPlanTest {
 
 	@Test
 	void reachedPlanKeepsPerksItDoesNotKnow() {
-		HotmPlans plans = HotmPlans.fromJson("{\"version\":1,\"plans\":{\"mine\":{\"show\":true,\"levels\":{\"Old Perk\":7,\"Mining Speed\":10,"
+		HotmPlans plans = HotmPlans.fromJson("{\"version\":1,\"plans\":{\"mine\":{\"levels\":{\"Old Perk\":7,\"Mining Speed\":10,"
 				+ "\"Mining Fortune\":1,\"Efficient Miner\":1}}}}");
 		assertTrue(plans.follow(TREE, "mine", null, now(START, 0, 0)));
 		assertNull(plans.get("mine"));
 		assertTrue(plans.json().contains("\"Old Perk\": 7"));
 		assertFalse(plans.follow(TREE, "mine", null, now(START, 0, 0)));
-		plans.put("mine", true, plan(now(START, 0, 0)).up(perk("Mining Speed"), 1));
-		assertEquals(7, plans.get("mine").levels().get("Old Perk"));
+		plans.put("mine", plan(now(START, 0, 0)).up(perk("Mining Speed"), 1));
+		assertEquals(7, plans.get("mine").get("Old Perk"));
 	}
 
 	@Test
@@ -166,12 +166,11 @@ class HotmPlanTest {
 	@Test
 	void plansFile(@TempDir Path dir) throws IOException {
 		HotmNow now = now(START, 2, 0);
-		HotmPlans plans = HotmPlans.fromJson("{\"version\":1,\"plans\":{\"mine\":{\"show\":true,\"levels\":{\"Old Perk\":7,\"Mining Speed\":999}}}}");
-		HotmPlan loaded = HotmPlan.of(TREE, now, plans.get("mine").levels());
+		HotmPlans plans = HotmPlans.fromJson("{\"version\":1,\"plans\":{\"mine\":{\"show\":false,\"levels\":{\"Old Perk\":7,\"Mining Speed\":999}}}}");
+		HotmPlan loaded = HotmPlan.of(TREE, now, plans.get("mine"));
 		assertEquals(Map.of("Mining Speed", 50, "Core of the Mountain", 3), loaded.levels());
-		plans.put("mine", false, loaded.down(perk("Mining Speed"), 10));
-		assertEquals(Map.of("Mining Speed", 40, "Core of the Mountain", 3, "Old Perk", 7), plans.get("mine").levels());
-		assertFalse(plans.get("mine").show());
+		plans.put("mine", loaded.down(perk("Mining Speed"), 10));
+		assertEquals(Map.of("Mining Speed", 40, "Core of the Mountain", 3, "Old Perk", 7), plans.get("mine"));
 		Path file = dir.resolve("hotm-plans.json");
 		SmallFile.write(file, plans.json());
 		HotmPlans back = SmallFile.read(file, HotmPlans::fromJson, HotmPlans::json, new HotmPlans(), "HOTM plans");
@@ -214,14 +213,13 @@ class HotmPlanTest {
 	void planFollowsWhatWasBoughtInTheGame() {
 		HotmNow before = now(START, 2, 0);
 		HotmPlans plans = new HotmPlans();
-		plans.put("a", false, plan(before).up(perk("Mining Fortune"), 4).down(perk("Mining Speed"), 5));
+		plans.put("a", plan(before).up(perk("Mining Fortune"), 4).down(perk("Mining Speed"), 5));
 		Map<String, Integer> bought = new LinkedHashMap<>(START);
 		bought.put("Efficient Miner", 7);
 		bought.put("Mining Fortune", 3);
 		bought.put("Mining Speed", 12);
 		assertTrue(plans.follow(TREE, "a", before, now(bought, 2, 0)));
-		assertEquals(Map.of("Mining Speed", 5, "Mining Fortune", 5, "Efficient Miner", 7, "Core of the Mountain", 3), plans.get("a").levels());
-		assertFalse(plans.get("a").show());
+		assertEquals(Map.of("Mining Speed", 5, "Mining Fortune", 5, "Efficient Miner", 7, "Core of the Mountain", 3), plans.get("a"));
 		assertFalse(plans.follow(TREE, "a", null, before));
 		assertFalse(plans.follow(TREE, "b", before, before));
 	}
@@ -231,7 +229,7 @@ class HotmPlanTest {
 		HotmNow before = now(START, 2, 0);
 		HotmPlan plan = plan(before).up(perk("Mining Fortune"), 4);
 		HotmPlans plans = new HotmPlans();
-		plans.put("a", true, plan);
+		plans.put("a", plan);
 		assertTrue(plans.follow(TREE, "a", before, now(plan.levels(), 2, 0)));
 		assertNull(plans.get("a"));
 	}

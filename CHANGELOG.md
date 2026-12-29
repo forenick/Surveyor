@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.31
+- HOTM page: plan your Heart of the Mountain, see the powder it still needs and what it adds an hour ([#4](https://github.com/forenick/Surveyor/pull/4), suggested by @NotWilcode).
+- `Best tree` fills in the best shaft or spawning tree for your tokens and powder.
+- The next perk of your plan gets an outline in the Heart of the Mountain menu.
+- Save HOTM trees by name and share them with a short code.
+
 ### 0.31.0-alpha.30
 - Sell plan: a button beside the Bazaar, your sacks, NPC shops and gem recipes opens a plan for selling everything in your sacks for the most coins, one step at a time.
 - Each step has a button that opens the right menu, and a green edge on what to click there.

@@ -69,6 +69,19 @@ class HotmMenuTest {
 	}
 
 	@Test
+	void whatIsOnScreenGoesBeforeAScroll() {
+		HotmNow now = plan("Crystalline", 40).now();
+		Map<String, Integer> levels = new LinkedHashMap<>(now.levels());
+		levels.put("Mining Speed", 49);
+		for (long mithril : new long[] {1L << 40, 0}) {
+			HotmNow both = new HotmNow(levels, Map.of("token", 0L, "mithril", mithril, "glacite", 1L << 40, "gemstone", 1L << 40), TREE.spent(levels), true, REAL.off(), 10);
+			HotmPlan plan = HotmPlan.of(TREE, both, REAL.levels());
+			assertEquals("Crystalline", shown(plan, MenuScanTest.top()).name());
+			assertEquals(mithril > 0 ? "Mining Speed" : "Scroll Up", shown(plan, bottom()).name());
+		}
+	}
+
+	@Test
 	void unlockShowsItsToken() {
 		assertEquals(List.of("§eCrystalline", "§f1 §7token"), shown(plan("Crystalline", 0), MenuScanTest.top()).lines());
 	}
