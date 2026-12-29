@@ -995,7 +995,7 @@ public final class ProgressionList {
 
 	private static Row row(Pick p, Input in, Buys now) {
 		Upgrade u = p.e().u();
-		Valued v = Valued.of(now.player(), p.step(), p.price());
+		Valued v = ColdSwap.valued(u, now.player(), p.step(), p.price());
 		Tier tier = u.tiers().get(p.tier());
 		String icon = icon(u, p.tier());
 		Function<String, Have> mine = id -> now.shaft(in, id);

@@ -1,7 +1,9 @@
 package dev.skysurveyor.progression;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 // a 2nd Lustrous drill is also the better one early in a shaft, until Cold makes Glacial win. not in the data:
@@ -37,6 +39,20 @@ final class ColdSwap {
 		double speed = tunnel(step, SPEED);
 		double fromSpeed = speed == 0 ? 0 : player.gain(Map.of(Upgrades.SHAFT + SPEED, speed)) / point;
 		return (tunnel(step, FORTUNE) + fromSpeed) / -perCold;
+	}
+
+	// the shaft side only has the share it's used for, the row shows the drill's full points
+	static Valued valued(Upgrades.Upgrade u, Valued.Player player, Map<String, Double> step, Double price) {
+		Valued v = Valued.of(player, step, price);
+		if (!u.on().second() || tunnel(step, PER_COLD) >= 0) return v;
+		List<Valued.StatPart> parts = new ArrayList<>();
+		for (Valued.StatPart p : v.parts()) {
+			double full = tunnel(step, p.stat());
+			Double each = p.pointPrice();
+			if (each != null && full != 0) each *= Math.abs(p.points() / full);
+			parts.add(full == 0 ? p : new Valued.StatPart(p.stat(), full, p.gain(), each));
+		}
+		return new Valued(v.gain(), v.price(), v.perMillion(), v.payback(), v.step(), List.copyOf(parts), v.derived());
 	}
 
 	private static double tunnel(Map<String, Double> step, String stat) {

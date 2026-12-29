@@ -120,8 +120,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 			});
 			double part = names.size() == 1 ? gain : gainOf.applyAsDouble(alone);
 			StatMap.Sides sides = StatMap.split(alone);
-			// a 2nd drill counts for part of a shaft, so its full points are on the tunnel side
-			double points = Math.abs(sides.shaft(name)) >= Math.abs(sides.tunnel(name)) ? sides.shaft(name) : sides.tunnel(name);
+			double points = sides.shaft(name) != 0 ? sides.shaft(name) : sides.tunnel(name);
 			raw.add(new double[] {points, part});
 			if (part > 0) positive += part;
 		}

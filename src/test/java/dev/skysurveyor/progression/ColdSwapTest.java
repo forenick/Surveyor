@@ -5,6 +5,9 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.calc.YourNumbers;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -40,8 +43,43 @@ class ColdSwapTest {
 
 	@Test
 	void theRowKeepsTheDrillsOwnPoints() {
-		Valued v = Valued.of(PLAYER, ColdSwap.withShaft(LUSTROUS, PLAYER), null);
-		for (Valued.StatPart p : v.parts()) assertEquals(LUSTROUS.get("tunnel:" + p.stat()), p.points(), p.stat());
+		Map<String, Double> step = ColdSwap.withShaft(LUSTROUS, PLAYER);
+		Valued v = ColdSwap.valued(Upgrades.defaults().get("lustrous_drill"), PLAYER, step, 1e9);
+		assertEquals(3, v.parts().size());
+		double spent = 0;
+		for (Valued.StatPart p : v.parts()) {
+			assertEquals(LUSTROUS.get("tunnel:" + p.stat()), p.points(), p.stat());
+			if (p.pointPrice() != null) spent += p.pointPrice() * p.points();
+		}
+		assertEquals(1e9, spent, 1);
+		Valued noPrice = ColdSwap.valued(Upgrades.defaults().get("lustrous_drill"), PLAYER, step, null);
+		for (Valued.StatPart p : noPrice.parts()) assertNull(p.pointPrice(), p.stat());
+	}
+
+	@Test
+	void otherRowsShowTheShaftSideFirst() {
+		Map<String, Double> slowerInShafts = Map.of("shaft:mining_speed", -15.0, "tunnel:mining_speed", 60.0);
+		assertEquals(-15.0, Valued.of(PLAYER, slowerInShafts, null).parts().getFirst().points());
+	}
+
+	@Test
+	void aLongSetupStartsAtItsOwnCold() {
+		YourNumbers n = PLAYER.numbers().withNum(NumberId.FREEZE, num(687.5)).withNum(NumberId.SETUP, num(270));
+		StatMap.Context c = StatMap.Context.START.withTunnel(35.0, 5, null, null, null, null, null);
+		double[] colds = StatMap.shaftColds(n, c);
+		assertEquals(30, colds[0], 0.2);
+		assertEquals(35, Arrays.stream(colds).average().orElseThrow(), 1e-9);
+	}
+
+	@Test
+	void aTrackedAverageUnderTheStartStaysThere() {
+		YourNumbers n = PLAYER.numbers().withNum(NumberId.FREEZE, num(687.5)).withNum(NumberId.SETUP, num(270));
+		double[] colds = StatMap.shaftColds(n, StatMap.Context.START.withTunnel(20.0, 5, null, null, null, null, null));
+		for (double cold : colds) assertEquals(20, cold, 1e-9);
+	}
+
+	private static YourNumbers.Num num(double value) {
+		return new YourNumbers.Num(value, YourNumbers.Source.START, null, 0, null);
 	}
 
 	@Test

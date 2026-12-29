@@ -241,12 +241,16 @@ public final class StatMap {
 		return out;
 	}
 
-	// stretched to the tracked average, which leaving early lowers and a campfire raises
+	// stretched to the tracked average, which leaving early lowers and a campfire raises. the Cold you start
+	// mining at stays, or a long setup would hand out blocks at a Cold you never mined at
 	static double[] shaftColds(YourNumbers n, Context c) {
 		double[] out = colds(n);
 		if (c.coldShaft() == null) return out;
-		double stretch = c.coldShaft() / meanCold(n);
-		for (int i = 0; i < out.length; i++) out[i] *= stretch;
+		double mean = meanCold(n);
+		double start = Math.min(out[0], c.coldShaft());
+		double stretch = mean > out[0] ? (c.coldShaft() - start) / (mean - out[0]) : 0;
+		double first = out[0];
+		for (int i = 0; i < out.length; i++) out[i] = start + (out[i] - first) * stretch;
 		return out;
 	}
 
