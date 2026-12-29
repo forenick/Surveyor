@@ -39,6 +39,10 @@ public final class SackBook {
 		boolean exact() {
 			return source != Source.SELL_SACKS;
 		}
+
+		Count plus(long delta) {
+			return new Count(Math.max(0, count + delta), atLeast, source, at);
+		}
 	}
 
 	private record Pending(String item, long delta, long at) {
@@ -141,7 +145,7 @@ public final class SackBook {
 		// a screen read inside the message's window already has this change, it would count twice
 		if (known == null) unseen.merge(key, left, Long::sum);
 		if (known == null || known.at() >= since || left == 0) return;
-		sacks.put(key, new Count(Math.max(0, known.count() + left), known.atLeast(), known.source(), known.at()));
+		sacks.put(key, known.plus(left));
 		changes++;
 	}
 
@@ -165,12 +169,12 @@ public final class SackBook {
 		Count from = sacks.get(craft.from());
 		if (from == null) return;
 		long used = craft.count() * craft.per();
-		sacks.put(craft.from(), new Count(Math.max(0, from.count() - used), from.atLeast(), from.source(), from.at()));
+		sacks.put(craft.from(), from.plus(-used));
 		pending.add(new Pending(craft.from(), -used, now));
 		Count into = sacks.get(craft.item());
 		if (craft.toInventory()) inventory = plus(inventory, craft.item(), craft.count());
 		else if (into != null) {
-			sacks.put(craft.item(), new Count(into.count() + craft.count(), into.atLeast(), into.source(), into.at()));
+			sacks.put(craft.item(), into.plus(craft.count()));
 			pending.add(new Pending(craft.item(), craft.count(), now));
 		}
 		changes++;
@@ -206,7 +210,7 @@ public final class SackBook {
 		// a screen read after the sale already has it
 		if (sack == null || sack.at() > sale.at()) return;
 		SackText.SellLine line = lineOf(item, sale.count());
-		sacks.put(item, new Count(Math.max(0, sack.count() - sale.count()), sack.atLeast(), sack.source(), sack.at()));
+		sacks.put(item, sack.plus(-sale.count()));
 		pending.add(new Pending(item, -sale.count(), sale.at()));
 		if (soldFrom == null) {
 			soldFrom = sellSacks;
@@ -313,7 +317,7 @@ public final class SackBook {
 	private Map<String, Count> withUnseen(Map<String, Count> saved) {
 		Map<String, Count> out = new HashMap<>(saved);
 		unseen.forEach((item, delta) -> out.computeIfPresent(item,
-				(i, was) -> new Count(Math.max(0, was.count() + delta), was.atLeast(), was.source(), was.at())));
+				(i, was) -> was.plus(delta)));
 		unseen.clear();
 		return out;
 	}
@@ -431,8 +435,7 @@ public final class SackBook {
 	}
 
 	public long held(String item) {
-		Count sack = sacks.get(item);
-		return (sack == null ? 0 : sack.count()) + inventory(item);
+		return held().getOrDefault(item, 0L);
 	}
 
 	public Boolean ignored(String item) {

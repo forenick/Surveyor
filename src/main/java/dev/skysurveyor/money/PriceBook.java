@@ -79,8 +79,8 @@ public final class PriceBook {
 		return withBazaar(prices, orders, Map.of(), at);
 	}
 
-	public PriceBook withBazaar(Map<String, ItemPrice> prices, Map<String, OrderBook> orders, Map<String, Double> insta, long at) {
-		return new PriceBook(Map.copyOf(prices), Map.copyOf(orders), Map.copyOf(insta), at, bins, binsAt, npc);
+	public PriceBook withBazaar(Map<String, ItemPrice> prices, Map<String, OrderBook> orders, Map<String, Double> weekly, long at) {
+		return new PriceBook(Map.copyOf(prices), Map.copyOf(orders), Map.copyOf(weekly), at, bins, binsAt, npc);
 	}
 
 	public PriceBook withBins(Map<String, Double> prices, long at) {

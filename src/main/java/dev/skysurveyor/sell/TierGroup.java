@@ -9,7 +9,7 @@ import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.money.ItemRules;
 
-// what the plan crafts up before it sells it. another sack with tiers is one more entry in ALL
+// what the plan crafts up before it sells it, another sack also needs its patterns and a recipe id in SellGo
 // Supercraft puts the top tier in the inventory, the ones under it stay in the sacks
 public record TierGroup(Ladder ladder, int top, String pattern, String material, String idEnd, UnaryOperator<String> rule) {
 	public static final TierGroup GEMS = new TierGroup(Ladder.gem(), 3, "gem.any_tier", "gem", "_GEM", ItemRules::gem);

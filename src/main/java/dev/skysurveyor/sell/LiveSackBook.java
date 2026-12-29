@@ -10,6 +10,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -111,11 +112,15 @@ public final class LiveSackBook {
 		if (tick % INVENTORY_TICKS == 0) inventory(client, now);
 	}
 
+	// null = no chest, or the player's own inventory
+	public static AbstractContainerScreen<?> chest(Screen screen) {
+		if (screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen) return null;
+		return screen instanceof AbstractContainerScreen<?> chest ? chest : null;
+	}
+
 	private void screen(Minecraft client, long now) {
-		if (!(client.gui.screen() instanceof AbstractContainerScreen<?> shown) || shown instanceof InventoryScreen
-				|| shown instanceof CreativeModeInventoryScreen) {
-			return;
-		}
+		AbstractContainerScreen<?> shown = chest(client.gui.screen());
+		if (shown == null) return;
 		List<SackText.Slot> slots = slots(shown);
 		if (text.gemSack(TextUtil.toLegacy(shown.getTitle()))) {
 			book.gemSack(text.gemSack(slots), now);

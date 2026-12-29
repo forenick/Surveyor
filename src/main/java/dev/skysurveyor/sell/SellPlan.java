@@ -113,6 +113,9 @@ public final class SellPlan {
 
 	public record Option(Way way, int tier, String item, long count, double coins, double rest, Map<String, Long> left, List<Craft> crafts, Double hours,
 			boolean slow) {
+		static Option keep(double coins) {
+			return new Option(Way.SACKS, -1, null, 0, coins, coins, Map.of(), List.of(), null, false);
+		}
 	}
 
 	// material null = an item with no tiers
@@ -260,7 +263,7 @@ public final class SellPlan {
 		}
 		if (low < 0) return null;
 		List<Option> options = new ArrayList<>();
-		options.add(new Option(Way.SACKS, -1, null, 0, baseline, baseline, Map.of(), List.of(), null, false));
+		options.add(Option.keep(baseline));
 		for (int t = high; t < counts.length; t++) options(options, gem, counts, t, t > low, prices, ways);
 		Option best = best(options, gem.group().top(), counts, ways.second());
 		return new Row(gem.name(), gem, Map.copyOf(held), baseline, best, List.copyOf(options), inInventory, inventoryGain(gem, sacks, inventory, best, baseline, prices, ways),
@@ -309,7 +312,7 @@ public final class SellPlan {
 		Double baseline = baseline(id, count, line, fresh, market, tax);
 		if (npc == null || baseline == null) return null;
 		List<Option> options = new ArrayList<>();
-		options.add(new Option(Way.SACKS, -1, null, 0, baseline, baseline, Map.of(), List.of(), null, false));
+		options.add(Option.keep(baseline));
 		options.add(new Option(Way.NPC, -1, line.item(), count, count * npc, 0, Map.of(), List.of(), null, false));
 		double stacks = Math.ceil((double) count / SellAdvice.STACK);
 		double seconds = PAGES_SECONDS * Math.ceil(stacks / INVENTORY) + NPC_SECONDS * stacks;
@@ -371,23 +374,22 @@ public final class SellPlan {
 		return coins;
 	}
 
+	private static Double toNpc(String id, long count, Market market) {
+		Double npc = market.npc().apply(id);
+		return npc == null ? null : count * npc;
+	}
+
 	private static Double tierBaseline(Material gem, int tier, long count, Prices prices, boolean bazaar) {
 		if (count <= 0) return 0.0;
 		String id = gem.id(tier);
-		if (!bazaar) {
-			Double npc = prices.market().npc().apply(id);
-			return npc == null ? null : count * npc;
-		}
+		if (!bazaar) return toNpc(id, count, prices.market());
 		return baseline(id, count, prices.lines().get(gem.item(tier)), prices.fresh(), prices.market(), prices.tax());
 	}
 
 	private static Double inventoryBaseline(Material gem, int tier, long inSacks, long count, Prices prices, boolean bazaar) {
 		if (count <= 0) return 0.0;
 		String id = gem.id(tier);
-		if (!bazaar) {
-			Double npc = prices.market().npc().apply(id);
-			return npc == null ? null : count * npc;
-		}
+		if (!bazaar) return toNpc(id, count, prices.market());
 		OrderBook book = prices.market().orders().apply(id);
 		Double all = book == null ? null : book.walk(inSacks + count);
 		Double before = book == null ? null : book.walk(inSacks);

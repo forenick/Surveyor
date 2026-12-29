@@ -15,8 +15,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -73,7 +71,7 @@ public final class SellPanel {
 	private static boolean open;
 	private static long seenAt;
 	private static ItemIcons icons;
-	private static ItemStack rest;
+	private static ItemStack sacksIcon;
 	private static Shown shown;
 	private static Screen checked;
 	private static Screen refreshed;
@@ -127,10 +125,8 @@ public final class SellPanel {
 
 	// Fabric drops a screen's events on every init, so this runs again after each one
 	public static void onInit(Screen screen) {
-		if (!(screen instanceof AbstractContainerScreen<?> container) || screen instanceof InventoryScreen
-				|| screen instanceof CreativeModeInventoryScreen) {
-			return;
-		}
+		AbstractContainerScreen<?> container = LiveSackBook.chest(screen);
+		if (container == null) return;
 		// after the background, so the items and the game's own tooltip draw over the edges and the panel
 		ScreenEvents.afterBackground(screen).register((s, graphics, mouseX, mouseY, delta) -> {
 			marks.clear();
@@ -176,11 +172,7 @@ public final class SellPanel {
 		}
 		Surveyor.SETTINGS.change(s -> {
 			MoneySettings money = s.money();
-			return s.withMoney(switch (hit) {
-				case "npc" -> money.withSellTo(!money.npcOn(), money.offerOn());
-				case "offer" -> money.withSellTo(money.npcOn(), !money.offerOn());
-				default -> money;
-			});
+			return s.withMoney(hit.equals("npc") ? money.withSellTo(!money.npcOn(), money.offerOn()) : money.withSellTo(money.npcOn(), !money.offerOn()));
 		});
 		return false;
 	}
@@ -249,7 +241,7 @@ public final class SellPanel {
 		seenAt = now;
 		AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) screen;
 		Font font = Minecraft.getInstance().font;
-		if ((!open || money.isIronman()) && !closed(screen, a, graphics, money, mouseX, mouseY)) return;
+		if ((!open || money.isIronman()) && !button(screen, a, graphics, money, mouseX, mouseY)) return;
 		if (screen != refreshed && !money.isIronman()) {
 			refreshed = screen;
 			if (market == null && now - Surveyor.MONEY.book().bazaarAt() > LiveMoney.BAZAAR_MAX_AGE) Surveyor.MONEY.refresh();
@@ -270,8 +262,8 @@ public final class SellPanel {
 		shown = new Shown(screen, layout, look.go(), links);
 	}
 
-	// only the button. Ironman keeps this one, there it turns the shop edges on and off
-	private static boolean closed(Screen screen, AbstractContainerScreenAccessor a, GuiGraphicsExtractor graphics, MoneySettings money, int mouseX, int mouseY) {
+	// false = only the button. Ironman never gets a panel, there it turns the shop edges on and off
+	private static boolean button(Screen screen, AbstractContainerScreenAccessor a, GuiGraphicsExtractor graphics, MoneySettings money, int mouseX, int mouseY) {
 		PanelLayout button = layout(screen, a, Minecraft.getInstance().font, false, false);
 		if (button == null) return false;
 		toggle(graphics, button.toggle(), open || !money.isIronman(), mouseX, mouseY);
@@ -288,7 +280,7 @@ public final class SellPanel {
 	private static Look marked(AbstractContainerScreen<?> screen, AbstractContainerScreenAccessor a, GuiGraphicsExtractor graphics, Place at, View view) {
 		SellGo.Mark mark = view.priced() ? SellGo.mark(view.next(), at.where()) : null;
 		if (mark == null) return new Look(null, false, view.next(), null, go(view, at));
-		List<Slot> buttons = find(screen, mark, name -> marked(mark, name));
+		List<Slot> buttons = find(screen, mark, name -> isButton(mark, name));
 		for (Slot slot : buttons) edge(graphics, a, slot, true);
 		// this menu doesn't have the button, so Open goes to one that does
 		SellGo.Go go = !buttons.isEmpty() ? go(view, at) : SellGo.go(view.plan(), view.next(), null, null);
@@ -337,7 +329,7 @@ public final class SellPanel {
 		};
 	}
 
-	private static boolean marked(SellGo.Mark mark, String name) {
+	private static boolean isButton(SellGo.Mark mark, String name) {
 		return switch (mark) {
 			case GEM_SACK -> TEXT.sackItem(name);
 			case SELL_INVENTORY -> TEXT.button(name) == SackText.Button.SELL_INVENTORY;
@@ -479,8 +471,8 @@ public final class SellPanel {
 			y += PanelLayout.ROW;
 		}
 		links = rowLinks;
-		if (rest == null) rest = new ItemStack(Items.CAULDRON);
-		g.item(rest, left, y + 1);
+		if (sacksIcon == null) sacksIcon = new ItemStack(Items.CAULDRON);
+		g.item(sacksIcon, left, y + 1);
 		g.text(font, "§7Sell Sacks Now", left + 20, y + 5, WHITE, true);
 		String sacks = Coins.format(plan.sacksAfter());
 		g.text(font, sacks, gainRight - font.width(sacks), y + 5, 0xFFAAAAAA, true);
@@ -615,10 +607,8 @@ public final class SellPanel {
 	public static void tooltip(ItemStack stack, List<Component> lines) {
 		Minecraft mc = Minecraft.getInstance();
 		MoneySettings money = Surveyor.MONEY.settings();
-		if (stack.isEmpty() || !open || !money.sellPlan() || !(mc.gui.screen() instanceof AbstractContainerScreen<?> screen) || screen instanceof InventoryScreen
-				|| screen instanceof CreativeModeInventoryScreen) {
-			return;
-		}
+		AbstractContainerScreen<?> screen = LiveSackBook.chest(mc.gui.screen());
+		if (stack.isEmpty() || !open || !money.sellPlan() || screen == null) return;
 		Slot slot = null;
 		for (Slot s : screen.getMenu().slots) if (s.getItem() == stack) slot = s;
 		Place at = slot == null ? null : place(screen);
