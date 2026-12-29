@@ -72,6 +72,15 @@ class PlayersTextTest {
 	}
 
 	@Test
+	void whenThePartsNeedATotal() {
+		PlayerNumbers them = player(2_000.0, Map.of());
+		assertFalse(PlayersText.apart(them, 2_000.3));
+		assertTrue(PlayersText.apart(them, 2_400.0), "the list has a newer one");
+		assertFalse(PlayersText.apart(them, null));
+		assertFalse(PlayersText.apart(player(null, Map.of()), 2_400.0));
+	}
+
+	@Test
 	void whatCanBeLookedUp() {
 		assertTrue(PlayersText.isName("Parka_Pete"));
 		for (String no : List.of("", "ab", "#2500", "two words", "a".repeat(17))) assertFalse(PlayersText.isName(no), no);

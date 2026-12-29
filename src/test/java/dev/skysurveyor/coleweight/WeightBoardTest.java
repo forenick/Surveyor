@@ -80,7 +80,8 @@ class WeightBoardTest {
 		assertEquals("1Ann 2Dee 3Ben 4Cas", names(BOARD.with("Dee", 350)));
 		assertEquals("1Ann 2Eva 3Ben 4Cas", names(BOARD.with("Eva", 350)), "a new one pushes the last off");
 		assertEquals("1Ann 2Ben 3Cas 4Dee", names(BOARD.with("Eva", 50)), "too low for the list");
-		assertEquals("1Ann 2Ben 3Cas 4Dee", names(BOARD.with("Dee", 50)));
+		assertEquals("1Ann 2Ben 3Cas", names(BOARD.with("Dee", 50)), "nobody knows the place");
+		assertEquals("1Ann 2Cas 3Dee", names(BOARD.with("Ben", 50)));
 	}
 
 	@Test

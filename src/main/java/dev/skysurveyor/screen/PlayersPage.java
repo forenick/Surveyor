@@ -71,12 +71,13 @@ final class PlayersPage implements Page {
 	@Override
 	public void beforeBuild() {
 		coleweight.wanted();
+		// first, so an answer that comes in halfway makes the page stale
+		lookupsSeen = coleweight.lookupChanges();
 		source = coleweight.board();
 		failed = coleweight.failed();
-		you = coleweight.standing();
-		me = coleweight.you();
-		lookupsSeen = coleweight.lookupChanges();
-		board = source == null ? null : source.with(you);
+		me = source == null ? null : coleweight.you();
+		you = me != null && source.fits(me.weight()) ? me : null;
+		board = source == null ? null : source.with(me);
 		search = null;
 	}
 
@@ -286,7 +287,11 @@ final class PlayersPage implements Page {
 		if (own) parts.addAll(you == null ? notListed(look) : yours(look));
 		PlayerNumbers numbers = coleweight.numbers(subject());
 		PlayerNumbers yours = own ? null : coleweight.numbers(coleweight.name());
-		if (numbers != null) parts.add(PlayerCompare.weight(look, numbers, yours));
+		if (numbers != null) {
+			Double shown = own ? me == null ? null : (Double) me.listed() : row == null ? null : (Double) row.weight();
+			boolean total = PlayersText.apart(numbers, shown) || PlayersText.apart(yours, me == null ? null : me.weight());
+			parts.add(PlayerCompare.weight(look, numbers, yours, total));
+		}
 		if (!own && row != null && me != null) parts.add(gap(look, row));
 		FlowLayout shafting = numbers == null ? null : PlayerCompare.shafting(look, numbers, yours);
 		if (shafting != null) parts.add(shafting);

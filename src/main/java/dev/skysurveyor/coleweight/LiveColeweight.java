@@ -174,13 +174,13 @@ public final class LiveColeweight {
 	// null = not on the list
 	public Standing standing() {
 		Standing you = you();
-		return you == null || you.place() > board().rows().size() ? null : you;
+		return you == null || !board().fits(you.weight()) ? null : you;
 	}
 
 	// also when you're too low for the list, once you looked yourself up
 	public Standing you() {
 		WeightBoard board = board();
-		WeightBoard.Row row = board == null ? null : own(board);
+		WeightBoard.Row row = board == null ? null : own();
 		if (row == null) return null;
 		Weights by = weights();
 		long since = row.since();
@@ -211,15 +211,13 @@ public final class LiveColeweight {
 		return now == null ? null : session(now.id(), journal.sessionEntries(now), journal.sessionMining(now));
 	}
 
-	private WeightBoard.Row own(WeightBoard board) {
-		if (board != ownFrom || ownChanges != lookupChanges()) {
-			ownFrom = board;
-			ownChanges = lookupChanges();
-			ownRow = board.find(name.get());
-			PlayerNumbers you = numbers(name.get());
-			if (you != null && you.weight() != null && (ownRow == null || you.at() > ownRow.since())) {
-				ownRow = new WeightBoard.Row(0, you.name(), you.weight(), you.at());
-			}
+	private WeightBoard.Row own() {
+		WeightBoard list = feed.board();
+		int changes = lookupChanges();
+		if (list != ownFrom || ownChanges != changes) {
+			ownFrom = list;
+			ownChanges = changes;
+			ownRow = lookups == null ? list.find(name.get()) : lookups.own(list, name.get());
 		}
 		return ownRow;
 	}

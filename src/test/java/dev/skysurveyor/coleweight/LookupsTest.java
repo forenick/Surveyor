@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import java.util.stream.Stream;
 
 import com.google.gson.JsonParseException;
 import org.junit.jupiter.api.BeforeEach;
@@ -127,8 +128,35 @@ class LookupsTest {
 		lookups.ask("Miner", false);
 		work();
 		assertEquals(2413.79, lookups.on(board(AT - 1), "Someone").find("Miner").weight());
-		assertEquals(2_000, lookups.on(board(AT + 1), "Someone").find("Miner").weight());
+		assertEquals(2413.79, lookups.on(board(AT + 1), "Someone").find("Miner").weight(), "a lower one is older, whenever it got on the list");
+		WeightBoard later = new WeightBoard(0, Map.of(), List.of(new WeightBoard.Row(1, "miner", 2_500, AT + 1)));
+		assertEquals(2_500, lookups.on(later, "Someone").find("Miner").weight());
 		assertEquals(2_000, lookups.on(board(AT - 1), "MINER").find("Miner").weight(), "yours is added up elsewhere");
+	}
+
+	@Test
+	void whereYourTotalStarts() {
+		assertEquals(2_000, lookups.own(board(AT + 1), "Miner").weight());
+		lookups.ask("Miner", true);
+		work();
+		assertEquals(2413.79, lookups.own(board(AT + 1), "Miner").weight());
+		assertEquals(AT, lookups.own(board(AT + 1), "Miner").since());
+		assertNull(lookups.own(board(AT), "Someone"));
+	}
+
+	@Test
+	void aHiddenAnswerKeepsYourTotal() {
+		lookups.ask("Miner", true);
+		work();
+		answer = "{\"name\":\"Miner\",\"at\":" + (AT + 1) + ",\"mineshafts\":3640,\"corpses\":null,\"hotm\":10,\"coleweight\":null}";
+		lookups.ask("Miner", true);
+		work();
+		assertNull(lookups.find("Miner").weight());
+		assertEquals(2413.79, lookups.own(board(0), "Miner").weight());
+		make();
+		lookups.start();
+		work();
+		assertEquals(2413.79, lookups.own(board(0), "Miner").weight());
 	}
 
 	@Test
@@ -147,5 +175,8 @@ class LookupsTest {
 		lookups.start();
 		work();
 		assertNull(lookups.find("Miner"));
+		try (Stream<Path> files = Files.list(folder)) {
+			assertEquals(1, files.filter(file -> file.toString().endsWith(".bad")).count(), "kept aside");
+		}
 	}
 }

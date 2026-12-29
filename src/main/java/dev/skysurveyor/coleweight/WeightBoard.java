@@ -43,13 +43,19 @@ public record WeightBoard(long at, Map<String, Double> costs, List<Row> rows) {
 		return you == null ? this : with(you.name(), you.weight());
 	}
 
-	// it stays as long as it was, and who is too low for it doesn't get on
+	// lower than the last place: nobody knows how many are in between
+	public boolean fits(double weight) {
+		return weight >= rows.getLast().weight();
+	}
+
+	// never longer than it was, and who is too low for it isn't on it
 	WeightBoard with(String name, double weight) {
+		boolean fits = fits(weight);
+		if (!fits && find(name) == null) return this;
 		int place = place(name, weight);
-		if (place > rows.size()) return this;
 		List<Row> now = new ArrayList<>(rows);
 		now.removeIf(row -> row.name().equalsIgnoreCase(name));
-		now.add(place - 1, new Row(place, name, weight, at));
+		if (fits) now.add(place - 1, new Row(place, name, weight, at));
 		if (now.size() > rows.size()) now.removeLast();
 		for (int i = 0; i < now.size(); i++) {
 			Row row = now.get(i);

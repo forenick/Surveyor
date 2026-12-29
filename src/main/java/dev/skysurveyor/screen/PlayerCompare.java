@@ -28,10 +28,13 @@ final class PlayerCompare {
 	}
 
 	// you = null for one column
-	static FlowLayout weight(Metrics look, PlayerNumbers them, PlayerNumbers you) {
+	static FlowLayout weight(Metrics look, PlayerNumbers them, PlayerNumbers you, boolean total) {
 		if (them.weight() == null) return Parts.part(Parts.section("Coleweight from"), label("§7Hidden, API is off"));
-		return part(look, "Coleweight from", PlayersText.parts(them, you).stream()
-				.map(part -> new Line(part.name(), whole(part.them()), part.you() == null ? "" : whole(part.you()))).toList(), you != null && you.weight() != null);
+		boolean both = you != null && you.weight() != null;
+		List<Line> lines = new ArrayList<>();
+		for (PlayersText.Part part : PlayersText.parts(them, you)) lines.add(new Line(part.name(), whole(part.them()), part.you() == null ? "" : whole(part.you())));
+		if (total) lines.add(new Line("Total", whole(them.weight()), both ? whole(you.weight()) : ""));
+		return part(look, "Coleweight from", lines, both);
 	}
 
 	// null when Hypixel says nothing about it

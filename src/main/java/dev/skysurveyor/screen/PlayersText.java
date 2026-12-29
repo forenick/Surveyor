@@ -93,6 +93,11 @@ final class PlayersText {
 		return weight >= 0.05;
 	}
 
+	// the lookup's parts add up to another total than the one on screen
+	static boolean apart(PlayerNumbers looked, Double shown) {
+		return looked != null && looked.weight() != null && shown != null && Math.round(shown) != Math.round(looked.weight());
+	}
+
 	// null when nothing was mined
 	static String session(double weight, long millis) {
 		if (!shows(weight)) return null;

@@ -1,11 +1,10 @@
 package dev.skysurveyor.coleweight;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -17,7 +16,7 @@ import org.slf4j.LoggerFactory;
 import dev.skysurveyor.server.OwnServer;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.Net;
-import dev.skysurveyor.util.SafeWrite;
+import dev.skysurveyor.util.SmallFile;
 
 // the players someone clicked Look up on. never asked without a click: asking logs you in on our server
 public final class Lookups {
@@ -38,8 +37,11 @@ public final class Lookups {
 	private final Path ownFile;
 	private final Executor thread;
 	private final Map<String, PlayerNumbers> found = new ConcurrentHashMap<>();
+	// the last answers with a Coleweight in them, a later one can have it hidden
+	private final Map<String, PlayerNumbers> weighed = new ConcurrentHashMap<>();
 	private final Map<String, State> states = new ConcurrentHashMap<>();
 	private final AtomicInteger changes = new AtomicInteger();
+	private boolean canSave = true;
 
 	Lookups(Source source, Path ownFile, Executor thread) {
 		this.source = source;
@@ -50,11 +52,9 @@ public final class Lookups {
 	// your own is kept, or your total would fall back to the list's after every start
 	void start() {
 		thread.execute(() -> Guard.run("own coleweight", () -> {
-			try {
-				if (Files.exists(ownFile)) keep(PlayerNumbers.parse(Files.readString(ownFile, StandardCharsets.UTF_8)));
-			} catch (IOException | JsonParseException e) {
-				LOGGER.warn("Ignoring broken {}: {}", ownFile, e.toString());
-			}
+			Optional<PlayerNumbers> own = SmallFile.read(ownFile, text -> Optional.of(PlayerNumbers.parse(text)), Optional.empty(), "your Coleweight");
+			canSave = own != null;
+			if (canSave) own.ifPresent(this::keep);
 		}));
 	}
 
@@ -81,8 +81,8 @@ public final class Lookups {
 			String json = source.ask(name);
 			PlayerNumbers player = PlayerNumbers.parse(json);
 			if (!player.name().equalsIgnoreCase(name)) throw new JsonParseException("another player");
-			found.put(key(name), player);
-			if (own) save(json);
+			put(player);
+			if (own && canSave && player.weight() != null) SmallFile.write(ownFile, json);
 			return State.FOUND;
 		} catch (Net.BadStatus e) {
 			LOGGER.info("Player lookup: {}", e.toString());
@@ -99,16 +99,13 @@ public final class Lookups {
 		}
 	}
 
-	private void save(String json) {
-		try {
-			SafeWrite.write(ownFile, json);
-		} catch (IOException e) {
-			LOGGER.warn("Could not save {}: {}", ownFile, e.toString());
-		}
+	private void put(PlayerNumbers player) {
+		found.put(key(player.name()), player);
+		if (player.weight() != null) weighed.put(key(player.name()), player);
 	}
 
 	void keep(PlayerNumbers player) {
-		found.put(key(player.name()), player);
+		put(player);
 		changes.incrementAndGet();
 	}
 
@@ -116,13 +113,23 @@ public final class Lookups {
 		return found.get(key(name));
 	}
 
+	// what you mined only goes up, so a lower number is an older one, whenever it got on the list
+	static boolean newer(PlayerNumbers player, WeightBoard.Row listed) {
+		return listed == null || player.at() >= listed.since() || player.weight() > listed.weight();
+	}
+
+	// where your total starts, null = on neither. ninjune.dev's own list: a looked up player can push you off it
+	WeightBoard.Row own(WeightBoard board, String you) {
+		WeightBoard.Row listed = board.find(you);
+		PlayerNumbers looked = weighed.get(key(you));
+		return looked == null || !newer(looked, listed) ? listed : new WeightBoard.Row(0, looked.name(), looked.weight(), looked.at());
+	}
+
 	// the list with their new numbers in it, unless ninjune.dev has newer ones. yours count in Standing
 	WeightBoard on(WeightBoard board, String you) {
 		WeightBoard now = board;
-		for (PlayerNumbers player : found.values()) {
-			WeightBoard.Row listed = board.find(player.name());
-			if (player.weight() == null || player.name().equalsIgnoreCase(you) || listed != null && listed.since() > player.at()) continue;
-			now = now.with(player.name(), player.weight());
+		for (PlayerNumbers player : weighed.values()) {
+			if (!player.name().equalsIgnoreCase(you) && newer(player, board.find(player.name()))) now = now.with(player.name(), player.weight());
 		}
 		return now;
 	}

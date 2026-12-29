@@ -145,12 +145,31 @@ final class PlayersShots {
 		shot(context, "lookup-you-typed-scale" + scale);
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
+		forget(context);
 	}
 
 	private static PlayerNumbers player(String name, double weight, int times) {
 		Map<String, Double> parts = Map.of("Gemstone", weight * 0.6, "Mining Experience", weight * 0.12, "Glacite", weight * 0.08, "Glacite Powder", weight * 0.06,
 				"Mithril", weight * 0.04, "Umber", weight * 0.03, "Timite", weight * 0.02, "Coal", weight * 0.05);
 		return new PlayerNumbers(name, System.currentTimeMillis(), weight, parts, 2_299L * times, 3_227L * times, 77L * times, 10L);
+	}
+
+	// the next scale starts with nobody looked up
+	private static void forget(ClientGameTestContext context) {
+		context.runOnClient(mc -> {
+			try {
+				Field field = LiveColeweight.class.getDeclaredField("lookups");
+				field.setAccessible(true);
+				Object lookups = field.get(Surveyor.COLEWEIGHT);
+				for (String name : List.of("found", "weighed", "states")) {
+					Field map = lookups.getClass().getDeclaredField(name);
+					map.setAccessible(true);
+					((Map<?, ?>) map.get(lookups)).clear();
+				}
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+		});
 	}
 
 	private static void keep(ClientGameTestContext context, PlayerNumbers player) {
