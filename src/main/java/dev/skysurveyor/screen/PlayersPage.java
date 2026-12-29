@@ -31,9 +31,6 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 
 // the Coleweight leaderboard, with you on the place you have now
 final class PlayersPage implements Page {
-	// owo lays out every row of a list, 5,000 of them would take too long
-	private static final int TOP = 200;
-	private static final int AROUND = 50;
 	private static final int SEARCH = 130;
 	private static final int MIDDLE_ROWS = 4;
 	private static final long OLD_MILLIS = 2 * 60 * 60_000L;
@@ -57,6 +54,7 @@ final class PlayersPage implements Page {
 	private String pointed;
 	private Metrics look;
 	private int width;
+	private int height;
 	private TextBoxComponent search;
 	private FlowLayout table;
 
@@ -79,8 +77,13 @@ final class PlayersPage implements Page {
 		return row != null || you == null ? row : board.at(you.place());
 	}
 
-	private boolean near() {
-		return around && you != null && query.isEmpty();
+	// with To pass and At your pace, both are empty below you
+	private boolean passing() {
+		return you != null && (query.isEmpty() ? around : jump() != null && jump() < you.place());
+	}
+
+	private Integer jump() {
+		return PlayersText.placeIn(query);
 	}
 
 	private boolean isYou(Row row) {
@@ -112,7 +115,7 @@ final class PlayersPage implements Page {
 		search.verticalSizing(Sizing.fixed(Parts.SQUARE));
 		search.setMaxLength(16);
 		search.text(query);
-		search.setHint(Component.literal("Player name").setStyle(EditBox.SEARCH_HINT_STYLE));
+		search.setHint(Component.literal("Name or #2500").setStyle(EditBox.SEARCH_HINT_STYLE));
 		bar.right(search);
 	}
 
@@ -120,6 +123,7 @@ final class PlayersPage implements Page {
 	public UIComponent list(Metrics look, int width, int height) {
 		this.look = look;
 		this.width = width;
+		this.height = height;
 		if (board == null) return nothing();
 		table = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
 		fill();
@@ -148,10 +152,23 @@ final class PlayersPage implements Page {
 	}
 
 	private List<Row> rows() {
-		Stream<Row> rows = board.rows().stream();
-		if (!query.isEmpty()) rows = rows.filter(row -> row.name().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)));
-		else if (near()) return rows.filter(row -> Math.abs(row.place() - you.place()) <= AROUND).toList();
-		return rows.limit(TOP).toList();
+		if (query.isEmpty()) return board.rows();
+		if (jump() != null) return jump() > board.rows().size() ? List.of() : board.rows();
+		String name = query.toLowerCase(Locale.ROOT);
+		return board.rows().stream().filter(row -> row.name().toLowerCase(Locale.ROOT).contains(name)).toList();
+	}
+
+	// where the list opens, null = at the top
+	private Row start() {
+		if (!query.isEmpty()) return jump() == null ? null : board.at(jump());
+		return around && you != null ? board.at(you.place()) : null;
+	}
+
+	private boolean pinned(List<Row> rows) {
+		if (you == null || query.isEmpty() && around) return false;
+		if (rows.size() < board.rows().size()) return rows.stream().noneMatch(this::isYou);
+		Row start = start();
+		return Math.abs(you.place() - (start == null ? 1 : start.place())) * look.row() > height;
 	}
 
 	private String text(ListTable.Column column, Row row) {
@@ -169,34 +186,35 @@ final class PlayersPage implements Page {
 		table.clearChildren();
 		List<Row> rows = rows();
 		if (rows.isEmpty()) {
-			table.child(Parts.message("§7Nobody by that name in the top " + Format.number(board.rows().size())));
+			String size = Format.number(board.rows().size());
+			table.child(Parts.message(jump() == null ? "§7Nobody by that name in the top " + size : "§7The list stops at #" + size));
 			return;
 		}
-		boolean pinned = you != null && rows.stream().noneMatch(this::isYou);
-		Row own = you == null ? null : board.at(you.place());
 		List<ListTable.Column> columns = new ArrayList<>(List.of(PLACE, NAME, WEIGHT));
-		if (near()) {
+		if (passing()) {
 			columns.add(TO_PASS);
 			if (you.pace() != null) columns.add(TIME);
 		}
+		Row own = pinned(rows) ? board.at(you.place()) : null;
 		int[] content = new int[columns.size()];
 		for (int c = 0; c < content.length; c++) {
 			ListTable.Column column = columns.get(c);
 			content[c] = Stream.concat(rows.stream(), Stream.ofNullable(own)).mapToInt(row -> width(column, row)).max().orElse(0);
 		}
 		ListTable cells = new ListTable(look, ListTable.fit(font, look, columns, content, width - KeptScroll.GUTTER));
-		FlowLayout body = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
-		body.padding(Insets.right(KeptScroll.GUTTER));
-		for (Row row : rows) body.child(view(cells, columns, row));
+		LongList body = new LongList(rows.size(), look.row(), i -> view(cells, columns, rows.get(i)));
 		KeptScroll scroll = host.scroll(Sizing.fill(100), Sizing.expand(), body);
-		scroll.tag(near() ? "players-around" : "players");
+		body.in(scroll);
+		// a rebuild keeps the place of a list with the same tag, and this one opens at you
+		scroll.tag(query.isEmpty() && around && you != null ? "players-around" : "players");
 		table.child(cells.titles()).child(scroll);
-		if (reveal && near()) {
-			int top = Math.max(0, rows.indexOf(own)) * look.row();
-			scroll.reveal(top, top + look.row(), MIDDLE_ROWS * look.row());
-			reveal = false;
+		Row start = start();
+		if (reveal && start != null) {
+			int top = (start.place() - 1) * look.row();
+			scroll.reveal(top, top + look.row(), query.isEmpty() ? MIDDLE_ROWS * look.row() : height / 3);
 		}
-		if (!pinned) return;
+		reveal = false;
+		if (own == null) return;
 		FlowLayout foot = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		foot.padding(Insets.right(KeptScroll.GUTTER));
 		foot.margins(Insets.top(look.pad() / 2));
@@ -298,9 +316,10 @@ final class PlayersPage implements Page {
 		coleweight.wanted();
 		if (search == null || search.getValue().strip().equals(query)) return;
 		query = search.getValue().strip();
-		if (query.isEmpty()) reveal = true;
+		reveal = true;
 		List<Row> found = query.isEmpty() ? List.of() : rows();
-		pointed = found.isEmpty() ? null : found.getFirst().name();
+		Row first = found.isEmpty() ? null : jump() == null ? found.getFirst() : start();
+		pointed = first == null ? null : first.name();
 		fill();
 		host.answerChanged();
 	}

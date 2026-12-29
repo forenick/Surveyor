@@ -50,4 +50,13 @@ class PlayersTextTest {
 		assertEquals("§a+5.1 §74.5 / h", PlayersText.session(5.1, 68 * 60_000));
 		assertNull(PlayersText.session(0.01, 3_600_000));
 	}
+
+	@Test
+	void aHashIsAPlace() {
+		assertEquals(2_500, PlayersText.placeIn("#2500"));
+		assertEquals(2_500, PlayersText.placeIn("#2,500"));
+		assertEquals(0, PlayersText.placeIn("#"));
+		assertEquals(Integer.MAX_VALUE, PlayersText.placeIn("#99999999999"));
+		assertNull(PlayersText.placeIn("2500"), "a name can be a number");
+	}
 }

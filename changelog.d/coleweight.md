@@ -1,4 +1,5 @@
 - Coleweight you gained this session and per hour, on the HUD and in an open session
-- Players page with the Coleweight leaderboard from ninjune.dev: your place, who is around you and what you need for the next places
+- Players page with the whole Coleweight leaderboard from ninjune.dev: who is around you and what you need for the next places
+- Search the leaderboard by name or by place, like `#2500`
 - Coleweight box in + New box, with your total, place, the next place and the next round one
 - Badges on the Players page

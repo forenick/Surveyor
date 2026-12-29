@@ -41,6 +41,9 @@ final class PlayersShots {
 		shot(context, "players-top-scale" + scale);
 		hoverLabel(context, "Tungstona");
 		shot(context, "players-pointed-scale" + scale);
+		for (int i = 0; i < 4; i++) context.getInput().scroll(-60);
+		context.waitTicks(20);
+		shot(context, "players-scrolled-scale" + scale);
 		parkCursor(context);
 		click(context, first(TextBoxComponent.class), "search");
 		context.getInput().typeChars("t");
@@ -59,6 +62,18 @@ final class PlayersShots {
 		context.takeScreenshot("players-nobody-scale" + scale);
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
+		click(context, first(TextBoxComponent.class), "search");
+		context.getInput().typeChars("#250");
+		context.waitTicks(5);
+		shot(context, "players-place-above-scale" + scale);
+		context.getInput().typeChars("0");
+		context.waitTicks(5);
+		shot(context, "players-place-scale" + scale);
+		context.getInput().typeChars("0");
+		context.waitTicks(5);
+		shot(context, "players-past-end-scale" + scale);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(5);
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withSkills(s.skills().withColeweightList(false))));
 		context.waitTicks(10);
 		shot(context, "players-off-scale" + scale);
@@ -75,7 +90,7 @@ final class PlayersShots {
 		String before = context.computeOnClient(mc -> Surveyor.HUD.layout().toJson());
 		context.runOnClient(mc -> {
 			HudLayout layout = HudLayout.fromJson(before);
-			layout.boxes.add(HudLayout.presets().getLast().box().get());
+			layout.boxes.add(HudLayout.presets().stream().filter(preset -> preset.name().equals("Coleweight")).findFirst().orElseThrow().box().get());
 			Surveyor.HUD.setLayout(layout);
 		});
 		openHudEditor(context);

@@ -24,6 +24,13 @@ final class PlayersText {
 		return "#" + Format.number(place);
 	}
 
+	// #2500, #2,500 or #2.500. 0 while there is no number yet, null for a name
+	static Integer placeIn(String query) {
+		if (!query.startsWith("#")) return null;
+		String digits = query.replaceAll("\\D", "");
+		return digits.isEmpty() ? 0 : digits.length() > 9 ? Integer.MAX_VALUE : Integer.valueOf(digits);
+	}
+
 	static String perHour(Double pace) {
 		return pace == null ? "" : Format.decimal(pace) + " / h";
 	}
