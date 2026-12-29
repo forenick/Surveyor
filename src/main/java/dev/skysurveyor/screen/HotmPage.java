@@ -199,7 +199,7 @@ final class HotmPage implements Page {
 			Step next = plans.view() == null || out ? null : plans.next();
 			chest.next(next == null ? null : next.perk().name());
 			if (out) changes.takenOut().forEach(step -> middle.child(takenOut(step)));
-			else steps(middle, changes.order(), next);
+			else listSteps(middle, changes.order(), next);
 		}
 		List<ButtonComponent> buttons = new ArrayList<>();
 		if (!changes.done()) {
@@ -271,7 +271,7 @@ final class HotmPage implements Page {
 	}
 
 	// a new tree has up to 25 unlocks, the chest shows which
-	private void steps(FlowLayout middle, List<Step> order, Step next) {
+	private void listSteps(FlowLayout middle, List<Step> order, Step next) {
 		List<Step> unlocks = order.stream().filter(Step::unlock).toList();
 		boolean fold = unlocks.size() > 1;
 		if (fold) {
