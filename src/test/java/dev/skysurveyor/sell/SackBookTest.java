@@ -162,7 +162,7 @@ class SackBookTest {
 	void inventoryAddsToHeld() {
 		SackBook book = new SackBook();
 		book.gemSack(text.gemSack(GEM_SACK), 100);
-		book.inventory(Map.of("Fine Onyx Gemstone", 64L, "Flawless Onyx Gemstone", 3L));
+		book.inventory(Map.of("Fine Onyx Gemstone", 64L, "Flawless Onyx Gemstone", 3L), 0);
 		assertEquals(3_863 + 64, book.held("Fine Onyx Gemstone"));
 		assertEquals(3, book.held("Flawless Onyx Gemstone"));
 		assertEquals(0, book.held("Flawless Jade Gemstone"));
@@ -211,7 +211,7 @@ class SackBookTest {
 	@Test
 	void sellOfferStaysUntilClaimed() {
 		SackBook book = new SackBook();
-		book.inventory(Map.of("Flawless Jade Gemstone", 15L));
+		book.inventory(Map.of("Flawless Jade Gemstone", 15L), 0);
 		book.offer((SackText.Offer) text.chat("§6[Bazaar] §eSell Offer Setup! §a15§7x §5 Flawless Jade Gemstone §7for §647,435,825 coins§7."));
 		assertEquals(Map.of("Flawless Jade Gemstone", 15L), book.offers());
 		assertEquals(0, book.inventory("Flawless Jade Gemstone"));
@@ -305,7 +305,7 @@ class SackBookTest {
 		SackBook book = new SackBook();
 		book.gemSack(text.gemSack(GEM_SACK), 1_000);
 		book.sellSacks(text.sellSacks(LORE_12_18), 2_000);
-		book.inventory(Map.of("Flawless Onyx Gemstone", 7L, "Fine Onyx Gemstone", 64L));
+		book.inventory(Map.of("Flawless Onyx Gemstone", 7L, "Fine Onyx Gemstone", 64L), 0);
 		book.bazaarSold("Flawless Onyx Gemstone", 7, 3_000);
 		assertEquals(0, book.inventory("Flawless Onyx Gemstone"));
 		book.bazaarSold("Fine Onyx Gemstone", 64, 3_000);
@@ -375,7 +375,7 @@ class SackBookTest {
 		assertEquals(Round.NONE, book.round());
 		book.crafted((SackText.Crafted) text.chat("§eYou Supercrafted §5\ue007 Flawless Onyx Gemstone§e!"), 1);
 		assertEquals(Round.CRAFTING, book.round());
-		book.inventory(Map.of("Flawless Onyx Gemstone", 2L, "Raw Iron", 64L));
+		book.inventory(Map.of("Flawless Onyx Gemstone", 2L, "Raw Iron", 64L), 0);
 		book.npcSold("Raw Iron", 64);
 		assertEquals(Round.CRAFTING, book.round());
 		book.npcSold("Flawless Onyx Gemstone", 1);
@@ -387,7 +387,7 @@ class SackBookTest {
 		SackBook book = new SackBook();
 		book.gemSack(List.of(new SackText.Tier("Fine Onyx Gemstone", 160)), 1_000);
 		book.crafted((SackText.Crafted) text.chat("§eYou Supercrafted §5\ue007 Flawless Onyx Gemstone§e!"), 20_000);
-		book.inventory(Map.of());
+		book.inventory(Map.of(), 0);
 		book.sacksMessage(5, List.of(), List.of(new ItemCount("Fine Onyx Gemstone", 80)), 20_300);
 		book.ingredient(new SackText.Tier("Fine Onyx Gemstone", 160), 20_400);
 		assertEquals(80, book.sack("Fine Onyx Gemstone").count());
@@ -421,7 +421,7 @@ class SackBookTest {
 	@Test
 	void npcSaleLowersTheInventory() {
 		SackBook book = new SackBook();
-		book.inventory(Map.of("Flawless Peridot Gemstone", 4L));
+		book.inventory(Map.of("Flawless Peridot Gemstone", 4L), 0);
 		book.npcSold("Flawless Peridot Gemstone", 1);
 		assertEquals(3, book.inventory("Flawless Peridot Gemstone"));
 		book.npcSold("Raw Iron", 64);
@@ -440,5 +440,72 @@ class SackBookTest {
 		assertTrue(book.sacks().isEmpty());
 		assertNull(book.sellSacks());
 		assertFalse(book.counted());
+	}
+
+	private static final String BLOCK = "Enchanted Gold Block";
+
+	private SackBook sameInBoth() {
+		SackBook book = new SackBook();
+		book.sellSacks(text.sellLore(List.of("§r §a45§7x §9Enchanted Gold Block §7for §63,000,000 coins", "", "§7You earn: §62,966,250 coins")), 1_000);
+		book.inventory(Map.of(BLOCK, 45L), 1_000);
+		return book;
+	}
+
+	@Test
+	void saleOfTheSameAmountLeavesOnlyOnePlace() {
+		SackBook inventory = sameInBoth();
+		inventory.bazaarSold(BLOCK, 45, 3_000);
+		inventory.inventory(Map.of(), 3_500);
+		inventory.inventory(Map.of(), 6_000);
+		assertEquals(45, inventory.held(BLOCK));
+		assertEquals(0, inventory.inventory(BLOCK));
+
+		SackBook readFirst = sameInBoth();
+		readFirst.inventory(Map.of(), 2_900);
+		readFirst.bazaarSold(BLOCK, 45, 3_000);
+		assertEquals(45, readFirst.sack(BLOCK).count());
+
+		SackBook sacks = sameInBoth();
+		sacks.bazaarSold(BLOCK, 45, 3_000);
+		sacks.inventory(Map.of(BLOCK, 45L), 3_500);
+		assertEquals(45, sacks.sack(BLOCK).count());
+		sacks.inventory(Map.of(BLOCK, 45L), 4_500);
+		assertEquals(0, sacks.sack(BLOCK).count());
+		assertEquals(45, sacks.inventory(BLOCK));
+		sacks.sacksMessage(5, List.of(), List.of(new ItemCount(BLOCK, 45)), 6_000);
+		assertEquals(45, sacks.held(BLOCK));
+	}
+
+	@Test
+	void sacksMessageSettlesTheSale() {
+		SackBook book = sameInBoth();
+		book.bazaarSold(BLOCK, 45, 3_000);
+		book.sacksMessage(5, List.of(), List.of(new ItemCount(BLOCK, 45)), 3_400);
+		book.inventory(Map.of(BLOCK, 45L), 5_000);
+		assertEquals(0, book.sack(BLOCK).count());
+		assertEquals(45, book.inventory(BLOCK));
+	}
+
+	@Test
+	void sameLoreCountsAgainAfterAWhile() {
+		SackBook book = new SackBook();
+		book.gemSack(List.of(new SackText.Tier("Flawed Jade Gemstone", 200_000)), 1_000);
+		SellSacks lore = text.sellSacks(LORE_12_18);
+		book.sellSacks(lore, 2_000);
+		book.bazaarSold("Flawed Jade Gemstone", 71_680, 3_000);
+		book.sellSacks(lore, 7_000);
+		assertTrue(book.sellSacks().lines().isEmpty());
+		book.sellSacks(lore, 13_000);
+		assertEquals(lore, book.sellSacks());
+	}
+
+	@Test
+	void recipeCountHoldsAgainstALoreShortOfOrders() {
+		SackBook book = new SackBook();
+		book.ingredient(new SackText.Tier("Fine Onyx Gemstone", 1_245), 1_000);
+		assertFalse(book.counted());
+		book.sellSacks(text.sellLore(List.of("§r §a1,165§7x §9\ue007 Fine Onyx Gemstone §7for §643,105,350 coins", "", "§7You earn: §642,620,414 coins", "",
+				"§cSome items can't be sold!", "§7(Not enough orders)")), 5_000);
+		assertEquals(1_245, book.sack("Fine Onyx Gemstone").count());
 	}
 }

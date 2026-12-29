@@ -109,6 +109,10 @@ final class SellShots {
 		context.waitTicks(5);
 		context.takeScreenshot("sell-closed-hover-scale2");
 		clickToggle(context);
+		dragOntoPanel(context);
+		// the slots of that drag are still in the game's list, a click on the panel may not drop the item now
+		clickToggle(context);
+		clickToggle(context);
 		hoverRow(context, 0);
 		context.takeScreenshot("sell-row-hover-scale2");
 		hoverRow(context, 2);
@@ -138,7 +142,7 @@ final class SellShots {
 			for (int i = 0; i < 18; i++) mc.player.getInventory().setItem(9 + i, gem(Items.AMETHYST_SHARD, "§5\ue007 Flawless Onyx Gemstone §8x1"));
 			for (int i = 0; i < 5; i++) mc.player.getInventory().setItem(27 + i, gem(Items.EMERALD, "§5\ue053 Flawless Jade Gemstone §8x1"));
 			for (int i = 0; i < 3; i++) mc.player.getInventory().setItem(33 + i, gem(Items.PRISMARINE_CRYSTALS, "§9Glacite Jewel §8x1"));
-			Surveyor.SACKS.book().inventory(Map.of("Flawless Onyx Gemstone", 18L, "Flawless Jade Gemstone", 5L, "Glacite Jewel", 3L));
+			Surveyor.SACKS.book().inventory(Map.of("Flawless Onyx Gemstone", 18L, "Flawless Jade Gemstone", 5L, "Glacite Jewel", 3L), System.currentTimeMillis());
 			SellPanel.market = () -> withJewel(market);
 		});
 		context.setScreen(SellShots::shop);
@@ -231,7 +235,7 @@ final class SellShots {
 			SackBook book = Surveyor.SACKS.book();
 			book.clear();
 			book.gemSack(List.of(new SackText.Tier("Fine Jade Gemstone", 16)), System.currentTimeMillis());
-			book.inventory(Map.of("Flawless Jade Gemstone", 11L, "Flawless Amber Gemstone", 8L));
+			book.inventory(Map.of("Flawless Jade Gemstone", 11L, "Flawless Amber Gemstone", 8L), System.currentTimeMillis());
 		});
 		context.setScreen(SellShots::bazaar);
 		for (int scale : scales) {
@@ -406,6 +410,28 @@ final class SellShots {
 		});
 		if (after == before) throw new AssertionError("the sell plan button did nothing");
 		if (!carried) throw new AssertionError("a click on the sell plan reached the chest");
+	}
+
+	private static void dragOntoPanel(ClientGameTestContext context) {
+		context.runOnClient(mc -> ((AbstractContainerScreen<?>) mc.gui.screen()).getMenu().setCarried(new ItemStack(Items.DIAMOND, 8)));
+		hover(context, 54);
+		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		hover(context, 55);
+		hover(context, 56);
+		hoverRow(context, 0);
+		if (!dragging(context)) throw new AssertionError("no drag over the inventory slots");
+		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(3);
+		if (dragging(context)) throw new AssertionError("a drag let go on the sell plan never ended");
+		context.runOnClient(mc -> ((AbstractContainerScreen<?>) mc.gui.screen()).getMenu().setCarried(ItemStack.EMPTY));
+	}
+
+	private static boolean dragging(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> {
+			AbstractContainerScreenAccessor drag = (AbstractContainerScreenAccessor) mc.gui.screen();
+			return drag.skysurveyor$isQuickCrafting() && !drag.skysurveyor$getQuickCraftSlots().isEmpty();
+		});
 	}
 
 	private static void hover(ClientGameTestContext context, int index) {

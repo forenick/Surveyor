@@ -9,6 +9,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.sell.SackBook.Saved;
 import dev.skysurveyor.util.SmallFile;
@@ -163,7 +164,46 @@ class SackFileTest {
 		assertNull(keeper.toSave(1_000_001, true));
 		keeper.failed();
 		assertNotNull(keeper.toSave(1_000_002, false));
-		book.inventory(java.util.Map.of("Dirt", 1L));
+		book.inventory(java.util.Map.of("Dirt", 1L), 0);
 		assertNull(keeper.toSave(2_000_000, true));
+	}
+
+	@Test
+	void sackReadBeforeTheNewProfileIsNamedStaysOutOfTheOldOne() {
+		SackBook book = new SackBook();
+		SackKeeper keeper = new SackKeeper(book);
+		keeper.load(SackFile.NONE);
+		keeper.profile("a1");
+		book.gemSack(List.of(new SackText.Tier("Fine Jade Gemstone", 1_000)), 100);
+		keeper.onWorldChange(1_000_000);
+		book.gemSack(List.of(new SackText.Tier("Fine Jade Gemstone", 50)), 1_002_000);
+		assertNull(keeper.toSave(1_002_000, false));
+		assertEquals(1_000, keeper.toSave(1_002_000, true).get("a1").sacks().get("Fine Jade Gemstone").count());
+		keeper.profile("b2");
+		assertEquals(1_000, keeper.toSave(1_100_000, true).get("a1").sacks().get("Fine Jade Gemstone").count());
+	}
+
+	@Test
+	void sameProfileKeepsWhatWasReadAfterAWorldChange() {
+		for (boolean named : new boolean[] {true, false}) {
+			SackBook book = new SackBook();
+			SackKeeper keeper = new SackKeeper(book);
+			keeper.load(SackFile.NONE);
+			keeper.profile("a1");
+			keeper.onWorldChange(1_000_000);
+			book.gemSack(List.of(new SackText.Tier("Fine Jade Gemstone", 50)), 1_002_000);
+			if (named) keeper.profile("a1");
+			assertEquals(50, keeper.toSave(1_015_000, false).get("a1").sacks().get("Fine Jade Gemstone").count());
+		}
+	}
+
+	@Test
+	void sacksMessageBeforeTheProfileCounts() {
+		SackBook book = new SackBook();
+		SackKeeper keeper = new SackKeeper(book);
+		keeper.load(SackFile.NONE.with(filled("a1").saved()));
+		book.sacksMessage(5, List.of(new ItemCount("Fine Jade Gemstone", 20)), List.of(), 10_000);
+		keeper.profile("a1");
+		assertEquals(208, book.held("Fine Jade Gemstone"));
 	}
 }

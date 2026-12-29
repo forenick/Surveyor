@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -232,7 +233,7 @@ class SellPlanTest {
 		SackBook sacks = new SackBook();
 		sacks.sellSacks(onyx, 1);
 		sacks.crafted((SackText.Crafted) new SackText(patterns).chat("§eYou Supercrafted §5\ue007 Flawless Onyx Gemstone§e!"), 2);
-		Plan p = plan.plan(sacks.sackCounts(), sacks.inventory(), onyx, sacks.atLore(), true, market, tax, DEFAULT, ItemRules.NONE);
+		Plan p = plan.plan(sacks.sackCounts(), sacks.inventory(), sacks.started(), onyx, sacks.atLore(), true, market, tax, DEFAULT, ItemRules.NONE);
 		Row row = row(p, "Onyx");
 		assertEquals(Way.NPC, row.best().way());
 		assertEquals(2, row.best().count());
@@ -249,7 +250,7 @@ class SellPlanTest {
 	@Test
 	void inventoryGemsAreNotInSellSacksNow() {
 		SellSacks nothing = lore("§r §c0§7x §fRedstone Dust §7for §60.0 coins", "", "§7You earn: §60.0 coins");
-		Plan p = plan.plan(Map.of(), Map.of("Flawless Onyx Gemstone", 5L), nothing, Map.of(), false, market, SETTING_TAX, DEFAULT, ItemRules.NONE);
+		Plan p = plan.plan(Map.of(), Map.of("Flawless Onyx Gemstone", 5L), Set.of(), nothing, Map.of(), false, market, SETTING_TAX, DEFAULT, ItemRules.NONE);
 		assertEquals(0, p.sacks(), 0.01);
 		assertEquals(5 * 3_072_000, p.total(), 0.01);
 		assertEquals(0, p.sacksAfter(), 0.01);
@@ -260,10 +261,10 @@ class SellPlanTest {
 	void craftedFlawlessStillNeedsItsSale() {
 		SackBook sacks = new SackBook();
 		sacks.gemSack(List.of(new SackText.Tier("Fine Jade Gemstone", 80)), 1);
-		Plan before = plan.plan(sacks.sackCounts(), sacks.inventory(), null, Map.of(), false, market, SETTING_TAX, DEFAULT, ItemRules.NONE);
+		Plan before = plan.plan(sacks.sackCounts(), sacks.inventory(), sacks.started(), null, Map.of(), false, market, SETTING_TAX, DEFAULT, ItemRules.NONE);
 		assertEquals("Supercraft 1 Flawless", SellAdviceTest.next(before, sacks.inventory(), 33, SackBook.Round.NONE).text());
 		sacks.crafted((SackText.Crafted) new SackText(patterns).chat("§eYou Supercrafted §a\ue053 Flawless Jade Gemstone§e!"), 2);
-		Plan after = plan.plan(sacks.sackCounts(), sacks.inventory(), null, Map.of(), false, market, SETTING_TAX, DEFAULT, ItemRules.NONE);
+		Plan after = plan.plan(sacks.sackCounts(), sacks.inventory(), sacks.started(), null, Map.of(), false, market, SETTING_TAX, DEFAULT, ItemRules.NONE);
 		assertEquals(List.of(), after.rows());
 		assertEquals(SellAdvice.Kind.SELL_INVENTORY, SellAdviceTest.next(after, sacks.inventory(), 33, SackBook.Round.NONE).kind());
 		assertEquals(before.total(), after.total(), 0.01);
@@ -275,8 +276,8 @@ class SellPlanTest {
 		Market thin = new Market(id -> id.equals("FLAWLESS_JADE_GEM") ? one : book.orders(id), book::npc, id -> null, market.ids());
 		Plan p = plan.plan(Map.of("Fine Jade Gemstone", 800L), null, false, thin, SETTING_TAX, NO_NPC, ItemRules.NONE);
 		Row jade = row(p, "Jade");
-		assertEquals(Way.SACKS, jade.best().way());
-		assertEquals(2_700_000 * SETTING_TAX, jade.options().stream().filter(o -> o.way() == Way.INSTA && o.tier() == SellPlan.FLAWLESS).findFirst().orElseThrow().coins(), 0.01);
+		assertEquals(1, jade.best().count());
+		assertEquals((2_700_000 + book.orders("FINE_JADE_GEM").walk(720)) * SETTING_TAX, jade.options().stream().filter(o -> o.way() == Way.INSTA && o.tier() == SellPlan.FLAWLESS).findFirst().orElseThrow().coins(), 0.01);
 		OrderBook kept = new OrderBook(List.of(new OrderBook.Order(1, 2_700_000)), null, false);
 		assertEquals(10 * 2_700_000, kept.walk(10), 0.01);
 		assertEquals(2_700_000, one.walk(10), 0.01);
@@ -316,7 +317,7 @@ class SellPlanTest {
 		sacks.gemSack(List.of(new SackText.Tier("Flawed Onyx Gemstone", 6_400), new SackText.Tier("Fine Onyx Gemstone", 0)), 1);
 		sacks.sellSacks(flawed, 2);
 		sacks.crafted(new SackText.Crafted("Fine Onyx Gemstone", 80, "Flawed Onyx Gemstone", 80, false), 3);
-		Plan p = plan.plan(sacks.sackCounts(), sacks.inventory(), flawed, sacks.atLore(), true, market, tax, DEFAULT, ItemRules.NONE);
+		Plan p = plan.plan(sacks.sackCounts(), sacks.inventory(), sacks.started(), flawed, sacks.atLore(), true, market, tax, DEFAULT, ItemRules.NONE);
 		assertEquals(book.orders("FINE_ONYX_GEM").walk(80) * tax, p.sacks(), 1);
 		assertEquals(3_072_000, p.total(), 1);
 		assertEquals(0, p.sacksAfter(), 1);
@@ -328,7 +329,7 @@ class SellPlanTest {
 		SackBook sacks = new SackBook();
 		sacks.sellSacks(jade, 1);
 		sacks.gemSack(List.of(new SackText.Tier("Fine Onyx Gemstone", 40)), 2);
-		Plan p = plan.plan(sacks.sackCounts(), sacks.inventory(), jade, sacks.atLore(), true, market, SETTING_TAX, DEFAULT, ItemRules.NONE);
+		Plan p = plan.plan(sacks.sackCounts(), sacks.inventory(), sacks.started(), jade, sacks.atLore(), true, market, SETTING_TAX, DEFAULT, ItemRules.NONE);
 		assertEquals(1_977_500, p.sacks(), 0.01);
 	}
 
@@ -409,5 +410,55 @@ class SellPlanTest {
 		} catch (IOException e) {
 			throw new IllegalStateException(e);
 		}
+	}
+
+	@Test
+	void restOverTheCapStillSells() {
+		SellSacks onyx = lore("§r §a71,680§7x §a Flawed Onyx Gemstone §7for §632,000,000 coins", "", "§7You earn: §631,640,000 coins");
+		SackBook sacks = new SackBook();
+		sacks.gemSack(List.of(new SackText.Tier("Flawed Onyx Gemstone", 143_360)), 1);
+		sacks.sellSacks(onyx, 2);
+		sacks.bazaarSold("Flawed Onyx Gemstone", 71_680, 3);
+		double rest = book.orders("FLAWED_ONYX_GEM").walk(71_680) * SETTING_TAX;
+		Plan none = plan.plan(sacks.sackCounts(), sacks.inventory(), sacks.started(), sacks.sellSacks(), sacks.atLore(), true, market, SETTING_TAX,
+				new Ways(true, false, 24, 1e12), ItemRules.NONE);
+		assertEquals(rest, none.sacks(), 0.01);
+		assertFalse(none.soldOut());
+		Plan p = plan.plan(sacks.sackCounts(), sacks.inventory(), sacks.started(), sacks.sellSacks(), sacks.atLore(), true, market, SETTING_TAX, DEFAULT,
+				ItemRules.NONE);
+		assertTrue(p.sacksAfter() >= -0.01);
+	}
+
+	@Test
+	void craftedGemKeepsItsWay() {
+		SackBook sacks = new SackBook();
+		sacks.gemSack(List.of(new SackText.Tier("Fine Topaz Gemstone", 80)), 1);
+		sacks.crafted(new SackText.Crafted("Flawless Topaz Gemstone", 1, "Fine Topaz Gemstone", 80, true), 2);
+		Plan p = plan.plan(sacks.sackCounts(), sacks.inventory(), sacks.started(), null, Map.of(), false, market, SETTING_TAX, DEFAULT, ItemRules.NONE);
+		assertEquals(Way.NPC, p.rows().getFirst().best().way());
+		assertEquals(89_039, p.gain(), 1);
+		assertEquals(SellAdvice.Kind.SELL_NPC, SellAdviceTest.next(p, sacks.inventory(), 30, sacks.round()).kind());
+	}
+
+	@Test
+	void craftsNoMoreThanTheBazaarBuys() {
+		Market few = new Market(id -> id.equals("FLAWLESS_ONYX_GEM") ? new OrderBook(List.of(new OrderBook.Order(1, 3_500_000)), 4e6, true)
+				: new OrderBook(List.of(new OrderBook.Order(1_000, 20_000)), 3e4, true), id -> null, id -> null, market.ids());
+		Plan p = plan.plan(Map.of("Fine Onyx Gemstone", 160L), null, false, few, 1, NO_NPC, ItemRules.NONE);
+		Row onyx = p.rows().getFirst();
+		assertEquals(1, onyx.best().count());
+		assertEquals(5_100_000, onyx.best().coins(), 0.01);
+		assertEquals(List.of(new Craft("Flawless Onyx Gemstone", 1)), onyx.best().crafts());
+		assertEquals(Map.of("Fine Onyx Gemstone", 80L), onyx.best().left());
+	}
+
+	@Test
+	void sellSacksNowDoesNotLoseWhatTheInventoryGains() {
+		Market even = new Market(id -> id.equals("FLAWLESS_ONYX_GEM") ? new OrderBook(List.of(new OrderBook.Order(10, 2_000_000)), 4e6, true)
+				: new OrderBook(List.of(new OrderBook.Order(1_000, 37_500)), 5e4, true), id -> 3e6, id -> null, market.ids());
+		Map<String, Long> held = Map.of("Flawless Onyx Gemstone", 1L);
+		Plan p = plan.plan(Map.of("Fine Onyx Gemstone", 80L), held, Set.of(), null, Map.of(), false, even, 1, DEFAULT, ItemRules.NONE);
+		assertEquals(1_000_000, p.gain(), 0.01);
+		assertEquals(0, SellAdvice.sacksLoss(p, item -> held.getOrDefault(item, 0L)), 0.01);
 	}
 }

@@ -134,9 +134,16 @@ public final class SellPanel {
 		ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> Guard.run("sell panel tip", () -> rowTip(s, graphics, mouseX, mouseY)));
 		// a click on the panel would reach Hypixel as a click outside the chest, which drops what the cursor holds
 		ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> Guard.get("sell panel click", () -> click(s, event.x(), event.y(), event.button()), () -> true));
-		ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> Guard.get("sell panel release", () -> !inside(s, event.x(), event.y()), () -> true));
+		ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> Guard.get("sell panel release", () -> !inside(s, event.x(), event.y()) || dragged(container), () -> true));
 		ScreenMouseEvents.allowMouseDrag(screen).register((s, event, dx, dy) -> Guard.get("sell panel drag", () -> !inside(s, event.x(), event.y()), () -> true));
 		ScreenMouseEvents.allowMouseScroll(screen).register((s, x, y, h, v) -> Guard.get("sell panel scroll", () -> !inside(s, x, y), () -> true));
+	}
+
+	// items spread over slots and let go here: the game has to finish that, or its next click does
+	// its list keeps the last drag's slots, so only with a drag still going, or this drops the item
+	private static boolean dragged(AbstractContainerScreen<?> screen) {
+		AbstractContainerScreenAccessor drag = (AbstractContainerScreenAccessor) screen;
+		return drag.skysurveyor$isQuickCrafting() && !drag.skysurveyor$getQuickCraftSlots().isEmpty();
 	}
 
 	private static boolean inside(Screen screen, double x, double y) {
@@ -208,7 +215,8 @@ public final class SellPanel {
 		if (now == null) now = new Market(id -> null, id -> null, id -> null, id -> null);
 		double tax = SellPlan.tax(book.sellSacks(), money.taxFactor());
 		boolean fresh = fixed == null && SellPlan.fresh(book.sellSacksAt(), prices.bazaarAt());
-		Plan plan = PLAN.plan(book.sackCounts(), book.inventory(), book.sellSacks(), book.atLore(), fresh, now, tax, SellPlan.Ways.of(money), money.rules());
+		Plan plan = PLAN.plan(book.sackCounts(), book.inventory(), book.started(), book.sellSacks(), book.atLore(), fresh, now, tax, SellPlan.Ways.of(money),
+				money.rules());
 		Map<String, Long> offers = book.toClaim() ? new HashMap<>(book.offers()) : new HashMap<>();
 		offers.keySet().removeIf(item -> ADVICE.flawlessId(item) == null);
 		SellAdvice.Step next = SellAdvice.next(plan, book::inventory, key.free(), book.counted(), offers, item -> Boolean.TRUE.equals(book.ignored(item)),

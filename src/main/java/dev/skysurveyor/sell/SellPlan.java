@@ -1,11 +1,13 @@
 package dev.skysurveyor.sell;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -50,6 +52,10 @@ public final class SellPlan {
 			return new Ways(money.npcOn(), money.offerOn(), money.offersWithin().hours(), money.minGain());
 		}
 
+		Ways anyGain() {
+			return new Ways(npc, offer, offerHours, 0, bazaar, insta);
+		}
+
 		public Ways with(Sell rule) {
 			if (rule == null || !bazaar) return this;
 			return switch (rule) {
@@ -83,7 +89,8 @@ public final class SellPlan {
 			boolean slow) {
 	}
 
-	public record Row(String gem, Map<String, Long> held, double baseline, Option best, List<Option> options, double inInventory, boolean npcOnly) {
+	public record Row(String gem, Map<String, Long> held, double baseline, Option best, List<Option> options, double inInventory, double inventoryGain,
+			boolean npcOnly) {
 		public double gain() {
 			return best.coins() - baseline;
 		}
@@ -142,26 +149,29 @@ public final class SellPlan {
 	}
 
 	public Plan plan(Map<String, Long> held, SellSacks lore, boolean fresh, Market market, double tax, Ways ways, ItemRules rules) {
-		return plan(held, Map.of(), lore, held, fresh, market, tax, ways, rules);
+		return plan(held, Map.of(), Set.of(), lore, held, fresh, market, tax, ways, rules);
 	}
 
-	public Plan plan(Map<String, Long> sacks, Map<String, Long> inventory, SellSacks lore, Map<String, Long> atLore, boolean fresh, Market market, double tax,
-			Ways ways, ItemRules rules) {
+	public Plan plan(Map<String, Long> sacks, Map<String, Long> inventory, Set<String> started, SellSacks lore, Map<String, Long> atLore, boolean fresh,
+			Market market, double tax, Ways ways, ItemRules rules) {
 		Map<String, long[][]> gems = new TreeMap<>();
 		count(gems, sacks, 0);
 		count(gems, inventory, 1);
 		Map<String, SellLine> lines = new LinkedHashMap<>();
 		if (lore != null) for (SellLine line : lore.lines()) lines.put(line.item(), line);
 		List<Row> all = new ArrayList<>();
+		List<Row> crafted = new ArrayList<>();
 		double inSacks = lore == null ? 0 : sacksNow(lore, lines, atLore, sacks, fresh, market, tax);
 		double inInventory = 0;
 		for (Map.Entry<String, long[][]> entry : gems.entrySet()) {
 			String gem = entry.getKey();
 			long[][] counts = entry.getValue();
 			Ways own = ways.with(rules.sell(null, ItemRules.gem(gem)));
-			Row row = row(gem, counts[0], counts[1], lines, fresh, market, tax, own);
+			boolean going = started.contains(ladder.name(FLAWLESS, gem));
+			Row row = row(gem, counts[0], counts[1], lines, fresh, market, tax, going ? own.anyGain() : own);
 			if (row == null) continue;
 			all.add(row);
+			if (going) crafted.add(row);
 			inInventory += row.inInventory();
 			if (lore == null) inSacks += row.baseline() - row.inInventory();
 		}
@@ -178,7 +188,7 @@ public final class SellPlan {
 			inSacks += row.baseline() - line.coins() * tax;
 		}
 		all.sort(Comparator.comparingDouble(Row::gain).reversed());
-		List<Row> shown = all.stream().filter(row -> row.best().way() != Way.SACKS && row.gain() >= ways.minGain()).toList();
+		List<Row> shown = all.stream().filter(row -> row.best().way() != Way.SACKS && (row.gain() >= ways.minGain() || crafted.contains(row))).toList();
 		return new Plan(shown, List.copyOf(all), inSacks, inInventory, lore != null);
 	}
 
@@ -232,19 +242,34 @@ public final class SellPlan {
 		List<Option> options = new ArrayList<>();
 		options.add(new Option(Way.SACKS, -1, null, 0, baseline, baseline, Map.of(), List.of(), null, false));
 		for (int t = high; t < counts.length; t++) options(options, gem, counts, t, t > low, market, tax, ways);
-		return new Row(gem, Map.copyOf(held), baseline, best(options, ways.minGain()), List.copyOf(options), inInventory, ways.bazaar() && !ways.insta());
+		Option best = best(options, ways.minGain());
+		return new Row(gem, Map.copyOf(held), baseline, best, List.copyOf(options), inInventory, inventoryGain(gem, sacks, inventory, best, baseline, market, tax, ways),
+				ways.bazaar() && !ways.insta());
+	}
+
+	// what the inventory still gains when the sacks are sold first
+	private double inventoryGain(String gem, long[] sacks, long[] inventory, Option best, double baseline, Market market, double tax, Ways ways) {
+		if (Arrays.stream(inventory).sum() == 0) return 0;
+		if (Arrays.stream(sacks).sum() == 0) return best.coins() - baseline;
+		Row alone = row(gem, new long[sacks.length], inventory, Map.of(), false, market, tax, ways.anyGain());
+		return alone == null ? 0 : alone.gain();
 	}
 
 	// every way to sell the gem once it's crafted up to this tier
 	private void options(List<Option> options, String gem, long[] counts, int tier, boolean crafted, Market market, double tax, Ways ways) {
-		Target target = target(gem, counts, tier);
+		Target target = target(gem, counts, tier, Long.MAX_VALUE);
 		if (target.count() == 0) return;
 		Double rest = rest(gem, target.left(), market, tax, ways.bazaar());
 		if (rest == null) return;
 		String item = ladder.name(tier, gem);
 		String id = id(gem, tier);
 		OrderBook book = market.orders().apply(id);
-		if (ways.insta() && crafted && book != null) options.add(option(Way.INSTA, tier, item, target, book.walk(target.count()) * tax + rest, rest));
+		if (ways.insta() && crafted && book != null) {
+			Target bought = target.count() <= book.buyers() ? target : target(gem, counts, tier, book.buyers());
+			Double left = rest(gem, bought.left(), market, tax, ways.bazaar());
+			boolean crafts = bought == target || bought.count() > counts[tier];
+			if (crafts && left != null) options.add(option(Way.INSTA, tier, item, bought, book.walk(bought.count()) * tax + left, left));
+		}
 		if (tier != FLAWLESS) return;
 		Double npc = market.npc().apply(id);
 		if (ways.npc() && npc != null) options.add(option(Way.NPC, tier, item, target, target.count() * npc + rest, rest));
@@ -265,7 +290,7 @@ public final class SellPlan {
 		options.add(new Option(Way.SACKS, -1, null, 0, baseline, baseline, Map.of(), List.of(), null, false));
 		options.add(new Option(Way.NPC, -1, line.item(), count, count * npc, 0, Map.of(), List.of(), null, false));
 		double trips = Math.ceil(count / FULL_INVENTORY);
-		return new Row(line.item(), Map.of(line.item(), count), baseline, best(options, ways.minGain() * trips), List.copyOf(options), 0, !ways.insta());
+		return new Row(line.item(), Map.of(line.item(), count), baseline, best(options, ways.minGain() * trips), List.copyOf(options), 0, 0, !ways.insta());
 	}
 
 	private static Option best(List<Option> options, double minGain) {
@@ -288,7 +313,8 @@ public final class SellPlan {
 	private record Target(long count, Map<String, Long> left, List<Craft> crafts) {
 	}
 
-	private Target target(String gem, long[] counts, int tier) {
+	// most = how many of the last tier are worth having, the rest stays uncrafted
+	private Target target(String gem, long[] counts, int tier, long most) {
 		Map<String, Long> left = new LinkedHashMap<>();
 		List<Craft> crafts = new ArrayList<>();
 		long carry = 0;
@@ -296,7 +322,9 @@ public final class SellPlan {
 			long have = counts[t] + carry;
 			long per = ladder.base(t + 1) / ladder.base(t);
 			carry = have / per;
-			if (have % per > 0) left.put(ladder.name(t, gem), have % per);
+			if (t == tier - 1) carry = Math.min(carry, Math.max(0, most - counts[tier]));
+			long over = have - carry * per;
+			if (over > 0) left.put(ladder.name(t, gem), over);
 			if (carry > 0) crafts.add(new Craft(ladder.name(t + 1, gem), carry));
 		}
 		return new Target(counts[tier] + carry, left, List.copyOf(crafts));

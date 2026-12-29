@@ -189,13 +189,8 @@ public final class SellAdvice {
 		double lost = 0;
 		for (Row row : plan.rows()) {
 			long count = row.best().count();
-			if (row.flawless()) {
-				if (count > 0) lost += row.gain() * row.toCraft() / count;
-			} else if (!row.tiered()) {
-				if (count > 0) lost += row.gain() * Math.max(0, count - inventory.apply(row.gem())) / count;
-			} else if (!row.best().crafts().isEmpty()) {
-				lost += row.gain();
-			}
+			if (row.tiered()) lost += Math.max(0, row.gain() - row.inventoryGain());
+			else if (count > 0) lost += row.gain() * Math.max(0, count - inventory.apply(row.gem())) / count;
 		}
 		return Math.max(0, lost);
 	}

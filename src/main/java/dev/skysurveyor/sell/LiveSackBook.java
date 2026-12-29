@@ -97,6 +97,10 @@ public final class LiveSackBook {
 		}
 	}
 
+	public void onWorldChange() {
+		keeper.onWorldChange(System.currentTimeMillis());
+	}
+
 	public void onTick(Minecraft client) {
 		tick++;
 		if (tick % SCREEN_TICKS != 0) return;
@@ -104,7 +108,7 @@ public final class LiveSackBook {
 		save(now, false);
 		if (!onSkyblock.getAsBoolean()) return;
 		screen(client, now);
-		if (tick % INVENTORY_TICKS == 0) inventory(client);
+		if (tick % INVENTORY_TICKS == 0) inventory(client, now);
 	}
 
 	private void screen(Minecraft client, long now) {
@@ -141,13 +145,13 @@ public final class LiveSackBook {
 		return lore == null ? List.of() : lore.lines().stream().map(TextUtil::toLegacy).toList();
 	}
 
-	private void inventory(Minecraft client) {
+	private void inventory(Minecraft client, long now) {
 		if (client.player == null) return;
 		Map<String, Long> counts = new HashMap<>();
 		for (ItemStack stack : client.player.getInventory().getNonEquipmentItems()) {
 			if (stack.isEmpty()) continue;
 			counts.merge(SackText.item(TextUtil.toLegacy(stack.getHoverName())), (long) stack.getCount(), Long::sum);
 		}
-		book.inventory(counts);
+		book.inventory(counts, now);
 	}
 }

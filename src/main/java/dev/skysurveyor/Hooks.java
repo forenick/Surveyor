@@ -27,6 +27,7 @@ import net.minecraft.world.level.Level;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.skysurveyor.data.IconRules;
 import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.hud.HudRenderer;
@@ -150,8 +151,9 @@ final class Hooks {
 		LEAP.start(folder, IO::execute);
 		PROGRESSION.start(folder, IO::execute);
 		SACKS.start(folder, IO::execute);
-		// the first HOTM menu would read it while the game draws
+		// the first HOTM menu and sell panel would read them while the game draws
 		IO.execute(HotmTree::defaults);
+		IO.execute(IconRules::defaults);
 		if (HotmPlans.ON) HOTM_PLANS.start(folder, IO::execute);
 		UpgradeFeed.start(folder, version(), () -> client.execute(() -> Guard.run("upgrade data", PROGRESSION::upgradesChanged)));
 	}
@@ -234,6 +236,7 @@ final class Hooks {
 		TRACKER.onWorldChangeAt(LIVE_JOURNAL::onWorldChange);
 		TRACKER.onWorldChange(LIVE_EVENT_LOG::onWorldChange);
 		TRACKER.onWorldChange(BLOCKS::reset);
+		TRACKER.onWorldChange("sack book world", SACKS::onWorldChange);
 		TRACKER.onWorldChange(PITY_STALL::onWorldChange);
 		TRACKER.onWorldChange("mining xp world", SKILLS::onWorldChange);
 		TRACKER.onWorldChange("swap drill world", SWAP_DRILL::onWorldChange);

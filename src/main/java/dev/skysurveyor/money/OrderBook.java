@@ -21,6 +21,10 @@ public record OrderBook(List<Order> orders, Double offer, boolean ends) {
 		return new OrderBook(price.buyOrder() == null ? List.of() : List.of(new Order(Long.MAX_VALUE, price.buyOrder())), price.sellOffer());
 	}
 
+	public long buyers() {
+		return ends || orders.isEmpty() ? orders.stream().mapToLong(Order::amount).sum() : Long.MAX_VALUE;
+	}
+
 	public double walk(long count) {
 		double coins = 0;
 		long left = count;

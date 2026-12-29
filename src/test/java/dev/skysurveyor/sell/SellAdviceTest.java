@@ -2,6 +2,7 @@ package dev.skysurveyor.sell;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Test;
@@ -130,7 +131,7 @@ class SellAdviceTest {
 	@Test
 	void hiddenGemsSellBeforeTheNextRound() {
 		Map<String, Long> held = Map.of("Flawless Jade Gemstone", 10L);
-		Plan p = new SellPlan(patterns).plan(Map.of("Fine Onyx Gemstone", 800L), held, null, Map.of(), false, market, 0.98875, NPC, ItemRules.NONE);
+		Plan p = new SellPlan(patterns).plan(Map.of("Fine Onyx Gemstone", 800L), held, Set.of(), null, Map.of(), false, market, 0.98875, NPC, ItemRules.NONE);
 		assertTrue(p.rows().stream().noneMatch(row -> row.gem().equals("Jade")));
 		assertEquals(Kind.SELL_INVENTORY, next(p, held, 1, Round.SELLING).kind());
 		assertEquals(Kind.SELL_INVENTORY, next(p, held, 5, Round.NONE).kind());
@@ -141,7 +142,7 @@ class SellAdviceTest {
 	void npcOnlyGemNeverGoesToSellInventoryNow() {
 		ItemRules rules = ItemRules.NONE.withSell(ItemRules.gem("Jade"), ItemRules.Sell.NPC);
 		Map<String, Long> held = Map.of("Flawless Jade Gemstone", 1L);
-		Plan p = new SellPlan(patterns).plan(Map.of(), held, null, Map.of(), false, market, 0.98875, NPC, rules);
+		Plan p = new SellPlan(patterns).plan(Map.of(), held, Set.of(), null, Map.of(), false, market, 0.98875, NPC, rules);
 		assertEquals(List.of(), p.rows());
 		assertEquals(new Step(Kind.SELL_NPC, 1, 0, null), next(p, held, 30, Round.NONE));
 	}
@@ -170,8 +171,8 @@ class SellAdviceTest {
 
 	@Test
 	void sacksLineIsGreenOnTheLastStep() {
-		Plan crafted = new SellPlan(patterns).plan(Map.of("Flawless Onyx Gemstone", 5L), null, false, market, 0.98875, new Ways(true, false, 24, 100_000),
-				ItemRules.NONE);
+		Plan crafted = new SellPlan(patterns).plan(Map.of(), Map.of("Flawless Onyx Gemstone", 5L), Set.of(), null, Map.of(), false, market, 0.98875,
+				new Ways(true, false, 24, 100_000), ItemRules.NONE);
 		assertEquals(1, crafted.rows().size());
 		assertEquals(0, SellAdvice.sacksLoss(crafted, item -> 0L));
 		Step sell = next(crafted, Map.of("Flawless Onyx Gemstone", 5L), 30, Round.NONE);
@@ -369,7 +370,7 @@ class SellAdviceTest {
 		Map<String, String> ids = Map.of("Enchanted Gold Block", "ENCHANTED_GOLD_BLOCK", "Enchanted Gold Ingot", "ENCHANTED_GOLD");
 		Market now = new Market(id -> books.containsKey(id) ? books.get(id) : market.orders().apply(id),
 				id -> npc.containsKey(id) ? npc.get(id) : market.npc().apply(id), id -> null, ids::get);
-		return new SellPlan(patterns).plan(sacks.sackCounts(), sacks.inventory(), sacks.sellSacks(), sacks.atLore(), true, now, 0.98875,
+		return new SellPlan(patterns).plan(sacks.sackCounts(), sacks.inventory(), sacks.started(), sacks.sellSacks(), sacks.atLore(), true, now, 0.98875,
 				new Ways(true, false, 24, minGain), ItemRules.NONE);
 	}
 
@@ -421,7 +422,7 @@ class SellAdviceTest {
 	void inventorySaleLeavesTheSacksAlone() {
 		SackBook sacks = new SackBook();
 		sacks.sellSacks(text.sellLore(MIXED), 1);
-		sacks.inventory(Map.of("Enchanted Gold Block", 45L));
+		sacks.inventory(Map.of("Enchanted Gold Block", 45L), 0);
 		sacks.bazaarSold("Enchanted Gold Block", 45, 2);
 		assertEquals(Kind.SELL_SACKS, next(gold(sacks, 1e9), Map.of(), 30, Round.NONE).kind());
 	}

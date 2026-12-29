@@ -16,10 +16,15 @@ public final class SackBook {
 	static final long WINDOW_SLACK = 1_000;
 	static final long PENDING_SLACK = 5_000;
 	static final long SETTLE_MS = 1_000;
+	// the inventory is read once a second and can be a moment behind chat
+	static final long SURE_MS = 1_500;
+	static final long DROP_MS = 2_000;
+	// Hypixel's old lore was seen for about 4 s, the rest is a guess to be safe
+	static final long STALE_MS = 10_000;
 	private static final SellSacks SOLD_OUT = new SellSacks(List.of(), 0, 0, 0, true);
 
 	public enum Source {
-		GEM_SACK, SELL_SACKS
+		GEM_SACK, SELL_SACKS, RECIPE
 	}
 
 	public enum Round {
@@ -27,9 +32,15 @@ public final class SackBook {
 	}
 
 	public record Count(long count, boolean atLeast, Source source, long at) {
+		boolean exact() {
+			return source != Source.SELL_SACKS;
+		}
 	}
 
 	private record Pending(String item, long delta, long at) {
+	}
+
+	private record Sale(String item, long count, long at) {
 	}
 
 	public record Saved(String profile, Map<String, Count> sacks, Set<String> gemSack, Map<String, Boolean> ignored, Map<String, Long> offers) {
@@ -40,10 +51,17 @@ public final class SackBook {
 	private final Map<String, Boolean> ignored = new HashMap<>();
 	private final Set<String> gemSackItems = new HashSet<>();
 	private final List<Pending> pending = new ArrayList<>();
+	// chat is the same for a sale from the sacks and from the inventory, these wait for the next inventory
+	private final List<Sale> unsure = new ArrayList<>();
+	private final Map<String, Sale> dropped = new HashMap<>();
+	// changes to items without a count yet, for when the saved counts come in
+	private final Map<String, Long> unseen = new HashMap<>();
+	private final Map<String, Long> crafted = new HashMap<>();
 	private Map<String, Long> inventory = Map.of();
 	private Map<String, Long> offers = Map.of();
 	private SellSacks sellSacks;
 	private SellSacks soldFrom;
+	private long soldAt;
 	private long sellSacksAt;
 	private String profile;
 	private Round round = Round.NONE;
@@ -60,7 +78,7 @@ public final class SackBook {
 
 	public void sellSacks(SellSacks lore, long now) {
 		// Hypixel shows the lore from before the sale for a few seconds after it
-		if (lore.equals(soldFrom)) return;
+		if (lore.equals(soldFrom) && now - soldAt < STALE_MS) return;
 		soldFrom = null;
 		if (!lore.equals(sellSacks)) changes++;
 		sellSacks = lore;
@@ -70,10 +88,11 @@ public final class SackBook {
 			if (line.count() == 0) continue;
 			boolean capped = line.count() >= SELL_SACKS_CAP;
 			Count known = sacks.get(line.item());
-			boolean fromSack = known != null && known.source() == Source.GEM_SACK;
-			if (known != null && known.count() >= line.count() && (capped || fromSack && lore.shortOfOrders())) continue;
-			if (fromSack && known.count() == line.count() || justChanged(line.item(), now)) continue;
-			sacks.put(line.item(), new Count(line.count(), capped, fromSack ? Source.GEM_SACK : Source.SELL_SACKS, now));
+			boolean exact = known != null && known.exact();
+			if (known != null && known.count() >= line.count() && (capped || exact && lore.shortOfOrders())) continue;
+			if (exact && known.count() == line.count() || justChanged(line.item(), now)) continue;
+			sacks.put(line.item(), new Count(line.count(), capped, exact ? known.source() : Source.SELL_SACKS, now));
+			unseen.remove(line.item());
 		}
 		atLore.clear();
 		atLore.putAll(sackCounts());
@@ -83,12 +102,14 @@ public final class SackBook {
 		String item = shown.item();
 		Count known = sacks.get(item);
 		if (inventory(item) > 0 || justChanged(item, now)) return;
-		if (known != null && known.count() == shown.count() && !known.atLeast()) return;
-		read(item, new Count(shown.count(), false, known == null ? Source.SELL_SACKS : known.source(), now));
+		boolean exact = known != null && known.exact();
+		if (exact && known.count() == shown.count() && !known.atLeast()) return;
+		read(item, new Count(shown.count(), false, exact ? known.source() : Source.RECIPE, now));
 		changes++;
 	}
 
 	private void read(String item, Count count) {
+		unseen.remove(item);
 		Count old = sacks.put(item, count);
 		atLore.put(item, old == null ? count.count() : atLore.getOrDefault(item, old.count()) + count.count() - old.count());
 	}
@@ -100,6 +121,7 @@ public final class SackBook {
 	public void sacksMessage(int windowSeconds, List<ItemCount> added, List<ItemCount> removed, long now) {
 		long since = now - windowSeconds * 1000L - WINDOW_SLACK;
 		pending.removeIf(p -> p.at() < since - PENDING_SLACK);
+		for (ItemCount item : removed) settle(SackText.item(item.item()));
 		for (ItemCount item : added) change(item, item.count(), since);
 		for (ItemCount item : removed) change(item, -item.count(), since);
 	}
@@ -109,6 +131,7 @@ public final class SackBook {
 		Count known = sacks.get(key);
 		long left = unexplained(key, delta);
 		// a screen read inside the message's window already has this change, it would count twice
+		if (known == null) unseen.merge(key, left, Long::sum);
 		if (known == null || known.at() >= since || left == 0) return;
 		sacks.put(key, new Count(Math.max(0, known.count() + left), known.atLeast(), known.source(), known.at()));
 		changes++;
@@ -128,7 +151,10 @@ public final class SackBook {
 
 	public void crafted(SackText.Crafted craft, long now) {
 		if (craft.from() == null) return;
-		if (craft.toInventory()) round = Round.CRAFTING;
+		if (craft.toInventory()) {
+			round = Round.CRAFTING;
+			crafted.put(craft.item(), now);
+		}
 		Count from = sacks.get(craft.from());
 		if (from == null) return;
 		long used = craft.count() * craft.per();
@@ -151,22 +177,47 @@ public final class SackBook {
 	}
 
 	public void bazaarSold(String item, long count, long now) {
+		Sale drop = dropped.remove(item);
+		if (drop != null && drop.count() >= count && now - drop.at() <= DROP_MS) return;
+		boolean inInventory = inventory(item) >= count;
+		if (!sacks.containsKey(item) || inInventory && lineOf(item, count) == null) npcSold(item, count);
+		else if (inInventory) unsure.add(new Sale(item, count, now));
+		else soldFromSacks(new Sale(item, count, now));
+	}
+
+	private void soldFromSacks(Sale sale) {
+		String item = sale.item();
 		Count sack = sacks.get(item);
-		boolean shown = shownInSellSacks(item, count);
-		boolean fromSacks = sack != null && (inventory(item) < count || shown);
-		if (!fromSacks) {
-			npcSold(item, count);
-			return;
+		// a screen read after the sale already has it
+		if (sack == null || sack.at() > sale.at()) return;
+		SackText.SellLine line = lineOf(item, sale.count());
+		sacks.put(item, new Count(Math.max(0, sack.count() - sale.count()), sack.atLeast(), sack.source(), sack.at()));
+		pending.add(new Pending(item, -sale.count(), sale.at()));
+		if (soldFrom == null) {
+			soldFrom = sellSacks;
+			soldAt = sale.at();
 		}
-		sacks.put(item, new Count(Math.max(0, sack.count() - count), sack.atLeast(), sack.source(), sack.at()));
-		pending.add(new Pending(item, -count, now));
-		if (soldFrom == null) soldFrom = sellSacks;
-		if (shown && inventory(item) < count) sellSacks = SOLD_OUT;
-		if (sellSacks == SOLD_OUT) {
-			atLore.clear();
-			atLore.putAll(sackCounts());
-		}
+		if (line != null && sellSacks != SOLD_OUT) soldOut(soldFrom);
+		// one click sells no more than the cap, what's over it can still be sold
+		if (sellSacks == SOLD_OUT) atLore.put(item, line != null && line.count() >= SELL_SACKS_CAP ? 0 : sacks.get(item).count());
 		changes++;
+	}
+
+	private void soldOut(SellSacks lore) {
+		sellSacks = SOLD_OUT;
+		atLore.clear();
+		atLore.putAll(sackCounts());
+		for (SackText.SellLine line : lore.lines()) {
+			if (line.count() >= SELL_SACKS_CAP) atLore.computeIfPresent(line.item(), (item, count) -> Math.min(count, line.count()));
+		}
+	}
+
+	private void settle(String item) {
+		for (Sale sale : List.copyOf(unsure)) {
+			if (!sale.item().equals(item)) continue;
+			unsure.remove(sale);
+			soldFromSacks(sale);
+		}
 	}
 
 	public void offer(SackText.Offer offer) {
@@ -207,11 +258,18 @@ public final class SackBook {
 		return round;
 	}
 
-	private boolean shownInSellSacks(String item, long count) {
+	private SackText.SellLine lineOf(String item, long count) {
 		SellSacks lore = soldFrom != null ? soldFrom : sellSacks;
-		if (lore == null) return false;
-		for (SackText.SellLine line : lore.lines()) if (line.item().equals(item) && line.count() == count) return true;
-		return false;
+		if (lore == null) return null;
+		for (SackText.SellLine line : lore.lines()) if (line.item().equals(item) && line.count() == count) return line;
+		return null;
+	}
+
+	// gems you crafted and still hold: the plan for them stays, also when it's worth less than Min gain by now
+	public Set<String> started() {
+		Set<String> held = new HashSet<>(crafted.keySet());
+		held.removeIf(item -> inventory(item) <= 0);
+		return Set.copyOf(held);
 	}
 
 	public boolean profile(String id) {
@@ -230,18 +288,27 @@ public final class SackBook {
 	}
 
 	public void restore(Saved saved) {
+		Map<String, Count> counts = withUnseen(saved.sacks());
 		clear();
 		profile = saved.profile();
-		sacks.putAll(saved.sacks());
+		sacks.putAll(counts);
 		gemSackItems.addAll(saved.gemSack());
 		ignored.putAll(saved.ignored());
 		offers = Map.copyOf(saved.offers());
 	}
 
+	private Map<String, Count> withUnseen(Map<String, Count> saved) {
+		Map<String, Count> out = new HashMap<>(saved);
+		unseen.forEach((item, delta) -> out.computeIfPresent(item,
+				(i, was) -> new Count(Math.max(0, was.count() + delta), was.atLeast(), was.source(), was.at())));
+		unseen.clear();
+		return out;
+	}
+
 	public void fill(Saved saved) {
 		boolean shortOfOrders = sellSacks != null && sellSacks.shortOfOrders();
-		saved.sacks().forEach((item, old) -> sacks.merge(item, old, (now, was) -> {
-			boolean floor = now.atLeast() || shortOfOrders && now.source() == Source.SELL_SACKS && was.source() == Source.GEM_SACK;
+		withUnseen(saved.sacks()).forEach((item, old) -> sacks.merge(item, old, (now, was) -> {
+			boolean floor = now.atLeast() || shortOfOrders && !now.exact() && was.exact();
 			return floor && was.count() > now.count() ? was : now;
 		}));
 		atLore.clear();
@@ -257,6 +324,10 @@ public final class SackBook {
 		ignored.clear();
 		gemSackItems.clear();
 		pending.clear();
+		unsure.clear();
+		dropped.clear();
+		unseen.clear();
+		crafted.clear();
 		atLore.clear();
 		inventory = Map.of();
 		offers = Map.of();
@@ -276,7 +347,20 @@ public final class SackBook {
 		return Map.copyOf(out);
 	}
 
-	public void inventory(Map<String, Long> counts) {
+	public void inventory(Map<String, Long> counts, long now) {
+		for (Map.Entry<String, Long> was : inventory.entrySet()) {
+			long fell = was.getValue() - counts.getOrDefault(was.getKey(), 0L);
+			if (fell > 0) dropped.put(was.getKey(), new Sale(was.getKey(), fell, now));
+		}
+		for (Sale sale : List.copyOf(unsure)) {
+			Sale drop = dropped.get(sale.item());
+			boolean fromInventory = drop != null && drop.at() >= sale.at() && drop.count() >= sale.count();
+			if (!fromInventory && now - sale.at() < SURE_MS) continue;
+			unsure.remove(sale);
+			if (fromInventory) dropped.remove(sale.item());
+			else soldFromSacks(sale);
+		}
+		crafted.entrySet().removeIf(craft -> !counts.containsKey(craft.getKey()) && now - craft.getValue() > DROP_MS);
 		if (counts.equals(inventory)) return;
 		inventory = Map.copyOf(counts);
 		changes++;
