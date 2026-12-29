@@ -206,13 +206,12 @@ public final class ProgressionList {
 
 		private Have onDrill(Input in, Map<String, Owned.Answer> answers, Upgrade u) {
 			Have h = answer(answers, u.id()).have();
+			if (u.on().second()) return SecondDrill.have(in.all(), u, h, id -> shaft(in, id));
 			Upgrade on = piece(in.all(), u);
 			if (on == null || u.on().rarity().isEmpty()) return h;
 			Function<String, Have> mine = id -> bought.getOrDefault(id, answer(answers, id).have());
 			int rarity = rarity(u, on, mine.apply(on.id()));
-			if (rarity < 0) return h;
-			if (recombed(in.all(), on, mine)) rarity++;
-			return atRarity(u, h, rarity);
+			return rarity < 0 ? h : atRarity(u, h, recombed(in.all(), on, mine) ? rarity + 1 : rarity);
 		}
 
 		boolean has(Input in, String id) {
@@ -906,7 +905,8 @@ public final class ProgressionList {
 
 	private static Double price(Upgrade u, int tier, Have have, Input in, Buys now) {
 		Function<String, Have> mine = id -> now.shaft(in, id);
-		return Valued.price(u, tier, have, in.prices().prices(), paid(in, u, tier, have, mine), forgeOnly(in, u, tier, have, mine));
+		Double price = Valued.price(u, tier, have, in.prices().prices(), paid(in, u, tier, have, mine), forgeOnly(in, u, tier, have, mine));
+		return SecondDrill.price(in.all(), u, have, price, in.prices().prices());
 	}
 
 	private static Map<String, Double> step(Eligible e, int tier, Input in, Buys now) {
@@ -915,7 +915,7 @@ public final class ProgressionList {
 		Map<String, Double> step = sides(swapped(in, u, tier, id -> id.equals(u.id()) ? have : now.shaft(in, id)),
 				swapped(in, u, tier, id -> id.equals(u.id()) && e.needs() != null ? have : now.tunnels(in, id)));
 		step.values().removeIf(x -> Math.abs(x) < 1e-9);
-		return step;
+		return u.on().second() ? ColdSwap.withShaft(step, now.player()) : step;
 	}
 
 	private static Map<String, Double> swapped(Input in, Upgrade u, int tier, Function<String, Have> mine) {
@@ -987,7 +987,7 @@ public final class ProgressionList {
 		Row top = parts.getFirst();
 		String name = names.size() <= 2 ? String.join(" + ", names) : names.get(0) + " + " + (names.size() - 1) + " more";
 		Valued v = Valued.of(now.player(), c.step(), c.price());
-		if (why == null) why = why(top.upgrade(), c.step(), now.player().rules());
+		if (why == null) why = why(top.upgrade(), c.step(), now.player());
 		return new Row(top.upgrade(), top.tier(), name, ProgressionText.target(c.rule(), c.target()), top.icon(), top.iconName(), top.rarity(), v,
 				List.copyOf(prices), parts.stream().anyMatch(Row::from), changes(now.player(), c.step()), why, null, false, parts.stream().anyMatch(Row::unseen), List.copyOf(parts),
 				"bundle:" + c.rule().id());
@@ -995,7 +995,7 @@ public final class ProgressionList {
 
 	private static Row row(Pick p, Input in, Buys now) {
 		Upgrade u = p.e().u();
-		Valued v = Valued.of(now.player(), p.step(), p.price());
+		Valued v = ColdSwap.valued(u, now.player(), p.step(), p.price());
 		Tier tier = u.tiers().get(p.tier());
 		String icon = icon(u, p.tier());
 		Function<String, Have> mine = id -> now.shaft(in, id);
@@ -1003,7 +1003,7 @@ public final class ProgressionList {
 		boolean from = parts.stream().anyMatch(part -> part.id() != null && in.prices().from().contains(part.id())) || from(u, p.tier(), in.prices());
 		String pet = p.have().tier() < 0 ? in.pets().get(u.id()) : null;
 		String why = tier.assumed() != null ? tier.assumed() : pet != null ? "Counted from no pet, yours is a " + pet
-				: p.e().why() != null ? p.e().why() : why(u, p.step(), now.player().rules());
+				: p.e().why() != null ? p.e().why() : why(u, p.step(), now.player());
 		boolean levels = p.tier() == p.have().tier() ? growing(u, p.have()) : p.tier() == p.e().top();
 		String name = levels ? tier.name() + " to Lvl " + tier.level() : tier.name();
 		return new Row(u, p.tier(), name, with(in, u, tier, parts), icon, iconName(in.names(), icon, tier.name()), icon == null ? null : in.rarities().apply(icon), v,
@@ -1058,8 +1058,7 @@ public final class ProgressionList {
 			String sold = Valued.sold(u, have.tier());
 			out.add(new PricePart(base(sold), "Sell " + (u.tiers().get(have.tier()).held() == null ? u.tiers().get(have.tier()).name() : partName(in.names(), sold)), 1, -back));
 		}
-		if (out.size() == 1 && out.getFirst().count() == 1) return List.of();
-		return List.copyOf(out);
+		return out.size() == 1 && out.getFirst().count() == 1 ? List.of() : SecondDrill.parts(in.all(), u, have, List.copyOf(out), prices);
 	}
 
 	private static String base(String key) {
@@ -1092,13 +1091,13 @@ public final class ProgressionList {
 		return List.copyOf(out);
 	}
 
-	static String why(Upgrade u, Map<String, Double> step, Rules.State rules) {
+	private static String why(Upgrade u, Map<String, Double> step, Valued.Player player) {
 		if (u.source().equals("GUESS") || u.source().equals("MEMORY")) return "Rests on a guessed number";
-		if (u.swap()) return "Assumes you swap drills";
+		if (u.swap()) return ProgressionText.swap(ColdSwap.until(step, player));
 		if (u.assumed() != null) return u.assumed();
 		if (!u.partly().isEmpty()) return "Some of its stats aren't counted";
-		if (Rules.guessed(step, rules)) return "Cold Resistance worked back from your Freeze after";
-		return why(Rules.expand(step, rules));
+		if (Rules.guessed(step, player.rules())) return "Cold Resistance worked back from your Freeze after";
+		return why(Rules.expand(step, player.rules()));
 	}
 
 	static String why(Map<String, Double> step) {

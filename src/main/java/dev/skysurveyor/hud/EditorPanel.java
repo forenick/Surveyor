@@ -73,6 +73,7 @@ final class EditorPanel {
 		ButtonComponent undo;
 		ButtonComponent redo;
 		DiscreteSliderComponent size;
+		Box sized;
 	}
 
 	// polled on every frame, because Caxton cancels EditBox.onValueChange and owo's onChanged never fires
@@ -385,6 +386,7 @@ final class EditorPanel {
 		});
 		tip(slider, "You can also scroll on the box");
 		built.size = slider;
+		built.sized = box;
 		return row("Size", slider);
 	}
 
@@ -437,7 +439,8 @@ final class EditorPanel {
 		if (built.undo != null) built.undo.active(canUndo);
 		if (built.redo != null) built.redo.active(canRedo);
 		Box picked = canvas.selected();
-		if (built.size != null && picked != null && Math.abs(built.size.discreteValue() - picked.scale) > 0.06) {
+		// a press picks the next box before its page is built, this slider would write that size to its own box
+		if (built.size != null && picked == built.sized && Math.abs(built.size.discreteValue() - picked.scale) > 0.06) {
 			built.size.setFromDiscreteValue(picked.scale);
 		}
 	}

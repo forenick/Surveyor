@@ -252,11 +252,24 @@ public final class MiningMeter {
 			shortest = Math.min(shortest, b.ticks());
 			if (b.clean()) clean.add(b.ticks());
 		}
-		double whole;
-		if (clean.size() >= MODE_MIN) whole = mode(clean);
-		else if (clean.isEmpty()) whole = Math.max(1, shortest == Integer.MAX_VALUE ? 1 : shortest);
-		else whole = Math.max(1, clean.stream().mapToInt(Integer::intValue).average().orElse(1));
+		double whole = clean.size() >= MODE_MIN ? mode(clean) : earlyTicks(kind, start, Math.max(1, shortest == Integer.MAX_VALUE ? 1 : shortest));
 		return new Time(whole, clean.size() >= EXACT_MIN ? exactTicks(clean) : whole);
+	}
+
+	// an average of the first few reads too slow and put efficiency over 100%
+	// a block and its pane take about as long, so together they say it sooner
+	private int earlyTicks(Kind kind, long start, int shortest) {
+		List<Integer> clean = new ArrayList<>();
+		List<Integer> all = new ArrayList<>();
+		for (Break b : breaks) {
+			if (b.at() < start || b.boost() != kind.boost() || !sameKind(b.block(), kind.block())) continue;
+			if (b.clean()) clean.add(b.ticks());
+			if (b.ticks() >= MIN_TICKS) all.add(b.ticks());
+		}
+		if (clean.size() >= MODE_MIN) return mode(clean);
+		if (all.isEmpty()) return shortest;
+		Collections.sort(all);
+		return all.get((all.size() - 1) / 2);
 	}
 
 	// Hypixel pays back the time lost to rounding up: a 10.6 tick block breaks in 11, now and then in 10

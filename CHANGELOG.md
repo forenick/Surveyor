@@ -4,6 +4,23 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.26
+- The 2nd Divan's Drill with Lustrous Reforge row in Upgrades also counts the start of a shaft, and says at how much Cold to swap to Glacial.
+- A 2nd Divan's Drill in Upgrades counts as rare as your main one, with the Recombobulator in its price.
+
+### 0.31.0-alpha.21
+- The Christmas look on the sidebar costs a lot less FPS.
+- HUD boxes cost less FPS.
+- Bug reports show your FPS and how long Surveyor takes per frame.
+
+### 0.31.0-alpha.11
+- Anonymized game logs also hide names without a rank in guild, party and friend lists.
+
+### 0.31.0-alpha.9
+- Badges in /guild list, /party list, lobby chat and every other line from the game that names someone.
+- Fixed efficiency going over 100% on the first blocks.
+- Fixed a HUD box going back to its old size when you click another box.
+
 ### 0.31.0-alpha.8
 - New Locker page: see every hat, back item and pet, try it on your player (drag to turn, scroll to zoom) and see what unlocks it.
 - 3D cosmetics on your own player in F5: 13 hats, 6 back items, 15 pets, things around you and under you, and 22 more coming soon. Only you see them for now.

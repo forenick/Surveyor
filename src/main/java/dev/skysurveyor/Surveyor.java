@@ -72,6 +72,7 @@ import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.skills.LiveSkills;
 import dev.skysurveyor.sound.LiveSounds;
 import dev.skysurveyor.util.DataFolder;
+import dev.skysurveyor.util.FrameTimes;
 import dev.skysurveyor.util.IoThread;
 import dev.skysurveyor.wear.LiveWear;
 
@@ -138,8 +139,9 @@ public class Surveyor implements ClientModInitializer {
 			() -> LIVE_JOURNAL.unwrittenLines() + MONEY.unwrittenLines() + SKILLS.unwrittenLines(), LIVE_JOURNAL::unreadFiles, SETTINGS,
 			() -> lastCrash);
 	public static final LiveGear GEAR = new LiveGear();
+	public static final FrameTimes FRAMES = new FrameTimes();
 	public static final LiveReport REPORT = new LiveReport(JOURNAL, SETTINGS, MONEY, GUIDE, PROGRESSION_ROWS, PROGRESSION::goal, ABILITY::view, EFFECTS,
-			Surveyor::flaskRunning, HUD, GEAR, CHECKS, EVENT_LOG, RECORDER, () -> lastCrash, LIVE_JOURNAL::skippedLines, MOD_ID);
+			Surveyor::flaskRunning, HUD, GEAR, CHECKS, EVENT_LOG, RECORDER, () -> lastCrash, LIVE_JOURNAL::skippedLines, FRAMES::lines, MOD_ID);
 	public static final LiveGoalAlert GOAL_ALERT = new LiveGoalAlert(HUD::goal, LiveHud::modScreenOpen, () -> SETTINGS.get().mining().isGoalAlert(),
 			ALERT_TITLE);
 	public static final ErrorNotice ERROR_NOTICE = new ErrorNotice();

@@ -227,11 +227,26 @@ class MiningMeterTest {
 	}
 
 	@Test
-	void underTenBreaksUseTheirAverage() {
+	void underTenBreaksUseTheMiddleOne() {
 		MiningMeter meter = new MiningMeter();
 		meter.onBreak(1_000, GEM, 12, true, 0);
-		meter.onBreak(2_000, GEM, 14, true, 0);
-		assertEquals(13.0, meter.stats(0, 2_000).ticks());
+		meter.onBreak(2_000, GEM, 12, false, 0);
+		meter.onBreak(3_000, GEM, 20, true, 0);
+		assertEquals(12.0, meter.stats(0, 3_000).ticks());
+	}
+
+	@Test
+	void theFirstBlocksOfALoopDontReadSlow() {
+		int[] ticks = {12, 4, 15, 10, 8, 9, 9, 9, 9, 8, 8, 9, 9, 10};
+		boolean[] clean = {true, false, false, true, false, false, false, false, true, false, false, false, false, false};
+		boolean[] pane = {false, false, false, false, false, false, false, true, true, true, true, true, true, false};
+		MiningMeter meter = new MiningMeter();
+		long now = 0;
+		for (int i = 0; i < ticks.length; i++) {
+			now += 9 * MiningMeter.TICK_MILLIS;
+			meter.onBreak(now, pane[i] ? GEM + "_pane" : GEM, ticks[i], clean[i], 0);
+		}
+		assertEquals(9.0, meter.stats(0, now).ticks());
 	}
 
 	@Test
