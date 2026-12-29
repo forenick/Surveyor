@@ -1,4 +1,4 @@
-package dev.skysurveyor.cosmetics;
+package dev.skysurveyor.server;
 
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -20,13 +20,17 @@ public record LoginKey(UUID player, PrivateKey secret, PublicKey key, long expir
 		signature.initSign(secret);
 		signature.update((PREFIX + code).getBytes(StandardCharsets.UTF_8));
 		JsonObject answer = new JsonObject();
-		answer.addProperty("uuid", LookList.hex(player));
+		answer.addProperty("uuid", hex(player));
 		answer.addProperty("code", code);
 		answer.addProperty("expiresAt", expiresAt);
 		answer.addProperty("publicKey", base64(key.getEncoded()));
 		answer.addProperty("keySignature", base64(keySignature));
 		answer.addProperty("signature", base64(signature.sign()));
 		return answer;
+	}
+
+	public static String hex(UUID uuid) {
+		return uuid.toString().replace("-", "");
 	}
 
 	private static String base64(byte[] bytes) {

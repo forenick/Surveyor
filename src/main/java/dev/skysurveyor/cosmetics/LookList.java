@@ -60,10 +60,6 @@ public final class LookList {
 		return new UUID(Long.parseUnsignedLong(hex, 0, 16, 16), Long.parseUnsignedLong(hex, 16, 32, 16));
 	}
 
-	static String hex(UUID uuid) {
-		return uuid.toString().replace("-", "");
-	}
-
 	public Look look(UUID player) {
 		Player known = player == null ? null : players.get(player);
 		return known == null ? Look.NONE : known.look();

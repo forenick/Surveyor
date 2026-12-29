@@ -20,7 +20,7 @@ import dev.skysurveyor.util.SafeWrite;
 // asks for the list only while something shows it. the last one stays in a file for the next start
 final class BoardFeed {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
-	static final URI LIST = URI.create("https://" + Net.OWN_SERVER + "/v1/coleweight");
+	static final URI LIST = Net.own("coleweight");
 	static final String CACHE = "coleweight.json";
 	private static final long HOUR = 60 * 60_000L;
 	private static final long AGAIN_MILLIS = 10 * 60_000L;

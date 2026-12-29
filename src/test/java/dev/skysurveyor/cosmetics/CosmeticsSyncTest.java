@@ -17,6 +17,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.server.LoginKey;
+import dev.skysurveyor.server.OwnServer;
 import dev.skysurveyor.settings.CosmeticSettings;
 import dev.skysurveyor.util.LocalNet;
 import dev.skysurveyor.util.LocalNet.Answer;
@@ -54,11 +56,10 @@ class CosmeticsSyncTest {
 		keys.initialize(2048);
 		pair = keys.generateKeyPair();
 		local = new LocalNet(this::answer);
-		CosmeticsApi api = new CosmeticsApi(local.net,
-				() -> {
+		CosmeticsApi api = new CosmeticsApi(new OwnServer(local.net, () -> {
 			duringKey.run();
 			return hasKey ? new LoginKey(self, pair.getPrivate(), pair.getPublic(), NOW, new byte[]{1, 2}) : null;
-		}, () -> settings.isOnline());
+		}, () -> settings.isOnline()));
 		sync = new CosmeticsSync(new CosmeticsSync.Store() {
 			@Override
 			public CosmeticSettings get() {
@@ -95,7 +96,7 @@ class CosmeticsSyncTest {
 		JsonObject look = new JsonObject();
 		if (title != null) look.addProperty("title", title);
 		if (plate != null) look.addProperty("plate", plate);
-		return look.isEmpty() ? "" : "{\"uuid\":\"" + LookList.hex(SELF) + "\",\"look\":" + look + "}";
+		return look.isEmpty() ? "" : "{\"uuid\":\"" + LoginKey.hex(SELF) + "\",\"look\":" + look + "}";
 	}
 
 	private void set(CosmeticSettings now, long at) {
@@ -174,7 +175,7 @@ class CosmeticsSyncTest {
 		check.initVerify(pair.getPublic());
 		check.update("surveyor-login:abc".getBytes());
 		assertTrue(check.verify(Base64.getDecoder().decode(login.get("signature").getAsString())));
-		assertEquals(LookList.hex(SELF), login.get("uuid").getAsString());
+		assertEquals(LoginKey.hex(SELF), login.get("uuid").getAsString());
 	}
 
 	@Test
@@ -228,7 +229,7 @@ class CosmeticsSyncTest {
 		asked.clear();
 		round(NOW + CosmeticsSync.PICKING);
 		assertEquals(List.of("login/start", "login/finish", "me"), asked);
-		assertTrue(local.sent.get(local.sent.size() - 2).contains(LookList.hex(self)));
+		assertTrue(local.sent.get(local.sent.size() - 2).contains(LoginKey.hex(self)));
 		asked.clear();
 		sync.delete(NOW);
 		assertEquals(List.of("me"), asked);

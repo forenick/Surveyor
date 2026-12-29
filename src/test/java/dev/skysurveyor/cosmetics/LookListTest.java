@@ -4,6 +4,8 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.server.LoginKey;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -19,7 +21,7 @@ class LookListTest {
 		assertEquals(Title.SURVEYOR, list.look(player).title());
 		assertEquals(Title.NONE, list.look(UUID.randomUUID()).title());
 		assertEquals(Title.NONE, list.without(player).look(player).title());
-		assertEquals(A, LookList.hex(player));
+		assertEquals(A, LoginKey.hex(player));
 	}
 
 	@Test

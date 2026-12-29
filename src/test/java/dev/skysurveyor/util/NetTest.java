@@ -23,7 +23,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 import dev.skysurveyor.util.LocalNet.Answer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -47,6 +49,19 @@ class NetTest {
 	@Test
 	void onlyTheseHosts() {
 		assertEquals(Set.of("api.hypixel.net", "api.eliteskyblock.com", "hysky.de", "raw.githubusercontent.com", "api.surveyormod.com"), Net.HOSTS);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"https://example.com", "http://127.0.0.1.example.com:80", "http://127.0.0.1:80@example.com", "http://127.0.0.1", "http://localhost:8787", "http://127.0.0.1:8787/x"})
+	void onlyThisPcCanStandInForOurServer(String address) {
+		assertNull(Net.local(address));
+	}
+
+	@Test
+	void aServerOnThisPc() {
+		assertEquals("http://127.0.0.1:8787", Net.local("http://127.0.0.1:8787"));
+		assertFalse(Net.isLocal());
+		assertEquals(OWN, Net.own("me"));
 	}
 
 	@Test
