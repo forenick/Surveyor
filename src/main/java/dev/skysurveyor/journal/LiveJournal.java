@@ -357,17 +357,18 @@ public final class LiveJournal {
 	private void onEntry(JournalEntry entry) {
 		saved.append(entry);
 		entryListeners.each(entry);
+		// said once and never corrected, so not from values that are still being worked out again
 		SummarySettings.Show show = settings.get().summary().show();
 		if (show.chat()) {
 			Guard.run("chat summary", () -> {
 				var chat = Minecraft.getInstance().gui.hud.getChat();
-				for (String line : SummaryText.lines(entry, run.session(), money.valuer().value(entry), money.settings())) {
+				for (String line : SummaryText.lines(entry, run.session(), money.freshValuer().value(entry), money.settings())) {
 					chat.addClientSystemMessage(Component.literal(line));
 				}
 			});
 		}
 		if (show.toast()) {
-			Guard.run("toast", () -> toasts.accept(ToastText.of(entry, run.session(), money.valuer().value(entry), money.settings().isIronman())));
+			Guard.run("toast", () -> toasts.accept(ToastText.of(entry, run.session(), money.freshValuer().value(entry), money.settings().isIronman())));
 		}
 	}
 }

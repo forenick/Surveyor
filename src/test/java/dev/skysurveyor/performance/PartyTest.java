@@ -55,4 +55,32 @@ class PartyTest {
 		party.onChat("§b[MVP§a+§b] Steve_1 §einvited §b[MVP§6+§b] Steve_2 §eto the party! They have §c60 §eseconds to accept.");
 		assertFalse(party.has("Steve_2"));
 	}
+
+	@Test
+	void notKnownUntilTheGameSaysWhoIsInIt() {
+		assertFalse(party.isKnown());
+		party.onChat("§b[MVP§f+§b] Steve_1 §ejoined the party.");
+		assertFalse(party.isKnown(), "there can be more");
+		party.onChat("§eParty Leader: §6[MVP§6++§6] Steve_1 §a●");
+		assertTrue(party.isKnown());
+	}
+
+	@Test
+	void withoutAPartyItIsKnown() {
+		party.onChat("§cYou are not currently in a party.");
+		assertTrue(party.isKnown());
+		party.onChat("§aSteve_2 §ejoined the party.");
+		assertTrue(party.isKnown() && party.has("Steve_2"));
+	}
+
+	@Test
+	void anotherPartyOrTimeOfflineIsUnknownAgain() {
+		party.onTab(List.of("§9§lParty: §r§7No party"));
+		party.onChat("§eYou have joined §b[MVP§f+§b] Steve_1's §eparty!");
+		assertFalse(party.isKnown());
+		party.onChat("§cYou are not in a party right now.");
+		assertTrue(party.isKnown());
+		party.onOffline();
+		assertFalse(party.isKnown());
+	}
 }

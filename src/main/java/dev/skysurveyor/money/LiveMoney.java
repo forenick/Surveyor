@@ -389,10 +389,6 @@ public final class LiveMoney {
 		};
 	}
 
-	public ShaftValue value(JournalEntry entry) {
-		return kept.valuer().value(entry);
-	}
-
 	public void journal(Supplier<List<JournalEntry>> entries, Supplier<List<MiningEntry>> mining) {
 		kept.source(entries, mining);
 	}

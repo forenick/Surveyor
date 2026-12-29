@@ -23,6 +23,7 @@ import dev.skysurveyor.screen.PortalScreen;
 import dev.skysurveyor.screen.ReportScreen;
 import dev.skysurveyor.screen.SurveyorScreen;
 import dev.skysurveyor.screen.Switch;
+import dev.skysurveyor.settings.PerformanceSettings;
 import dev.skysurveyor.settings.Settings;
 import dev.skysurveyor.settings.SettingsList;
 import dev.skysurveyor.sound.AlertSound;
@@ -276,6 +277,11 @@ final class SettingsPageShots {
 		dragSlider(context, 0.99, null);
 		check(context, s -> s.performance().armorFrom() == 64 && !s.performance().farArmor(), "The distance wasn't saved, or turned the setting on");
 		shot(context, NAME + "far-armor" + end);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPerformance(s.performance().withFarPlayers(true))));
+		open(context, SettingsList.FAR_PLAYERS);
+		must(context, label("Starts once you type /p list, so your party stays."), "Nothing says why Far players waits");
+		shot(context, NAME + "far-players" + end);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPerformance(PerformanceSettings.DEFAULTS)));
 	}
 
 	private static void searching(ClientGameTestContext context, String end, boolean narrow) {

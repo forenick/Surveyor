@@ -5,6 +5,10 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.Entity;
@@ -24,6 +28,7 @@ public final class LiveFar {
 	private static final String CAMP = "Dwarven Base Camp";
 	private static final int SCAN_TICKS = 10;
 	private static final double AT_PORTAL = 6;
+	// not the head: most props are a stand with an item or a head on it
 	private static final EquipmentSlot[] ARMOR = {EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
 	private final Supplier<PerformanceSettings> settings;
@@ -64,9 +69,11 @@ public final class LiveFar {
 
 	public void onTick(Minecraft client) {
 		off();
+		Screen screen = client.gui.screen();
+		if (screen instanceof TitleScreen || screen instanceof JoinMultiplayerScreen || screen instanceof DisconnectedScreen) party.onOffline();
 		if (client.level == null || client.player == null || !tracker.inMiningArea() || tracker.currentShaft() != null) return;
 		PerformanceSettings now = settings.get();
-		if (now.farPlayers()) players = square(now.playersFrom());
+		if (now.farPlayers() && party.isKnown()) players = square(now.playersFrom());
 		if (now.farArmor()) armor = square(now.armorFrom());
 		if (!now.farDecoration() || !CAMP.equals(tracker.zone())) return;
 		if (ticks++ % SCAN_TICKS == 0) stands.onScan(seen(client));
@@ -80,12 +87,19 @@ public final class LiveFar {
 	private static List<FarStands.Stand> seen(Minecraft client) {
 		List<FarStands.Stand> out = new ArrayList<>();
 		for (Entity entity : client.level.entitiesForRendering()) {
-			if (!(entity instanceof ArmorStand stand)) continue;
-			boolean armored = false;
-			for (EquipmentSlot slot : ARMOR) armored |= !stand.getItemBySlot(slot).isEmpty();
-			out.add(new FarStands.Stand(stand.getId(), stand.getX(), stand.getY(), stand.getZ(), stand.isInvisible(), stand.hasCustomName(), armored));
+			if (entity instanceof ArmorStand stand) out.add(seen(stand));
 		}
 		return out;
+	}
+
+	private static FarStands.Stand seen(ArmorStand stand) {
+		boolean armored = false;
+		for (EquipmentSlot slot : ARMOR) armored |= !stand.getItemBySlot(slot).isEmpty();
+		return new FarStands.Stand(stand.getId(), stand.getX(), stand.getY(), stand.getZ(), stand.isInvisible(), stand.hasCustomName(), armored);
+	}
+
+	public boolean isPartyKnown() {
+		return party.isKnown();
 	}
 
 	public boolean isOn() {
@@ -94,9 +108,7 @@ public final class LiveFar {
 
 	public boolean hides(Entity entity) {
 		if (entity instanceof ArmorStand stand) {
-			// named since the last scan is drawn at once
-			return decoration > 0 && stands.isProp(stand.getId()) && !stand.hasCustomName() && stand.isInvisible() && isPast(stand, decoration)
-					&& !isAtPortal(stand);
+			return decoration > 0 && isPast(stand, decoration) && stands.isProp(seen(stand)) && !isAtPortal(stand);
 		}
 		return players > 0 && entity instanceof Player player && isPast(player, players) && isOther(player) && !party.has(player.getGameProfile().name())
 				&& !isAtPortal(player);

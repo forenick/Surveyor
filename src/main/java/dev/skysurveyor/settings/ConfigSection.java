@@ -45,7 +45,7 @@ record ConfigSection<T>(String key, Class<T> type, Function<Settings, T> get, Bi
 			Settings::withCosmetics, false);
 	static final ConfigSection<WearSettings> WEAR = new ConfigSection<>("wear", WearSettings.class, Settings::wear, Settings::withWear, false);
 	static final ConfigSection<PerformanceSettings> PERFORMANCE = new ConfigSection<>("performance", PerformanceSettings.class,
-			Settings::performance, Settings::withPerformance, true);
+			Settings::performance, Settings::withPerformance, false);
 	// load order, new ones last
 	static final List<ConfigSection<?>> ALL = List.of(MONEY, JOURNAL, SUMMARY, PERSONAL_BESTS, DEV, ENTRY_TITLE, WAYPOINTS, CALCULATOR, BADGES,
 			MINING, SOUNDS, TITLES, JOURNAL_LAYOUT, LOOKS, PORTAL, SKILLS, UPDATES, SCREEN, COSMETICS, WEAR, PERFORMANCE);

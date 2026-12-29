@@ -62,7 +62,7 @@ class KeptValuesTest {
 		worker.remove().run();
 		worker.remove().run();
 		assertEquals(before * 3, mining());
-		assertEquals(2, changed);
+		assertEquals(1, changed);
 	}
 
 	@Test
@@ -75,7 +75,7 @@ class KeptValuesTest {
 	}
 
 	@Test
-	void theValuesAreTheOnesTheWorkerMade() {
+	void aValueIsWorkedOutOnce() {
 		kept.refresh();
 		worker.remove().run();
 		ShaftValue value = kept.valuer().value(shaft);

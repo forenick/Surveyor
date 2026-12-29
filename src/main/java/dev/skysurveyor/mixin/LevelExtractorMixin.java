@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.util.Guard;
 
-// all the mod may leave out: your own Snowrider rune in first person, far decoration and players in the mines
+// the only entities the mod may leave out: your own Snowrider rune in first person, far decoration and players
 // each has a setting that is off by default, and everything is drawn on an error
 @Mixin(LevelExtractor.class)
 public abstract class LevelExtractorMixin {

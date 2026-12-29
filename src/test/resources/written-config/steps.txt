@@ -261,11 +261,6 @@ Looks / Scoreboard flipped
   looks.board: false
 Performance / Far decoration flipped
   performance.farDecoration: true
-  performance.decorationFrom: 32
-  performance.farPlayers: false
-  performance.playersFrom: 32
-  performance.farArmor: false
-  performance.armorFrom: 16
 Performance / Far decoration / Distance highest
   performance.decorationFrom: 64
 Performance / Far decoration / Distance lowest

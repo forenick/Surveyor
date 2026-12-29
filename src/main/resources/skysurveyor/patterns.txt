@@ -242,4 +242,6 @@ party.over                  ^You are not (?:currently )?in a party(?: right now)
 party.over                  ^The party was disbanded 
 party.over                  ^(?:\[[^\]]+\] )?\w{1,16} has disbanded the party!$
 party.over                  ^You have been kicked from the party 
+party.unsure                ^You have joined .+ party!$
+party.unsure                ^Party Finder > 
 party.none                  ^\s*Party: No party\s*$

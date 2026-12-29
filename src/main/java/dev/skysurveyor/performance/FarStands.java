@@ -47,8 +47,11 @@ final class FarStands {
 		props = found;
 	}
 
-	boolean isProp(int id) {
-		return props.contains(id);
+	// asked with the stand as it is now, one that moved or put something on since the last scan is drawn at once
+	boolean isProp(Stand now) {
+		if (!props.contains(now.id())) return false;
+		if (!now.at(first.get(now.id()))) moved.add(now.id());
+		return now.plain() && !moved.contains(now.id());
 	}
 
 	// stand ids start over on every server

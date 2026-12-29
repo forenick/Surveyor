@@ -420,6 +420,14 @@ class ConfigFileTest {
 				    "ground": "none",
 				    "gem": "amethyst",
 				    "unlocked": false
+				  },
+				  "performance": {
+				    "farDecoration": false,
+				    "decorationFrom": 32,
+				    "farPlayers": false,
+				    "playersFrom": 32,
+				    "farArmor": false,
+				    "armorFrom": 16
 				  }
 				}""", Files.readString(tmp.resolve("config.json")));
 	}

@@ -149,7 +149,8 @@ public final class MiningNow {
 		}
 		if (stats == null || stats.blocks() < HUD_MIN_BLOCKS || lastPoint >= 0 && now - lastPoint < STEP_MILLIS) return List.copyOf(points);
 		stats = current(now);
-		if (stats == null) return List.copyOf(points);
+		// another block can be the main one by now, with fewer blocks
+		if (stats == null || stats.blocks() < HUD_MIN_BLOCKS) return List.copyOf(points);
 		long start = now - stats.millis();
 		Double efficiency = (inShaft ? shaft : loop).window(Math.max(start, now - WINDOW_MILLIS), now, stats.block(), stats.ticks(), stats.boostTicks());
 		if (efficiency != null) {

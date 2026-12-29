@@ -19,15 +19,15 @@ class FarStandsTest {
 	private boolean isProp(Stand stand) {
 		stands.onScan(List.of(stand));
 		stands.onScan(List.of(stand));
-		return stands.isProp(stand.id());
+		return stands.isProp(stand);
 	}
 
 	@Test
 	void aStillInvisibleStandIsDecoration() {
 		stands.onScan(List.of(prop(20)));
-		assertFalse(stands.isProp(1), "not on the first look, a pet stands still too when it comes in");
+		assertFalse(stands.isProp(prop(20)), "not on the first look, a pet stands still too when it comes in");
 		stands.onScan(List.of(prop(20)));
-		assertTrue(stands.isProp(1));
+		assertTrue(stands.isProp(prop(20)));
 	}
 
 	@Test
@@ -43,7 +43,17 @@ class FarStandsTest {
 		stands.onScan(List.of(prop(20.5)));
 		stands.onScan(List.of(prop(20)));
 		stands.onScan(List.of(prop(20)));
-		assertFalse(stands.isProp(1));
+		assertFalse(stands.isProp(prop(20)));
+	}
+
+	@Test
+	void aChangeBetweenScansCountsAtOnce() {
+		assertTrue(isProp(prop(20)));
+		assertFalse(stands.isProp(new Stand(1, 20, 120, 225, true, false, true)), "put armor on");
+		assertFalse(stands.isProp(prop(21)), "moved");
+		assertFalse(stands.isProp(prop(20)), "came back, a prop never moves");
+		stands.onScan(List.of(prop(20)));
+		assertFalse(stands.isProp(prop(20)));
 	}
 
 	@Test
@@ -56,13 +66,13 @@ class FarStandsTest {
 	void aNameThatComesLaterCounts() {
 		assertTrue(isProp(prop(20)));
 		stands.onScan(List.of(new Stand(1, 20, 120, 225, true, true, false)));
-		assertFalse(stands.isProp(1));
+		assertFalse(stands.isProp(prop(20)));
 	}
 
 	@Test
 	void anotherServerStartsOver() {
 		assertTrue(isProp(prop(20)));
 		stands.clear();
-		assertFalse(stands.isProp(1));
+		assertFalse(stands.isProp(prop(20)));
 	}
 }

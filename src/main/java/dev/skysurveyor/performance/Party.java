@@ -9,10 +9,11 @@ import java.util.regex.Matcher;
 import dev.skysurveyor.detection.TextPatterns;
 
 // who is in your party, from what chat and the tab list say about it
-// someone too many costs nothing, someone too few wouldn't be drawn, so only a clear text takes one out
+// someone too many costs nothing, someone too few wouldn't be drawn, so it's unknown until a text settles it
 final class Party {
 	private final TextPatterns patterns;
 	private final Set<String> members = new HashSet<>();
+	private boolean known;
 
 	Party(TextPatterns patterns) {
 		this.patterns = patterns;
@@ -25,14 +26,18 @@ final class Party {
 	private void line(String line) {
 		if (patterns.match("party.over", line) != null) {
 			members.clear();
+			known = true;
 			return;
 		}
+		// the others in a party you join aren't named
+		if (patterns.match("party.unsure", line) != null) known = false;
 		Matcher left = patterns.match("party.left", line);
 		if (left != null) members.remove(key(left.group("name")));
 		Matcher in = patterns.match("party.member", line);
 		if (in != null) members.add(key(in.group("name")));
 		Matcher list = patterns.match("party.list", line);
 		if (list == null) return;
+		known = true;
 		for (String part : list.group("names").split("[●,]")) {
 			String name = part.replaceAll("\\[[^\\]]*\\]", "").strip();
 			if (!name.isEmpty()) members.add(key(name));
@@ -41,8 +46,19 @@ final class Party {
 
 	void onTab(List<String> lines) {
 		for (String line : lines) {
-			if (patterns.match("party.none", TextPatterns.clean(line)) != null) members.clear();
+			if (patterns.match("party.none", TextPatterns.clean(line)) == null) continue;
+			members.clear();
+			known = true;
 		}
+	}
+
+	// parties go on while you're offline, so what happened there wasn't seen
+	void onOffline() {
+		known = false;
+	}
+
+	boolean isKnown() {
+		return known;
 	}
 
 	boolean has(String name) {

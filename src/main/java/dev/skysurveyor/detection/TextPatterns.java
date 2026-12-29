@@ -132,7 +132,7 @@ public final class TextPatterns {
 		return out.append(legacy, from, legacy.length()).toString();
 	}
 
-	// where the code that starts at i stops, i itself when there is none
+	// where the code that starts at i stops, i itself when there is none. A line break is never part of a code
 	private static int codeEnd(String text, int i) {
 		if (i >= text.length()) return i;
 		if (text.charAt(i) == '#' && hexColor(text, i + 1)) return i + 7;

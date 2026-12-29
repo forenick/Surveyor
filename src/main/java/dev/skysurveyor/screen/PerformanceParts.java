@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import io.wispforest.owo.ui.core.UIComponent;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.PrioritizeChunkUpdates;
 import net.minecraft.network.chat.Component;
@@ -19,6 +20,9 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 
 // what the Performance page reads from the game instead of from the settings
 final class PerformanceParts {
+	// builds chunks by a setting of its own and never reads Chunk Builder
+	private static final boolean SODIUM = FabricLoader.getInstance().isModLoaded("sodium");
+
 	private PerformanceParts() {
 	}
 
@@ -44,13 +48,16 @@ final class PerformanceParts {
 
 	// fully blocking waits for the chunk each time a block near you changes, 6 to 10 ms in a frame
 	private static boolean blocking() {
-		return Minecraft.getInstance().options.prioritizeChunkUpdates().get() == PrioritizeChunkUpdates.NEARBY;
+		return !SODIUM && Minecraft.getInstance().options.prioritizeChunkUpdates().get() == PrioritizeChunkUpdates.NEARBY;
 	}
 
 	static List<UIComponent> video() {
+		List<UIComponent> out = new ArrayList<>();
+		out.add(Parts.pair("§fImproved Transparency", transparency() ? "§6On" : "§aOff"));
+		if (SODIUM) return out;
 		Component builder = Minecraft.getInstance().options.prioritizeChunkUpdates().get().caption();
-		return List.of(Parts.pair("§fImproved Transparency", transparency() ? "§6On" : "§aOff"),
-				Parts.pair("§fChunk Builder", (blocking() ? "§6" : "§a") + builder.getString()));
+		out.add(Parts.pair("§fChunk Builder", (blocking() ? "§6" : "§a") + builder.getString()));
+		return out;
 	}
 
 	static List<UIComponent> frames() {

@@ -4,7 +4,6 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -38,6 +37,7 @@ final class KeptValues {
 		this.mining = mining;
 	}
 
+	// saved entries only: every entry asked for is kept until prices or settings change
 	Valuer valuer() {
 		if (values == null) values = new Kept(prices.get());
 		return values;
@@ -65,24 +65,22 @@ final class KeptValues {
 		Kept fresh = new Kept(prices.get());
 		List<JournalEntry> shafts = entries.get();
 		List<MiningEntry> lines = mining.get();
-		try {
-			worker.execute(() -> {
-				Guard.run("coin values", () -> fresh.fill(shafts, lines));
-				client.execute(() -> Guard.run("coin values landed", () -> land(fresh, telling)));
-			});
-		} catch (RejectedExecutionException e) {
-			// the game is closing
-			running = false;
-		}
+		worker.execute(() -> {
+			Guard.run("coin values", () -> fresh.fill(shafts, lines));
+			client.execute(() -> Guard.run("coin values landed", () -> land(fresh, telling)));
+		});
 	}
 
 	private void land(Kept fresh, boolean telling) {
 		running = false;
+		if (again) {
+			// already out of date, the next ones are on their way
+			again = false;
+			start(telling);
+			return;
+		}
 		values = fresh;
 		if (telling) changed.run();
-		if (!again) return;
-		again = false;
-		start(false);
 	}
 
 	private static final class Kept implements Valuer {

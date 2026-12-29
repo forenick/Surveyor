@@ -45,6 +45,7 @@ class SlimLogTest {
 				"§c ☠ §7Steve_42§7 was killed by Glacite Walker§7.",
 				"§9§m-----------------------------\n§6[MVP§6++§6] Steve_42§f §eentered §aGlacite Mineshafts§e!\n§9§m-----------------------------",
 				"§7Sending to server mini147DN...",
+				"§eThe party was transferred to §b[MVP§3+§b] Steve_1 §eby §7Steve_2",
 				"§r ", "")) {
 			assertFalse(slim.reads(line), line);
 		}

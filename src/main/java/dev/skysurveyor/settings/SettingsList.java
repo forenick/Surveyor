@@ -99,6 +99,8 @@ public final class SettingsList {
 	public static final String DELETE_DATA = "delete_data";
 	public static final String VIDEO_SETTINGS = "video_settings";
 	public static final String FRAME_TIME = "frame_time";
+	private static final String VIDEO_NAME = "Video settings";
+	private static final String FRAME_NAME = "Surveyor's frame time";
 
 	public static final String READY_ALERT = "Ability ready alert";
 	public static final String HOLD_BOOST = "Hold your boost";
@@ -464,9 +466,9 @@ public final class SettingsList {
 									(s, v) -> s.withLooks(s.looks().withBoard(v)), NO_LOOK))))),
 			new Category(PERFORMANCE, "Performance", List.of(
 					new Section("Game", List.of(
-							new Action(VIDEO_SETTINGS, "Video settings", "Game settings that cost a lot of fps in the mines.",
+							new Action(VIDEO_SETTINGS, VIDEO_NAME, "Game settings that cost a lot of fps in the mines.",
 									"Game settings that cost a lot of fps in the mines.", "Open Video Settings"),
-							new Action(FRAME_TIME, "Surveyor's frame time", "What Surveyor adds to each frame.",
+							new Action(FRAME_TIME, FRAME_NAME, "What Surveyor adds to each frame.",
 									"What Surveyor adds to each frame.", ""))),
 					new Section("Left out in the mines", List.of(
 							new Toggle(FAR_DECORATION, "Base Camp decoration this far away isn't drawn.", "Base Camp decoration this far away isn't drawn.",
@@ -523,7 +525,7 @@ public final class SettingsList {
 
 	public enum Preview {
 		TOAST, BACKGROUND, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN,
-		SERVER, METER, VIDEO, FRAMES
+		SERVER, METER, VIDEO, FRAMES, PARTY
 	}
 
 	// the log settings stay: back at 7 days, the next start would delete logs the player kept
@@ -604,9 +606,9 @@ public final class SettingsList {
 					+ "left out.";
 			case "Log screens" -> "Never your own inventory.";
 			case "Debug overlay" -> "/sv debug log lists the last events.";
-			case "Surveyor's frame time" -> "The average of your last 5 minutes of play. Time with a menu open is left out.";
+			case FRAME_NAME -> "The average of your last 5 minutes of play. Time with a menu open is left out.";
 			case FAR_DECORATION -> "Only props without a name. NPCs, mobs, corpses and everything in a shaft stay.";
-			case FAR_PLAYERS -> "Never in a shaft. NPCs, anyone at a portal and your party stay, once chat has named who is in it.";
+			case FAR_PLAYERS -> "Never in a shaft. NPCs, anyone at a portal and your party stay.";
 			case FAR_ARMOR -> "Never in a shaft. Their name, body and held item stay.";
 			case "Christmas look" -> "Auto goes by your computer's date.";
 			default -> null;
@@ -632,8 +634,9 @@ public final class SettingsList {
 			case LEVEL_UP_ALERT -> Preview.LEVEL_UP;
 			case COUNTDOWN_ALERT -> Preview.COUNTDOWN;
 			case METER_ALERT -> Preview.METER;
-			case "Video settings" -> Preview.VIDEO;
-			case "Surveyor's frame time" -> Preview.FRAMES;
+			case VIDEO_NAME -> Preview.VIDEO;
+			case FAR_PLAYERS -> Preview.PARTY;
+			case FRAME_NAME -> Preview.FRAMES;
 			case "Menu background", "HUD background", "Highlight" -> Preview.BACKGROUND;
 			case "Christmas look", "Style", "Colour", "Falling snow", "Snowman moves", "Opacity", "HUD boxes", "Scoreboard" -> Preview.LOOKS;
 			default -> null;

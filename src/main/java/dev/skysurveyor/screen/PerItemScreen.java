@@ -359,6 +359,7 @@ public final class PerItemScreen extends OwoScreen {
 
 	private void change(UnaryOperator<ItemRules> edit) {
 		Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withItemRules(edit.apply(s.money().rules()))));
+		picked = true;
 		load(false);
 		fill();
 	}

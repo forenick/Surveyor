@@ -147,6 +147,15 @@ class MiningNowTest {
 	}
 
 	@Test
+	void trackWaitsForTenBlocksOfANewMainBlock() {
+		long end = mine(0, 10, 8, 8);
+		now.percent(end);
+		long t = end;
+		for (int i = 0; i < 6; i++) now.onBreak(t += 100, "black_stained_glass", 15, true, 0);
+		assertEquals(List.of(), now.track(t));
+	}
+
+	@Test
 	void instaBrokenBlocksWhileLootingShowNothing() {
 		Shaft shaft = TestShafts.entered(0);
 		now.onEvent(new ShaftEntered(shaft), 0);

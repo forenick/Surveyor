@@ -170,6 +170,14 @@
     "gem": "onyx",
     "unlocked": true
   },
+  "performance": {
+    "farDecoration": true,
+    "decorationFrom": 16,
+    "farPlayers": true,
+    "playersFrom": 16,
+    "farArmor": true,
+    "armorFrom": 8
+  },
   "calculator": {
     "typed": {
       "close_call": 0.0,
@@ -187,14 +195,6 @@
   },
   "updates": {
     "notice": "beta"
-  },
-  "performance": {
-    "farDecoration": true,
-    "decorationFrom": 16,
-    "farPlayers": true,
-    "playersFrom": 16,
-    "farArmor": true,
-    "armorFrom": 8
   },
   "titles": {
     "texts": {
