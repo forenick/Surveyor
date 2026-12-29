@@ -32,9 +32,7 @@ class SellBotTest {
 	private static final double TAX = 0.98875;
 	private static final List<String> GEMS = List.of("Onyx", "Peridot", "Jade", "Amber", "Topaz", "Aquamarine", "Sapphire");
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
-	private static final SellAdvice ADVICE = new SellAdvice(PATTERNS);
-	private static final SellGo GO = new SellGo(ADVICE);
-	private static final SellPlan PLAN = new SellPlan(PATTERNS);
+	private static final SellPlan PLAN = new SellPlan();
 	private static final JsonObject PRICES = SellPlanTest.load();
 	private static final PriceBook BOOK = SellPlanTest.book(PRICES, true);
 	private static final Map<String, Double> WEEKLY = SellPlanTest.weekly(PRICES);
@@ -58,7 +56,7 @@ class SellBotTest {
 		}
 
 		static String id(String item) {
-			return ADVICE.gemId(item);
+			return SellAdvice.id(item);
 		}
 
 		OrderBook orders(String id) {
@@ -164,10 +162,10 @@ class SellBotTest {
 		}
 
 		void craft(Plan plan, Step step) {
-			SellGo.Go go = GO.go(plan, step, SellGo.Where.BAZAAR, null);
+			SellGo.Go go = SellGo.go(plan, step, SellGo.Where.BAZAAR, null);
 			if (go == null) throw new AssertionError("nowhere to go for " + step.text());
 			String item = go.gem() + " Gemstone";
-			SellAdvice.Recipe recipe = ADVICE.recipe(plan, item, free());
+			SellAdvice.Recipe recipe = SellAdvice.recipe(plan, item, free());
 			if (recipe == null || !recipe.edge()) throw new AssertionError("no edge on " + item + " " + recipe);
 			SellPlan.Craft craft = recipe.row().best().crafts().getFirst();
 			if (!craft.item().equals(item)) throw new AssertionError(craft + " on " + item);
@@ -195,7 +193,7 @@ class SellBotTest {
 			long sold = 0;
 			for (String item : List.copyOf(inventory.keySet())) {
 				long count = inventory.get(item);
-				SellAdvice.Shop shop = ADVICE.shop(plan, item, count, TAX, market, ways);
+				SellAdvice.Shop shop = SellAdvice.shop(plan, item, count, TAX, market, ways);
 				if (shop == null || !shop.sell()) continue;
 				inventory.remove(item);
 				sold += count;
@@ -251,7 +249,7 @@ class SellBotTest {
 		Map<Integer, Integer> lengths = new TreeMap<>();
 		for (int seed = 0; seed < runs; seed++) {
 			Random r = new Random(seed);
-			World w = new World(new Ways(r.nextInt(4) > 0, r.nextInt(3) == 0, 24, 100_000));
+			World w = new World(new Ways(r.nextInt(4) > 0, r.nextInt(3) == 0, 24, 12_500));
 			w.rough = r.nextInt(5) > 0;
 			w.slots = r.nextInt(6) == 0 ? r.nextInt(3) : 1 + r.nextInt(35);
 			for (String gem : GEMS) {

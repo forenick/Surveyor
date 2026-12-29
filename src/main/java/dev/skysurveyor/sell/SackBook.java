@@ -171,7 +171,7 @@ public final class SackBook {
 
 	public void npcSold(String item, long count) {
 		if (inventory(item) <= 0) return;
-		if (item.startsWith("Flawless ")) round = Round.SELLING;
+		if (TierGroup.top(item)) round = Round.SELLING;
 		inventory = plus(inventory, item, -count);
 		changes++;
 	}
@@ -265,7 +265,7 @@ public final class SackBook {
 		return null;
 	}
 
-	// gems you crafted and still hold: the plan for them stays, also when it's worth less than Min gain by now
+	// gems you crafted and still hold: the plan for them stays, also when it isn't worth starting by now
 	public Set<String> started() {
 		Set<String> held = new HashSet<>(crafted.keySet());
 		held.removeIf(item -> inventory(item) <= 0);
@@ -380,7 +380,13 @@ public final class SackBook {
 			if (count.getValue().atLeast() && gemSackItems.contains(count.getKey())) return false;
 			sackSeen |= count.getValue().source() == Source.GEM_SACK;
 		}
-		return sackSeen;
+		return sackSeen || noGems();
+	}
+
+	// a player without a Gemstones Sack can't open one
+	private boolean noGems() {
+		return sellSacks != null && sacks.keySet().stream().allMatch(item -> TierGroup.of(item) == null)
+				&& sellSacks.lines().stream().allMatch(line -> TierGroup.of(line.item()) == null);
 	}
 
 	public Count sack(String item) {

@@ -4,16 +4,13 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.regex.Matcher;
 
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.data.ShaftNames;
-import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.OrderBook;
@@ -44,7 +41,7 @@ public final class SellAdvice {
 		public String text() {
 			return switch (kind) {
 				case OPEN_SACK -> "Open your Gemstones Sack";
-				case SUPERCRAFT -> count < of ? "Supercraft " + count + " of " + of + " Flawless" : "Supercraft " + count + " Flawless";
+				case SUPERCRAFT -> "Supercraft " + (count < of ? count + " of " + of : Coins.whole(count)) + " " + shortName(item);
 				case FREE_SLOTS -> "Free inventory slots";
 				case SELL_NPC -> "Sell " + Format.number(count) + " to an NPC";
 				case SELL_HERE -> "Sell the " + count + " green here";
@@ -61,8 +58,7 @@ public final class SellAdvice {
 
 		public String shortText() {
 			return switch (kind) {
-				case SELL_OFFER, CLAIM, SELL_INSTANTLY -> text().replace("Flawless ", "");
-				case SUPERCRAFT -> text().replace(" Flawless", "");
+				case SELL_OFFER, CLAIM, SELL_INSTANTLY, SUPERCRAFT -> text().replace("Flawless ", "");
 				case OPEN_SACK -> "Gemstones Sack";
 				case TAKE_OUT -> "Take out " + Format.number(count) + " " + item;
 				default -> text();
@@ -86,10 +82,7 @@ public final class SellAdvice {
 	public record Recipe(Row row, String text, boolean edge) {
 	}
 
-	private final TextPatterns patterns;
-
-	public SellAdvice(TextPatterns patterns) {
-		this.patterns = patterns;
+	private SellAdvice() {
 	}
 
 	public static String shortName(String item) {
@@ -107,7 +100,7 @@ public final class SellAdvice {
 			case SELLING -> held.ready == 0;
 			case NONE -> held.ready <= freeSlots;
 		};
-		if (held.toCraft > 0 && freeSlots > 0 && craftOn) return new Step(Kind.SUPERCRAFT, Math.min(freeSlots, held.toCraft), held.toCraft, null);
+		if (held.toCraft > 0 && freeSlots > 0 && craftOn) return supercraft(craftFirst(plan, true, null), freeSlots);
 		if (held.npc > 0) return new Step(Kind.SELL_NPC, held.npc, 0, null);
 		// Sell Inventory Now would sell the offer gems too
 		if (held.offer != null) return held.offer;
@@ -118,6 +111,25 @@ public final class SellAdvice {
 		if (sacks != null) return sacks;
 		if (plan.rows().isEmpty() && !offers.isEmpty()) return claim(offers);
 		return Step.of(plan.soldOut() ? Kind.DONE : Kind.SELL_SACKS);
+	}
+
+	private static Step supercraft(Row row, int freeSlots) {
+		Craft first = row.best().crafts().getFirst();
+		if (!TierGroup.top(first.item())) return new Step(Kind.SUPERCRAFT, first.count(), first.count(), first.item());
+		return new Step(Kind.SUPERCRAFT, Math.min(freeSlots, row.toCraft()), row.toCraft(), first.item());
+	}
+
+	// page = the recipe that's open, its gem goes first
+	static Row craftFirst(Plan plan, boolean flawless, String page) {
+		TierGroup.Part open = page == null ? null : TierGroup.of(page);
+		Row first = null;
+		for (Row row : plan.rows()) {
+			if (!row.tiered() || row.flawless() != flawless || row.best().crafts().isEmpty()) continue;
+			if (flawless && row.toCraft() <= 0) continue;
+			if (open != null && open.of().equals(row.material())) return row;
+			if (first == null) first = row;
+		}
+		return first;
 	}
 
 	private static Step claim(Map<String, Long> offers) {
@@ -172,7 +184,7 @@ public final class SellAdvice {
 		void unplanned(Row row) {
 			for (String item : row.held().keySet()) {
 				long count = inventory.apply(item);
-				if (item.startsWith("Flawless ")) ready += count;
+				if (TierGroup.top(item)) ready += count;
 				if (row.npcOnly()) npc += count;
 				else insta(item, count);
 			}
@@ -202,12 +214,12 @@ public final class SellAdvice {
 		return next.kind() == Kind.SELL_SACKS ? new Line("last step", true) : null;
 	}
 
-	public double inventoryLoss(SellSacks lore, double settingTax, Function<String, Double> npc, Predicate<String> npcFor) {
+	public static double inventoryLoss(SellSacks lore, double settingTax, Function<String, Double> npc, Predicate<String> npcFor) {
 		if (lore == null) return 0;
 		double tax = SellPlan.tax(lore, settingTax);
 		double lost = 0;
 		for (SellLine line : lore.lines()) {
-			String id = flawlessId(line.item());
+			String id = topId(line.item());
 			Double each = id == null || !npcFor.test(line.item()) ? null : npc.apply(id);
 			if (each == null || line.count() == 0) continue;
 			lost += Math.max(0, line.count() * each - line.coins() * tax);
@@ -215,9 +227,9 @@ public final class SellAdvice {
 		return lost;
 	}
 
-	public double instantlyLoss(SackText.Instantly page, double tax, Function<String, OrderBook> orders, Function<String, Double> npc, Predicate<String> npcFor) {
+	public static double instantlyLoss(SackText.Instantly page, double tax, Function<String, OrderBook> orders, Function<String, Double> npc, Predicate<String> npcFor) {
 		if (page == null || page.count() <= 0 || !npcFor.test(page.item())) return 0;
-		String id = flawlessId(page.item());
+		String id = topId(page.item());
 		if (id == null) return 0;
 		Double each = npc.apply(id);
 		OrderBook book = orders.apply(id);
@@ -226,11 +238,11 @@ public final class SellAdvice {
 		return Math.max(0, page.count() * each - earn);
 	}
 
-	public Recipe recipe(Plan plan, String item, int freeSlots) {
-		Matcher m = patterns.match("gem.any_tier", item);
-		if (m == null) return null;
+	public static Recipe recipe(Plan plan, String item, int freeSlots) {
+		TierGroup.Part part = TierGroup.of(item);
+		if (part == null) return null;
 		Row row = null;
-		for (Row r : plan.rows()) if (r.tiered() && r.gem().equals(m.group("gem"))) row = r;
+		for (Row r : plan.rows()) if (part.of().equals(r.material())) row = r;
 		if (row == null || row.best().crafts().isEmpty()) return row == null ? null : new Recipe(row, null, false);
 		List<String> parts = new ArrayList<>();
 		String first = null;
@@ -255,10 +267,10 @@ public final class SellAdvice {
 		return new Recipe(row, "Supercraft " + String.join(", then ", parts), item.equals(first));
 	}
 
-	public Shop shop(String item, long count, double tax, Market market, Ways ways) {
+	public static Shop shop(String item, long count, double tax, Market market, Ways ways) {
 		if (count <= 0) return null;
 		String id = market.ids().apply(item);
-		if (id == null) id = gemId(item);
+		if (id == null) id = id(item);
 		Double npc = id == null ? null : market.npc().apply(id);
 		if (!ways.bazaar()) return npc == null ? null : new Shop(true, count * npc);
 		if (!ways.insta()) return npc == null ? null : new Shop(true, 0);
@@ -269,25 +281,25 @@ public final class SellAdvice {
 		return ways.npc() ? new Shop(true, -more) : null;
 	}
 
-	public Shop shop(Plan plan, String item, long count, double tax, Market market, Ways ways) {
+	public static Shop shop(Plan plan, String item, long count, double tax, Market market, Ways ways) {
 		Shop here = shop(item, count, tax, market, ways);
-		String id = gemId(item);
-		if (here == null || !here.sell() || id == null) return here;
+		TierGroup.Part part = TierGroup.of(item);
+		if (here == null || !here.sell() || part == null || !part.crafts()) return here;
 		for (Row row : plan.rows()) {
 			Option best = row.best();
 			if (!row.held().containsKey(item) || best.count() == 0) continue;
-			Ladder ladder = Ladder.gem();
-			double each = (best.coins() - best.rest()) / best.count() * ladder.base(ladder.anyTier(item, row.gem())) / ladder.base(best.tier());
-			double more = count * (each - market.npc().apply(id));
+			Ladder ladder = part.of().group().ladder();
+			double each = (best.coins() - best.rest()) / best.count() * ladder.base(part.tier()) / ladder.base(best.tier());
+			double more = count * (each - market.npc().apply(part.id()));
 			if (Math.round(more) <= 0) return here;
 			return new Shop(false, more, !item.equals(best.item()) ? "Crafting it up pays" : best.way() == Way.OFFER ? "Sell offer pays" : "Bazaar pays");
 		}
 		return here;
 	}
 
-	public Ways ways(String item, Ways base, ItemRules rules, Market market) {
-		Matcher m = patterns.match("gem.any_tier", item);
-		String key = m != null ? ItemRules.gem(m.group("gem")) : market.ids().apply(item);
+	public static Ways ways(String item, Ways base, ItemRules rules, Market market) {
+		TierGroup.Part part = TierGroup.of(item);
+		String key = part != null ? part.of().rule() : market.ids().apply(item);
 		return key == null ? base : base.with(rules.sell(null, key));
 	}
 
@@ -321,9 +333,8 @@ public final class SellAdvice {
 	}
 
 	private static Tip heldTip(Row row) {
-		Ladder ladder = Ladder.gem();
 		List<Map.Entry<String, Long>> items = new ArrayList<>(row.held().entrySet());
-		items.sort(Comparator.comparing((Map.Entry<String, Long> item) -> ladder.anyTier(item.getKey(), row.gem()), Comparator.nullsFirst(Comparator.reverseOrder())));
+		items.sort(Comparator.comparing((Map.Entry<String, Long> item) -> TierGroup.of(item.getKey()).tier()).reversed());
 		List<String> held = new ArrayList<>();
 		for (Map.Entry<String, Long> item : items) held.add(Format.number(item.getValue()) + " " + tier(item.getKey()));
 		return Tip.text("§7" + String.join(", ", held));
@@ -391,14 +402,13 @@ public final class SellAdvice {
 		return Math.round(lost) > 0 ? new Line("NPC pays " + Coins.format(lost) + " more", false) : null;
 	}
 
-	public String gemId(String item) {
-		Matcher m = patterns.match("gem.any_tier", item);
-		return m == null ? null : (m.group("quality") + "_" + m.group("gem") + "_GEM").toUpperCase(Locale.ROOT);
+	// null = not an item with tiers
+	public static String id(String item) {
+		TierGroup.Part part = TierGroup.of(item);
+		return part == null ? null : part.id();
 	}
 
-	public String flawlessId(String item) {
-		Matcher m = patterns.match("gem.any_tier", item);
-		if (m == null || !m.group("quality").equals("Flawless")) return null;
-		return ("FLAWLESS_" + m.group("gem") + "_GEM").toUpperCase(Locale.ROOT);
+	public static String topId(String item) {
+		return TierGroup.top(item) ? id(item) : null;
 	}
 }

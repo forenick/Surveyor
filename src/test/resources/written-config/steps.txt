@@ -24,10 +24,6 @@ Coins / Gemstone Crystals = Zero
   money.crystals: "zero"
 Coins / Sell plan flipped
   money.sellPlan: false
-Coins / Min gain highest
-  money.minGain: 1.0E9
-Coins / Min gain lowest
-  money.minGain: 0.0
 Coins / Metal tier = Enchanted
 Coins / Metal tier = Tungsten or Umber
   money.metalTier: "raw"

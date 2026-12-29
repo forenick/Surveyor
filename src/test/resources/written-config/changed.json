@@ -15,7 +15,6 @@
     "rngMeter": false,
     "offersWithin": "week",
     "sellPlan": false,
-    "minGain": 0.0,
     "campfires": "dont_count",
     "consumables": "dont_count",
     "itemRules": {

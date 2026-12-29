@@ -145,7 +145,6 @@ public final class SettingsList {
 
 	private static final Unused IRONMAN = new Unused(s -> s.money().isIronman(), "Not used while Ironman is on");
 	private static final Unused NO_OFFER = new Unused(s -> !s.money().offerOn() || s.money().isIronman(), null, true);
-	private static final Unused NO_SELL_PLAN = new Unused(s -> !s.money().sellPlan(), null, true);
 	private static final Unused NO_COSMETICS = new Unused(s -> !s.cosmetics().isOnline(), "Not used while " + SHOW_COSMETICS + " is off", true);
 	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off", true);
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
@@ -203,10 +202,7 @@ public final class SettingsList {
 									s -> s.money().crystals(), (s, v) -> s.withMoney(s.money().withCrystals(v)), IRONMAN))),
 					new Section("Sell plan", List.of(
 							new Toggle(SELL_PLAN, "Beside the Bazaar, NPC shops and recipes.", "Beside the Bazaar, NPC shops and recipes.",
-									s -> s.money().sellPlan(), (s, v) -> s.withMoney(s.money().withSellPlan(v))),
-							new Number("Min gain", "Per gem, over Sell Sacks Now.", "Per gem, over Sell Sacks Now.", Number.COINS, 0,
-									MoneySettings.MAX_MIN_GAIN, s -> s.money().minGain(), (s, v) -> s.withMoney(s.money().withMinGain(v)),
-									NO_SELL_PLAN))),
+									s -> s.money().sellPlan(), (s, v) -> s.withMoney(s.money().withSellPlan(v))))),
 					new Section("Metal", List.of(
 							new Choice<>("Metal tier", "What mined Tungsten and Umber count as.", List.of(
 											new Option<>(MetalTier.ENCHANTED, "Enchanted", "160 count as 1 Enchanted."),

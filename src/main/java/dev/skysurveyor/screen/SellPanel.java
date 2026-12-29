@@ -27,6 +27,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.mixin.AbstractContainerScreenAccessor;
@@ -65,9 +66,7 @@ public final class SellPanel {
 	private static final long CLOSE_MS = 120_000;
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 	private static final SackText TEXT = new SackText(PATTERNS);
-	private static final SellAdvice ADVICE = new SellAdvice(PATTERNS);
-	private static final SellPlan PLAN = new SellPlan(PATTERNS);
-	private static final SellGo GO = new SellGo(ADVICE);
+	private static final SellPlan PLAN = new SellPlan();
 
 	public static volatile Supplier<Market> market;
 
@@ -101,7 +100,7 @@ public final class SellPanel {
 	private record Look(Row focus, boolean shop, SellAdvice.Step step, String foot, SellGo.Go go) {
 	}
 
-	private record Key(int sacks, int prices, MoneySettings money, int free, Supplier<Market> market) {
+	private record Key(int sacks, int prices, MoneySettings money, SellPlan.Ways ways, int free, Supplier<Market> market) {
 	}
 
 	private record View(Plan plan, SellAdvice.Step next, Market market, double tax, boolean priced) {
@@ -204,10 +203,15 @@ public final class SellPanel {
 		return free;
 	}
 
+	private static SellPlan.Ways ways(MoneySettings money) {
+		ShaftModel.Guide guide = Surveyor.GUIDE.cachedGuide();
+		return SellPlan.Ways.of(money, guide == null ? null : guide.leaving());
+	}
+
 	private static View view(MoneySettings money) {
 		SackBook book = Surveyor.SACKS.book();
 		Supplier<Market> fixed = market;
-		Key key = new Key(book.changes(), Surveyor.MONEY.priceChanges(), money, freeSlots(), fixed);
+		Key key = new Key(book.changes(), Surveyor.MONEY.priceChanges(), money, ways(money), freeSlots(), fixed);
 		if (key.equals(cachedKey)) return cached;
 		PriceBook prices = Surveyor.MONEY.book();
 		Market now = fixed != null ? fixed.get() : prices.hasBazaar() || money.isIronman() ? Market.of(prices, Surveyor.MONEY.ids()) : null;
@@ -215,10 +219,10 @@ public final class SellPanel {
 		if (now == null) now = new Market(id -> null, id -> null, id -> null, id -> null);
 		double tax = SellPlan.tax(book.sellSacks(), money.taxFactor());
 		boolean fresh = fixed == null && SellPlan.fresh(book.sellSacksAt(), prices.bazaarAt());
-		Plan plan = PLAN.plan(book.sackCounts(), book.inventory(), book.started(), book.sellSacks(), book.atLore(), fresh, now, tax, SellPlan.Ways.of(money),
+		Plan plan = PLAN.plan(book.sackCounts(), book.inventory(), book.started(), book.sellSacks(), book.atLore(), fresh, now, tax, key.ways(),
 				money.rules());
 		Map<String, Long> offers = book.toClaim() ? new HashMap<>(book.offers()) : new HashMap<>();
-		offers.keySet().removeIf(item -> ADVICE.flawlessId(item) == null);
+		offers.keySet().removeIf(item -> SellAdvice.topId(item) == null);
 		SellAdvice.Step next = SellAdvice.next(plan, book::inventory, key.free(), book.counted(), offers, item -> Boolean.TRUE.equals(book.ignored(item)),
 				book.round());
 		cachedKey = key;
@@ -268,7 +272,7 @@ public final class SellPanel {
 	}
 
 	private static SellGo.Go go(View view, Place at) {
-		return view.priced() ? GO.go(view.plan(), view.next(), at.where(), at.recipe()) : null;
+		return view.priced() ? SellGo.go(view.plan(), view.next(), at.where(), at.recipe()) : null;
 	}
 
 	// a green edge on the menu button the next step needs
@@ -282,13 +286,13 @@ public final class SellPanel {
 			found = true;
 		}
 		// this menu doesn't have the button, so Open goes to one that does
-		SellGo.Go go = found ? go(view, at) : GO.go(view.plan(), view.next(), null, null);
+		SellGo.Go go = found ? go(view, at) : SellGo.go(view.plan(), view.next(), null, null);
 		return new Look(null, false, view.next(), mark == SellGo.Mark.GEM_SACK && found ? "Right-click a Gemstone Sack" : null, go);
 	}
 
 	private static Look recipe(AbstractContainerScreen<?> screen, AbstractContainerScreenAccessor a, GuiGraphicsExtractor graphics, Place at, View view,
 			Look look) {
-		SellAdvice.Recipe recipe = ADVICE.recipe(view.plan(), at.recipe(), freeSlots());
+		SellAdvice.Recipe recipe = SellAdvice.recipe(view.plan(), at.recipe(), freeSlots());
 		if (recipe == null) return look;
 		boolean crafting = crafting(view.next());
 		if (recipe.edge() && crafting) {
@@ -310,7 +314,7 @@ public final class SellPanel {
 			marks.put(slot.index, edge.sell());
 			if (edge.sell()) green += slot.getItem().getCount();
 		}
-		SellGo.Go go = view.priced() ? GO.go(view.plan(), view.next(), SellGo.Where.SHOP, null) : null;
+		SellGo.Go go = view.priced() ? SellGo.go(view.plan(), view.next(), SellGo.Where.SHOP, null) : null;
 		return green > 0 ? new Look(null, true, SellAdvice.shopStep(green), null, null) : new Look(null, true, view.next(), null, go);
 	}
 
@@ -356,9 +360,9 @@ public final class SellPanel {
 		Map<String, SellAdvice.Shop> edges = new HashMap<>();
 		Map<String, SackBook.Count> sacks = Surveyor.SACKS.book().sacks();
 		counts.forEach((item, count) -> {
-			boolean planned = ADVICE.gemId(item) != null || sacks.containsKey(item);
-			SellAdvice.Shop shop = ADVICE.shop(view.plan(), item, count, view.tax(), view.market(),
-					ADVICE.ways(item, SellPlan.Ways.of(money), money.rules(), view.market()));
+			boolean planned = SellAdvice.id(item) != null || sacks.containsKey(item);
+			SellAdvice.Shop shop = SellAdvice.shop(view.plan(), item, count, view.tax(), view.market(),
+					SellAdvice.ways(item, ways(money), money.rules(), view.market()));
 			if (shop != null && (planned || shop.sell() && !money.isIronman())) edges.put(item, shop);
 		});
 		return edges;
@@ -438,7 +442,7 @@ public final class SellPanel {
 		int y = layout.rowsY();
 		List<SellGo.Go> rowLinks = new ArrayList<>();
 		for (int i = 0; i < gems; i++, y += PanelLayout.ROW) {
-			SellGo.Go link = look.shop() ? null : GO.row(rows.get(i));
+			SellGo.Go link = look.shop() ? null : SellGo.row(rows.get(i));
 			rowLinks.add(link);
 			row(g, font, layout, columns, rows.get(i), y, look, link, over(layout, y, mouseX, mouseY));
 		}
@@ -609,12 +613,12 @@ public final class SellPanel {
 
 	private static SellAdvice.Line warning(SackText.Button button, List<String> lore, MoneySettings money) {
 		View view = view(money);
-		SellPlan.Ways ways = SellPlan.Ways.of(money);
-		Predicate<String> npcFor = item -> ADVICE.ways(item, ways, money.rules(), view.market()).npc();
+		SellPlan.Ways ways = ways(money);
+		Predicate<String> npcFor = item -> SellAdvice.ways(item, ways, money.rules(), view.market()).npc();
 		return switch (button) {
 			case SELL_SACKS -> SellAdvice.sacksLine(view.plan(), view.next(), Surveyor.SACKS.book()::inventory);
-			case SELL_INVENTORY -> SellAdvice.npcLine(ADVICE.inventoryLoss(TEXT.sellLore(lore), money.taxFactor(), view.market().npc(), npcFor));
-			case SELL_INSTANTLY -> SellAdvice.npcLine(ADVICE.instantlyLoss(TEXT.instantly(lore), view.tax(), view.market().orders(), view.market().npc(), npcFor));
+			case SELL_INVENTORY -> SellAdvice.npcLine(SellAdvice.inventoryLoss(TEXT.sellLore(lore), money.taxFactor(), view.market().npc(), npcFor));
+			case SELL_INSTANTLY -> SellAdvice.npcLine(SellAdvice.instantlyLoss(TEXT.instantly(lore), view.tax(), view.market().orders(), view.market().npc(), npcFor));
 		};
 	}
 

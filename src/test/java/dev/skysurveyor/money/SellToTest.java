@@ -126,11 +126,11 @@ class SellToTest {
 
 	@Test
 	void sellPlanReadsTheSameSetting() {
-		assertEquals(new Ways(true, false, 24, 100_000), Ways.of(MoneySettings.DEFAULTS));
-		assertEquals(new Ways(false, false, 24, 100_000), Ways.of(PricedShafts.INSTA_SELL));
-		assertEquals(new Ways(true, true, 168, 250_000), Ways.of(MoneySettings.DEFAULTS.withSellTo(true, true).withOffersWithin(OfferWait.WEEK).withMinGain(250_000)));
-		assertEquals(new Ways(false, true, 1, 100_000), Ways.of(MoneySettings.DEFAULTS.withSellTo(false, true).withOffersWithin(OfferWait.HOUR)));
-		assertEquals(Ways.ironman(100_000), Ways.of(MoneySettings.DEFAULTS.withIronman(true)));
+		assertEquals(new Ways(true, false, 24, 12_500), Ways.of(MoneySettings.DEFAULTS, 12_500.0));
+		assertEquals(new Ways(false, false, 24, 12_500), Ways.of(PricedShafts.INSTA_SELL, 12_500.0));
+		assertEquals(new Ways(true, true, 168, 12_500), Ways.of(MoneySettings.DEFAULTS.withSellTo(true, true).withOffersWithin(OfferWait.WEEK), 12_500.0));
+		assertEquals(new Ways(false, true, 1, 12_500), Ways.of(MoneySettings.DEFAULTS.withSellTo(false, true).withOffersWithin(OfferWait.HOUR), 12_500.0));
+		assertEquals(Ways.ironman(12_500), Ways.of(MoneySettings.DEFAULTS.withIronman(true), 12_500.0));
 	}
 
 	@Test
@@ -159,7 +159,6 @@ class SellToTest {
 		assertEquals(GemTier.FLAWLESS, money.gemTier());
 		assertEquals(OfferWait.DAY, money.offersWithin());
 		assertTrue(money.sellPlan());
-		assertEquals(100_000, money.minGain());
 
 		MoneySettings older = load(Files.readString(OldSaves.ROOT.resolve("0.14.0/config.json")));
 		assertEquals(SellPrice.SELL_OFFER, older.sellPrice());

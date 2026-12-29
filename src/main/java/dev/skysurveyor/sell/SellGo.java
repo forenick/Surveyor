@@ -58,19 +58,14 @@ public final class SellGo {
 		}
 	}
 
-	private final SellAdvice advice;
-
-	public SellGo(SellAdvice advice) {
-		this.advice = advice;
-	}
-
-	public Go go(Plan plan, Step step, Where here, String recipePage) {
+	public static Go go(Plan plan, Step step, Where here, String recipePage) {
 		return switch (step.kind()) {
 			case OPEN_SACK, TAKE_OUT -> here == Where.SACKS || here == Where.GEM_SACK ? null : Go.of(Menu.SACKS, null);
 			case SUPERCRAFT, CRAFT_IN_SACKS -> {
-				String item = craftFirst(plan, step.kind() == Kind.SUPERCRAFT, here == Where.RECIPE ? recipePage : null);
+				Row row = SellAdvice.craftFirst(plan, step.kind() == Kind.SUPERCRAFT, here == Where.RECIPE ? recipePage : null);
+				String item = row == null ? null : row.best().crafts().getFirst().item();
 				if (item == null || here == Where.RECIPE && item.equals(recipePage)) yield null;
-				yield Go.of(Menu.RECIPE, advice.gemId(item));
+				yield Go.of(Menu.RECIPE, SellAdvice.id(item));
 			}
 			case SELL_NPC -> here == Where.SHOP ? null : Go.of(Menu.BOOSTER_COOKIE, null);
 			case SELL_INVENTORY, SELL_SACKS, SELL_OFFER, CLAIM, SELL_INSTANTLY -> here == Where.BAZAAR ? null : Go.of(Menu.BAZAAR, null);
@@ -78,11 +73,11 @@ public final class SellGo {
 		};
 	}
 
-	public Go row(Row row) {
+	public static Go row(Row row) {
 		if (!row.tiered()) return null;
 		boolean done = row.best().crafts().isEmpty() || row.flawless() && row.toCraft() <= 0;
 		String item = done ? row.best().item() : row.best().crafts().getFirst().item();
-		return Go.of(Menu.RECIPE, advice.gemId(item));
+		return Go.of(Menu.RECIPE, SellAdvice.id(item));
 	}
 
 	public static Mark mark(Step step, Where here) {
@@ -94,17 +89,5 @@ public final class SellGo {
 			case CLAIM -> Mark.MANAGE_ORDERS;
 			default -> null;
 		};
-	}
-
-	static String craftFirst(Plan plan, boolean flawless, String page) {
-		String first = null;
-		for (Row row : plan.rows()) {
-			if (!row.tiered() || row.flawless() != flawless || row.best().crafts().isEmpty()) continue;
-			if (flawless && row.toCraft() <= 0) continue;
-			String item = row.best().crafts().getFirst().item();
-			if (page != null && page.endsWith(" " + row.gem() + " Gemstone")) return item;
-			if (first == null) first = item;
-		}
-		return first;
 	}
 }

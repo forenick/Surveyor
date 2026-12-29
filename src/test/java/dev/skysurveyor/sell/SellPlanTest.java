@@ -36,12 +36,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SellPlanTest {
 	private static final double SETTING_TAX = 0.98875;
-	private static final Ways DEFAULT = new Ways(true, false, 24, 100_000);
-	private static final Ways NO_NPC = new Ways(false, false, 24, 100_000);
-	private static final Ways OFFERS = new Ways(true, true, 24, 100_000);
+	private static final Ways DEFAULT = new Ways(true, false, 24, 12_500);
+	private static final Ways NO_NPC = new Ways(false, false, 24, 12_500);
+	private static final Ways OFFERS = new Ways(true, true, 24, 12_500);
 
 	private final TextPatterns patterns = TextPatterns.defaults();
-	private final SellPlan plan = new SellPlan(patterns);
+	private final SellPlan plan = new SellPlan();
 	private final SellSacks lore = new SackText(patterns).sellSacks(SackBookTest.LORE_12_18);
 	private final JsonObject prices = load();
 	private final PriceBook book = book(prices, true);
@@ -94,18 +94,14 @@ class SellPlanTest {
 	}
 
 	@Test
-	void slowerWayMustBeatSimplerByMinGain() {
-		Plan p = run(new Ways(true, true, 24, 1_000_000));
-		assertEquals(Way.INSTA, row(p, "Jade").best().way());
-		assertEquals(Way.OFFER, row(p, "Amber").best().way());
-		assertEquals(Way.INSTA, row(p, "Topaz").best().way());
-		assertEquals(Way.NPC, row(p, "Onyx").best().way());
-		assertEquals(Way.OFFER, row(p, "Sapphire").best().way());
+	void slowerWayMustBeatSimplerByItsTime() {
+		assertEquals(Way.OFFER, row(run(new Ways(true, true, 24, 170_000)), "Amber").best().way());
+		assertEquals(Way.INSTA, row(run(new Ways(true, true, 24, 190_000)), "Amber").best().way());
 	}
 
 	@Test
 	void offerTooSlowForTheWait() {
-		Plan p = run(new Ways(true, true, 0.01, 100_000));
+		Plan p = run(new Ways(true, true, 0.01, 12_500));
 		assertTrue(p.rows().stream().noneMatch(row -> row.best().way() == Way.OFFER));
 		assertEquals(16_155_393, p.gain(), 2);
 	}
@@ -165,7 +161,7 @@ class SellPlanTest {
 
 	@Test
 	void ironmanSellsToNpcOnly() {
-		Plan p = plan.plan(held(), null, false, market, 1, Ways.ironman(100_000), ItemRules.NONE);
+		Plan p = plan.plan(held(), null, false, market, 1, Ways.ironman(12_500), ItemRules.NONE);
 		assertEquals(List.of(), p.rows());
 		assertTrue(p.all().stream().allMatch(row -> row.options().stream().allMatch(o -> o.way() == Way.SACKS || o.way() == Way.NPC)));
 	}
@@ -262,7 +258,7 @@ class SellPlanTest {
 		SackBook sacks = new SackBook();
 		sacks.gemSack(List.of(new SackText.Tier("Fine Jade Gemstone", 80)), 1);
 		Plan before = plan.plan(sacks.sackCounts(), sacks.inventory(), sacks.started(), null, Map.of(), false, market, SETTING_TAX, DEFAULT, ItemRules.NONE);
-		assertEquals("Supercraft 1 Flawless", SellAdviceTest.next(before, sacks.inventory(), 33, SackBook.Round.NONE).text());
+		assertEquals("Supercraft 1 Flawless Jade", SellAdviceTest.next(before, sacks.inventory(), 33, SackBook.Round.NONE).text());
 		sacks.crafted((SackText.Crafted) new SackText(patterns).chat("§eYou Supercrafted §a\ue053 Flawless Jade Gemstone§e!"), 2);
 		Plan after = plan.plan(sacks.sackCounts(), sacks.inventory(), sacks.started(), null, Map.of(), false, market, SETTING_TAX, DEFAULT, ItemRules.NONE);
 		assertEquals(List.of(), after.rows());
@@ -277,7 +273,7 @@ class SellPlanTest {
 		Plan p = plan.plan(Map.of("Fine Jade Gemstone", 800L), null, false, thin, SETTING_TAX, NO_NPC, ItemRules.NONE);
 		Row jade = row(p, "Jade");
 		assertEquals(1, jade.best().count());
-		assertEquals((2_700_000 + book.orders("FINE_JADE_GEM").walk(720)) * SETTING_TAX, jade.options().stream().filter(o -> o.way() == Way.INSTA && o.tier() == SellPlan.FLAWLESS).findFirst().orElseThrow().coins(), 0.01);
+		assertEquals((2_700_000 + book.orders("FINE_JADE_GEM").walk(720)) * SETTING_TAX, jade.options().stream().filter(o -> o.way() == Way.INSTA && o.tier() == TierGroup.GEMS.top()).findFirst().orElseThrow().coins(), 0.01);
 		OrderBook kept = new OrderBook(List.of(new OrderBook.Order(1, 2_700_000)), null, false);
 		assertEquals(10 * 2_700_000, kept.walk(10), 0.01);
 		assertEquals(2_700_000, one.walk(10), 0.01);
@@ -342,11 +338,30 @@ class SellPlanTest {
 	}
 
 	@Test
-	void minGainCountsFromSellSacksNow() {
+	void oneFlawlessIsWorthItsRecipe() {
 		Plan p = plan.plan(Map.of("Fine Topaz Gemstone", 80L), null, false, market, SETTING_TAX, DEFAULT, ItemRules.NONE);
 		assertEquals(1, p.rows().size());
 		assertEquals(Way.NPC, p.rows().getFirst().best().way());
 		assertEquals(122_786, p.gain(), 1);
+	}
+
+	@Test
+	void aGainHasToBeatTheTimeItTakes() {
+		Map<String, Long> held = Map.of("Fine Topaz Gemstone", 80L);
+		for (double second : new double[] {14_000, 15_000}) {
+			Plan p = plan.plan(held, null, false, market, SETTING_TAX, new Ways(true, false, 24, second), ItemRules.NONE);
+			assertEquals(second < 14_600 ? 1 : 0, p.rows().size());
+		}
+		Plan started = plan.plan(held, Map.of("Flawless Topaz Gemstone", 1L), Set.of("Flawless Topaz Gemstone"), null, held, false, market, SETTING_TAX,
+				new Ways(true, false, 24, 15_000), ItemRules.NONE);
+		assertEquals(2, started.rows().getFirst().best().count());
+	}
+
+	@Test
+	void tierWithoutAPriceKeepsTheRestOfTheGem() {
+		Market noRough = new Market(id -> id.startsWith("ROUGH_") ? null : book.orders(id), book::npc, id -> null, market.ids());
+		Plan p = plan.plan(Map.of("Rough Onyx Gemstone", 500L, "Fine Onyx Gemstone", 800L), null, false, noRough, SETTING_TAX, DEFAULT, ItemRules.NONE);
+		assertEquals(10, p.rows().getFirst().best().count());
 	}
 
 	private SellSacks lore(String... lines) {
@@ -376,7 +391,7 @@ class SellPlanTest {
 			Row row = p.rows().get(i);
 			assertEquals(e.gem(), row.gem());
 			assertEquals(e.way(), row.best().way(), e.gem());
-			assertEquals(SellPlan.FLAWLESS, row.best().tier(), e.gem());
+			assertEquals(TierGroup.GEMS.top(), row.best().tier(), e.gem());
 			assertEquals(e.count(), row.best().count(), e.gem());
 			assertEquals(e.gain(), row.gain(), 2, e.gem());
 			assertEquals(e.coins(), row.best().coins(), 2, e.gem());

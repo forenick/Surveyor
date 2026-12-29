@@ -12,12 +12,11 @@ import static dev.skysurveyor.settings.Records.within;
 public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarTax, OldShafts oldShafts, Crystals crystals,
 		Boolean ironman, MetalTier metalTier, OwnMetal ownMetal, UpgradePrice upgradePrices, ItemRules itemRules, RareDrops rareDrops,
 		Boolean vanguardSales, Integer vanguardMinutes, OwnMetal campfires, OwnMetal consumables, Boolean rngMeter,
-		OfferWait offersWithin, Boolean sellPlan, Double minGain) {
+		OfferWait offersWithin, Boolean sellPlan) {
 	public static final MoneySettings DEFAULTS = new MoneySettings(SellPrice.BEST, GemTier.BEST, null, null, null, null, null, null, null, null, null, null, null, null,
-			null, null, null, null, null);
+			null, null, null, null);
 	public static final int MIN_VANGUARD_MINUTES = 1;
 	public static final int MAX_VANGUARD_MINUTES = 10;
-	public static final double MAX_MIN_GAIN = 1e9;
 
 	public MoneySettings {
 		// a file without these is older than they are, so its coins stay on Insta-sell and Flawless
@@ -38,7 +37,6 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		rngMeter = or(rngMeter, true);
 		offersWithin = or(offersWithin, OfferWait.DAY);
 		sellPlan = or(sellPlan, true);
-		minGain = within(minGain, 0, MAX_MIN_GAIN, 100_000.0);
 	}
 
 	public enum SellPrice {
@@ -230,10 +228,6 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 
 	public MoneySettings withSellPlan(boolean value) {
 		return with(this, "sellPlan", value);
-	}
-
-	public MoneySettings withMinGain(double value) {
-		return with(this, "minGain", value);
 	}
 
 	public boolean npcOn() {

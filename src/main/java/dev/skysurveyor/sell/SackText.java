@@ -144,11 +144,10 @@ public final class SackText {
 		if ((m = patterns.match("sell.crafted", line)) != null) {
 			String item = item(m.group("item"));
 			long count = m.group("count") == null ? 1 : TextPatterns.number(m.group("count"));
-			Matcher gem = patterns.match("gem.any_tier", item);
-			Ladder ladder = Ladder.gem();
-			Integer tier = gem == null ? null : ladder.anyTier(item, gem.group("gem"));
-			if (tier == null || tier == 0) return new Crafted(item, count, null, 0, false);
-			return new Crafted(item, count, ladder.name(tier - 1, gem.group("gem")), ladder.base(tier) / ladder.base(tier - 1), tier >= SellPlan.FLAWLESS);
+			TierGroup.Part part = TierGroup.of(item);
+			if (part == null || part.tier() < 1) return new Crafted(item, count, null, 0, false);
+			Ladder ladder = part.of().group().ladder();
+			return new Crafted(item, count, part.of().item(part.tier() - 1), ladder.base(part.tier()) / ladder.base(part.tier() - 1), part.top());
 		}
 		if ((m = patterns.match("sell.npc_sold", line)) != null) return new NpcSold(item(m.group("item")), TextPatterns.number(m.group("count")));
 		if ((m = patterns.match("sell.bazaar_sold", line)) != null) return new BazaarSold(item(m.group("item")), TextPatterns.number(m.group("count")));
@@ -166,7 +165,7 @@ public final class SackText {
 
 	public String recipe(String title, List<Slot> slots) {
 		String item = item(title);
-		if (!patterns.matches("gem.any_tier", item)) return null;
+		if (TierGroup.of(item) == null) return null;
 		for (Slot slot : slots) if (supercraft(slot.name()) || patterns.matches("sell.recipe_table", item(slot.name()))) return item;
 		return null;
 	}
