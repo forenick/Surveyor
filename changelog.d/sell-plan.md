@@ -1,28 +1,8 @@
-- Sell to replaces Sell price: insta-sell, plus NPC and Sell offer where they pay more
-- Gem tier Best: each gem counts as Fine or Flawless, whichever pays more
-- New installs start with Gem tier Best
-- Sell plan beside the Bazaar: how to sell each gem in your sacks for the most coins, and the next step
-- Sell plan starts closed: a button at the top right of the menu opens it, nothing is marked until then
-- Sell Sacks Now, Sell Inventory Now and Sell Instantly show what a click would lose
-- Sell plan and Min gain settings
-- Sell plan on gem recipe pages: what to Supercraft, with a green edge on the Supercraft button
-- Sell plan in shops with a Sell Item hopper: green edge on what to sell there, red on what the Bazaar pays more for
-- Sell plan steps tick off from Supercraft and sale messages
-- Hover a Sell plan row to see every way to sell that gem
-- Sack items like Enchanted Glacite get a Sell plan row when an NPC pays more
-- Sell plan picks sell offers for Flawless that fill within your Sell offers within time
-- Ironman: shops get a green edge on what the NPC buys
-- Sell plan Open button: opens the menu for the next step (sacks, recipe, NPC sell menu, Bazaar)
-- Click a Sell plan row to open that gem's recipe
-- Sell plan shows on the sacks list and the Gemstones Sack, with a green edge on what to click
-- Sell plan remembers your sack contents between restarts, per profile
-- Sell plan stays in a shop after you sell something there
-- In a shop, the Sell plan also marks anything else the NPC pays more for
-- Sell plan sells the whole round before it sends you back to craft
-- Sell plan counts correct themselves on a gem's recipe page and in the Bazaar
-- Sell plan says to claim a sell offer only once it filled
-- Every gem you hold gets a green or red edge in the NPC sell menu
-- Sell plan says when nothing is left to sell
-- Sell plan tells you to take items out of your sacks before an NPC sale
-- Fixed the Sell plan icon of Enchanted Gold and other vanilla items
-- NPC and Offer buttons in the Sell plan go dark when off
+- Sell plan: a button beside the Bazaar, your sacks, NPC shops and gem recipes opens a plan for selling everything in your sacks for the most coins, one step at a time.
+- Each step has a button that opens the right menu, and a green edge on what to click there.
+- Only gems that earn more than you'd mine in the time they take get a row.
+- Sell Sacks Now, Sell Inventory Now and Sell Instantly show what a click would lose.
+- NPC shops: green edge on what to sell there, red on what the Bazaar pays more for. Ironman too.
+- Sell to replaces Sell price: insta-sell, plus NPC and Sell offer where they pay more.
+- Gem tier Best: each gem counts as Fine or Flawless, whichever pays more. The default for new installs.
+- Fixed the icon of Enchanted Gold and other vanilla items.

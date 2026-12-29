@@ -19,6 +19,8 @@ public final class SackBook {
 	// the inventory is read once a second and can be a moment behind chat
 	static final long SURE_MS = 1_500;
 	static final long DROP_MS = 2_000;
+	// a guess: longer than one round of selling between two crafts of the same gem
+	static final long STARTED_MS = 10 * 60_000;
 	// Hypixel's old lore was seen for about 4 s, the rest is a guess to be safe
 	static final long STALE_MS = 10_000;
 	private static final SellSacks SOLD_OUT = new SellSacks(List.of(), 0, 0, 0, true);
@@ -151,10 +153,9 @@ public final class SackBook {
 
 	public void crafted(SackText.Crafted craft, long now) {
 		if (craft.from() == null) return;
-		if (craft.toInventory()) {
-			round = Round.CRAFTING;
-			crafted.put(craft.item(), now);
-		}
+		if (craft.toInventory()) round = Round.CRAFTING;
+		TierGroup.Part part = TierGroup.of(craft.item());
+		crafted.put(part.of().item(part.of().group().top()), now);
 		Count from = sacks.get(craft.from());
 		if (from == null) return;
 		long used = craft.count() * craft.per();
@@ -265,11 +266,9 @@ public final class SackBook {
 		return null;
 	}
 
-	// gems you crafted and still hold: the plan for them stays, also when it isn't worth starting by now
+	// gems you're crafting up: the plan finishes them, also when the last few aren't worth starting for
 	public Set<String> started() {
-		Set<String> held = new HashSet<>(crafted.keySet());
-		held.removeIf(item -> inventory(item) <= 0);
-		return Set.copyOf(held);
+		return Set.copyOf(crafted.keySet());
 	}
 
 	public boolean profile(String id) {
@@ -360,7 +359,7 @@ public final class SackBook {
 			if (fromInventory) dropped.remove(sale.item());
 			else soldFromSacks(sale);
 		}
-		crafted.entrySet().removeIf(craft -> !counts.containsKey(craft.getKey()) && now - craft.getValue() > DROP_MS);
+		if (crafted.entrySet().removeIf(craft -> !counts.containsKey(craft.getKey()) && now - craft.getValue() > STARTED_MS)) changes++;
 		if (counts.equals(inventory)) return;
 		inventory = Map.copyOf(counts);
 		changes++;

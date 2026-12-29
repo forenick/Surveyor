@@ -81,6 +81,8 @@ public final class SellPanel {
 	private static Place place;
 	private static Key cachedKey;
 	private static View cached;
+	private static Edges edges;
+	private static Found found;
 	private static List<SellAdvice.Tip> tip;
 	private static List<SellGo.Go> links = List.of();
 
@@ -104,6 +106,12 @@ public final class SellPanel {
 	}
 
 	private record View(Plan plan, SellAdvice.Step next, Market market, double tax, boolean priced) {
+	}
+
+	private record Edges(Screen screen, View view, long at, Map<Integer, SellAdvice.Shop> slots) {
+	}
+
+	private record Found(Screen screen, Object what, long at, List<Slot> slots) {
 	}
 
 	private SellPanel() {
@@ -279,15 +287,11 @@ public final class SellPanel {
 	private static Look marked(AbstractContainerScreen<?> screen, AbstractContainerScreenAccessor a, GuiGraphicsExtractor graphics, Place at, View view) {
 		SellGo.Mark mark = view.priced() ? SellGo.mark(view.next(), at.where()) : null;
 		if (mark == null) return new Look(null, false, view.next(), null, go(view, at));
-		boolean found = false;
-		for (Slot slot : screen.getMenu().slots) {
-			if (slot.container instanceof Inventory || slot.getItem().isEmpty() || !marked(mark, TextUtil.toLegacy(slot.getItem().getHoverName()))) continue;
-			edge(graphics, a, slot, true);
-			found = true;
-		}
+		List<Slot> buttons = find(screen, mark, name -> marked(mark, name));
+		for (Slot slot : buttons) edge(graphics, a, slot, true);
 		// this menu doesn't have the button, so Open goes to one that does
-		SellGo.Go go = found ? go(view, at) : SellGo.go(view.plan(), view.next(), null, null);
-		return new Look(null, false, view.next(), mark == SellGo.Mark.GEM_SACK && found ? "Right-click a Gemstone Sack" : null, go);
+		SellGo.Go go = !buttons.isEmpty() ? go(view, at) : SellGo.go(view.plan(), view.next(), null, null);
+		return new Look(null, false, view.next(), mark == SellGo.Mark.GEM_SACK && !buttons.isEmpty() ? "Right-click a Gemstone Sack" : null, go);
 	}
 
 	private static Look recipe(AbstractContainerScreen<?> screen, AbstractContainerScreenAccessor a, GuiGraphicsExtractor graphics, Place at, View view,
@@ -296,20 +300,17 @@ public final class SellPanel {
 		if (recipe == null) return look;
 		boolean crafting = crafting(view.next());
 		if (recipe.edge() && crafting) {
-			for (Slot slot : screen.getMenu().slots) {
-				if (!(slot.container instanceof Inventory) && TEXT.supercraft(TextUtil.toLegacy(slot.getItem().getHoverName()))) edge(graphics, a, slot, true);
-			}
+			for (Slot slot : find(screen, at.recipe(), TEXT::supercraft)) edge(graphics, a, slot, true);
 		}
 		return new Look(recipe.row(), false, view.next(), crafting ? recipe.text() : null, look.go());
 	}
 
 	private static Look shop(AbstractContainerScreen<?> screen, AbstractContainerScreenAccessor a, GuiGraphicsExtractor graphics, View view, MoneySettings money) {
 		long green = 0;
-		Map<String, SellAdvice.Shop> edges = shopEdges(screen, view, money);
+		Map<Integer, SellAdvice.Shop> edges = shopEdges(screen, view, money);
 		for (Slot slot : screen.getMenu().slots) {
-			if (!(slot.container instanceof Inventory) || slot.getItem().isEmpty()) continue;
-			SellAdvice.Shop edge = edges.get(SackText.item(TextUtil.toLegacy(slot.getItem().getHoverName())));
-			if (edge == null) continue;
+			SellAdvice.Shop edge = edges.get(slot.index);
+			if (edge == null || slot.getItem().isEmpty()) continue;
 			edge(graphics, a, slot, edge.sell());
 			marks.put(slot.index, edge.sell());
 			if (edge.sell()) green += slot.getItem().getCount();
@@ -351,21 +352,41 @@ public final class SellPanel {
 		g.outline(x - 1, y - 1, 18, 18, good ? GREEN : 0xFFFF5555);
 	}
 
-	private static Map<String, SellAdvice.Shop> shopEdges(AbstractContainerScreen<?> screen, View view, MoneySettings money) {
+	// reading every item's name took up to 0.14 ms a frame, 4 times a second is enough
+	private static List<Slot> find(AbstractContainerScreen<?> screen, Object what, Predicate<String> named) {
+		long now = System.currentTimeMillis();
+		if (found != null && found.screen() == screen && found.what().equals(what) && now - found.at() < RECHECK_MS) return found.slots();
+		List<Slot> slots = screen.getMenu().slots.stream()
+				.filter(slot -> !(slot.container instanceof Inventory) && !slot.getItem().isEmpty() && named.test(TextUtil.toLegacy(slot.getItem().getHoverName())))
+				.toList();
+		found = new Found(screen, what, now, slots);
+		return slots;
+	}
+
+	private static Map<Integer, SellAdvice.Shop> shopEdges(AbstractContainerScreen<?> screen, View view, MoneySettings money) {
+		long now = System.currentTimeMillis();
+		if (edges != null && edges.screen() == screen && edges.view() == view && now - edges.at() < RECHECK_MS) return edges.slots();
+		Map<Integer, String> names = new HashMap<>();
 		Map<String, Long> counts = new HashMap<>();
 		for (Slot slot : screen.getMenu().slots) {
 			if (!(slot.container instanceof Inventory) || slot.getItem().isEmpty()) continue;
-			counts.merge(SackText.item(TextUtil.toLegacy(slot.getItem().getHoverName())), (long) slot.getItem().getCount(), Long::sum);
+			String name = SackText.item(TextUtil.toLegacy(slot.getItem().getHoverName()));
+			names.put(slot.index, name);
+			counts.merge(name, (long) slot.getItem().getCount(), Long::sum);
 		}
-		Map<String, SellAdvice.Shop> edges = new HashMap<>();
+		Map<String, SellAdvice.Shop> shops = new HashMap<>();
 		Map<String, SackBook.Count> sacks = Surveyor.SACKS.book().sacks();
 		counts.forEach((item, count) -> {
 			boolean planned = SellAdvice.id(item) != null || sacks.containsKey(item);
 			SellAdvice.Shop shop = SellAdvice.shop(view.plan(), item, count, view.tax(), view.market(),
 					SellAdvice.ways(item, ways(money), money.rules(), view.market()));
-			if (shop != null && (planned || shop.sell() && !money.isIronman())) edges.put(item, shop);
+			if (shop != null && (planned || shop.sell() && !money.isIronman())) shops.put(item, shop);
 		});
-		return edges;
+		names.values().retainAll(shops.keySet());
+		Map<Integer, SellAdvice.Shop> slots = new HashMap<>();
+		names.forEach((slot, name) -> slots.put(slot, shops.get(name)));
+		edges = new Edges(screen, view, now, slots);
+		return slots;
 	}
 
 	private static int buttonWidth(Font font, String text) {
@@ -602,7 +623,7 @@ public final class SellPanel {
 		if (at == null) return;
 		boolean mine = slot.container instanceof Inventory;
 		if (at.shop() && mine) {
-			SellAdvice.Shop shop = shopEdges(screen, view(money), money).get(SackText.item(TextUtil.toLegacy(stack.getHoverName())));
+			SellAdvice.Shop shop = shopEdges(screen, view(money), money).get(slot.index);
 			if (shop != null) add(lines, shop.line());
 		} else if (at.bazaar() && !mine && !money.isIronman()) {
 			SackText.Button button = TEXT.button(TextUtil.toLegacy(stack.getHoverName()));

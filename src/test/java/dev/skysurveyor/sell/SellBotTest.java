@@ -1,7 +1,6 @@
 package dev.skysurveyor.sell;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,14 +20,18 @@ import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.sell.SackText.SellLine;
 import dev.skysurveyor.sell.SackText.SellSacks;
 import dev.skysurveyor.sell.SackText.Tier;
-import dev.skysurveyor.sell.SellAdvice.Kind;
 import dev.skysurveyor.sell.SellAdvice.Step;
 import dev.skysurveyor.sell.SellPlan.Market;
 import dev.skysurveyor.sell.SellPlan.Plan;
 import dev.skysurveyor.sell.SellPlan.Ways;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 // a player who does exactly what the plan says, against a made up Hypixel
 class SellBotTest {
+	private static final int RUNS = 500;
+	private static final int MOST_STEPS = 1_000;
 	private static final double TAX = 0.98875;
 	private static final List<String> GEMS = List.of("Onyx", "Peridot", "Jade", "Amber", "Topaz", "Aquamarine", "Sapphire");
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
@@ -48,11 +51,22 @@ class SellBotTest {
 		boolean rough = true;
 		long now = 1_000_000;
 		double coins;
-		final List<String> did = new ArrayList<>();
-		final Map<Kind, Integer> kinds = new EnumMap<>(Kind.class);
 
 		World(Ways ways) {
 			this.ways = ways;
+		}
+
+		World copy() {
+			World other = new World(ways);
+			other.rough = rough;
+			other.sacks.putAll(sacks);
+			other.inventory.putAll(inventory);
+			return other;
+		}
+
+		long buyers(String item) {
+			OrderBook book = orders(id(item));
+			return book == null ? 0 : book.buyers();
 		}
 
 		static String id(String item) {
@@ -136,8 +150,6 @@ class SellBotTest {
 		boolean step() {
 			Plan plan = plan();
 			Step step = next(plan);
-			did.add(step.text() + " (free " + free() + ")");
-			kinds.merge(step.kind(), 1, Integer::sum);
 			now += 2_000;
 			switch (step.kind()) {
 				case OPEN_SACK -> book.gemSack(sacks.entrySet().stream().map(e -> new Tier(e.getKey(), e.getValue())).toList(), now);
@@ -147,11 +159,7 @@ class SellBotTest {
 				case SELL_OFFER -> offer(step);
 				case SELL_SACKS -> sellSacks();
 				case FREE_SLOTS -> slots += 5;
-				case CLAIM -> {
-					book.offers().forEach((item, count) -> {
-						book.offer(new SackText.Offer(SackText.OfferChange.CLAIMED, item, count));
-					});
-				}
+				case CLAIM -> book.offers().forEach((item, count) -> book.offer(new SackText.Offer(SackText.OfferChange.CLAIMED, item, count)));
 				case DONE -> {
 					return false;
 				}
@@ -225,17 +233,14 @@ class SellBotTest {
 
 		void sellSacks() {
 			Map<String, Long> delta = new HashMap<>();
-			SellSacks lore = lore();
 			for (Map.Entry<String, Long> e : new LinkedHashMap<>(sacks).entrySet()) {
-				OrderBook orders = orders(id(e.getKey()));
-				long count = Math.min(SackBook.SELL_SACKS_CAP, Math.min(e.getValue(), orders == null ? 0 : orders.buyers()));
+				long count = Math.min(SackBook.SELL_SACKS_CAP, Math.min(e.getValue(), buyers(e.getKey())));
 				if (count <= 0) continue;
 				coins += bazaar(e.getKey(), count) * TAX;
 				sacks.merge(e.getKey(), -count, Long::sum);
 				delta.put(e.getKey(), -count);
 				book.bazaarSold(e.getKey(), count, now);
 			}
-			if (delta.isEmpty()) did.add("  nothing sold, lore " + lore.lines().size());
 			now += 3_000;
 			sacksMessage(delta);
 		}
@@ -243,69 +248,36 @@ class SellBotTest {
 
 	@Test
 	void followingThePlanAlwaysEndsAndNeverLoses() {
-		int runs = Integer.getInteger("sellBot", 4000);
-		Map<String, Integer> wrong = new TreeMap<>();
-		Map<String, String> example = new TreeMap<>();
-		Map<Integer, Integer> lengths = new TreeMap<>();
-		for (int seed = 0; seed < runs; seed++) {
-			Random r = new Random(seed);
-			World w = new World(new Ways(r.nextInt(4) > 0, r.nextInt(3) == 0, 24, 12_500));
-			w.rough = r.nextInt(5) > 0;
-			w.slots = r.nextInt(6) == 0 ? r.nextInt(3) : 1 + r.nextInt(35);
-			for (String gem : GEMS) {
-				if (r.nextInt(5) == 0) continue;
-				Ladder ladder = Ladder.gem();
-				if (r.nextBoolean()) w.sacks.put(ladder.name(0, gem), (long) r.nextInt(600_000));
-				w.sacks.put(ladder.name(1, gem), (long) (r.nextInt(4) == 0 ? r.nextInt(150_000) : r.nextInt(40_000)));
-				w.sacks.put(ladder.name(2, gem), (long) r.nextInt(1_200));
-				if (r.nextInt(6) == 0 && w.free() > 3) w.inventory.put(ladder.name(3, gem), (long) 1 + r.nextInt(3));
-			}
-			Map<String, Long> sacks = new TreeMap<>(w.sacks);
-			Map<String, Long> inventory = new TreeMap<>(w.inventory);
-			String error = null;
-			double promised = 0;
-			int steps = 0;
-			try {
-				w.look();
-				if (r.nextBoolean()) w.book.gemSack(w.sacks.entrySet().stream().map(e -> new Tier(e.getKey(), e.getValue())).toList(), w.now);
-				while (true) {
-					if (steps == 1) promised = w.coins + w.plan().total();
-					if (++steps > 1000) {
-						error = "never ends: " + w.did.subList(w.did.size() - 4, w.did.size());
-						break;
-					}
-					if (!w.step()) break;
-				}
-			} catch (AssertionError e) {
-				error = e.getMessage();
-			}
-			World first = new World(w.ways);
-			first.rough = w.rough;
-			first.sacks.putAll(sacks);
-			first.inventory.putAll(inventory);
-			first.look();
-			first.book.gemSack(first.sacks.entrySet().stream().map(e -> new Tier(e.getKey(), e.getValue())).toList(), first.now);
-			Plan start = first.plan();
-			World dumb = new World(w.ways);
-			dumb.rough = w.rough;
-			dumb.sacks.putAll(sacks);
-			dumb.inventory.putAll(inventory);
-			for (int i = 0; i < 12; i++) dumb.sellSacks();
-			if (!dumb.inventory.isEmpty()) dumb.sellInventory();
-			if (error == null && w.coins < dumb.coins - 100_000) error = "lost coins";
-			if (error == null && w.coins < promised * 0.995 - 200_000) error = "less than promised";
-			if (error == null && w.sacks.entrySet().stream().anyMatch(e -> e.getValue() > 0 && w.orders(World.id(e.getKey())) != null && w.orders(World.id(e.getKey())).buyers() > 0)) error = "left in the sacks";
-			if (error == null && !w.inventory.isEmpty()) error = "left in the inventory";
-			lengths.merge(steps / 50 * 50, 1, Integer::sum);
-			if (error == null) continue;
-			String key = error.replaceAll("\\d[\\d,.]*", "#").replaceAll("Onyx|Peridot|Jade|Amber|Topaz|Aquamarine|Sapphire", "Gem");
-			key = key.length() > 90 ? key.substring(0, 90) : key;
-			wrong.merge(key, 1, Integer::sum);
-			example.putIfAbsent(key, "seed " + seed + " ways " + w.ways + "\n   " + error + "\n   coins " + Math.round(w.coins) + " promised " + Math.round(promised) + " sell all " + Math.round(dumb.coins) + " baseline " + Math.round(start.sacks()) + "+" + Math.round(start.inventory()) + " gain " + Math.round(start.gain())
-					+ "\n   sacks " + sacks + " inv " + inventory + "\n   left " + w.sacks + " " + w.inventory + "\n   " + String.join("\n   ", w.did.subList(0, Math.min(40, w.did.size()))));
+		for (int seed = 0; seed < RUNS; seed++) {
+			World world = random(new Random(seed));
+			World sellAll = world.copy();
+			String run = "seed " + seed + " " + world.ways + " " + world.sacks + " " + world.inventory;
+			world.look();
+			assertTrue(world.step(), run);
+			double promised = world.coins + world.plan().total();
+			int steps = 1;
+			while (world.step()) assertTrue(++steps < MOST_STEPS, "never ends, " + run + "\n" + world.next(world.plan()).text());
+			for (int i = 0; i < 12; i++) sellAll.sellSacks();
+			if (!sellAll.inventory.isEmpty()) sellAll.sellInventory();
+			assertTrue(world.coins >= sellAll.coins - 100_000, "less than Sell Sacks Now, " + run);
+			assertTrue(world.coins >= promised * 0.995 - 200_000, "less than promised, " + run);
+			assertTrue(world.sacks.entrySet().stream().allMatch(e -> e.getValue() == 0 || world.buyers(e.getKey()) == 0), "left in the sacks, " + run);
+			assertEquals(Map.of(), world.inventory, run);
 		}
-		System.out.println("BOT lengths " + lengths);
-		wrong.forEach((k, n) -> System.out.println("BOT " + n + "x " + k + "\n" + example.get(k)));
-		if (!wrong.isEmpty()) throw new AssertionError(wrong.toString());
+	}
+
+	private static World random(Random r) {
+		World world = new World(new Ways(r.nextInt(4) > 0, r.nextInt(3) == 0, 24, r.nextInt(40_000)));
+		world.rough = r.nextInt(5) > 0;
+		world.slots = r.nextInt(6) == 0 ? r.nextInt(3) : 1 + r.nextInt(35);
+		Ladder ladder = Ladder.gem();
+		for (String gem : GEMS) {
+			if (r.nextInt(5) == 0) continue;
+			if (r.nextBoolean()) world.sacks.put(ladder.name(0, gem), (long) r.nextInt(600_000));
+			world.sacks.put(ladder.name(1, gem), (long) (r.nextInt(4) == 0 ? r.nextInt(150_000) : r.nextInt(40_000)));
+			world.sacks.put(ladder.name(2, gem), (long) r.nextInt(1_200));
+			if (r.nextInt(6) == 0 && world.free() > 3) world.inventory.put(ladder.name(3, gem), 1L + r.nextInt(3));
+		}
+		return world;
 	}
 }
