@@ -110,7 +110,7 @@ public final class WebSetsTool {
 	private GuideRun.Result run(Fiesta.State state, ShaftValue.Prices prices) {
 		Valuation valuation = new Valuation(prices, settings(), ids);
 		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.SINCE_PATCH, MINED_SHAFTS, spawnGem, state, now,
-				Patches.defaults().newest().startMillis(), AverageSpawn.AVERAGE, LeftOut.NONE, true);
+				Patches.defaults().newest().startMillis(), AverageSpawn.AVERAGE, LeftOut.NONE, true, false);
 		return GuideRun.run(entries, mining, breaks, setup, valuation::value, valuation::value, rules(prices));
 	}
 

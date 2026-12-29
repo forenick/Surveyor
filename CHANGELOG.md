@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.27
+- Calculator, entry title and Shaft gain can count Umber and Tungsten corpses too: `All corpses` on the Shafts page.
+
 ### 0.31.0-alpha.26
 - The 2nd Divan's Drill with Lustrous Reforge row in Upgrades also counts the start of a shaft, and says at how much Cold to swap to Glacial.
 - A 2nd Divan's Drill in Upgrades counts as rare as your main one, with the Recombobulator in its price.

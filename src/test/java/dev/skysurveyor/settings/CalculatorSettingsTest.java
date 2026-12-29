@@ -168,6 +168,17 @@ class CalculatorSettingsTest {
 	}
 
 	@Test
+	void openMetalIsOnlySavedWhenOn() {
+		CalculatorSettings all = CalculatorSettings.DEFAULTS.withOpenMetal(true);
+		JsonObject json = ConfigFile.GSON.toJsonTree(all).getAsJsonObject();
+		assertEquals(all, CalculatorSettings.read(json));
+		assertTrue(all.reset().opensMetal());
+		assertEquals(null, ConfigFile.GSON.toJsonTree(all.withOpenMetal(false)).getAsJsonObject().get("openMetal"));
+		json.addProperty("openMetal", "yes");
+		assertEquals(false, CalculatorSettings.read(json).opensMetal());
+	}
+
+	@Test
 	void keysPerFiestaState() {
 		CalculatorSettings settings = CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"gems_per_block\":110,"
 				+ "\"gems_per_block_cole\":140,\"other_flask\":-5,\"coins_per_spawn_flask\":2100000,\"ticks_4000\":0,\"some_later_key\":3}}"));

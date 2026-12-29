@@ -87,7 +87,7 @@ class ShaftModelTest {
 
 	@Test
 	void aKeyGainIsTheSameAtAnyLapis() {
-		ShaftModel.Guide keyed = ShaftModel.run(numbers(player(), "PERI"), PRICES, CAMPFIRE, Map.of("Tungsten", 3_213_703.1, "Umber", 3_705_229.4), DATA);
+		ShaftModel.Guide keyed = ShaftModel.run(numbers(player(), "PERI"), PRICES, CAMPFIRE, Map.of("Tungsten", 3_213_703.1, "Umber", 3_705_229.4), false, DATA);
 		ShaftModel.Row peridot = keyed.row("PERI");
 		double tungsten = keyed.keyGain(peridot, 2, "Tungsten");
 		for (int k = 0; k <= 4; k++) assertEquals(tungsten, keyed.keyGain(peridot, k, "Tungsten"), 1e-6);
@@ -167,8 +167,8 @@ class ShaftModelTest {
 		ShaftModel.Guide guide = playerGuide(0);
 		assertEquals("Always", GuideText.from(0));
 		assertEquals("3 Lapis", GuideText.from(3));
-		assertEquals("§a2 Lapis", GuideText.mineFrom(guide.row("PERI")));
-		assertEquals("§cSkip", GuideText.mineFrom(guide.row("JADE")));
+		assertEquals("§a2 Lapis", GuideText.mineFrom(guide, guide.row("PERI")));
+		assertEquals("§cSkip", GuideText.mineFrom(guide, guide.row("JADE")));
 		assertEquals("§a3 Lapis", GuideText.campfire(guide.row("JASP"), guide::band));
 		assertEquals("§7Never", GuideText.campfire(guide.row("RUBY"), guide::band));
 	}

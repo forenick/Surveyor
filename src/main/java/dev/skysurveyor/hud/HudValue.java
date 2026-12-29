@@ -542,7 +542,7 @@ public enum HudValue {
 					+ "the later you loot it.";
 			case CAMPFIRE_GAIN -> "What one more campfire makes over leaving: its extra minutes of mining, minus its cost. A 2nd "
 					+ "adds less.";
-			case SHAFT_GAIN -> "What mining this shaft makes over leaving, by its gem and Lapis corpses, like the Calculator. "
+			case SHAFT_GAIN -> "What mining this shaft makes over leaving, by its gem and corpses, like the Calculator. "
 					+ "- outside a gem shaft and until your mining is tracked.";
 			case FREEZE_IN -> "Time until you freeze in this shaft, from how fast your Cold builds here. Starts from your earlier "
 					+ "shafts and moves when a campfire warms you. - outside a shaft.";

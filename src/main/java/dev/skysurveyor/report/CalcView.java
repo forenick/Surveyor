@@ -18,10 +18,15 @@ public final class CalcView {
 	private CalcView() {
 	}
 
+	private static String corpses(ShaftModel.Guide guide, CalculatorSettings settings) {
+		if (!settings.opensMetal()) return "lapis";
+		return guide == null || guide.metal().opened() ? "all" : "all, but no key price so lapis";
+	}
+
 	public static List<String> lines(YourNumbers numbers, ShaftModel.Guide guide, CalculatorSettings settings) {
 		List<String> lines = new ArrayList<>();
 		lines.add("Range: " + settings.range().displayName() + ", mined shafts: " + settings.minedShafts().name().toLowerCase(java.util.Locale.ROOT)
-				+ ", average spawn: " + settings.averageSpawn().name().toLowerCase(java.util.Locale.ROOT) + ", key loot: " + settings.keyLoot().name().toLowerCase(java.util.Locale.ROOT)
+				+ ", average spawn: " + settings.averageSpawn().name().toLowerCase(java.util.Locale.ROOT) + ", key loot: " + settings.keyLoot().name().toLowerCase(java.util.Locale.ROOT) + ", corpses: " + corpses(guide, settings)
 				+ (numbers != null && numbers.fiesta() != null && numbers.fiesta().now() != null ? ", Mining Fiesta: " + numbers.fiesta().now().name().toLowerCase(java.util.Locale.ROOT) : ""));
 		if (numbers == null) {
 			lines.add("Not worked out yet");
