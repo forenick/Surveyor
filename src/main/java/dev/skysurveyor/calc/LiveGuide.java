@@ -174,6 +174,10 @@ public final class LiveGuide {
 		return version;
 	}
 
+	public boolean pending() {
+		return pending;
+	}
+
 	public boolean failed() {
 		return failed;
 	}

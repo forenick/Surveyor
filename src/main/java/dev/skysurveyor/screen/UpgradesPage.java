@@ -86,11 +86,12 @@ final class UpgradesPage implements Page, UpgradeList.Host {
 		boxes.poll();
 		boxes.reset();
 		ProgressionRows rows = Surveyor.PROGRESSION_ROWS;
+		rows.chart(true);
 		shown = rows.version();
 		goalShown = GoalStrip.key();
 		menus.reset();
 		known = menus.read(Surveyor.PROGRESSION.gear(), System.currentTimeMillis());
-		ready = known && rows.state() == ProgressionRows.State.READY;
+		ready = known && rows.state() == ProgressionRows.State.READY && rows.charted();
 		if (!known) menusOpen = false;
 		result = ready ? rows.result() : ProgressionList.Result.EMPTY;
 		on = UpgradePick.shows(result, view) ? view : View.UPGRADES;
@@ -414,6 +415,7 @@ final class UpgradesPage implements Page, UpgradeList.Host {
 
 	@Override
 	public void leave() {
+		Surveyor.PROGRESSION_ROWS.chart(false);
 		boxes.poll();
 		boxes.reset();
 		menusOpen = false;

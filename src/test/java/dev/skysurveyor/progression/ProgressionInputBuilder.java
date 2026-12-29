@@ -33,7 +33,7 @@ final class ProgressionInputBuilder {
 
 	ProgressionList.Input build() {
 		return new ProgressionList.Input(player, all, shaft, tunnels, base, prices, id -> null, id -> null, owned, goal, running, Gear.Trees.NONE,
-				other, shares, pets);
+				other, shares, pets, !prices.isEmpty());
 	}
 
 	ProgressionInputBuilder book(Function<String, ItemPrice> book) {

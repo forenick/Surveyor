@@ -22,7 +22,9 @@ import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProgressionRowsTest {
 	private final BlockingQueue<Runnable> client = new LinkedBlockingQueue<>();
@@ -128,5 +130,36 @@ class ProgressionRowsTest {
 		rows.refresh();
 		assertEquals(version, rows.version());
 		assertEquals(ProgressionRows.State.READY, rows.state());
+	}
+
+	@Test
+	void theChartIsOnlyBuiltForThePage() throws InterruptedException {
+		ready();
+		assertFalse(rows.charted());
+		rows.chart(true);
+		rows.refresh();
+		land();
+		assertTrue(rows.charted());
+		int version = rows.version();
+		rows.chart(false);
+		rows.refresh();
+		assertEquals(version, rows.version(), "a closed page builds nothing by itself");
+		gearChanges++;
+		rebuilt(version + 1);
+		assertFalse(rows.charted());
+	}
+
+	@Test
+	void waitsForAGuideThatIsBeingWorkedOut() throws InterruptedException {
+		ready();
+		int reads = gearReads;
+		settings.change(s -> s.withMoney(s.money().withBazaarTax(0)));
+		guide.refresh();
+		rows.refresh();
+		assertEquals(reads, gearReads);
+		land();
+		rows.refresh();
+		land();
+		assertTrue(gearReads > reads);
 	}
 }
