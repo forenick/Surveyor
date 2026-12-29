@@ -22,7 +22,11 @@ public final class GuideText {
 	}
 
 	public static String mineFrom(ShaftModel.Row row) {
-		return row.mineFrom() == null ? "§cSkip" : "§a" + from(row.mineFrom());
+		return row.mineFrom() == null ? never(row) : "§a" + from(row.mineFrom());
+	}
+
+	public static String never(ShaftModel.Row row) {
+		return row.skip() ? "§cSkip" : "§eYour call";
 	}
 
 	public static String campfire(ShaftModel.Row row, ToDoubleFunction<ShaftModel.Shaft> band) {

@@ -29,15 +29,25 @@ final class CalculatorTips {
 	private static final int OLD_SKIP = 0x605E1C1C;
 	private static final int OLD_INSET = 2;
 	static final List<String> GAIN_TIP = List.of("§fGain over leaving", "§7What mining a shaft makes over leaving it", "§7and spawning the next one");
-	static final List<String> FROM_TIP = List.of("§fMine from", "§7Mine it from this many Lapis looted:", "§7the first green cell", "§cSkip §7never green");
+	static final List<String> FROM_TIP = List.of("§fMine from", "§7Mine it from this many Lapis looted:", "§7the first green cell", "§eYour call §7yellow at every count", "§cSkip §7never green");
 	static final List<String> CAMPFIRE_TIP = List.of("§fCampfire", "§7Place one from this many Lapis looted:", "§7the first green count", "§7Never never green");
+
+	static final List<String> OPENS = List.of("Lapis only", "All corpses");
 
 	private CalculatorTips() {
 	}
 
+	static List<String> opensTip(int all) {
+		return all == 0 ? List.of("§fLapis only", "§7Umber and Tungsten stay closed")
+				: List.of("§fAll corpses", "§7Umber and Tungsten too, in every shaft you mine:", "§7the Pristine they add, their loot and their key");
+	}
+
 	static List<String> lapisTip(ShaftModel.Guide worth, int k, String skip) {
-		return List.of("§f" + GuideText.lapis(k), "§7Mining it over leaving, with " + k + " Lapis looted", "§aGreen §7mine, §eyellow §7a small gain, " + skip + " §7skip",
-				"§8Yellow from 0 up to " + GuideText.yellowUpTo(worth), "§8" + Format.percent(worth.lapisChance()[k]) + " of shafts have " + k + " Lapis");
+		List<String> lines = new ArrayList<>(List.of("§f" + GuideText.lapis(k), "§7Mining it over leaving, with " + k + " Lapis looted", "§aGreen §7mine, §eyellow §7a small gain, " + skip + " §7skip",
+				"§8Yellow from 0 up to " + GuideText.yellowUpTo(worth), "§8" + Format.percent(worth.lapisChance()[k]) + " of shafts have " + k + " Lapis"));
+		double metal = worth.rows().getFirst().lapis().get(k).metal();
+		if (metal > 0) lines.add(2, "§7and §f" + Format.decimal(metal) + " §7metal corpses, the average next to " + k + " Lapis");
+		return lines;
 	}
 
 	static List<String> keyColumnTip(ShaftModel.Guide worth, String type) {
@@ -116,7 +126,7 @@ final class CalculatorTips {
 	}
 
 	static Double keyGain(ShaftModel.Guide worth, ShaftModel.Row row, String type) {
-		return row.mineFrom() == null ? worth.keyGainSkipped(type) : worth.keyGain(row, 0, type);
+		return row.skip() ? worth.keyGainSkipped(type) : worth.keyGain(row, 0, type);
 	}
 
 	static List<String> gemTip(ShaftModel.Row row) {

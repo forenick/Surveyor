@@ -1,0 +1,1 @@
+- Calculator, entry title and Shaft gain can count Umber and Tungsten corpses too: `All corpses` on the Shafts page.

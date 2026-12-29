@@ -131,6 +131,10 @@ final class GuideSide {
 		return (grey ? GuideText.GREY : GuideText.colour(gain, band)) + Coins.signed(gain);
 	}
 
+	private static String signed(double coins) {
+		return (coins < 0 ? "§c" : "§6") + Coins.signed(coins);
+	}
+
 	void sum(FlowLayout body, ShaftModel.Row row, int k) {
 		ShaftModel.Shaft shaft = row.lapis().get(k);
 		body.child(row("Gems", "§6+" + Coins.format(shaft.gems()), List.of("§fGems",
@@ -138,6 +142,11 @@ final class GuideSide {
 				"§f" + NumberId.FREEZE.format(shaft.seconds()) + (shaft.seconds() < worth.freeze() - 1 ? " §7inside on average, a route ends before you freeze"
 						: " §7inside until you freeze"))));
 		body.child(row("Other drops", "§6+" + Coins.format(shaft.other()), List.of("§fOther drops", "§f" + NumberId.OTHER.format(yours.get(NumberId.OTHER)) + " §7a minute for §f" + NumberId.FREEZE.format(shaft.seconds()))));
+		if (shaft.metal() > 0) {
+			double each = worth.metal().average();
+			body.child(row("Keys", signed(shaft.keys()), List.of("§fKeys", "§f" + Format.decimal(shaft.metal()) + " §7metal corpses on average, each " + signed(each),
+					"§7Their loot minus the key, the Pristine is in Gems")));
+		}
 		body.child(row("Leaving instead", "§c-" + Coins.format(shaft.away() * worth.leaving()), List.of("§fLeaving instead",
 				"§f" + NumberId.FREEZE.format(shaft.away()) + " §7with the way back, at §f" + Coins.format(worth.perHour(worth.leaving())) + " / h",
 				"§8That is your Best loop: green and yellow ones mined")));
@@ -158,6 +167,7 @@ final class GuideSide {
 			}
 		}
 		if (k < ShaftModel.MAX_LAPIS) lines.add("§8One more Lapis " + Coins.signed(row.lapis().get(k + 1).gain() - shaft.gain()));
+		if (worth.metal().opened()) lines.add("§8One more metal corpse " + Coins.signed(shaft.pristine() + worth.metal().average()));
 		Unsure.Why why = why(row, k);
 		if (why != null) lines.add("§7" + why.text(System.currentTimeMillis()));
 		return lines;
@@ -354,7 +364,7 @@ final class GuideSide {
 		if (worth != null) {
 			tiles.add(new Tile("Worth mining", (grey ? GuideText.GREY : "§f") + Format.percent(worth.minedShare()) + " §7of shafts",
 					List.of("§fWorth mining " + Format.percent(worth.minedShare()), "§7Share of the shafts you spawn that are green:",
-							"§7each layout by how often you spawn it", "§7with that many Lapis",
+							"§7each layout by how often you spawn it", "§7with its corpses",
 							"§8Yellow ones too " + Format.percent(worth.minedShare() + worth.closeShare()))));
 			double adds = worth.perHour(worth.greenOnly() - worth.skipAll());
 			String addsText = (adds >= 0 ? "+" : "-") + Coins.format(Math.abs(adds)) + " / h";

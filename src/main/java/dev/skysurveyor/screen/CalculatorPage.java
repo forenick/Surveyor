@@ -114,7 +114,21 @@ final class CalculatorPage implements Page {
 	@Override
 	public void bar(ViewBar bar) {
 		bar.views(Arrays.stream(View.values()).map(v -> v.label).toList(), view.ordinal(), at -> show(View.values()[at]));
+		if (view == View.SHAFTS) bar.right(corpses());
 		bar.right(ranges());
+	}
+
+	private ButtonComponent corpses() {
+		int all = Surveyor.SETTINGS.get().calculator().opensMetal() ? 1 : 0;
+		ButtonComponent button = ViewBar.dropdown(font, host, "corpses", CalculatorTips.OPENS.get(all), CalculatorTips.OPENS, all, this::open, CalculatorTips::opensTip);
+		tip(button, List.of("§fCorpses you open", "§7Counts in the table, the entry title and Shaft gain"));
+		return button;
+	}
+
+	private void open(int all) {
+		Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withOpenMetal(all == 1)));
+		checks.close();
+		host.rebuild(true);
 	}
 
 	private ButtonComponent ranges() {

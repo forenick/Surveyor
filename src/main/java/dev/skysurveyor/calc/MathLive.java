@@ -44,6 +44,7 @@ final class MathLive {
 	private final Moment m;
 	private final ShaftModel.Row row;
 	private final int lapis;
+	private final ShaftModel.Opened opened;
 	private final double inside;
 	private final List<Line> lines = new ArrayList<>();
 
@@ -59,6 +60,7 @@ final class MathLive {
 		m = real ? moment : example();
 		row = g.row(m.id().type(), m.id().variant());
 		lapis = Verdict.lapis(m.corpses());
+		opened = Verdict.opened(g, row, m.corpses());
 		inside = m.insideMillis() / 1000.0;
 	}
 
@@ -131,9 +133,20 @@ final class MathLive {
 					: "§7Shows once your own spawns are tracked: Average spawn and Coins per spawn."))));
 			return;
 		}
-		double gain = row.lapis().get(lapis).gain();
+		ShaftModel.Shaft cell = row.lapis().get(lapis);
+		double gain = cell.gain();
+		String text = sheet.signed(verdict.gain(), g.band(opened.coins()));
+		if (g.metal().opened()) {
+			List<String> metal = g.metal().in(m.corpses());
+			double keys = g.metal().of(metal);
+			lines.add(Sum.of(Part.of("Shaft gain"), "its Lapis cell + (metal corpses here − usual) × Pristine + Keys here − the cell's",
+					List.of(Part.of(Coins.signed(gain) + " + (" + metal.size() + " − " + two(cell.metal()) + ") × " + coins(cell.pristine()) + " + "
+							+ Coins.signed(keys) + " − " + Coins.signed(cell.keys()))),
+					Part.of(text), verdict.gain(), x -> x[0] + (x[1] - x[2]) * x[3] + x[4] - x[5], gain, metal.size(), cell.metal(), cell.pristine(), keys,
+					cell.keys()));
+			return;
+		}
 		boolean same = row == c.lr() && lapis == c.k();
-		String text = sheet.signed(verdict.gain(), g.band(row.lapis().get(lapis)));
 		lines.add(Sum.of(Part.of("Shaft gain"), "the cell for this layout and its Lapis count",
 				List.of(Part.of(sheet.shaftName(m.id()) + ", " + GuideText.lapis(lapis) + ": "), Part.of(verdict.text())),
 				same ? jump(Coins.signed(verdict.gain()), "gain") : Part.of(text), verdict.gain(), x -> x[0], gain));
@@ -154,9 +167,10 @@ final class MathLive {
 			double after = Math.max(0, shaft.route() - c.fullMining());
 			double extra = Math.min(ColdModel.campfireSeconds(freeze, placed + 1), after) - Math.min(ColdModel.campfireSeconds(freeze, placed), after);
 			double cost = g.campfireCost();
+			double rate = opened.extraSecond();
 			lines.add(Sum.of(Part.of(ordinal(placed + 1) + " campfire"),
 					placed == m.placed() ? "Adds × (Extra rate − Best loop) − Costs" : "same, it adds less",
-					List.of(Part.of(dur(extra) + " × " + hour(shaft.extraSecond()) + " − " + coins(cost))), Part.of(sheet.signed(gain, g.band(shaft))), gain, x -> x[0] * x[1] - x[2], extra, shaft.extraSecond(), cost));
+					List.of(Part.of(dur(extra) + " × " + hour(rate) + " − " + coins(cost))), Part.of(sheet.signed(gain, g.band(opened.coins()))), gain, x -> x[0] * x[1] - x[2], extra, rate, cost));
 		}
 	}
 

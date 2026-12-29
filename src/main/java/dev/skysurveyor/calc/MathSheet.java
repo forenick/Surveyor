@@ -261,7 +261,7 @@ public final class MathSheet {
 		double efficiency = layout == null ? n.get(NumberId.EFFICIENCY) : n.layouts().get(layout.id()).efficiency().value();
 		double own = efficiency * perfect0;
 		double bps = own * (1 + n.get(NumberId.SPREAD));
-		double flawed = n.get(NumberId.FLAWED) + n.get(NumberId.PRISTINE_PER_CORPSE) / 100 * k;
+		double flawed = n.get(NumberId.FLAWED) + n.get(NumberId.PRISTINE_PER_CORPSE) / 100 * (k + shaft.metal());
 		double campfire = n.get(NumberId.CAMPFIRE);
 		if (Double.isFinite(shaft.route())) campfire = Math.max(0, Math.min(campfire, shaft.route() - fullMining));
 		return new Ctx(row, lr, layout, name, k, shaft, layouts, weight(layout, layouts), setup, fullMining, mining, efficiency, perfect0, own,
@@ -309,17 +309,18 @@ public final class MathSheet {
 		Unsure.Why why = grey ? null : unsure.of(c.row().gem().code(), c.k());
 		if (why != null) lines.add(new Say(List.of(Part.of("§7" + why.text(now)))));
 		boolean here = moment != null && c.layout() != null && c.layout().id().equals(moment.id().type() + "_" + moment.id().variant())
-				&& c.k() == Verdict.lapis(moment.corpses());
+				&& c.k() == Verdict.lapis(moment.corpses()) && g.metal().in(moment.corpses()).size() == c.shaft().metal();
 		String what = here ? strip(c.name()) : c.row().gem().name();
 		return new Section("gain", 0, "Shaft gain", what + ", " + GuideText.lapis(c.k()),
 				Part.of(here ? signed(c.shaft().gain(), g.band(c.shaft())) : rowText), lines);
 	}
 
 	private Sum gainSum(Part name, ShaftModel.Shaft s, boolean picked, double leaving, double band) {
-		List<Part> nums = List.of(picked ? jump(coins(s.coins()), "coins") : Part.of(coins(s.coins())), Part.of(" − "),
-				picked ? jump(dur(s.away()), "time") : Part.of(dur(s.away())), Part.of(" × "), jump(hour(leaving), "leave"));
-		return Sum.of(name, "Coins − Time away × Best loop", nums, Part.of(signed(s.gain(), band)), s.gain(), x -> x[0] - x[1] * x[2], s.coins(),
-				s.away(), leaving);
+		List<Part> nums = new ArrayList<>(List.of(picked ? jump(coins(s.coins()), "coins") : Part.of(coins(s.coins())), Part.of(" − "),
+				picked ? jump(dur(s.away()), "time") : Part.of(dur(s.away())), Part.of(" × "), jump(hour(leaving), "leave")));
+		if (s.metal() > 0) nums.addAll(List.of(Part.of(" + "), jump(Coins.signed(s.keys()), "coins")));
+		return Sum.of(name, "Coins − Time away × Best loop" + (s.metal() > 0 ? " + Keys" : ""), nums, Part.of(signed(s.gain(), band)), s.gain(),
+				x -> x[0] - x[1] * x[2] + x[3], s.coins(), s.away(), leaving, s.keys());
 	}
 
 	private Part oddsPart(GameData.Layout layout, String name, String gem, double weight, boolean why) {
@@ -531,8 +532,8 @@ public final class MathSheet {
 		double perCorpse = n.get(NumberId.PRISTINE_PER_CORPSE);
 		lines.add(Sum.of(Part.of("Pristine"), "Pristine + Pristine per corpse × looted corpses",
 				List.of(num(NumberId.FLAWED, Format.percent(n.get(NumberId.FLAWED))), Part.of(" + "),
-						num(NumberId.PRISTINE_PER_CORPSE, NumberId.PRISTINE_PER_CORPSE.format(perCorpse) + "%"), Part.of(" × " + c.k())),
-				Part.of(Format.percent(c.flawed())), c.flawed(), x -> x[0] + x[1] / 100 * x[2], n.get(NumberId.FLAWED), perCorpse, c.k()));
+						num(NumberId.PRISTINE_PER_CORPSE, NumberId.PRISTINE_PER_CORPSE.format(perCorpse) + "%"), Part.of(" × " + MathMetal.looted(c))),
+				Part.of(Format.percent(c.flawed())), c.flawed(), x -> x[0] + x[1] / 100 * x[2], n.get(NumberId.FLAWED), perCorpse, c.k() + s.metal()));
 		double perTier = GemYield.RECIPE;
 		long fineDrops = Math.round(perTier * perTier);
 		lines.add(Sum.of(Part.of("Fine"), "Blocks × Gems per block × (1 + " + Math.round(perTier - 1) + " × Pristine) ÷ " + fineDrops,
@@ -556,29 +557,20 @@ public final class MathSheet {
 		lines.add(Sum.of(Part.of("Other drops"), "a minute × Inside", List.of(num(NumberId.OTHER, coins(other)), Part.of(" × " + dur(s.seconds()))),
 				Part.of(coins(s.other())), s.other(), x -> x[0] / 60 * x[1], other, s.seconds()));
 		lines.add(Sum.total(Part.of("Coins"), "Gems + Other drops", List.of(Part.of(coins(s.gems()) + " + " + coins(s.other()))), Part.of(coins(s.coins())), s.coins(), x -> x[0] + x[1], s.gems(), s.other()));
-		lines.add(new Say(List.of(Part.of("§7Corpse loot is in the loop, not here: you get it mined or skipped."))));
+		MathMetal.keys(lines, g.metal(), c);
+		lines.add(new Say(List.of(Part.of("§7" + (g.metal().opened() ? "Lapis" : "Corpse") + " loot is in the loop, not here: you get it mined or skipped."))));
 		return new Section("coins", 0, "Coins", c.name(), Part.of(coins(s.coins())), lines);
 	}
 
 	private Section leaving(Ctx c) {
 		List<Line> lines = new ArrayList<>();
-		double expected = ShaftModel.expectedLapis(g.lapisChance());
-		double cps = n.get(NumberId.COINS_PER_SPAWN);
-		double loot = n.get(NumberId.LAPIS_LOOT);
-		double spawn = n.get(NumberId.SPAWN);
-		double skip = n.get(NumberId.NOT_MINING);
-		double notVanguard = 1 - ShaftModel.vanguardChance(n, data);
-		lines.add(Sum.of(Part.of("Skip all"), "(Coins per spawn + Lapis loot × Lapis a shaft × Not Vanguard) ÷ (Average spawn + Time per skip)",
-				List.of(Part.of("("), num(NumberId.COINS_PER_SPAWN, coins(cps)), Part.of(" + "), num(NumberId.LAPIS_LOOT, coins(loot)), Part.of(" × "),
-						jump(two(expected), "odds"), Part.of(" × " + pct(notVanguard, 1)), Part.of(") ÷ ("), num(NumberId.SPAWN, dur(spawn)), Part.of(" + "),
-						num(NumberId.NOT_MINING, dur(skip)), Part.of(")")),
-				Part.of(hour(g.skipAll())), g.skipAll(), x -> (x[0] + x[1] * x[2] * x[3]) / Math.max(1, x[4] + x[5]), cps, loot, expected, notVanguard, spawn,
-				skip));
+		lines.add(skipAll());
 		lines.add(new Say(List.of(Part.of("§7Vanguard shafts have no Lapis corpses."))));
 		ShaftModel.Shaft s = c.shaft();
-		double rate = s.coins() / s.away();
-		lines.add(Sum.of(Part.of("A cell's rate"), "Coins ÷ Time away",
-				List.of(Part.of(strip(c.name()) + ", " + GuideText.lapis(c.k()) + ": " + coins(s.coins()) + " ÷ " + dur(s.away()))), Part.of(hour(rate)), rate, x -> x[0] / x[1], s.coins(), s.away()));
+		double made = s.coins() + s.keys();
+		double rate = made / s.away();
+		lines.add(Sum.of(Part.of("A cell's rate"), (s.metal() > 0 ? "(Coins + Keys)" : "Coins") + " ÷ Time away",
+				List.of(Part.of(strip(c.name()) + ", " + GuideText.lapis(c.k()) + ": " + coins(made) + " ÷ " + dur(s.away()))), Part.of(hour(rate)), rate, x -> x[0] / x[1], made, s.away()));
 		lines.add(Sum.info(Part.of("Loop"), "add cells best rate first, while the loop goes up", List.of(), Part.of(""), 0));
 		List<ShaftModel.Step> walk = g.walk();
 		int peak = -1;
@@ -601,13 +593,28 @@ public final class MathSheet {
 		int at = -1;
 		for (int i = 0; i < walk.size(); i++) {
 			ShaftModel.Step step = walk.get(i);
-			if (step.code().equals(c.row().gem().code()) && Objects.equals(step.layout(), layoutId) && step.lapis() == c.k()) at = i;
+			if (step.code().equals(c.row().gem().code()) && Objects.equals(step.layout(), layoutId) && step.lapis() == c.k() && !g.metal().opened()) at = i;
 		}
 		if (at >= 0) {
 			lines.add(new Say(List.of(Part.of("§7" + strip(c.name()) + ", " + GuideText.lapis(c.k()) + " is number " + (at + 1)
 					+ (at <= peak ? "." : ", past the stop.")))));
 		}
 		return new Section("leave", 0, "Best loop", "", Part.of(hour(g.leaving())), lines);
+	}
+
+	private Sum skipAll() {
+		double expected = ShaftModel.expectedLapis(g.lapisChance());
+		double cps = n.get(NumberId.COINS_PER_SPAWN);
+		double loot = n.get(NumberId.LAPIS_LOOT);
+		double spawn = n.get(NumberId.SPAWN);
+		double skip = n.get(NumberId.NOT_MINING);
+		double notVanguard = 1 - ShaftModel.vanguardChance(n, data);
+		return Sum.of(Part.of("Skip all"), "(Coins per spawn + Lapis loot × Lapis a shaft × Not Vanguard) ÷ (Average spawn + Time per skip)",
+				List.of(Part.of("("), num(NumberId.COINS_PER_SPAWN, coins(cps)), Part.of(" + "), num(NumberId.LAPIS_LOOT, coins(loot)), Part.of(" × "),
+						jump(two(expected), "odds"), Part.of(" × " + pct(notVanguard, 1)), Part.of(") ÷ ("), num(NumberId.SPAWN, dur(spawn)), Part.of(" + "),
+						num(NumberId.NOT_MINING, dur(skip)), Part.of(")")),
+				Part.of(hour(g.skipAll())), g.skipAll(), x -> (x[0] + x[1] * x[2] * x[3]) / Math.max(1, x[4] + x[5]), cps, loot, expected, notVanguard, spawn,
+				skip);
 	}
 
 	private List<WalkRow> walkRows(List<ShaftModel.Step> walk, int peak) {
@@ -623,7 +630,7 @@ public final class MathSheet {
 
 	private WalkRow walkRow(ShaftModel.Step step, int i, int peak) {
 		String name = shaftName(step.layout(), step.code());
-		return new WalkRow(i + 1, names.colorCode(step.code()) + name + "§f, " + GuideText.lapis(step.lapis()), hour(step.rate()),
+		return new WalkRow(i + 1, names.colorCode(step.code()) + name + "§f, " + MathMetal.step(g, step), hour(step.rate()),
 				pct(step.chance(), 2), hour(step.loop()), i > peak);
 	}
 
@@ -652,6 +659,7 @@ public final class MathSheet {
 			for (int k = 0; k < x.length; k++) sum += k * x[k];
 			return sum;
 		}, chance));
+		MathMetal.odds(lines, g, n, data, c);
 		GameData.Gem gem = c.row().gem();
 		double type = c.row().chance();
 		String spawnGem = n.spawnGem();
@@ -740,7 +748,7 @@ public final class MathSheet {
 					Part.of(signed(gain, g.keyBand())), gain, x -> x[0] + x[1] - x[2], s.pristine(), loot, key));
 		}
 		if (types.isEmpty()) lines.add(new Say(List.of(Part.of("§7No Bazaar price for keys yet"))));
-		if (c.row().mineFrom() == null && !grey) {
+		if (c.row().skip() && !grey) {
 			lines.add(new Say(List.of(Part.of("§7You skip it at every Lapis count, so the tab shows Loot − Key."))));
 		}
 		if (!grey) lines.add(new Say(List.of(Part.of("§7Green from "), num(NumberId.KEY_CLOSE_CALL, coins(g.keyBand())), Part.of("§7."))));

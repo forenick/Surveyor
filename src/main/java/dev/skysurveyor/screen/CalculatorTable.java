@@ -196,7 +196,7 @@ final class CalculatorTable {
 	}
 
 	private String from(ShaftModel.Row row) {
-		if (row.mineFrom() == null) return "§cSkip";
+		if (row.mineFrom() == null) return GuideText.never(row);
 		return "§f" + (brief && row.mineFrom() > 0 ? String.valueOf(row.mineFrom()) : GuideText.from(row.mineFrom()));
 	}
 
