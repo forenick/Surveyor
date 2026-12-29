@@ -21,6 +21,8 @@ public final class SackBook {
 	static final long DROP_MS = 2_000;
 	// a guess: longer than one round of selling between two crafts of the same gem
 	static final long STARTED_MS = 10 * 60_000;
+	// longer than prices are kept
+	static final long SOLD_MS = 15 * 60_000;
 	// Hypixel's old lore was seen for about 4 s, the rest is a guess to be safe
 	static final long STALE_MS = 10_000;
 	private static final SellSacks SOLD_OUT = new SellSacks(List.of(), 0, 0, 0, true);
@@ -57,6 +59,7 @@ public final class SackBook {
 	private final List<Sale> unsure = new ArrayList<>();
 	private final Map<String, Sale> dropped = new HashMap<>();
 	// changes to items without a count yet, for when the saved counts come in
+	private final List<Sale> sold = new ArrayList<>();
 	private final Map<String, Long> unseen = new HashMap<>();
 	private final Map<String, Long> crafted = new HashMap<>();
 	private Map<String, Long> inventory = Map.of();
@@ -82,7 +85,9 @@ public final class SackBook {
 		// Hypixel shows the lore from before the sale for a few seconds after it
 		if (lore.equals(soldFrom) && now - soldAt < STALE_MS) return;
 		soldFrom = null;
-		if (!lore.equals(sellSacks)) changes++;
+		Map<String, Long> was = sackCounts();
+		Map<String, Long> wasAtLore = Map.copyOf(atLore);
+		boolean changed = !lore.equals(sellSacks);
 		sellSacks = lore;
 		sellSacksAt = now;
 		for (SackText.SellLine line : lore.lines()) {
@@ -98,6 +103,7 @@ public final class SackBook {
 		}
 		atLore.clear();
 		atLore.putAll(sackCounts());
+		if (changed || !was.equals(sackCounts()) || !wasAtLore.equals(atLore)) changes++;
 	}
 
 	public void ingredient(Tier shown, long now) {
@@ -178,12 +184,20 @@ public final class SackBook {
 	}
 
 	public void bazaarSold(String item, long count, long now) {
+		sold.removeIf(sale -> now - sale.at() > SOLD_MS);
+		sold.add(new Sale(item, count, now));
 		Sale drop = dropped.remove(item);
 		if (drop != null && drop.count() >= count && now - drop.at() <= DROP_MS) return;
 		boolean inInventory = inventory(item) >= count;
 		if (!sacks.containsKey(item) || inInventory && lineOf(item, count) == null) npcSold(item, count);
 		else if (inInventory) unsure.add(new Sale(item, count, now));
 		else soldFromSacks(new Sale(item, count, now));
+	}
+
+	public Map<String, Long> soldAfter(long at) {
+		Map<String, Long> out = new HashMap<>();
+		for (Sale sale : sold) if (sale.at() > at) out.merge(sale.item(), sale.count(), Long::sum);
+		return out;
 	}
 
 	private void soldFromSacks(Sale sale) {

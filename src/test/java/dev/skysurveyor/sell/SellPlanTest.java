@@ -476,4 +476,55 @@ class SellPlanTest {
 		assertEquals(1_000_000, p.gain(), 0.01);
 		assertEquals(0, SellAdvice.sacksLoss(p, item -> held.getOrDefault(item, 0L)), 0.01);
 	}
+
+	private static Market onyx(double fine, List<OrderBook.Order> flawless, Double npc) {
+		OrderBook top = flawless == null ? null : new OrderBook(flawless, null, true);
+		return new Market(id -> id.equals("FLAWLESS_ONYX_GEM") ? top : new OrderBook(List.of(new OrderBook.Order(1_000, fine)), null, true),
+				id -> id.equals("FLAWLESS_ONYX_GEM") ? npc : null, id -> null, id -> null);
+	}
+
+	private Plan holding(Map<String, Long> sacks, Map<String, Long> inventory, SellSacks lore, Market market, Ways ways) {
+		return plan.plan(sacks, inventory, Set.of(), lore, sacks, lore != null, market, 1, ways, ItemRules.NONE);
+	}
+
+	@Test
+	void leftoversSellAtTheNewerPrice() {
+		Map<String, Long> sacks = Map.of("Fine Onyx Gemstone", 159L);
+		SellSacks lore = lore("§r §a159§7x §9\ue007 Fine Onyx Gemstone §7for §66,678,000 coins", "", "§7You earn: §66,678,000 coins");
+		Plan p = holding(sacks, Map.of(), lore, onyx(48_000, List.of(), 3_072_000.0), DEFAULT);
+		assertEquals(0, p.rows().size());
+		assertEquals(3_072_000 + 79 * 42_000, p.all().getFirst().options().getLast().coins(), 0.01);
+	}
+
+	@Test
+	void aBuyerOnlyBuysOnce() {
+		Market one = onyx(30_000, List.of(new OrderBook.Order(1, 3_500_000)), null);
+		assertEquals(1, holding(Map.of("Fine Onyx Gemstone", 160L), Map.of(), null, one, NO_NPC).rows().size());
+		Market sold = one.without(Map.of("Flawless Onyx Gemstone", 1L));
+		assertEquals(0, holding(Map.of("Fine Onyx Gemstone", 80L), Map.of(), null, sold, NO_NPC).rows().size());
+	}
+
+	@Test
+	void aNpcRoundIsGreenInTheShop() {
+		Market market = onyx(34_000, List.of(new OrderBook.Order(1, 3_200_000), new OrderBook.Order(1, 2_500_000)), 3_072_000.0);
+		String flawless = "Flawless Onyx Gemstone";
+		Plan p = holding(Map.of("Fine Onyx Gemstone", 80L), Map.of(flawless, 1L), null, market, DEFAULT);
+		assertEquals(Way.NPC, p.rows().getFirst().best().way());
+		assertFalse(SellAdvice.shop(flawless, 1, 1, market, DEFAULT).sell());
+		assertTrue(SellAdvice.shop(p, flawless, 1, 1, market, DEFAULT).sell());
+	}
+
+	@Test
+	void flawlessWithoutABazaarPriceStillGoesToAnNpc() {
+		Map<String, Long> held = Map.of("Flawless Onyx Gemstone", 1L);
+		Plan p = holding(Map.of(), held, null, onyx(36_000, null, 3_072_000.0), DEFAULT);
+		assertEquals(SellAdvice.Kind.SELL_NPC, SellAdviceTest.next(p, held, 30, SackBook.Round.NONE).kind());
+	}
+
+	@Test
+	void aGemNobodyBuysIsNoStep() {
+		Map<String, Long> held = Map.of("Flawless Onyx Gemstone", 1L);
+		Plan p = holding(Map.of(), held, null, onyx(36_000, List.of(), 3_072_000.0), NO_NPC);
+		assertEquals(SellAdvice.Kind.SELL_SACKS, SellAdviceTest.next(p, held, 30, SackBook.Round.NONE).kind());
+	}
 }

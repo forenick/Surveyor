@@ -184,6 +184,8 @@ public final class SellAdvice {
 		void unplanned(Row row) {
 			for (String item : row.held().keySet()) {
 				long count = inventory.apply(item);
+				// nobody buys it, Sell Inventory Now would stay the next step for good
+				if (!row.npcOnly() && row.inInventory() <= 0) continue;
 				if (TierGroup.top(item)) ready += count;
 				if (row.npcOnly()) npc += count;
 				else insta(item, count);
@@ -284,7 +286,9 @@ public final class SellAdvice {
 	public static Shop shop(Plan plan, String item, long count, double tax, Market market, Ways ways) {
 		Shop here = shop(item, count, tax, market, ways);
 		TierGroup.Part part = TierGroup.of(item);
-		if (here == null || !here.sell() || part == null || !part.crafts()) return here;
+		if (here == null || part == null || !part.crafts()) return here;
+		// one gem can pay more on the Bazaar while the round it belongs to doesn't
+		if (!here.sell()) return plan.rows().stream().anyMatch(row -> row.best().way() == Way.NPC && item.equals(row.best().item())) ? new Shop(true, 0) : here;
 		for (Row row : plan.rows()) {
 			Option best = row.best();
 			if (!row.held().containsKey(item) || best.count() == 0) continue;

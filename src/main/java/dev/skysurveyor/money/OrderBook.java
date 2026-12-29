@@ -1,5 +1,6 @@
 package dev.skysurveyor.money;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public record OrderBook(List<Order> orders, Double offer, boolean ends) {
@@ -23,6 +24,19 @@ public record OrderBook(List<Order> orders, Double offer, boolean ends) {
 
 	public long buyers() {
 		return ends || orders.isEmpty() ? orders.stream().mapToLong(Order::amount).sum() : Long.MAX_VALUE;
+	}
+
+	// the best orders go first, a book that goes on past what's listed keeps its last price
+	public OrderBook without(long sold) {
+		List<Order> open = new ArrayList<>();
+		long left = sold;
+		for (Order order : orders) {
+			long take = Math.min(order.amount(), left);
+			left -= take;
+			if (order.amount() > take) open.add(new Order(order.amount() - take, order.price()));
+		}
+		if (open.isEmpty() && !ends && !orders.isEmpty()) open.add(new Order(1, orders.getLast().price()));
+		return new OrderBook(open, offer, ends);
 	}
 
 	public double walk(long count) {

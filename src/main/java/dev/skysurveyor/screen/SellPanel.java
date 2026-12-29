@@ -108,10 +108,10 @@ public final class SellPanel {
 	private record View(Plan plan, SellAdvice.Step next, Market market, double tax, boolean priced) {
 	}
 
-	private record Edges(Screen screen, View view, long at, Map<Integer, SellAdvice.Shop> slots) {
+	private record Edges(Screen screen, int state, View view, long at, Map<Integer, SellAdvice.Shop> slots) {
 	}
 
-	private record Found(Screen screen, Object what, long at, List<Slot> slots) {
+	private record Found(Screen screen, int state, Object what, long at, List<Slot> slots) {
 	}
 
 	private SellPanel() {
@@ -224,6 +224,7 @@ public final class SellPanel {
 		PriceBook prices = Surveyor.MONEY.book();
 		Market now = fixed != null ? fixed.get() : prices.hasBazaar() || money.isIronman() ? Market.of(prices, Surveyor.MONEY.ids()) : null;
 		boolean priced = now != null;
+		if (priced && fixed == null) now = now.without(book.soldAfter(prices.bazaarAt()));
 		if (now == null) now = new Market(id -> null, id -> null, id -> null, id -> null);
 		double tax = SellPlan.tax(book.sellSacks(), money.taxFactor());
 		boolean fresh = fixed == null && SellPlan.fresh(book.sellSacksAt(), prices.bazaarAt());
@@ -352,20 +353,20 @@ public final class SellPanel {
 		g.outline(x - 1, y - 1, 18, 18, good ? GREEN : 0xFFFF5555);
 	}
 
-	// reading every item's name took up to 0.14 ms a frame, 4 times a second is enough
+	// reading every item's name took up to 0.14 ms a frame
 	private static List<Slot> find(AbstractContainerScreen<?> screen, Object what, Predicate<String> named) {
 		long now = System.currentTimeMillis();
-		if (found != null && found.screen() == screen && found.what().equals(what) && now - found.at() < RECHECK_MS) return found.slots();
+		if (found != null && found.screen() == screen && found.state() == screen.getMenu().getStateId() && found.what().equals(what) && now - found.at() < RECHECK_MS) return found.slots();
 		List<Slot> slots = screen.getMenu().slots.stream()
 				.filter(slot -> !(slot.container instanceof Inventory) && !slot.getItem().isEmpty() && named.test(TextUtil.toLegacy(slot.getItem().getHoverName())))
 				.toList();
-		found = new Found(screen, what, now, slots);
+		found = new Found(screen, screen.getMenu().getStateId(), what, now, slots);
 		return slots;
 	}
 
 	private static Map<Integer, SellAdvice.Shop> shopEdges(AbstractContainerScreen<?> screen, View view, MoneySettings money) {
 		long now = System.currentTimeMillis();
-		if (edges != null && edges.screen() == screen && edges.view() == view && now - edges.at() < RECHECK_MS) return edges.slots();
+		if (edges != null && edges.screen() == screen && edges.state() == screen.getMenu().getStateId() && edges.view() == view && now - edges.at() < RECHECK_MS) return edges.slots();
 		Map<Integer, String> names = new HashMap<>();
 		Map<String, Long> counts = new HashMap<>();
 		for (Slot slot : screen.getMenu().slots) {
@@ -385,7 +386,7 @@ public final class SellPanel {
 		names.values().retainAll(shops.keySet());
 		Map<Integer, SellAdvice.Shop> slots = new HashMap<>();
 		names.forEach((slot, name) -> slots.put(slot, shops.get(name)));
-		edges = new Edges(screen, view, now, slots);
+		edges = new Edges(screen, screen.getMenu().getStateId(), view, now, slots);
 		return slots;
 	}
 

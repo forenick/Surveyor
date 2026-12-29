@@ -508,4 +508,28 @@ class SackBookTest {
 				"§cSome items can't be sold!", "§7(Not enough orders)")), 5_000);
 		assertEquals(1_245, book.sack("Fine Onyx Gemstone").count());
 	}
+
+	@Test
+	void sameLoreAfterAnotherCountIsAChange() {
+		SackBook book = new SackBook();
+		SellSacks lore = text.sellSacks(LORE_12_18);
+		book.sellSacks(lore, 1_000);
+		book.ingredient(new SackText.Tier("Flawed Jade Gemstone", 7), 2_000);
+		int changes = book.changes();
+		book.sellSacks(lore, 20_000);
+		assertTrue(book.changes() > changes);
+		changes = book.changes();
+		book.sellSacks(lore, 21_000);
+		assertEquals(changes, book.changes());
+	}
+
+	@Test
+	void salesAreKeptUntilThePricesAreNewer() {
+		SackBook book = new SackBook();
+		book.bazaarSold("Flawless Jade Gemstone", 3, 10_000);
+		book.bazaarSold("Flawless Jade Gemstone", 2, 20_000);
+		assertEquals(Map.of("Flawless Jade Gemstone", 5L), book.soldAfter(9_000));
+		assertEquals(Map.of("Flawless Jade Gemstone", 2L), book.soldAfter(10_000));
+		assertEquals(Map.of(), book.soldAfter(20_000));
+	}
 }
