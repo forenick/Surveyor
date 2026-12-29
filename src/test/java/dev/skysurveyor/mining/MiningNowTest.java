@@ -187,4 +187,21 @@ class MiningNowTest {
 		now.onEvent(new PickaxeAbility("Mining Speed Boost"), 0);
 		assertTrue(now.boosting());
 	}
+
+	@Test
+	void keepsTheNumberForASecond() {
+		long end = mine(0, 50, 8, 16);
+		Long first = now.percent(end);
+		mine(end, 20, 8, 8);
+		assertEquals(first, now.percent(end + 999), "worked out again within the second");
+		assertTrue(now.percent(end + 8_000) > first);
+	}
+
+	@Test
+	void aNewShaftNeverShowsTheLoopsNumber() {
+		long end = mine(0, 50, 8, 16);
+		assertEquals(51L, now.percent(end));
+		now.onEvent(new ShaftEntered(TestShafts.entered(end + 100)), end + 100);
+		assertNull(now.percent(end + 200));
+	}
 }

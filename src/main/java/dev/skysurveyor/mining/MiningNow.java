@@ -17,6 +17,7 @@ public final class MiningNow {
 	public static final long WINDOW_MILLIS = 60_000;
 	public static final long STEP_MILLIS = 10_000;
 	public static final int MAX_POINTS = 90;
+	private static final long KEEP_MILLIS = 1_000;
 
 	private final MiningMeter shaft = new MiningMeter();
 	private final MiningMeter loop = new MiningMeter();
@@ -24,6 +25,8 @@ public final class MiningNow {
 	private boolean inShaft;
 	private long enteredAt = -1;
 	private long loopFrom = -1;
+	private MiningStats kept;
+	private long keptAt;
 	private final List<Double> points = new ArrayList<>();
 	private long pointsKey = -1;
 	private long lastPoint = -1;
@@ -38,6 +41,7 @@ public final class MiningNow {
 	}
 
 	public void onEvent(ShaftEvent event, long now) {
+		kept = null;
 		shaft.onEvent(event, now);
 		loop.onEvent(event, now);
 		switch (event) {
@@ -66,6 +70,7 @@ public final class MiningNow {
 	}
 
 	public void onWorldChange() {
+		kept = null;
 		shaft.onWorldChange();
 		loop.onWorldChange();
 		lastGem = null;
@@ -96,6 +101,7 @@ public final class MiningNow {
 	}
 
 	private void startLoop() {
+		kept = null;
 		loop.startOver();
 		lastGem = null;
 		loopFrom = -1;
@@ -124,8 +130,17 @@ public final class MiningNow {
 		return loop.stats(loopFrom, now);
 	}
 
+	// the stats go through every block so far, late in a shaft that is too much for each HUD refresh
+	// few blocks are quick, and there the HUD waits for the tenth
+	private MiningStats recent(long now) {
+		if (kept != null && kept.blocks() >= HUD_MIN_BLOCKS && now >= keptAt && now - keptAt < KEEP_MILLIS) return kept;
+		kept = current(now);
+		keptAt = now;
+		return kept;
+	}
+
 	public List<Double> track(long now) {
-		MiningStats stats = current(now);
+		MiningStats stats = recent(now);
 		long key = inShaft ? enteredAt : loopFrom;
 		if (stats == null || key != pointsKey) {
 			points.clear();
@@ -133,6 +148,8 @@ public final class MiningNow {
 			lastPoint = -1;
 		}
 		if (stats == null || stats.blocks() < HUD_MIN_BLOCKS || lastPoint >= 0 && now - lastPoint < STEP_MILLIS) return List.copyOf(points);
+		stats = current(now);
+		if (stats == null) return List.copyOf(points);
 		long start = now - stats.millis();
 		Double efficiency = (inShaft ? shaft : loop).window(Math.max(start, now - WINDOW_MILLIS), now, stats.block(), stats.ticks(), stats.boostTicks());
 		if (efficiency != null) {
@@ -144,7 +161,7 @@ public final class MiningNow {
 	}
 
 	public Long percent(long now) {
-		MiningStats stats = current(now);
+		MiningStats stats = recent(now);
 		if (stats == null || stats.blocks() < HUD_MIN_BLOCKS) return null;
 		Double efficiency = Efficiency.of(stats);
 		return efficiency == null ? null : Math.round(capped(efficiency) * 100);
