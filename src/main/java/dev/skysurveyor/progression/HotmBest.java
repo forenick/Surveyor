@@ -11,11 +11,9 @@ import java.util.Set;
 
 import dev.skysurveyor.progression.HotmTree.Kind;
 import dev.skysurveyor.progression.HotmTree.Perk;
-import dev.skysurveyor.util.Resources;
 
 // which perks comes from a file, their levels from the player's own powder and numbers
 final class HotmBest {
-	private static final String FILE = "/skysurveyor/hotm_best.txt";
 	// only a display choice: a smaller gain than this share of the coins isn't worth telling the player to reset
 	private static final double RESET_FROM = 0.01;
 	// the first three have no value here, Surveyor is worth about 0: sooner shafts, but fewer gems on the way
@@ -66,7 +64,7 @@ final class HotmBest {
 	}
 
 	static synchronized void load() {
-		if (rows == null) rows = Resources.lines(FILE).stream().filter(l -> !l.startsWith("#")).map(HotmBest::row).toList();
+		if (rows == null) rows = TreeKind.HOTM.lines("best").stream().filter(l -> !l.startsWith("#")).map(HotmBest::row).toList();
 	}
 
 	private static Row row(String line) {

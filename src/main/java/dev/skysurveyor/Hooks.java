@@ -32,7 +32,6 @@ import dev.skysurveyor.hud.HudRenderer;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.mining.BlockWatch;
-import dev.skysurveyor.progression.HotmPlans;
 import dev.skysurveyor.progression.HotmTree;
 import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.UpgradeFeed;
@@ -152,7 +151,7 @@ final class Hooks {
 		PROGRESSION.start(folder, IO::execute);
 		// the first HOTM menu would read it while the game draws
 		IO.execute(HotmTree::defaults);
-		if (HotmPlans.ON) HOTM_PLANS.start(folder, IO::execute);
+		HOTM_PLANS.start(folder, IO::execute);
 		UpgradeFeed.start(folder, version(), () -> client.execute(() -> Guard.run("upgrade data", PROGRESSION::upgradesChanged)));
 	}
 

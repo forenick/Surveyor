@@ -34,7 +34,7 @@ final class HotmSaves {
 	void open() {
 		forget();
 		typed = "";
-		if (!plans.canWrite()) said = "Can't save hotm-plans.json";
+		if (!plans.canWrite()) said = "Can't save your trees";
 	}
 
 	// the boxes are about to go, what was typed stays for the next ones

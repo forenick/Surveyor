@@ -33,8 +33,6 @@ import dev.skysurveyor.util.TextUtil;
 import dev.skysurveyor.util.Threads;
 
 public final class LiveHotmPlans {
-	private static final String FILE = "hotm-plans.json";
-
 	public record View(String tree, HotmPlan plan, Changes changes, HotmWorth worth) {
 		public static View of(String tree, HotmPlan plan, HotmWorth worth) {
 			return new View(tree, plan, plan.changes(s -> worth.powder().getOrDefault(s.perk().name(), 0.0)), worth);
@@ -50,6 +48,7 @@ public final class LiveHotmPlans {
 	private record Built(Valued.Player player, View view, HotmPlan best) {
 	}
 
+	private final TreeKind kind = TreeKind.HOTM;
 	private final ExecutorService worker = Threads.single("Surveyor HOTM plan");
 	private final Executor client;
 	private final LiveSettings settings;
@@ -91,11 +90,11 @@ public final class LiveHotmPlans {
 
 	public void start(Path folder, Consumer<Runnable> io) {
 		this.io = io;
-		file = folder.resolve(FILE);
+		file = folder.resolve(kind.plansFile());
 		io.accept(() -> {
 			// read here once, the first use would read them while the game draws
 			HotmTree.defaults();
-			HotmLore.load();
+			HotmLore.load(kind);
 			HotmBest.load();
 			HotmPlans read = SmallFile.read(file, HotmPlans::fromJson, HotmPlans::json, new HotmPlans(), "HOTM plans");
 			client.execute(() -> Guard.run("hotm plans load", () -> {
@@ -141,12 +140,21 @@ public final class LiveHotmPlans {
 			return;
 		}
 		HotmNow now = last.get(tree);
-		HotmPlans.Saved saved = plans.get(tree);
-		plan = HotmPlan.of(table, now, saved == null ? now.levels() : saved.levels());
+		Map<String, Integer> saved = plans.get(tree);
+		plan = HotmPlan.of(table, now, saved == null ? now.levels() : saved);
 	}
 
 	public int version() {
 		return version;
+	}
+
+	public TreeKind kind() {
+		return kind;
+	}
+
+	// read, but the perks and tokens don't fit together: half of it is old, or Hypixel changed the tree
+	public boolean unclear() {
+		return plan == null && progression.gear() != null && progression.gear().allTrees().values().stream().anyMatch(t -> t.bar() != null);
 	}
 
 	public String tree() {
@@ -172,19 +180,19 @@ public final class LiveHotmPlans {
 
 	public HotmMenu.Shown menu(AbstractContainerScreen<?> screen) {
 		TextPatterns patterns = TextPatterns.defaults();
-		if (plans == null || !patterns.matches(Menu.HOTM.title, clean(TextUtil.toLegacy(screen.getTitle())))) return null;
+		if (plans == null || !patterns.matches(kind.menu().title, clean(TextUtil.toLegacy(screen.getTitle())))) return null;
 		Map<Integer, String> names = new HashMap<>();
 		String shown = null;
 		for (Slot s : screen.getMenu().slots) {
 			if (s.container instanceof Inventory || s.getItem().isEmpty()) continue;
 			String name = name(s);
 			names.put(s.index, name);
-			if (patterns.matches("gear.hotm_slot", name)) shown = GearText.tree(patterns, LiveProgression.slot(s.index, s.getItem(), true).lore());
+			if (patterns.matches(kind.pattern("slot"), name)) shown = GearText.tree(patterns, LiveProgression.slot(s.index, s.getItem(), true).lore());
 		}
 		if (shown == null || !trees.contains(shown)) return null;
 		// the tree open in the menu is also the one the planner shows next
 		pick(shown);
-		if (plans.get(tree) == null || !shows()) return null;
+		if (plans.get(tree) == null) return null;
 		refresh();
 		if (view == null) return null;
 		Changes changes = view.plan() == plan ? view.changes() : View.of(tree, plan, view.worth()).changes();
@@ -221,7 +229,7 @@ public final class LiveHotmPlans {
 		if (next.levels().equals(plan.levels())) return;
 		plan = next;
 		if (next.levels().equals(next.now().levels())) plans.remove(tree);
-		else plans.put(tree, shows(), next);
+		else plans.put(tree, next);
 		dirty = true;
 		version++;
 		refresh();
@@ -283,17 +291,6 @@ public final class LiveHotmPlans {
 		return HotmCode.read(table, text);
 	}
 
-	public boolean shows() {
-		HotmPlans.Saved saved = plans.get(tree);
-		return saved == null || saved.show();
-	}
-
-	public void show(boolean on) {
-		plans.put(tree, on, plan);
-		dirty = true;
-		version++;
-	}
-
 	private Inputs inputs() {
 		AbilityTimer.View timer = ability.get();
 		return new Inputs(plan, guide.version(), money.priceChanges(), gearSeen, timer == null ? null : timer.ability());
@@ -340,13 +337,15 @@ public final class LiveHotmPlans {
 	private void land(Inputs inputs, Built result) {
 		pending = false;
 		built = inputs;
+		version++;
+		// the worker died on an Error, trying again every tick wouldn't help
+		if (result == null) return;
 		player = result.player();
 		if (result.view().tree().equals(tree)) {
 			view = result.view();
 			best = result.best();
 			bestFrom = inputs;
 		}
-		version++;
 	}
 
 	private void save() {

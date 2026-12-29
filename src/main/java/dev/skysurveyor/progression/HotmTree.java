@@ -7,13 +7,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import dev.skysurveyor.util.Resources;
-
 public final class HotmTree {
 	public static final String TOKEN = "token";
 	public static final int TIERS = 10;
 	private static final String UNKNOWN = ", ?";
-	private static final String FILE = "/skysurveyor/hotm_tree.txt";
 	private static final int[][] SIDES = { { 1, 0 }, { -1, 0 }, { 0, -1 }, { 0, 1 } };
 
 	public enum Kind {
@@ -38,10 +35,12 @@ public final class HotmTree {
 
 	private static HotmTree defaults;
 
+	private final TreeKind kind;
 	private final Map<String, Perk> byName = new LinkedHashMap<>();
 	private final Map<Integer, Perk> byPlace = new LinkedHashMap<>();
 
-	private HotmTree(List<Perk> perks) {
+	private HotmTree(TreeKind kind, List<Perk> perks) {
+		this.kind = kind;
 		for (Perk perk : perks) {
 			byName.put(perk.name(), perk);
 			byPlace.put(place(perk.tier(), perk.column()), perk);
@@ -72,11 +71,19 @@ public final class HotmTree {
 
 	public static synchronized HotmTree defaults() {
 		if (defaults == null) {
-			List<String> lines = Resources.lines(FILE);
-			if (lines == null) throw new IllegalStateException(FILE + " missing");
-			defaults = new HotmTree(read(lines));
+			defaults = of(TreeKind.HOTM);
 		}
 		return defaults;
+	}
+
+	static HotmTree of(TreeKind kind) {
+		List<String> lines = kind.lines("tree");
+		if (lines == null) throw new IllegalStateException(kind.resource("tree") + " missing");
+		return new HotmTree(kind, read(lines));
+	}
+
+	public TreeKind kind() {
+		return kind;
 	}
 
 	public HotmTree with(Upgrades list) {
@@ -85,7 +92,7 @@ public final class HotmTree {
 			out.computeIfPresent(u.name(), (name, p) -> new Perk(name, p.tier(), p.column(), p.kind(), u.max(), u.powder(), u.exponent(), u.offset(), p.unknown(),
 					p.code()));
 		}
-		return new HotmTree(List.copyOf(out.values()));
+		return new HotmTree(kind, List.copyOf(out.values()));
 	}
 
 	private static int place(int tier, int column) {

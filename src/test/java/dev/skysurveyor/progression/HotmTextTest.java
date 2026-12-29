@@ -33,13 +33,13 @@ class HotmTextTest {
 	void everyPerkHasText() {
 		for (Perk p : TREE.perks()) {
 			int level = p.kind() == Kind.CORE || p.kind() == Kind.ABILITY ? 10 : 1;
-			assertFalse(HotmLore.text(p.name(), level).isEmpty(), p.name());
-			for (String line : HotmLore.text(p.name(), level)) assertFalse(line.contains("{") || line.contains("Resets in"), p.name() + ": " + line);
-			String needs = HotmLore.needs(p.name());
+			assertFalse(HotmLore.text(TreeKind.HOTM, p.name(), level).isEmpty(), p.name());
+			for (String line : HotmLore.text(TreeKind.HOTM, p.name(), level)) assertFalse(line.contains("{") || line.contains("Resets in"), p.name() + ": " + line);
+			String needs = HotmLore.needs(TreeKind.HOTM, p.name());
 			if (needs != null) assertTrue(TREE.around(p).contains(TREE.perk(needs)), p.name() + " needs " + needs);
 		}
-		assertEquals(List.of(), HotmLore.text("Quick Forge", 2));
-		assertEquals(List.of(), HotmLore.text("Core of the Mountain", 4));
+		assertEquals(List.of(), HotmLore.text(TreeKind.HOTM, "Quick Forge", 2));
+		assertEquals(List.of(), HotmLore.text(TreeKind.HOTM, "Core of the Mountain", 4));
 	}
 
 	@Test
@@ -52,7 +52,7 @@ class HotmTextTest {
 				if (perk == null || slot.get("slot").getAsInt() >= 45 || perk.kind() != Kind.LEVELS) continue;
 				List<String> lore = slot.getAsJsonArray("lore").asList().stream().map(l -> plain(l.getAsString())).toList();
 				int level = Integer.parseInt(lore.getFirst().replaceAll("Level (\\d+).*", "$1"));
-				String mine = plain(String.join(" ", HotmLore.text(perk.name(), level)));
+				String mine = plain(String.join(" ", HotmLore.text(TreeKind.HOTM, perk.name(), level)));
 				String menu = plain(String.join(" ", lore.subList(2, lore.size())));
 				assertTrue(menu.startsWith(mine), perk.name() + ": " + menu + " / " + mine);
 				checked++;

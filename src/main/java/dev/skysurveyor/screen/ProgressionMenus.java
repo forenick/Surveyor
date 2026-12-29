@@ -24,6 +24,7 @@ import dev.skysurveyor.progression.MenuList;
 import dev.skysurveyor.progression.Owned;
 import dev.skysurveyor.progression.ProgressionList.Plain;
 import dev.skysurveyor.progression.ProgressionText;
+import dev.skysurveyor.progression.TreeKind;
 import dev.skysurveyor.util.Guard;
 
 import static dev.skysurveyor.screen.ProgressionCells.BUTTON_PAD;
@@ -73,6 +74,13 @@ final class ProgressionMenus {
 		return menuName(Menu.HOTM);
 	}
 
+	// to buy what's planned: the menu was read already, so no guide and no way back to this screen
+	ButtonComponent openToBuy(TreeKind tree) {
+		ButtonComponent button = Parts.button("Open " + tree.nick(), () -> send(tree.menu()));
+		button.active(Surveyor.MENU_COMMANDS.canOpen(tree.menu()));
+		return button;
+	}
+
 	ButtonComponent openHotm() {
 		return open(all.stream().filter(r -> r.menu() == Menu.HOTM).findFirst().orElseThrow());
 	}
@@ -104,11 +112,15 @@ final class ProgressionMenus {
 		return !menus.isEmpty() && menus.stream().allMatch(r -> r.state() == MenuList.State.NOT_YET);
 	}
 
-	// the only button that sends a command, MenuCommands decides when it may
+	// only called by a click on Open, MenuCommands decides when it may
+	private static boolean send(Menu menu) {
+		return Surveyor.MENU_COMMANDS.open(menu);
+	}
+
 	private ButtonComponent menuButton(MenuList.Row r, String text, long now) {
 		Menu menu = r.menu();
 		ButtonComponent button = PackButton.clickOnly(text, BUTTON_PAD, b -> Guard.run("menu open", () -> {
-			if (Surveyor.MENU_COMMANDS.open(menu)) MenuGuideOverlay.started(menu, back);
+			if (send(menu)) MenuGuideOverlay.started(menu, back);
 		}));
 		button.active(Surveyor.MENU_COMMANDS.canOpen(menu));
 		boolean nothing = r.state() != MenuList.State.READ && !unread(r);
