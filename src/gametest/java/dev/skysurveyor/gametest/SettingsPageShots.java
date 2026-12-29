@@ -228,6 +228,14 @@ final class SettingsPageShots {
 		must(context, label("Not used while Ironman is on."), "Nothing says why it isn't used");
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withIronman(false))));
 		context.waitTicks(3);
+		click(context, switchOf("Sell offer"), "Sell offer switch");
+		context.waitTicks(3);
+		check(context, s -> s.money().npcOn() && s.money().offerOn(), "The Sell offer switch didn't add offers next to the NPC");
+		shot(context, NAME + "sell-to" + end);
+		click(context, switchOf("Sell offer"), "Sell offer switch");
+		context.waitTicks(3);
+		check(context, s -> s.money().npcOn() && !s.money().offerOn(), "The Sell offer switch didn't turn off");
+		context.waitTicks(3);
 		gone(context, label("Not used while Ironman is on."), "A change from outside isn't on the page");
 	}
 

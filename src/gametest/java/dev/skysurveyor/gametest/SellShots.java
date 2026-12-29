@@ -11,6 +11,7 @@ import java.util.Map;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -25,7 +26,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
-import org.lwjgl.glfw.GLFW;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.detection.TextPatterns;
@@ -395,7 +395,7 @@ final class SellShots {
 			return new double[] {(a.skysurveyor$getLeftPos() + a.skysurveyor$getImageWidth() + 3 + 10) * scale, (a.skysurveyor$getTopPos() + 10) * scale};
 		});
 		context.getInput().setCursorPos(at[0], at[1]);
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(3);
 		boolean after = context.computeOnClient(mc -> SellPanel.isOpen());
 		boolean carried = context.computeOnClient(mc -> {

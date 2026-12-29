@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
@@ -45,6 +46,7 @@ import dev.skysurveyor.sell.SellPlan.Row;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.McCompat;
 import dev.skysurveyor.util.TextUtil;
 
 // beside Hypixel's sell menus. only the Open button and a click on a gem row send, through MenuCommands
@@ -145,7 +147,7 @@ public final class SellPanel {
 	private static boolean click(Screen screen, double x, double y, int button) {
 		if (!inside(screen, x, y)) return true;
 		Shown now = shown;
-		if (button != 0) return false;
+		if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
 		String hit = now.layout().hit(x, y);
 		int row = now.layout().row(x, y);
 		SellGo.Go go = "go".equals(hit) ? now.go() : row >= 0 && row < now.links().size() ? now.links().get(row) : null;
@@ -520,7 +522,7 @@ public final class SellPanel {
 		List<ClientTooltipComponent> parts = new ArrayList<>();
 		for (SellAdvice.Tip line : lines) parts.add(new TipLine(line, columns));
 		g.nextStratum();
-		g.tooltip(font, parts, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, null);
+		McCompat.tooltip(g, font, parts, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE);
 	}
 
 	private record TipLine(SellAdvice.Tip tip, int columns) implements ClientTooltipComponent {
