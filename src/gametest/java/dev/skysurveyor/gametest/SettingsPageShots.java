@@ -13,6 +13,7 @@ import io.wispforest.owo.ui.core.ParentUIComponent;
 import io.wispforest.owo.ui.core.UIComponent;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.hud.AlertText;
@@ -50,6 +51,7 @@ final class SettingsPageShots {
 		colours(context, end);
 		dependent(context, end, narrow);
 		slider(context, end);
+		performance(context, end);
 		searching(context, end, narrow);
 		reset(context, end);
 		titles(context, end);
@@ -259,6 +261,21 @@ final class SettingsPageShots {
 		click(context, r -> last(r, "On"), "On");
 		context.waitTicks(3);
 		shot(context, NAME + "christmas" + end);
+	}
+
+	private static void performance(ClientGameTestContext context, String end) {
+		context.runOnClient(mc -> mc.options.improvedTransparency().set(true));
+		open(context, "Video settings");
+		must(context, label("1 costs fps"), "Improved Transparency isn't on the page");
+		shot(context, NAME + "video" + end);
+		there(context, "Open Video Settings", VideoSettingsScreen.class);
+		context.runOnClient(mc -> mc.options.improvedTransparency().set(false));
+		open(context, "Surveyor's frame time");
+		shot(context, NAME + "frame-time" + end);
+		open(context, SettingsList.FAR_ARMOR);
+		dragSlider(context, 0.99, null);
+		check(context, s -> s.performance().armorFrom() == 64 && !s.performance().farArmor(), "The distance wasn't saved, or turned the setting on");
+		shot(context, NAME + "far-armor" + end);
 	}
 
 	private static void searching(ClientGameTestContext context, String end, boolean narrow) {

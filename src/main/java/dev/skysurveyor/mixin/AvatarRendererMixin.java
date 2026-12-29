@@ -17,7 +17,7 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.util.FrameTimes;
 import dev.skysurveyor.util.Guard;
 
-// only adds to a nametag vanilla already shows, a hidden one stays hidden
+// only adds to a nametag vanilla already shows, a hidden one stays hidden. Far armor is the one thing taken off
 // pets and what's around a player too: the pose is at his feet here and doesn't turn with him
 @Mixin(AvatarRenderer.class)
 public abstract class AvatarRendererMixin {
@@ -26,6 +26,7 @@ public abstract class AvatarRendererMixin {
 			at = @At("TAIL"), require = 0)
 	private void skysurveyor$badge(Avatar entity, AvatarRenderState state, float partialTick, CallbackInfo ci) {
 		if (!(entity instanceof Player player)) return;
+		Guard.run("far armor", () -> Surveyor.FAR.undress(player, state));
 		Surveyor.FRAMES.time(FrameTimes.Part.PLAYERS, () -> skysurveyor$mark(player, state));
 	}
 

@@ -198,3 +198,16 @@ meter.stored|Frozen Corpse XP: 1,282,450/12,000
 meter.boost|Your RNG Meter fills +10% faster.
 meter.boost_on|Enabled: Yes
 log.keep| Pristine: 2
+party.member|[MVP+] Steve_1 joined the party.
+party.member|You have joined [MVP+] Steve_1's party!
+party.member|The party was transferred to [MVP+] Steve_1 by [VIP] Steve_2
+party.member|Party > [MVP+] Steve_1: hi
+party.left|[VIP] Steve_1 has left the party.
+party.list|Party Members: [MVP+] Steve_1 ● Steve_2 ● 
+party.list|You'll be partying with: [MVP+] Steve_1, Steve_2
+party.over|You left the party.
+party.over|You are not currently in a party.
+party.over|The party was disbanded because the party leader disconnected.
+party.over|[MVP+] Steve_1 has disbanded the party!
+party.over|You have been kicked from the party by [MVP+] Steve_1
+party.none|Party: No party

@@ -54,6 +54,7 @@ import dev.skysurveyor.money.LiveMeterMenu;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.LiveTradeMenu;
 import dev.skysurveyor.money.MeterView;
+import dev.skysurveyor.performance.LiveFar;
 import dev.skysurveyor.portal.LivePortal;
 import dev.skysurveyor.progression.LiveGoalAlert;
 import dev.skysurveyor.progression.LiveHotmPlans;
@@ -105,6 +106,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveSkills SKILLS = new LiveSkills(SETTINGS, ALERT_TITLE);
 	public static final LiveEntryCooldown ENTRY_COOLDOWN = new LiveEntryCooldown(() -> SETTINGS.get().mining(), ALERT_TITLE, RECORDER);
 	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal(), ENTRY_COOLDOWN::left);
+	public static final LiveFar FAR = new LiveFar(() -> SETTINGS.get().performance(), TRACKER, PORTAL);
 	public static final LiveProgression PROGRESSION = new LiveProgression(Surveyor::gearPlace, EFFECTS::onSkyblock, RECORDER::onGearSeen);
 	public static final ProgressionRows PROGRESSION_ROWS = new ProgressionRows(task -> Minecraft.getInstance().execute(task), SETTINGS, GUIDE, MONEY,
 			PROGRESSION::gear, PROGRESSION::changes, PROGRESSION::goal, ABILITY::view, EFFECTS::runningWithCakes);

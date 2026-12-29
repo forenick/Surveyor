@@ -31,7 +31,7 @@ class WithersTest {
 			PersonalBestSettings.DEFAULTS, DevSettings.DEFAULTS, EntryTitleSettings.DEFAULTS, WaypointSettings.DEFAULTS,
 			CalculatorSettings.DEFAULTS, BadgeSettings.DEFAULTS, MiningSettings.DEFAULTS, SoundSettings.DEFAULTS, TitleSettings.DEFAULTS,
 			JournalLayout.DEFAULTS, LooksSettings.DEFAULTS, PortalSettings.DEFAULTS, SkillSettings.DEFAULTS, UpdateSettings.DEFAULTS, ScreenSettings.DEFAULTS,
-			CosmeticSettings.DEFAULTS, WearSettings.DEFAULTS, Settings.DEFAULTS);
+			CosmeticSettings.DEFAULTS, WearSettings.DEFAULTS, PerformanceSettings.DEFAULTS, Settings.DEFAULTS);
 
 	private static final Map<String, Set<String>> WIDER = Map.of(
 			"CosmeticSettings.withTitle", Set.of("title", "unsent"),

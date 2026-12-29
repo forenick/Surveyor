@@ -183,7 +183,7 @@ class PackageRulesTest {
 				"screen/LockerDetails -> Surveyor", "screen/LockerPage -> Surveyor", "screen/LockerPaint -> Surveyor", "screen/LockerPlayer -> Surveyor",
 				"screen/MathScreen -> Surveyor",
 				"screen/PbResults -> Surveyor",
-				"screen/PerItemScreen -> Surveyor",
+				"screen/PerItemScreen -> Surveyor", "screen/PerformanceParts -> Surveyor",
 				"screen/PortalScreen -> Surveyor",
 				"screen/ProgressionBoxes -> Surveyor",
 				"screen/ProgressionCells -> Surveyor",

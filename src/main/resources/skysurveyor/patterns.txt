@@ -228,3 +228,18 @@ meter.boost                 ^Your RNG Meter fills \+(?<percent>\d+(?:\.\d+)?)% f
 meter.boost_on              ^Enabled: Yes$
 
 log.keep                    ^ [A-Z][A-Za-z ]+: \p{Co}[\d,.]+$
+
+party.member                ^(?:\[[^\]]+\] )?(?<name>\w{1,16}) joined the party\.$
+party.member                ^You have joined (?:\[[^\]]+\] )?(?<name>\w{1,16})'s party!$
+party.member                ^The party was transferred to (?:\[[^\]]+\] )?(?<name>\w{1,16}) (?:by|because) 
+# party chat, removed, kicked and partying with unconfirmed
+party.member                ^Party > (?:\[[^\]]+\] )?(?<name>\w{1,16})(?: [^:]+)?: 
+party.left                  ^(?:\[[^\]]+\] )?(?<name>\w{1,16}) has (?:left|been removed from) the party\.$
+party.list                  ^Party (?:Leader|Moderators|Members): (?<names>.+)$
+party.list                  ^You'll be partying with: (?<names>.+)$
+party.over                  ^You left the party\.$
+party.over                  ^You are not (?:currently )?in a party(?: right now)?\.$
+party.over                  ^The party was disbanded 
+party.over                  ^(?:\[[^\]]+\] )?\w{1,16} has disbanded the party!$
+party.over                  ^You have been kicked from the party 
+party.none                  ^\s*Party: No party\s*$
