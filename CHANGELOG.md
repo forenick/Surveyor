@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.28
+No changes in game.
+
 ### 0.31.0-alpha.27
 - Calculator, entry title and Shaft gain can count Umber and Tungsten corpses too: `All corpses` on the Shafts page.
 
