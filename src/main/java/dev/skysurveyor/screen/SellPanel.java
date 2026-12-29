@@ -531,6 +531,7 @@ public final class SellPanel {
 		String line = "§7Next: " + step;
 		if (font.width(line) > width) line = step;
 		if (font.width(line) > width) line = "§e" + (look.foot() == null ? next.shortText() : look.foot().split(", then ")[0]);
+		if (font.width(line) > width) line = line.replace("Enchanted ", "");
 		g.text(font, fit(font, line, width), x, layout.footY() + 4, WHITE, true);
 	}
 
