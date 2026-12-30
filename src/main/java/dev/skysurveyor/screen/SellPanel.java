@@ -44,6 +44,7 @@ import dev.skysurveyor.sell.SellPlan.Plan;
 import dev.skysurveyor.sell.SellPlan.Row;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Format;
+import dev.skysurveyor.util.GameText;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.McCompat;
 import dev.skysurveyor.util.TextUtil;
@@ -125,7 +126,7 @@ public final class SellPanel {
 
 	// Fabric drops a screen's events on every init, so this runs again after each one
 	public static void onInit(Screen screen) {
-		AbstractContainerScreen<?> container = LiveSackBook.chest(screen);
+		AbstractContainerScreen<?> container = GameText.container(screen);
 		if (container == null) return;
 		// after the background, so the items and the game's own tooltip draw over the edges and the panel
 		ScreenEvents.afterBackground(screen).register((s, graphics, mouseX, mouseY, delta) -> {
@@ -407,7 +408,7 @@ public final class SellPanel {
 		button(g, font, layout.npc(), "NPC", money.npcOn(), mouseX, mouseY);
 		button(g, font, layout.offer(), "Offer", money.offerOn(), mouseX, mouseY);
 		if (!view.priced()) {
-			g.text(font, fit(font, "§7No Bazaar prices yet", box.w() - 2 * layout.pad()), x + layout.pad(), layout.rowsY() + 5, WHITE, true);
+			g.text(font, ScreenParts.clip(font, "§7No Bazaar prices yet", box.w() - 2 * layout.pad()), x + layout.pad(), layout.rowsY() + 5, WHITE, true);
 			return;
 		}
 		if (look.step().kind() == SellAdvice.Kind.DONE) {
@@ -455,13 +456,14 @@ public final class SellPanel {
 		Columns columns = new Columns(left, nameX, nameRoom, wayRight, gainRight, millions);
 		int y = layout.rowsY();
 		List<SellGo.Go> rowLinks = new ArrayList<>();
+		int pointed = layout.row(mouseX, mouseY);
 		for (int i = 0; i < gems; i++, y += PanelLayout.ROW) {
 			SellGo.Go link = look.shop() ? null : SellGo.row(rows.get(i));
 			rowLinks.add(link);
-			row(g, font, layout, columns, rows.get(i), y, look, link, over(layout, y, mouseX, mouseY));
+			row(g, font, layout, columns, rows.get(i), y, look, link, pointed == i);
 		}
 		if (gems < rows.size() && room >= 2) {
-			if (over(layout, y, mouseX, mouseY)) {
+			if (pointed == gems) {
 				g.fill(x + 1, y, x + w - 1, y + PanelLayout.ROW, HOVER);
 				tip = SellAdvice.moreTip(rows.subList(gems, rows.size()));
 			}
@@ -479,11 +481,6 @@ public final class SellPanel {
 	}
 
 	private record Columns(int icon, int name, int nameRoom, int wayRight, int gainRight, boolean millions) {
-	}
-
-	private static boolean over(PanelLayout layout, int y, int mouseX, int mouseY) {
-		PanelLayout.Box panel = layout.panel();
-		return mouseX >= panel.x() && mouseX < panel.x() + panel.w() && mouseY >= y && mouseY < y + PanelLayout.ROW;
 	}
 
 	private static void row(GuiGraphicsExtractor g, Font font, PanelLayout layout, Columns at, Row row, int y, Look look, SellGo.Go link, boolean over) {
@@ -504,7 +501,7 @@ public final class SellPanel {
 		g.text(font, way, at.wayRight() - font.width(way), y + 5, WHITE, true);
 		String gain = gain(row.gain(), at.millions());
 		g.text(font, gain, at.gainRight() - font.width(gain), y + 5, GREEN, true);
-		g.text(font, fit(font, name(row, layout.narrow()), at.nameRoom()), at.name(), y + 5, WHITE, true);
+		g.text(font, ScreenParts.clip(font, name(row, layout.narrow()), at.nameRoom()), at.name(), y + 5, WHITE, true);
 		if (look.shop() && row.best().way() != SellPlan.Way.NPC) g.fill(x + 1, y, right - 1, y + PanelLayout.ROW, DIM);
 	}
 
@@ -525,14 +522,14 @@ public final class SellPanel {
 		if (font.width(line) > width) line = "§e" + (look.foot() == null ? next.shortText() : look.foot().split(", then ")[0]);
 		if (font.width(line) > width) line = line.replace("Enchanted ", "Ench. ");
 		if (font.width(line) > width) line = line.replace("Ench. ", "");
-		g.text(font, fit(font, line, width), x, layout.footY() + 4, WHITE, true);
+		g.text(font, ScreenParts.clip(font, line, width), x, layout.footY() + 4, WHITE, true);
 	}
 
 	private static String label(Font font, SellGo.Go go, int width) {
 		for (String text : List.of("Open " + go.place(), go.place(), go.gem())) {
 			if (!text.isEmpty() && font.width(text) <= width) return text;
 		}
-		return fit(font, go.place(), width);
+		return ScreenParts.clip(font, go.place(), width);
 	}
 
 	private static void rowTip(Screen screen, GuiGraphicsExtractor g, int mouseX, int mouseY) {
@@ -595,20 +592,10 @@ public final class SellPanel {
 		};
 	}
 
-	private static String fit(Font font, String text, int width) {
-		if (font.width(text) <= width) return text;
-		String cut = text;
-		while (!cut.isEmpty() && font.width(cut + "…") > width) {
-			cut = cut.substring(0, cut.length() - 1);
-			if (cut.endsWith("§")) cut = cut.substring(0, cut.length() - 1);
-		}
-		return cut + "…";
-	}
-
 	public static void tooltip(ItemStack stack, List<Component> lines) {
 		Minecraft mc = Minecraft.getInstance();
 		MoneySettings money = Surveyor.MONEY.settings();
-		AbstractContainerScreen<?> screen = LiveSackBook.chest(mc.gui.screen());
+		AbstractContainerScreen<?> screen = GameText.container(mc.gui.screen());
 		if (stack.isEmpty() || !open || !money.sellPlan() || screen == null) return;
 		Slot slot = null;
 		for (Slot s : screen.getMenu().slots) if (s.getItem() == stack) slot = s;
@@ -620,7 +607,7 @@ public final class SellPanel {
 			if (shop != null) add(lines, shop.line());
 		} else if (at.bazaar() && !mine && !money.isIronman()) {
 			SackText.Button button = TEXT.button(TextUtil.toLegacy(stack.getHoverName()));
-			SellAdvice.Line line = button == null ? null : warning(button, LiveSackBook.lore(stack), money);
+			SellAdvice.Line line = button == null ? null : warning(button, GameText.lore(stack), money);
 			if (line != null) add(lines, line);
 		}
 	}

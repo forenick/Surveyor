@@ -251,7 +251,7 @@ public final class SellAdvice {
 		String first = null;
 		for (Craft craft : row.best().crafts()) {
 			long count = craft.count();
-			String tier = craft.item().split(" ")[0];
+			String tier = tier(craft.item());
 			if (row.flawless() && craft == row.best().crafts().getLast()) {
 				count = row.toCraft();
 				if (count <= 0) continue;

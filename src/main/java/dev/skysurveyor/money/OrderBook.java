@@ -22,10 +22,6 @@ public record OrderBook(List<Order> orders, Double offer, boolean ends) {
 		return new OrderBook(price.buyOrder() == null ? List.of() : List.of(new Order(Long.MAX_VALUE, price.buyOrder())), price.sellOffer());
 	}
 
-	public long buyers() {
-		return ends || orders.isEmpty() ? orders.stream().mapToLong(Order::amount).sum() : Long.MAX_VALUE;
-	}
-
 	// how many are sold once each order is full, and then as many as they buy at all
 	public List<Long> steps() {
 		List<Long> steps = new ArrayList<>();

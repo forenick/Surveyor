@@ -67,13 +67,7 @@ public final class SellPlan {
 
 		public Ways with(Sell rule) {
 			if (rule == null || !bazaar) return this;
-			return switch (rule) {
-				case INSTA_SELL -> new Ways(false, false, offerHours, second, true);
-				case SELL_OFFER -> new Ways(false, true, offerHours, second, true);
-				case BEST -> new Ways(true, false, offerHours, second, true);
-				case NPC -> new Ways(true, false, offerHours, second, true, false);
-				case NPC_AND_OFFER -> new Ways(true, true, offerHours, second, true);
-			};
+			return new Ways(rule.npc(), rule.offer(), offerHours, second, true, rule != Sell.NPC);
 		}
 	}
 
@@ -185,7 +179,7 @@ public final class SellPlan {
 		if (lore != null) for (SellLine line : lore.lines()) if (line.count() > 0 || atLore.getOrDefault(line.item(), 0L) > 0) lines.put(line.item(), line);
 		Prices prices = new Prices(lines, fresh, market, tax);
 		List<Row> all = new ArrayList<>();
-		double inSacks = lore == null ? 0 : sacksNow(lore, lines, atLore, sacks, fresh, market, tax);
+		double inSacks = lore == null ? 0 : sacksNow(lore, atLore, sacks, prices);
 		double inInventory = 0;
 		for (Map.Entry<Material, long[][]> entry : gems.entrySet()) {
 			Material gem = entry.getKey();
@@ -205,7 +199,7 @@ public final class SellPlan {
 			String id = market.ids().apply(line.item());
 			if (id == null) continue;
 			Ways own = ways.with(rules.sell(null, id));
-			Row row = other(line, held.getOrDefault(line.item(), line.count()), id, fresh, market, tax, own);
+			Row row = other(line, held.getOrDefault(line.item(), line.count()), id, prices, own);
 			if (row == null) continue;
 			all.add(row);
 			inSacks += row.baseline() - line.coins() * tax;
@@ -215,17 +209,16 @@ public final class SellPlan {
 		return new Plan(shown, List.copyOf(all), inSacks, inInventory, lore != null);
 	}
 
-	private double sacksNow(SellSacks lore, Map<String, SellLine> lines, Map<String, Long> atLore, Map<String, Long> sacks, boolean fresh, Market market,
-			double tax) {
+	private double sacksNow(SellSacks lore, Map<String, Long> atLore, Map<String, Long> sacks, Prices prices) {
 		double coins = lore.earn();
 		for (Map.Entry<String, Long> then : atLore.entrySet()) {
 			String item = then.getKey();
 			Part part = TierGroup.of(item);
 			if (part == null || !part.crafts()) continue;
 			String id = part.id();
-			SellLine line = lines.get(item);
-			Double before = line == null ? baseline(id, then.getValue(), null, fresh, market, tax) : Double.valueOf(line.coins() * tax);
-			Double after = baseline(id, sacks.getOrDefault(item, 0L), line, fresh, market, tax);
+			SellLine line = prices.lines().get(item);
+			Double before = line == null ? baseline(id, then.getValue(), null, prices) : Double.valueOf(line.coins() * prices.tax());
+			Double after = baseline(id, sacks.getOrDefault(item, 0L), line, prices);
 			if (before != null && after != null) coins += after - before;
 		}
 		return coins;
@@ -321,10 +314,10 @@ public final class SellPlan {
 		return best;
 	}
 
-	private Row other(SellLine line, long count, String id, boolean fresh, Market market, double tax, Ways ways) {
+	private Row other(SellLine line, long count, String id, Prices prices, Ways ways) {
 		if (!ways.bazaar() || !ways.npc()) return null;
-		Double npc = market.npc().apply(id);
-		Double baseline = baseline(id, count, line, fresh, market, tax);
+		Double npc = prices.market().npc().apply(id);
+		Double baseline = baseline(id, count, line, prices);
 		if (npc == null || baseline == null) return null;
 		List<Option> options = new ArrayList<>();
 		options.add(Option.keep(baseline));
@@ -402,7 +395,7 @@ public final class SellPlan {
 		if (count <= 0) return 0.0;
 		String id = gem.id(tier);
 		if (!bazaar) return toNpc(id, count, prices.market());
-		return baseline(id, count, prices.lines().get(gem.item(tier)), prices.fresh(), prices.market(), prices.tax());
+		return baseline(id, count, prices.lines().get(gem.item(tier)), prices);
 	}
 
 	private static Double inventoryBaseline(Material gem, int tier, long inSacks, long count, Prices prices, boolean bazaar) {
@@ -415,10 +408,11 @@ public final class SellPlan {
 		return all == null || before == null ? null : (all - before) * prices.tax();
 	}
 
-	private static Double baseline(String id, long count, SellLine line, boolean fresh, Market market, double tax) {
+	private static Double baseline(String id, long count, SellLine line, Prices prices) {
 		if (count <= 0) return 0.0;
-		OrderBook book = market.orders().apply(id);
-		if (fresh && line != null) {
+		double tax = prices.tax();
+		OrderBook book = prices.market().orders().apply(id);
+		if (prices.fresh() && line != null) {
 			if (line.count() == 0) return 0.0;
 			if (count == line.count()) return line.coins() * tax;
 			Double all = book == null ? null : book.walk(count);
