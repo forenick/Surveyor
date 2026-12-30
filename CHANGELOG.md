@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.38
+- Undo on the HOTM page, instead of asking before every change.
+- Best tree says what it adds before you take it.
+- Right-click the TNT for an empty tree.
+
 ### 0.31.0-alpha.37
 - Coleweight column on the Sessions page, and a line in an open session (Layout).
 - The Locker and the 3D cosmetics are hidden until they're ready.
