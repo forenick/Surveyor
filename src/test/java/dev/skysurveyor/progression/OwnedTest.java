@@ -470,7 +470,8 @@ class OwnedTest {
 	void hotmScreen() {
 		Gear gear = new Gear();
 		List<String> changed = feed(gear, screen("Heart of the Mountain", "2026-12-01"), NOW);
-		assertEquals(22, changed.size(), changed.toString());
+		assertEquals(23, changed.size(), changed.toString());
+		assertTrue(changed.contains("hotm"));
 		assertTrue(changed.contains("hotm.Warm Heart"));
 		assertTrue(gear.hotm(5));
 		assertTrue(changed.contains("trees.crystaline"));
@@ -499,11 +500,19 @@ class OwnedTest {
 		return new GearText.Slot(tier, (unlocked ? "§a" : "§c") + "Tier " + tier, lore, null);
 	}
 
-	private static void tiers(Gear gear, int from, int to, int has) {
+	private static List<String> tiers(Gear gear, int from, int to, int has) {
 		List<GearText.Slot> slots = new ArrayList<>();
 		for (int i = from; i <= to; i++) slots.add(tier(i, i <= has));
 		slots.add(new GearText.Slot(49, "§cClose", List.of(), null));
-		TEXT.screen(gear, "§rHeart of the Mountain", slots, null, null, NOW);
+		return TEXT.screen(gear, "§rHeart of the Mountain", slots, null, null, NOW);
+	}
+
+	@Test
+	void aNewHotmTierIsAChange() {
+		Gear gear = new Gear();
+		assertFalse(tiers(gear, 5, 10, 7).isEmpty());
+		assertTrue(tiers(gear, 5, 10, 7).isEmpty());
+		assertFalse(tiers(gear, 5, 10, 8).isEmpty());
 	}
 
 	@Test

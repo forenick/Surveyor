@@ -319,7 +319,7 @@ public final class Gear {
 		return trees.ends(now);
 	}
 
-	public void hotm(int unlocked, int locked, long at) {
+	public boolean hotm(int unlocked, int locked, long at) {
 		reads++;
 		Hotm was = hotm == null ? new Hotm(at, 0, 0) : hotm;
 		// a tier that was unlocked is locked now, so this is another profile
@@ -327,6 +327,7 @@ public final class Gear {
 		int has = other ? unlocked : Math.max(was.unlocked(), unlocked);
 		int known = !other && was.locked() > has ? was.locked() : 0;
 		hotm = new Hotm(at, has, locked > 0 && known > 0 ? Math.min(locked, known) : Math.max(locked, known));
+		return hotm.unlocked() != was.unlocked() || hotm.locked() != was.locked();
 	}
 
 	public Boolean hotm(int tier) {

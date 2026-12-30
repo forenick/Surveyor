@@ -371,6 +371,14 @@ class ProgressionListTest {
 	}
 
 	@Test
+	void aSecondDrillGoalCostsWhatItsRowSays() {
+		Gear gear = OwnedTest.playerGear(NOW);
+		gear.mark("drill_recomb", 0, NOW);
+		ProgressionList.Input in = with(gear).goal(new Goal("lustrous_drill", 0, NOW, 0, false, -1, null)).build();
+		assertEquals(ProgressionList.build(in).row("lustrous_drill").valued().price(), ProgressionList.goalPrice(in), 1e-6);
+	}
+
+	@Test
 	void theOrderPutsGemsOnTheNewDrill() {
 		Set<String> made = Set.of("TITANIUM_DRILL_4", "DIVAN_ALLOY", "FINE_JADE_GEM", "PERFECT_JADE_GEM");
 		Function<String, ItemPrice> book = id -> new ItemPrice(null, null, made.contains(id) ? 1_000.0 : 1e14);

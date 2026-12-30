@@ -160,14 +160,14 @@ public final class GearText {
 			shown.put(name, p);
 			if (gear.perk(name, p)) changed.add(HOTM + "." + name);
 		}
-		hotmTiers(gear, slots, now);
+		if (hotmTiers(gear, slots, now)) changed.add(HOTM);
 		if (tree == null || shown.isEmpty()) return;
 		if (cleared(slots) && locked(shown) && locked(singles)) refund = Map.of();
 		GearTrees.Bar bar = refund == null || !free.containsKey(HotmTree.TOKEN) ? null : new GearTrees.Bar(now, free, refund);
 		if (gear.tree(tree, place == Owned.Place.SHAFT, shown, singles, bar, top, bottom, now)) changed.add(TREES + "." + tree);
 	}
 
-	private void hotmTiers(Gear gear, List<Slot> slots, long now) {
+	private boolean hotmTiers(Gear gear, List<Slot> slots, long now) {
 		int unlocked = 0;
 		int locked = 0;
 		for (Slot s : slots) {
@@ -178,7 +178,7 @@ public final class GearText {
 			if (says(s, "gear.perk_unlocked")) unlocked = Math.max(unlocked, n);
 			else locked = locked == 0 ? n : Math.min(locked, n);
 		}
-		if (unlocked > 0 || locked > 0) gear.hotm(unlocked, locked, now);
+		return (unlocked > 0 || locked > 0) && gear.hotm(unlocked, locked, now);
 	}
 
 	// a cleared tree has a blank pane instead of the reset button, a menu that is still loading has empty slots

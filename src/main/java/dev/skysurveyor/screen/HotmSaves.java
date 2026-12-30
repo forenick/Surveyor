@@ -72,12 +72,12 @@ final class HotmSaves {
 	}
 
 	String pasteText(String text) {
-		return armed(PASTE) ? "§cReplace?" : text;
+		return armed(PASTE) ? "§cLoad it?" : text;
 	}
 
 	// a tree asks in its own row
 	String asks(String tree) {
-		if (armed(loading(tree))) return "§cReplace your plan?";
+		if (armed(loading(tree))) return "§cLoad over your plan?";
 		return armed(deleting(tree)) ? "§cDelete it?" : null;
 	}
 
@@ -146,7 +146,7 @@ final class HotmSaves {
 		HotmCode.Read read = plans.read(text);
 		String wrong = switch (read.state()) {
 			case READ -> null;
-			case NONE -> "No tree code copied";
+			case NONE -> "Not a tree code";
 			case CUT_OFF -> "The code is cut off";
 			case NEWER -> "Needs a newer Surveyor";
 		};
@@ -165,7 +165,7 @@ final class HotmSaves {
 		if (name == null) return;
 		String text = SessionBook.name(name.getValue());
 		save.active(text != null && canSave());
-		save.setMessage(Component.literal(text != null && plans.saved().containsKey(text) ? "Replace" : "Save"));
+		save.setMessage(Component.literal(text != null && plans.saved().containsKey(text) ? "Overwrite" : "Save"));
 	}
 
 	boolean enter() {

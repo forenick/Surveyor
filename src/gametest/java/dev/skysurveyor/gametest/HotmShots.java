@@ -190,7 +190,7 @@ final class HotmShots {
 		clickButton(context, "Save");
 		check(plan(context, p -> p.saved().size() == 2 && !p.unsaved()), "The Save button saved nothing");
 		type(context, TREE);
-		must(context, button("Replace"), "A name that's taken doesn't say Replace");
+		must(context, button("Overwrite"), "A name that's taken doesn't say Overwrite");
 		context.runOnClient(mc -> plans().change(plans().plan().down(perk("Mole"), 10)));
 		context.waitTicks(5);
 		must(context, r -> boxWith(r, TREE), "A new plan lost the typed name");
@@ -198,9 +198,9 @@ final class HotmShots {
 		shot(context, NAME + "saves" + end);
 		click(context, label(TREE), TREE);
 		context.waitTicks(3);
-		must(context, label("Replace your plan?"), "A plan goes without asking");
+		must(context, label("Load over your plan?"), "A plan goes without asking");
 		shot(context, NAME + "saves-asks" + end);
-		click(context, label("Replace your plan?"), "Replace your plan?");
+		click(context, label("Load over your plan?"), "Load over your plan?");
 		context.waitTicks(5);
 		check(plan(context, p -> !p.unsaved()), "The saved tree wasn't loaded");
 		must(context, button("Best tree"), "Loading a tree kept Saved trees open");
@@ -226,15 +226,15 @@ final class HotmShots {
 		context.runOnClient(mc -> plans().change(plans().plan().down(perk("Mining Speed"), 7)));
 		context.waitTicks(5);
 		clickButton(context, paste);
-		must(context, button("Replace?"), "Paste replaces a plan without asking");
+		must(context, button("Load it?"), "Paste replaces a plan without asking");
 		shot(context, NAME + "paste-asks" + end);
-		clickButton(context, "Replace?");
+		clickButton(context, "Load it?");
 		context.waitTicks(5);
 		check(plan(context, p -> p.plan().levels().equals(planned)), "The code gave another tree");
 		clickButton(context, "Saved trees");
 		context.runOnClient(mc -> mc.keyboardHandler.setClipboard("no code"));
 		clickButton(context, paste);
-		must(context, label("No tree code copied"), "A wrong code says nothing");
+		must(context, label("Not a tree code"), "A wrong code says nothing");
 		shot(context, NAME + "paste-wrong" + end);
 		escape(context);
 		must(context, button("Best tree"), "Esc didn't close Saved trees");
@@ -247,7 +247,7 @@ final class HotmShots {
 		context.waitTicks(10);
 		parkCursor(context);
 		shot(context, NAME + "reset" + end);
-		must(context, label("Needs a reset"), "Taking a perk out doesn't ask for a reset");
+		must(context, label(end.endsWith("4") ? "Reset" : "Needs a reset"), "Taking a perk out doesn't ask for a reset");
 		context.runOnClient(mc -> plans().startOver());
 	}
 

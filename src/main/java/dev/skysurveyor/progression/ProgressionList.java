@@ -474,6 +474,7 @@ public final class ProgressionList {
 			return Valued.price(u, g.tier(), from, in.prices().prices(),
 					paid(in, u, g.tier(), from, id -> g.gems().contains(id) ? new Have(with.get(id)) : Have.NONE), false);
 		}
+		if (u.on().second()) from = SecondDrill.have(in.all(), u, from, id -> answer(in.shaft(), id).have());
 		return price(u, g.tier(), from, in, new Buys(in.player(), Map.of()));
 	}
 
