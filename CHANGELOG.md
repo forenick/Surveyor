@@ -4,106 +4,63 @@
 
 ## Unreleased
 
-### 0.31.0-alpha.40
-- Sell plan: a green edge on every click of a sell offer, from the gem in your inventory to Sell Offer.
-- Sell plan: comes back after each sell offer, with the button to the next menu under your mouse.
-- Sell plan: new look, like the rest of Surveyor.
-- HOTM menu: green edge on the next click, yellow on the one after, and both move on as soon as you click.
+## 0.31.0-beta.1 (2026-12-30)
 
-### 0.31.0-alpha.39
-- With All corpses, a shaft not worth mining says Loot only instead of Skip.
-- Fixed nearly every shaft turning green with All corpses and Key corpse loot on Pristine only.
+### Features
 
-### 0.31.0-alpha.38
-- Undo on the HOTM page, instead of asking before every change.
-- Best tree says what it adds before you take it.
-- Right-click the TNT for an empty tree.
-
-### 0.31.0-alpha.37
-- Coleweight column on the Sessions page, and a line in an open session (Layout).
-- The Locker and the 3D cosmetics are hidden until they're ready.
-- Sell plan: crafts only as many gems as buyers pay enough for, and never counts what you took out of a sack twice.
-- Sell plan: at a big GUI scale the next step says which tier, and the last row is called Left in sacks.
-- HOTM page: a tier you just unlocked opens right away, and after a reset the powder says so.
-- Players page: searching a name shows what you need to pass them and how long that takes.
-- A goal on the 2nd drill has the Recombobulator in its price.
-- Sell to says Insta-sell too, and Far players says when it still needs `/p list`.
-- Count the RNG meter is called RNG meter in Coins / h.
-- Fixed Far players hiding someone who just joined your party.
-
-### 0.31.0-alpha.36
-- Coleweight you gained this session and per hour, on the HUD and in an open session
-- Players page with the whole Coleweight leaderboard from ninjune.dev: who is around you and what you need for the next places
-- Search the leaderboard by name or by place, like `#2500`
-- Coleweight box in + New box, with your total, place, the next place and the next round one
-- Badges on the Players page
-
-### 0.31.0-alpha.35
-- New Performance page in the settings: which video settings cost a lot of FPS in the mines, and how long Surveyor takes per frame.
-- Far decoration, Far players and Far armor leave those out of the picture past a distance you pick, only in the Dwarven Mines and Glacite Tunnels. Off by default.
-- Prices and coin settings no longer freeze the game for a moment with a big journal.
-- Less stutter while mining and with an upgrade goal set.
-- The game starts a bit faster.
-
-### 0.31.0-alpha.34
-- Fixed `All corpses` in the Calculator: a shaft counts by how many corpses it has, so 3 metal corpses are as good as 3 Lapis, and keys you use in shafts you skip count too.
-- `Time per skip` and `Back after mining` leave out your pauses, and `Time per skip` is your average now.
-- Corpses count for fewer items than the wiki says, in the Calculator and the RNG meter's chance.
-
-### 0.31.0-alpha.32
-- Fixed the game crashing at startup on Minecraft 26.3 with `Prefer Vulkan` on (reported by savedkarton on Discord).
-
-### 0.31.0-alpha.31
-- HOTM page: plan your Heart of the Mountain, see the powder it still needs and what it adds an hour ([#4](https://github.com/forenick/Surveyor/pull/4), suggested by @NotWilcode).
-- `Best tree` fills in the best shaft or spawning tree for your tokens and powder.
-- The next perk of your plan gets an outline in the Heart of the Mountain menu.
-- Save HOTM trees by name and share them with a short code.
-
-### 0.31.0-alpha.30
+#### Sell plan
 - Sell plan: a button beside the Bazaar, your sacks, NPC shops and gem recipes opens a plan for selling everything in your sacks for the most coins, one step at a time.
-- Each step has a button that opens the right menu, and a green edge on what to click there.
+- Each step has a button that opens the right menu, and a green edge on what to click there, all the way through a sell offer.
 - Only gems that earn more than you'd mine in the time they take get a row.
 - Sell Sacks Now, Sell Inventory Now and Sell Instantly show what a click would lose.
 - NPC shops: green edge on what to sell there, red on what the Bazaar pays more for. Ironman too.
-- Sell to replaces Sell price: insta-sell, plus NPC and Sell offer where they pay more.
-- Gem tier Best: each gem counts as Fine or Flawless, whichever pays more. The default for new installs.
-- Fixed the icon of Enchanted Gold and other vanilla items.
 
-### 0.31.0-alpha.28
-No changes in game.
+#### HOTM page
+- Plan your Heart of the Mountain, see the powder it still needs and what it adds an hour ([#4](https://github.com/forenick/Surveyor/pull/4), suggested by @NotWilcode).
+- Best tree fills in the best shaft or spawning tree for your tokens and powder, and says what it adds first.
+- Undo for every change, and right-click the TNT for an empty tree.
+- In the Heart of the Mountain menu your plan's next click has a green edge and the one after a yellow edge.
+- Save HOTM trees by name and share them with a short code.
 
-### 0.31.0-alpha.27
-- Calculator, entry title and Shaft gain can count Umber and Tungsten corpses too: `All corpses` on the Shafts page.
+#### Coleweight
+- Players page with the whole Coleweight leaderboard from ninjune.dev: who is around you and what you need for the next places. Search it by name or by place, like `#2500`.
+- Coleweight you gained per session and per hour, on the HUD, in an open session and as a column in Sessions.
+- Coleweight box in + New box, with your total, place, the next place and the next round one.
 
-### 0.31.0-alpha.26
-- The 2nd Divan's Drill with Lustrous Reforge row in Upgrades also counts the start of a shaft, and says at how much Cold to swap to Glacial.
-- A 2nd Divan's Drill in Upgrades counts as rare as your main one, with the Recombobulator in its price.
-
-### 0.31.0-alpha.21
-- The Christmas look on the sidebar costs a lot less FPS.
-- HUD boxes cost less FPS.
-- Bug reports show your FPS and how long Surveyor takes per frame.
-
-### 0.31.0-alpha.11
-- Anonymized game logs also hide names without a rank in guild, party and friend lists.
-
-### 0.31.0-alpha.9
-- Badges in /guild list, /party list, lobby chat and every other line from the game that names someone.
-- Fixed efficiency going over 100% on the first blocks.
-- Fixed a HUD box going back to its old size when you click another box.
-
-### 0.31.0-alpha.8
-- New Locker page: see every hat, back item and pet, try it on your player (drag to turn, scroll to zoom) and see what unlocks it.
-- 3D cosmetics on your own player in F5: 13 hats, 6 back items, 15 pets, things around you and under you, and 22 more coming soon. Only you see them for now.
-- Pets walk, run and climb on their own legs, stay on the ground when you jump, and look around, sit or lie down when you stand still.
-- `Your nametag in F5` shows your own name and badge (Settings, Cosmetics).
-
-### 0.31.0-alpha.6
+#### RNG meter
 - The corpse RNG meter counts in Coins / h and in key corpse gains, once you've opened its menu with a drop picked (suggested by .theartofgaming on Discord).
 - RNG meter on the Stats page: what it makes an hour, how full it is and how long until it's full.
 - RNG meter alert: a title in a Vanguard shaft when your meter is full and no drop is picked. Best timing also says when to take the Shattered Locket off and put it back.
-- Count the RNG meter (Settings, Coins) turns it off for Coins / h, the Calculator and Upgrades.
 - RNG meter box for the HUD: how full it is, how many Lapis, keys or Vanguards fill the rest, and what the corpses in your shaft still give.
+
+#### Performance
+- Performance page in the settings: which video settings cost a lot of FPS in the mines, and how long Surveyor takes per frame.
+- Far decoration, Far players and Far armor leave those out of the picture past a distance you pick, only in the Dwarven Mines and Glacite Tunnels. Off by default.
+
+#### Calculator, Upgrades and coins
+- All corpses on the Shafts page: the Calculator, entry title and Shaft gain count Umber and Tungsten corpses too. A shaft not worth mining then says Loot only.
+- The 2nd Divan's Drill in Upgrades counts the start of a shaft, says at how much Cold to swap to Glacial, and has the Recombobulator in its price when your main one has it.
+- Gem tier Best: each gem counts as Fine or Flawless, whichever pays more. The default for new installs.
+
+#### Badges
+- Badges in /guild list, /party list, lobby chat, on the Players page and in every other line from the game that names someone.
+- `Your nametag in F5` shows your own name and badge (Settings, Cosmetics).
+
+### Changes
+- Sell to replaces Sell price: insta-sell, plus NPC and Sell offer where they pay more.
+- `Time per skip` and `Back after mining` leave out your pauses, and `Time per skip` is your average now.
+- Corpses count for fewer items than the wiki says, in the Calculator and the RNG meter's chance.
+- The Christmas look and HUD boxes cost a lot less FPS, less stutter while mining and with a goal set, and the game starts a bit faster.
+- Prices and coin settings no longer freeze the game for a moment with a big journal.
+- Bug reports show your FPS and how long Surveyor takes per frame.
+
+### Fixes
+- Fixed the game crashing at startup on Minecraft 26.3 with `Prefer Vulkan` on (reported by savedkarton on Discord).
+- Fixed efficiency going over 100% on the first blocks.
+- Fixed a HUD box going back to its old size when you click another box.
+- Fixed the icon of Enchanted Gold and other vanilla items.
+- Fixed hiding your own Snowrider rune also hiding part of the ring of someone right next to you.
+- Anonymized game logs also hide names without a rank in guild, party and friend lists.
 
 ## 0.30.0 (2026-12-28)
 
