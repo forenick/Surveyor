@@ -29,7 +29,7 @@ class MetalCorpsesTest {
 	private static final ShaftId PERIDOT = new ShaftId("PERI_1", "PERI", "1");
 
 	private static Guide run(Map<String, Double> keys, boolean metal) {
-		return ShaftModel.run(PLAYER, ShaftModelTest.PRICES, 1_000_000.0, keys, metal, DATA);
+		return ShaftModel.run(PLAYER, ShaftModelTest.PRICES, 1_000_000.0, keys, metal ? MetalCorpses.of(LOOT, keys, DATA) : MetalCorpses.NONE, DATA);
 	}
 
 	private static List<Corpse> corpses(int lapis, String... metal) {
@@ -132,6 +132,17 @@ class MetalCorpsesTest {
 		assertFalse(guide.metal().opened());
 		assertEquals(off.rows(), guide.rows());
 		assertEquals(gain(guide, corpses(2)), gain(guide, corpses(2, "Umber")));
+	}
+
+	@Test
+	void aShaftNotWorthMiningIsStillLooted() {
+		for (boolean metal : new boolean[] {true, false}) {
+			Guide guide = run(DEAR, metal);
+			ShaftId ruby = new ShaftId("RUBY_1", "RUBY", "1");
+			String text = Verdict.of(guide, PLAYER, ruby, corpses(2)).text();
+			assertTrue(text.startsWith(metal ? "§cLoot only: -" : "§cSkip: -"), text);
+			assertEquals(metal ? "§cLoot only" : "§cSkip", GuideText.mineFrom(guide, guide.row("RUBY")));
+		}
 	}
 
 	@Test

@@ -196,7 +196,7 @@ final class CalculatorTable {
 	}
 
 	private String from(ShaftModel.Row row) {
-		if (row.mineFrom() == null) return "§cSkip";
+		if (row.mineFrom() == null) return GuideText.never(worth.metal());
 		return "§f" + (brief && row.mineFrom() > worth.metal().least() ? String.valueOf(row.mineFrom()) : GuideText.from(worth.metal(), row.mineFrom()));
 	}
 
@@ -241,7 +241,7 @@ final class CalculatorTable {
 			FlowLayout swatch = UIContainers.horizontalFlow(Sizing.fixed(SWATCH), Sizing.fixed(SWATCH));
 			swatch.surface(Surface.flat(swatch(state)).and(Surface.outline(SWATCH_EDGE)));
 			swatch.margins(Insets.of(0, 0, 12, 4));
-			UIComponent name = label("§7" + state.label());
+			UIComponent name = label("§7" + state.label(worth.metal()));
 			tip(swatch, CalculatorTips.stateTip(worth, state));
 			tip(name, CalculatorTips.stateTip(worth, state));
 			legend.child(swatch);

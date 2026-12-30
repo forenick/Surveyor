@@ -74,6 +74,6 @@ public final class Redraw {
 	}
 
 	ShaftModel.Guide guide(YourNumbers numbers) {
-		return GuideRun.guide(numbers, openMetal, rules);
+		return GuideRun.guide(numbers, keyLoot, openMetal, rules);
 	}
 }

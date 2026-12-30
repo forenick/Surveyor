@@ -7,7 +7,7 @@ import dev.skysurveyor.detection.ShaftId;
 import dev.skysurveyor.mining.Efficiency;
 import dev.skysurveyor.money.Coins;
 
-public record Verdict(State state, double gain) {
+public record Verdict(State state, double gain, MetalCorpses metal) {
 	public enum State {
 		MINE("§a", "Mine"),
 		CLOSE("§e", "Your call"),
@@ -29,8 +29,9 @@ public record Verdict(State state, double gain) {
 			return colour;
 		}
 
-		public String label() {
-			return label;
+		// All corpses counts on you opening them in the shafts you don't mine too
+		public String label(MetalCorpses metal) {
+			return this == SKIP && metal.opened() ? "Loot only" : label;
 		}
 	}
 
@@ -43,7 +44,7 @@ public record Verdict(State state, double gain) {
 		ShaftModel.Row row = row(guide, numbers, id, corpses);
 		if (row == null || row.perFine() == null) return null;
 		ShaftModel.Shaft shaft = row.lapis().get(guide.metal().count(corpses));
-		return new Verdict(State.of(shaft.gain(), guide.band(shaft)), shaft.gain());
+		return new Verdict(State.of(shaft.gain(), guide.band(shaft)), shaft.gain(), guide.metal());
 	}
 
 	public static Double band(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
@@ -125,6 +126,6 @@ public record Verdict(State state, double gain) {
 	private static final String WAITING = "§7Mine or skip: after ";
 
 	public String text() {
-		return state.colour + state.label + ": " + Coins.signed(gain) + OVER;
+		return state.colour + state.label(metal) + ": " + Coins.signed(gain) + OVER;
 	}
 }

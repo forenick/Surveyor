@@ -1,5 +1,6 @@
 package dev.skysurveyor.calc;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -77,6 +78,31 @@ class GuideRunTest {
 		return GuideRun.run(List.of(), List.of(), List.of(), setup, e -> null, e -> null, rules);
 	}
 
+	private static ShaftModel.Guide allCorpses(KeyLoot choice, Map<String, Double> typed) {
+		Map<String, ItemPrice> prices = new HashMap<>(PRICES);
+		prices.put("SUSPICIOUS_SCRAP", new ItemPrice(146_312.1, 158_628.6, null));
+		prices.put("TUNGSTEN_KEY", new ItemPrice(3_100_000.0, 3_213_703.1, null));
+		prices.put("UMBER_KEY", new ItemPrice(3_600_000.0, 3_705_229.4, null));
+		PriceRules rules = new PriceRules(prices::get, Settings.DEFAULTS.money(), ItemIds.bundled(Map.of()), TextPatterns.defaults());
+		GuideRun.Setup setup = new GuideRun.Setup(typed, choice, StatsRange.ALL_TIME, 0, null, null, 0, 0, AverageSpawn.AVERAGE, LeftOut.NONE, false, true);
+		return GuideRun.run(List.of(), List.of(), List.of(), setup, e -> null, e -> null, rules).guide();
+	}
+
+	@Test
+	void pristineOnlyKeepsAverageLootInTheLoop() {
+		ShaftModel.Guide wiki = allCorpses(KeyLoot.WIKI, Map.of());
+		ShaftModel.Guide pristine = allCorpses(KeyLoot.PRISTINE_ONLY, Map.of());
+		assertTrue(wiki.keyLoot() > 0);
+		assertEquals(wiki.leaving(), pristine.leaving(), 1e-9);
+		assertEquals(wiki.rows(), pristine.rows());
+		assertEquals(-3_213_703.1, pristine.keyGainSkipped("Tungsten"), 1e-6, "the shaft you're in still counts only its Pristine");
+	}
+
+	@Test
+	void typedKeyLootCountsInTheLoopToo() {
+		assertEquals(1_000_000, allCorpses(KeyLoot.PRISTINE_ONLY, Map.of("key_loot", 1_000_000.0)).metal().loot());
+	}
+
 	@Test
 	void noVerdictAfterAFailedBuild() {
 		LiveGuide live = new LiveGuide(Runnable::run, null, null, null, () -> null);
@@ -103,7 +129,7 @@ class GuideRunTest {
 
 	private static String extras(double keyLoot, Double key, Double campfire) {
 		YourNumbers numbers = PLAYER.withNum(NumberId.KEY_LOOT, new Num(keyLoot, Source.SET, null, 0, null));
-		ShaftModel.Guide guide = ShaftModel.run(numbers, ShaftModelTest.PRICES, campfire, key == null ? Map.of() : Map.of("Umber", key), false, GameData.defaults());
+		ShaftModel.Guide guide = ShaftModel.run(numbers, ShaftModelTest.PRICES, campfire, key == null ? Map.of() : Map.of("Umber", key), MetalCorpses.NONE, GameData.defaults());
 		try {
 			GuideRun.check(guide, numbers);
 			return null;

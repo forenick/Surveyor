@@ -309,7 +309,7 @@ public final class MathSheet {
 		}
 		if (!grey) lines.add(new Say(List.of(Part.of("§7Green from "), num(NumberId.CLOSE_CALL, GuideText.yellowUpTo(g)), Part.of("§7, yellow from 0, red below 0."))));
 		Unsure.Why why = grey ? null : unsure.of(c.row().gem().code(), c.k());
-		if (why != null) lines.add(new Say(List.of(Part.of("§7" + why.text(now)))));
+		if (why != null) lines.add(new Say(List.of(Part.of("§7" + why.text(now, g.metal())))));
 		boolean here = moment != null && c.layout() != null && c.layout().id().equals(moment.id().type() + "_" + moment.id().variant())
 				&& c.k() == g.metal().count(moment.corpses());
 		String what = here ? strip(c.name()) : c.row().gem().name();
@@ -564,6 +564,9 @@ public final class MathSheet {
 	private Section leaving(Ctx c) {
 		List<Line> lines = new ArrayList<>();
 		lines.add(MathMetal.skipAll(this));
+		if (g.metal().opened() && g.metal().loot() != g.keyLoot()) {
+			lines.add(new Say(List.of(Part.of("§7Keys in the loop count " + coins(g.metal().loot()) + "§7 loot, the wiki's average."))));
+		}
 		lines.add(new Say(List.of(Part.of("§7Vanguard shafts have no " + (g.metal().opened() ? "other" : "Lapis") + " corpses."))));
 		ShaftModel.Shaft s = c.shaft();
 		double rate = s.coins() / s.away();

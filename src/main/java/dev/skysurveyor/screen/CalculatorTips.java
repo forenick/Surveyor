@@ -2,6 +2,7 @@ package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.OwoUIGraphics;
@@ -44,7 +45,7 @@ final class CalculatorTips {
 	}
 
 	static List<String> fromTip(ShaftModel.Guide worth) {
-		return List.of("§fMine from", "§7Mine it from this many " + corpses(worth) + ":", "§7the first green cell", "§cSkip §7never green");
+		return List.of("§fMine from", "§7Mine it from this many " + corpses(worth) + ":", "§7the first green cell", GuideText.never(worth.metal()) + " §7never green");
 	}
 
 	static List<String> opensTip(int all) {
@@ -54,7 +55,7 @@ final class CalculatorTips {
 
 	static List<String> lapisTip(ShaftModel.Guide worth, int k, String skip) {
 		String count = GuideText.opened(worth.metal(), k);
-		return List.of("§f" + count, "§7Mining it over leaving, with " + count + (worth.metal().opened() ? " in it" : " looted"), "§aGreen §7mine, §eyellow §7a small gain, " + skip + " §7skip",
+		return List.of("§f" + count, "§7Mining it over leaving, with " + count + (worth.metal().opened() ? " in it" : " looted"), "§aGreen §7mine, §eyellow §7a small gain, " + skip + " §7" + Verdict.State.SKIP.label(worth.metal()).toLowerCase(Locale.ROOT),
 				"§8Yellow from 0 up to " + GuideText.yellowUpTo(worth), "§8" + Format.percent(worth.chance()[k]) + " of shafts have " + count);
 	}
 
@@ -89,7 +90,7 @@ final class CalculatorTips {
 	}
 
 	static List<String> unsureTip(ShaftModel.Guide worth, ShaftModel.Row row, int count, Unsure.Why why) {
-		return List.of("§f" + row.gem().name() + ", " + GuideText.opened(worth.metal(), count), "§7" + why.text(System.currentTimeMillis()));
+		return List.of("§f" + row.gem().name() + ", " + GuideText.opened(worth.metal(), count), "§7" + why.text(System.currentTimeMillis(), worth.metal()));
 	}
 
 	static Surface tile(Verdict.State state) {
@@ -116,7 +117,7 @@ final class CalculatorTips {
 		return switch (state) {
 			case MINE -> List.of("§aMine", "§7Makes " + band + " or more over leaving", "§8Key corpses from " + keyBand);
 			case CLOSE -> List.of("§eYour call", "§7Makes 0 up to " + band + " over leaving", "§8Key corpses up to " + keyBand, "§8Change it in Settings, Journal");
-			case SKIP -> List.of("§cSkip", "§7Makes less than leaving");
+			case SKIP -> List.of(GuideText.never(worth.metal()), "§7Makes less than leaving");
 		};
 	}
 

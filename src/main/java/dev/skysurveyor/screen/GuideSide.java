@@ -160,7 +160,7 @@ final class GuideSide {
 		}
 		if (k < ShaftModel.MAX_CORPSES) lines.add("§8One more " + (worth.metal().opened() ? "corpse " : "Lapis ") + Coins.signed(shaft.pristine()));
 		Unsure.Why why = why(row, k);
-		if (why != null) lines.add("§7" + why.text(System.currentTimeMillis()));
+		if (why != null) lines.add("§7" + why.text(System.currentTimeMillis(), worth.metal()));
 		return lines;
 	}
 

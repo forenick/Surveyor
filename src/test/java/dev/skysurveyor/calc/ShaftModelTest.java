@@ -87,7 +87,7 @@ class ShaftModelTest {
 
 	@Test
 	void aKeyGainIsTheSameAtAnyLapis() {
-		ShaftModel.Guide keyed = ShaftModel.run(numbers(player(), "PERI"), PRICES, CAMPFIRE, Map.of("Tungsten", 3_213_703.1, "Umber", 3_705_229.4), false, DATA);
+		ShaftModel.Guide keyed = ShaftModel.run(numbers(player(), "PERI"), PRICES, CAMPFIRE, Map.of("Tungsten", 3_213_703.1, "Umber", 3_705_229.4), MetalCorpses.NONE, DATA);
 		ShaftModel.Row peridot = keyed.row("PERI");
 		double tungsten = keyed.keyGain(peridot, 2, "Tungsten");
 		for (int k = 0; k <= 4; k++) assertEquals(tungsten, keyed.keyGain(peridot, k, "Tungsten"), 1e-6);

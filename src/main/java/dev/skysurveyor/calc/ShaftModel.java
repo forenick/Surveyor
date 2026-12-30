@@ -79,7 +79,7 @@ public final class ShaftModel {
 	}
 
 	public static Guide run(YourNumbers n, Map<String, Double> prices, Double campfireCost, GameData data) {
-		return run(n, prices, campfireCost, Map.of(), false, data);
+		return run(n, prices, campfireCost, Map.of(), MetalCorpses.NONE, data);
 	}
 
 	private record Pace(GameData.Gem gem, double ticks, double boostTicks, double blocksPerSecond) {
@@ -94,14 +94,13 @@ public final class ShaftModel {
 	private record Loop(double otherPerSecond, double perTier, double perCorpse, double yellowUpTo, Double campfireCost, double leaving) {
 	}
 
-	public static Guide run(YourNumbers n, Map<String, Double> prices, Double campfireCost, Map<String, Double> keyCosts, boolean openMetal,
+	public static Guide run(YourNumbers n, Map<String, Double> prices, Double campfireCost, Map<String, Double> keyCosts, MetalCorpses metal,
 			GameData data) {
 		double freeze = n.get(NumberId.FREEZE);
 		double campfireSeconds = n.get(NumberId.CAMPFIRE);
 		double perTier = GemYield.RECIPE;
 		double perCorpse = n.get(NumberId.PRISTINE_PER_CORPSE);
 		double otherPerSecond = n.get(NumberId.OTHER) / 60;
-		MetalCorpses metal = openMetal ? MetalCorpses.of(n.get(NumberId.KEY_LOOT), keyCosts, data) : MetalCorpses.NONE;
 		double[] chance = metal.opened() ? corpseChance(n, data) : lapisChance(n, data);
 		double yellowUpTo = n.get(NumberId.CLOSE_CALL);
 

@@ -34,14 +34,14 @@ class VerdictTest {
 	}
 
 	private static Verdict expected(Verdict.State state, String gem, int lapis) {
-		return new Verdict(state, GUIDE.row(gem).lapis().get(lapis).gain());
+		return new Verdict(state, GUIDE.row(gem).lapis().get(lapis).gain(), MetalCorpses.NONE);
 	}
 
 	@Test
 	void saysTheGain() {
-		assertEquals("§cSkip: -69.7k §7over leaving", new Verdict(Verdict.State.SKIP, -69_672.6).text());
-		assertEquals("§eYour call: +612.3k §7over leaving", new Verdict(Verdict.State.CLOSE, 612_317.5).text());
-		assertEquals("§aMine: +1.3M §7over leaving", new Verdict(Verdict.State.MINE, 1_294_307.5).text());
+		assertEquals("§cSkip: -69.7k §7over leaving", new Verdict(Verdict.State.SKIP, -69_672.6, MetalCorpses.NONE).text());
+		assertEquals("§eYour call: +612.3k §7over leaving", new Verdict(Verdict.State.CLOSE, 612_317.5, MetalCorpses.NONE).text());
+		assertEquals("§aMine: +1.3M §7over leaving", new Verdict(Verdict.State.MINE, 1_294_307.5, MetalCorpses.NONE).text());
 	}
 
 	@Test
@@ -60,7 +60,7 @@ class VerdictTest {
 
 	@Test
 	void keyCorpseLosesItsPristineAsTheShaftRunsOut() {
-		ShaftModel.Guide keyed = ShaftModel.run(PLAYER, ShaftModelTest.PRICES, 2_810_000.0, java.util.Map.of("Tungsten", 3_213_703.1), false,
+		ShaftModel.Guide keyed = ShaftModel.run(PLAYER, ShaftModelTest.PRICES, 2_810_000.0, java.util.Map.of("Tungsten", 3_213_703.1), MetalCorpses.NONE,
 				GameData.defaults());
 		List<Corpse> corpses = corpses("Lapis", "Lapis", "Tungsten");
 		double start = 681_990.0 + 2_989_000 - 3_213_703.1;
@@ -79,7 +79,7 @@ class VerdictTest {
 
 	@Test
 	void aSkipHasNoPristineInItsKey() {
-		ShaftModel.Guide keyed = ShaftModel.run(PLAYER, ShaftModelTest.PRICES, 2_810_000.0, java.util.Map.of("Tungsten", 3_213_703.1), false,
+		ShaftModel.Guide keyed = ShaftModel.run(PLAYER, ShaftModelTest.PRICES, 2_810_000.0, java.util.Map.of("Tungsten", 3_213_703.1), MetalCorpses.NONE,
 				GameData.defaults());
 		double loot = 2_989_000 - 3_213_703.1;
 		double pristine = keyed.row("PERI").lapis().getFirst().pristine();

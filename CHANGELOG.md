@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.39
+- With All corpses, a shaft not worth mining says Loot only instead of Skip.
+- Fixed nearly every shaft turning green with All corpses and Key corpse loot on Pristine only.
+
 ### 0.31.0-alpha.38
 - Undo on the HOTM page, instead of asking before every change.
 - Best tree says what it adds before you take it.

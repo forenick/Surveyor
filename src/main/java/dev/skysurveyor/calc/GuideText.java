@@ -25,7 +25,11 @@ public final class GuideText {
 	}
 
 	public static String mineFrom(ShaftModel.Guide guide, ShaftModel.Row row) {
-		return row.mineFrom() == null ? "§cSkip" : "§a" + from(guide.metal(), row.mineFrom());
+		return row.mineFrom() == null ? never(guide.metal()) : "§a" + from(guide.metal(), row.mineFrom());
+	}
+
+	public static String never(MetalCorpses metal) {
+		return Verdict.State.SKIP.colour() + Verdict.State.SKIP.label(metal);
 	}
 
 	public static String campfire(ShaftModel.Guide guide, ShaftModel.Row row) {

@@ -82,7 +82,7 @@ class ShaftModelPinTest {
 		gains(guide, "RUBY", new double[] {-3048473.4, -2549615.9, -2050758.3, -1551900.8, -1053043.3},
 				new double[] {-3512222.3, -3335650.1, -3159077.9, -2982505.7, -2805933.5});
 		ShaftModel.Guide keyed = ShaftModel.run(numbers(player(), "PERI"), PRICES, CAMPFIRE,
-				Map.of("Tungsten", 3_213_703.1, "Umber", 3_705_229.4), false, DATA);
+				Map.of("Tungsten", 3_213_703.1, "Umber", 3_705_229.4), MetalCorpses.NONE, DATA);
 		assertEquals(681_990.0, keyed.row("PERI").lapis().get(2).pristine(), 0.5);
 		assertEquals(705_966.3, keyed.row("JASP").lapis().get(0).pristine(), 0.5);
 		assertEquals(681_990.0 + 2_989_000 - 3_213_703.1, keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), 0.5);

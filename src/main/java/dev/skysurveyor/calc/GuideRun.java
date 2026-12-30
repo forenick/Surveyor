@@ -84,7 +84,7 @@ public final class GuideRun {
 	static Redraw.Table table(Learner.Input input, KeyLoot keyLoot, boolean openMetal, PriceRules rules) {
 		YourNumbers learned = Learner.learn(input, input.data());
 		YourNumbers numbers = rules == null ? learned : withKeyLoot(learned, rules, keyLoot);
-		ShaftModel.Guide guide = guide(numbers, openMetal, rules);
+		ShaftModel.Guide guide = guide(numbers, keyLoot, openMetal, rules);
 		if (guide != null) check(guide, numbers);
 		return new Redraw.Table(learned, numbers, guide);
 	}
@@ -161,7 +161,7 @@ public final class GuideRun {
 		}, total);
 	}
 
-	static ShaftModel.Guide guide(YourNumbers numbers, boolean openMetal, PriceRules rules) {
+	static ShaftModel.Guide guide(YourNumbers numbers, KeyLoot keyLoot, boolean openMetal, PriceRules rules) {
 		if (rules == null) return null;
 		Map<String, Double> prices = new HashMap<>();
 		for (GameData.Gem gem : GameData.defaults().gems()) {
@@ -174,7 +174,15 @@ public final class GuideRun {
 			Double key = rules.key(CorpseType.key(type.label()));
 			if (key != null) keys.put(type.label(), key);
 		}
-		return ShaftModel.run(numbers, prices, rules.campfireCost(), keys, openMetal, numbers.data());
+		MetalCorpses metal = openMetal ? MetalCorpses.of(loopLoot(numbers, keyLoot, rules), keys, numbers.data()) : MetalCorpses.NONE;
+		return ShaftModel.run(numbers, prices, rules.campfireCost(), keys, metal, numbers.data());
+	}
+
+	// Pristine only is about the shaft you're in. in the loop it makes every key a loss, so most shafts go green
+	private static double loopLoot(YourNumbers numbers, KeyLoot choice, PriceRules rules) {
+		YourNumbers.Num own = numbers.num(NumberId.KEY_LOOT);
+		if (choice != KeyLoot.PRISTINE_ONLY || own.source() == YourNumbers.Source.SET) return own.value();
+		return wiki(rules, numbers.get(NumberId.EXTRA_ROLL), false);
 	}
 
 	static YourNumbers withKeyLoot(YourNumbers numbers, PriceRules rules, KeyLoot choice) {
