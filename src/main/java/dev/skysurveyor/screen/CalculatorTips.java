@@ -2,6 +2,7 @@ package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.OwoUIGraphics;
@@ -54,7 +55,7 @@ final class CalculatorTips {
 
 	static List<String> lapisTip(ShaftModel.Guide worth, int k, String skip) {
 		String count = GuideText.opened(worth.metal(), k);
-		return List.of("§f" + count, "§7Mining it over leaving, with " + count + (worth.metal().opened() ? " in it" : " looted"), "§aGreen §7mine, §eyellow §7a small gain, " + skip + " §7skip",
+		return List.of("§f" + count, "§7Mining it over leaving, with " + count + (worth.metal().opened() ? " in it" : " looted"), "§aGreen §7mine, §eyellow §7a small gain, " + skip + " §7" + Verdict.State.SKIP.label(worth.metal()).toLowerCase(Locale.ROOT),
 				"§8Yellow from 0 up to " + GuideText.yellowUpTo(worth), "§8" + Format.percent(worth.chance()[k]) + " of shafts have " + count);
 	}
 
