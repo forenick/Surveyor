@@ -190,7 +190,7 @@ final class HotmPage implements Page {
 		if (font.width(name + tokens + " tokens") + GAP <= inner) tokens += " tokens";
 		top.child(Parts.pair(ScreenParts.clip(font, name, inner - font.width(tokens) - GAP), tokens));
 		HotmWorth.Gain adds = changes.done() ? null : view.worth().adds();
-		answer(top, adds == null || Math.abs(adds.coins()) < 1 ? null : HotmText.gain(adds) + ProgressionText.GAIN + " / h");
+		answer(top, adds == null || Math.abs(adds.coins()) < 1 ? null : HotmText.gain(adds) + (adds.coins() < 0 ? "§c" : ProgressionText.GAIN) + " / h");
 		powder(top, changes);
 		if (!changes.done()) {
 			boolean out = changes.reset();
@@ -326,10 +326,10 @@ final class HotmPage implements Page {
 		}));
 		row.padding(Insets.horizontal(EDGE));
 		row.verticalAlignment(VerticalAlignment.CENTER);
-		int wide = Math.max(valueWidth, font.width(value));
+		int wide = Math.max(valueWidth, font.width(value)) + (levels.isEmpty() ? 0 : GAP);
 		LabelComponent perk = label(ScreenParts.clip(font, text, inner - wide - font.width(levels) - GAP - KeptScroll.GUTTER));
 		perk.horizontalSizing(Sizing.expand());
-		row.child(perk).child(label(levels)).child(right(value, wide + (levels.isEmpty() ? 0 : GAP)));
+		row.child(perk).child(label(levels)).child(right(value, wide));
 		steps.put(row, lights);
 		return row;
 	}
