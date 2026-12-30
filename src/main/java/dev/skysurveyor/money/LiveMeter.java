@@ -26,6 +26,7 @@ import dev.skysurveyor.settings.MiningSettings;
 import dev.skysurveyor.sound.AlertSound;
 
 public final class LiveMeter {
+	// display choice: how long the last gain stays on the HUD
 	private static final long GAIN_MILLIS = 3000;
 
 	private record Solved(Double share) {
