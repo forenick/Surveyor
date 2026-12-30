@@ -26,6 +26,8 @@ public abstract class AvatarRendererMixin {
 			at = @At("TAIL"), require = 0)
 	private void skysurveyor$badge(Avatar entity, AvatarRenderState state, float partialTick, CallbackInfo ci) {
 		if (!(entity instanceof Player player)) return;
+		// the only thing taken off a player, by a setting that is off by default
+		Guard.run("far armor", () -> Surveyor.FAR.undress(player, state));
 		Surveyor.FRAMES.time(FrameTimes.Part.PLAYERS, () -> skysurveyor$mark(player, state));
 	}
 

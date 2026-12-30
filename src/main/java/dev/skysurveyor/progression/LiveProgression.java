@@ -57,6 +57,8 @@ public final class LiveProgression {
 	private String loadout;
 	private int tick;
 	private AbstractContainerScreen<?> read;
+	private final KeptSlot tool = new KeptSlot();
+	private final KeptSlot[] worn = { new KeptSlot(), new KeptSlot(), new KeptSlot(), new KeptSlot() };
 	private int changes;
 
 	public LiveProgression(Supplier<Owned.Place> place, BooleanSupplier onSkyblock, BiConsumer<String, JsonElement> seen) {
@@ -68,13 +70,15 @@ public final class LiveProgression {
 	public void start(Path folder, Consumer<Runnable> io) {
 		this.file = folder.resolve(FILE);
 		this.io = io;
-		text = new GearText(TextPatterns.defaults(), Upgrades.current());
 		Path target = file;
 		io.accept(() -> {
 			Gear read = SmallFile.read(target, Gear::fromJson, new Gear(), "owned gear");
+			GearText parsed = new GearText(TextPatterns.defaults(), Upgrades.current());
 			Minecraft.getInstance().execute(() -> Guard.run("progression load", () -> {
 				// null = a broken file that couldn't be moved aside, never save over it
 				canSave = read != null;
+				// newer upgrade data can be in before this
+				if (text == null) text = parsed;
 				gear = read == null ? new Gear() : read;
 				changes++;
 				goalOwned();
@@ -151,10 +155,24 @@ public final class LiveProgression {
 		if (gear == null || at == null) return;
 		long now = System.currentTimeMillis();
 		List<GearText.Slot> armor = new ArrayList<>();
-		for (EquipmentSlot s : ARMOR) armor.add(slot(-1, player.getItemBySlot(s), false));
+		for (int i = 0; i < ARMOR.length; i++) armor.add(worn[i].slot(player.getItemBySlot(ARMOR[i])));
 		Gear.Pet pet = tabPet != null && Gear.fresh(tabPet.at(), now) ? tabPet : null;
-		changed(text.blockHit(gear, at.key, slot(-1, player.getMainHandItem(), false), armor, pet, loadout, now));
+		changed(text.blockHit(gear, at.key, tool.slot(player.getMainHandItem()), armor, pet, loadout, now));
 		timesMoved = true;
+	}
+
+	// up to 14 block hits a second, and turning an item into json each time is most of what a hit costs
+	private static final class KeptSlot {
+		private ItemStack stack = ItemStack.EMPTY;
+		private GearText.Slot slot;
+
+		GearText.Slot slot(ItemStack now) {
+			if (!ItemStack.isSameItemSameComponents(now, stack)) {
+				stack = now.copy();
+				slot = LiveProgression.slot(-1, now, false);
+			}
+			return slot;
+		}
 	}
 
 	public void onChat(String legacy) {

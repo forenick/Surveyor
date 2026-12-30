@@ -192,6 +192,7 @@ public final class LiveJournal {
 	}
 
 	public void start(Minecraft client) {
+		money.journal(run::allEntries, run::allMining);
 		Path folder = DataFolder.in(client.gameDirectory.toPath());
 		archivedFile = folder.resolve(Archived.FILE);
 		// queued before the lists on the same thread, so archived sessions never flash up
@@ -212,9 +213,14 @@ public final class LiveJournal {
 				run.loadedSessionBook(loaded);
 			}));
 		});
-		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), run::loadedShafts);
-		savedMining.load(client, new JsonLinesFile<>(folder.resolve("mining.jsonl"), MiningEntry.class, entry -> entry.items() != null, io),
-				run::loadedMining);
+		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), shafts -> {
+			run.loadedShafts(shafts);
+			money.journalRead();
+		});
+		savedMining.load(client, new JsonLinesFile<>(folder.resolve("mining.jsonl"), MiningEntry.class, entry -> entry.items() != null, io), mining -> {
+			run.loadedMining(mining);
+			money.journalRead();
+		});
 		savedElsewhere.load(client, new JsonLinesFile<>(folder.resolve("elsewhere.jsonl"), MiningEntry.class, entry -> entry.items() != null, io),
 				run::loadedElsewhere);
 		savedStash.load(client, new JsonLinesFile<>(folder.resolve("stash.jsonl"), StashEntry.class, entry -> entry.grew() > 0, io),
@@ -351,17 +357,18 @@ public final class LiveJournal {
 	private void onEntry(JournalEntry entry) {
 		saved.append(entry);
 		entryListeners.each(entry);
+		// said once and never corrected, so not from values that are still being worked out again
 		SummarySettings.Show show = settings.get().summary().show();
 		if (show.chat()) {
 			Guard.run("chat summary", () -> {
 				var chat = Minecraft.getInstance().gui.hud.getChat();
-				for (String line : SummaryText.lines(entry, run.session(), money.valuer().value(entry), money.settings())) {
+				for (String line : SummaryText.lines(entry, run.session(), money.freshValuer().value(entry), money.settings())) {
 					chat.addClientSystemMessage(Component.literal(line));
 				}
 			});
 		}
 		if (show.toast()) {
-			Guard.run("toast", () -> toasts.accept(ToastText.of(entry, run.session(), money.valuer().value(entry), money.settings().isIronman())));
+			Guard.run("toast", () -> toasts.accept(ToastText.of(entry, run.session(), money.freshValuer().value(entry), money.settings().isIronman())));
 		}
 	}
 }

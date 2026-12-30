@@ -12,12 +12,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.util.Guard;
 
-// the only entity the mod may leave out: the player's own Snowrider rune in first person, off by default
+// the only entities the mod may leave out: your own Snowrider rune in first person, far decoration and players
+// each has a setting that is off by default, and everything is drawn on an error
 @Mixin(LevelExtractor.class)
 public abstract class LevelExtractorMixin {
 	// 26.3 has more arguments here, so only the entity is asked for
 	@Inject(method = "isEntityVisible", require = 0, cancellable = true, at = @At("HEAD"))
-	private void skysurveyor$hideRune(CallbackInfoReturnable<Boolean> cir, @Local(argsOnly = true) Entity entity) {
+	private void skysurveyor$leaveOut(CallbackInfoReturnable<Boolean> cir, @Local(argsOnly = true) Entity entity) {
+		if (Surveyor.FAR.isOn() && Guard.get("far entities", () -> Surveyor.FAR.hides(entity), () -> false)) {
+			cir.setReturnValue(false);
+			return;
+		}
 		if (!(entity instanceof ItemDisplay display)) return;
 		if (Guard.get("snowrider rune", () -> Surveyor.SNOWRIDER.hides(display), () -> false)) cir.setReturnValue(false);
 	}

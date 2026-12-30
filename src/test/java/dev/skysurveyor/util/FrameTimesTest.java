@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import dev.skysurveyor.util.FrameTimes.Part;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class FrameTimesTest {
 	private static final long MS = 1_000_000;
@@ -47,5 +48,16 @@ class FrameTimesTest {
 		frames(FrameTimes.SECONDS * 50, 20, true, 0);
 		assertEquals("Measured: last 300 s of play", times.lines().get(0));
 		assertEquals("FPS: 50 average, slowest frame 20.00 ms, 0 over 50 ms", times.lines().get(1));
+	}
+
+	@Test
+	void averagesPerPart() {
+		assertNull(times.average());
+		frames(201, 5, true, MS / 10);
+		FrameTimes.Average average = times.average();
+		assertEquals(5, average.frame(), 1e-9);
+		assertEquals(0.1, average.own(), 1e-9);
+		assertEquals(0.1, average.parts().get(Part.HUD), 1e-9);
+		assertEquals(0, average.parts().get(Part.TICKS), 1e-9);
 	}
 }

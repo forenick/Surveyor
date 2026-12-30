@@ -28,12 +28,12 @@ public final class Net implements AutoCloseable {
 	private static final Duration HEADERS = Duration.ofSeconds(30);
 
 	private final String userAgent;
-	private final HttpClient http;
+	private HttpClient http;
 	private volatile boolean closed;
 	private volatile CompletableFuture<?> download;
 
 	public Net(String version) {
-		this(version, client());
+		this(version, null);
 	}
 
 	Net(String version, HttpClient http) {
@@ -92,7 +92,18 @@ public final class Net implements AutoCloseable {
 		closed = true;
 		CompletableFuture<?> running = download;
 		if (running != null) running.cancel(true);
-		http.shutdownNow();
+		shutdown();
+	}
+
+	private synchronized void shutdown() {
+		if (http != null) http.shutdownNow();
+	}
+
+	// made on the first download: it loads the certificates, too slow for the thread that starts the game
+	private synchronized HttpClient http() throws Closed {
+		if (closed) throw new Closed();
+		if (http == null) http = client();
+		return http;
 	}
 
 	static URI checked(URI uri) throws IOException {
@@ -127,7 +138,7 @@ public final class Net implements AutoCloseable {
 	private HttpResponse<byte[]> send(HttpRequest request, int maxBytes, long deadline) throws IOException, InterruptedException {
 		if (closed) throw new Closed();
 		URI uri = request.uri();
-		CompletableFuture<HttpResponse<byte[]>> pending = http.sendAsync(request,
+		CompletableFuture<HttpResponse<byte[]>> pending = http().sendAsync(request,
 				HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofByteArray(), maxBytes));
 		download = pending;
 		try {

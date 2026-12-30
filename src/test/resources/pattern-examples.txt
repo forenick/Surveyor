@@ -235,3 +235,18 @@ sell.offer_setup|[Bazaar] Sell Offer Setup! 18x  Flawless Onyx Gemstone for 5
 sell.offer_filled|[Bazaar] Your Sell Offer for 1x  Perfect Onyx Gemstone was filled!
 sell.offer_claimed|[Bazaar] Claimed 47,435,825 coins from selling 15x  Flawless Jade Gemstone at 3,198,370 each!
 sell.offer_cancelled|[Bazaar] Cancelled! Refunded 18x  Flawless Onyx Gemstone from cancelling Sell Offer!
+party.member|[MVP+] Steve_1 joined the party.
+party.member|You have joined [MVP+] Steve_1's party!
+party.member|The party was transferred to [MVP+] Steve_1 by [VIP] Steve_2
+party.member|Party > [MVP+] Steve_1: hi
+party.left|[VIP] Steve_1 has left the party.
+party.list|Party Members: [MVP+] Steve_1 ● Steve_2 ● 
+party.list|You'll be partying with: [MVP+] Steve_1, Steve_2
+party.over|You left the party.
+party.over|You are not currently in a party.
+party.over|The party was disbanded because the party leader disconnected.
+party.over|[MVP+] Steve_1 has disbanded the party!
+party.over|You have been kicked from the party by [MVP+] Steve_1
+party.none|Party: No party
+party.unsure|You have joined [MVP+] Steve_1's party!
+party.unsure|Party Finder > Your party has been queued in the dungeon finder!

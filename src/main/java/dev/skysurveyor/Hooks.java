@@ -110,6 +110,7 @@ final class Hooks {
 		Guard.run("pending chat", () -> PATTERNS.onTick(client));
 		Guard.run("fossil waypoint tick", () -> FOSSIL_WAYPOINT.tick(client));
 		Guard.run("portal tick", () -> PORTAL.onTick(client));
+		Guard.run("far tick", () -> FAR.onTick(client));
 		Guard.run("entry cooldown tick", () -> ENTRY_COOLDOWN.onTick(client, PORTAL.ownLeft() != null));
 		Guard.run("corpses tick", () -> CORPSES.onTick(client));
 		Guard.run("leap tick", () -> LEAP.onTick(client));
@@ -215,6 +216,7 @@ final class Hooks {
 		TRACKER.addChatListener("deployables chat", DEPLOYABLES::onChat);
 		TRACKER.addChatListener("progression chat", PROGRESSION::onChat);
 		TRACKER.addChatListener("sack book chat", SACKS::onChat);
+		TRACKER.addChatListener("party chat", FAR::onChat);
 		TRACKER.addChatListener(LIVE_EVENT_LOG::onChat);
 		TRACKER.addActionBarListener("mining xp", legacy -> {
 			long now = System.currentTimeMillis();
@@ -225,6 +227,7 @@ final class Hooks {
 
 	private static void polls() {
 		TRACKER.addPollListener("progression tab", PROGRESSION::onPoll);
+		TRACKER.addPollListener("party tab", FAR::onPoll);
 		TRACKER.addPollListener(poll -> LIVE_JOURNAL.onTabList(poll.tab()));
 		TRACKER.addPollListener("checks tab", poll -> CHECKS.onTabList(poll.tab()));
 		TRACKER.addPollListener(poll -> HUD.onTabList(poll.tab()));
@@ -237,6 +240,7 @@ final class Hooks {
 
 	private static void worldChanges() {
 		TRACKER.onWorldChange("portal world", PORTAL::onWorldChange);
+		TRACKER.onWorldChange("far world", FAR::onWorldChange);
 		TRACKER.onWorldChange("leap world", LEAP::onWorldChange);
 		TRACKER.onWorldChange("shaft event world", () -> SHAFT_EVENTS.onWorldChange(System.currentTimeMillis()));
 		TRACKER.onWorldChangeAt(LIVE_JOURNAL::onWorldChange);

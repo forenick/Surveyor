@@ -38,7 +38,7 @@ class GearStatsTest {
 	private static List<ProgressionList.Row> rows(Gear gear) {
 		RowsBuild.Snapshot s = RowsBuild.snapshot(gear, CALC.measured(Fiesta.State.NONE, Map.of()), TunnelNumbers.NONE, null, CALC.gemPrices(Map.of()),
 				MoneySettings.UpgradePrice.INSTA_BUY, null, Set.of(), PriceBook.EMPTY, Map.of(), Map.of(), List.of(), NOW);
-		ProgressionList.Result result = RowsBuild.build(s);
+		ProgressionList.Result result = RowsBuild.build(s, true);
 		List<ProgressionList.Row> out = new ArrayList<>(result.list());
 		out.addAll(result.notWorth());
 		out.addAll(result.noPrice());

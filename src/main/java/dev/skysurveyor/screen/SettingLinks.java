@@ -16,6 +16,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
@@ -42,6 +43,7 @@ final class SettingLinks {
 				Path data = minecraft.gameDirectory.toPath().resolve(DataFolder.NAME);
 				ScreenParts.openFolder(Surveyor.EVENT_LOG, "game logs", () -> DataFolder.logs(data));
 			}
+			case SettingsList.VIDEO_SETTINGS -> minecraft.gui.setScreen(new VideoSettingsScreen(from, minecraft, minecraft.options));
 			case SettingsList.DELETE_DATA -> minecraft.gui.setScreen(new ConfirmScreen(yes -> {
 				if (yes) Surveyor.COSMETICS.delete();
 				minecraft.gui.setScreen(from);

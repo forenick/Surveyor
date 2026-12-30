@@ -172,6 +172,14 @@
     "gem": "onyx",
     "unlocked": true
   },
+  "performance": {
+    "farDecoration": true,
+    "decorationFrom": 16,
+    "farPlayers": true,
+    "playersFrom": 16,
+    "farArmor": true,
+    "armorFrom": 8
+  },
   "skills": {
     "miningTotal": 622721426,
     "coleweightList": false

@@ -147,6 +147,15 @@ class MiningNowTest {
 	}
 
 	@Test
+	void trackWaitsForTenBlocksOfANewMainBlock() {
+		long end = mine(0, 10, 8, 8);
+		now.percent(end);
+		long t = end;
+		for (int i = 0; i < 6; i++) now.onBreak(t += 100, "black_stained_glass", 15, true, 0);
+		assertEquals(List.of(), now.track(t));
+	}
+
+	@Test
 	void instaBrokenBlocksWhileLootingShowNothing() {
 		Shaft shaft = TestShafts.entered(0);
 		now.onEvent(new ShaftEntered(shaft), 0);
@@ -186,5 +195,22 @@ class MiningNowTest {
 	void boostIsSeenInTheTunnelsToo() {
 		now.onEvent(new PickaxeAbility("Mining Speed Boost"), 0);
 		assertTrue(now.boosting());
+	}
+
+	@Test
+	void keepsTheNumberForASecond() {
+		long end = mine(0, 50, 8, 16);
+		Long first = now.percent(end);
+		mine(end, 20, 8, 8);
+		assertEquals(first, now.percent(end + 999), "worked out again within the second");
+		assertTrue(now.percent(end + 8_000) > first);
+	}
+
+	@Test
+	void aNewShaftNeverShowsTheLoopsNumber() {
+		long end = mine(0, 50, 8, 16);
+		assertEquals(51L, now.percent(end));
+		now.onEvent(new ShaftEntered(TestShafts.entered(end + 100)), end + 100);
+		assertNull(now.percent(end + 200));
 	}
 }
