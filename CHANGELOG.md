@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.35
+- New Performance page in the settings: which video settings cost a lot of FPS in the mines, and how long Surveyor takes per frame.
+- Far decoration, Far players and Far armor leave those out of the picture past a distance you pick, only in the Dwarven Mines and Glacite Tunnels. Off by default.
+- Prices and coin settings no longer freeze the game for a moment with a big journal.
+- Less stutter while mining and with an upgrade goal set.
+- The game starts a bit faster.
+
 ### 0.31.0-alpha.34
 - Fixed `All corpses` in the Calculator: a shaft counts by how many corpses it has, so 3 metal corpses are as good as 3 Lapis, and keys you use in shafts you skip count too.
 - `Time per skip` and `Back after mining` leave out your pauses, and `Time per skip` is your average now.
