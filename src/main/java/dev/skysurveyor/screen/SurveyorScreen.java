@@ -154,7 +154,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		mainWidth = main;
 		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fill(100));
 		body.gap(look.gap());
-		if (!folded()) body.child(Sidebar.build(font, look, open, this::go, this::fold));
+		if (!folded()) body.child(Sidebar.build(font, look, height - 2 * look.margin(), open, this::go, this::fold));
 		answer = null;
 		body.child(middle(page, main, plain));
 		if (beside != null) {
