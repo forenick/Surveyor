@@ -363,7 +363,7 @@ final class HotmShots {
 		shot(context, NAME + "720p");
 		perk(context, "Mining Speed Boost");
 		shot(context, NAME + "720p-perk");
-		clickButton(context, "Saved trees");
+		clickButton(context, "Saved");
 		shot(context, NAME + "720p-saves");
 		context.getInput().resizeWindow(1920, 1080);
 		setScale(context, 4);

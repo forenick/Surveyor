@@ -211,13 +211,17 @@ final class HotmPage implements Page {
 		FlowLayout trees = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		trees.gap(Parts.BUTTON_GAP);
 		trees.margins(Insets.top(changed ? Parts.BUTTON_GAP : AnswerView.PAD));
-		ButtonComponent saved = Parts.button(SAVED, () -> show(Shown.SAVES));
+		ButtonComponent saved = Parts.button(fitting(SAVED, "Saved", undo.horizontalSizing().get().value), () -> show(Shown.SAVES));
 		saved.horizontalSizing(Sizing.expand());
 		foot.child(trees.child(saved).child(undo));
 	}
 
+	private String fitting(String text, String brief, int besideIt) {
+		return font.width(text) + 2 * EDGE <= inner - besideIt - Parts.BUTTON_GAP ? text : brief;
+	}
+
 	private void answer(FlowLayout top, String big) {
-		ButtonComponent best = Parts.button(board.bestText(), () -> {
+		ButtonComponent best = Parts.button(fitting(board.bestText(), "Best tree", Parts.SQUARE), () -> {
 			plans.best();
 			host.rebuild(true);
 		});
