@@ -66,7 +66,7 @@ class SellBotTest {
 
 		long buyers(String item) {
 			OrderBook book = orders(id(item));
-			return book == null ? 0 : book.buyers();
+			return most(book);
 		}
 
 		static String id(String item) {
@@ -109,7 +109,7 @@ class SellBotTest {
 			for (Map.Entry<String, Long> e : sacks.entrySet()) {
 				if (e.getValue() <= 0) continue;
 				OrderBook book = orders(id(e.getKey()));
-				long buyers = book == null ? 0 : book.buyers();
+				long buyers = most(book);
 				long count = Math.min(SackBook.SELL_SACKS_CAP, Math.min(buyers, e.getValue()));
 				isShort |= buyers < Math.min(SackBook.SELL_SACKS_CAP, e.getValue());
 				lines.add(new SellLine(e.getKey(), count, count == 0 ? 0 : book.walk(count)));
@@ -214,7 +214,7 @@ class SellBotTest {
 		void sellInventory() {
 			if (inventory.isEmpty()) throw new AssertionError("nothing to sell");
 			for (String item : List.copyOf(inventory.keySet())) {
-				long count = Math.min(inventory.get(item), orders(id(item)).buyers());
+				long count = Math.min(inventory.get(item), most(orders(id(item))));
 				if (count == 0) continue;
 				coins += bazaar(item, count) * TAX;
 				inventory.merge(item, -count, Long::sum);
@@ -279,5 +279,9 @@ class SellBotTest {
 			if (r.nextInt(6) == 0 && world.free() > 3) world.inventory.put(ladder.name(3, gem), 1L + r.nextInt(3));
 		}
 		return world;
+	}
+
+	private static long most(OrderBook book) {
+		return book == null || book.steps().isEmpty() ? 0 : book.steps().getLast();
 	}
 }

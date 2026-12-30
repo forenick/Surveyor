@@ -4,6 +4,18 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.37
+- Coleweight column on the Sessions page, and a line in an open session (Layout).
+- The Locker and the 3D cosmetics are hidden until they're ready.
+- Sell plan: crafts only as many gems as buyers pay enough for, and never counts what you took out of a sack twice.
+- Sell plan: at a big GUI scale the next step says which tier, and the last row is called Left in sacks.
+- HOTM page: a tier you just unlocked opens right away, and after a reset the powder says so.
+- Players page: searching a name shows what you need to pass them and how long that takes.
+- A goal on the 2nd drill has the Recombobulator in its price.
+- Sell to says Insta-sell too, and Far players says when it still needs `/p list`.
+- Count the RNG meter is called RNG meter in Coins / h.
+- Fixed Far players hiding someone who just joined your party.
+
 ### 0.31.0-alpha.36
 - Coleweight you gained this session and per hour, on the HUD and in an open session
 - Players page with the whole Coleweight leaderboard from ninjune.dev: who is around you and what you need for the next places

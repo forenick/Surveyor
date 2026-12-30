@@ -577,6 +577,7 @@ public final class HudBoxText {
 	private static String formatted(HudValue value, Range range, int format, Object v) {
 		if (value.estimate()) return v == null ? "" : Format.estimate(((Number) v).longValue());
 		String text = HudFormat.format(value.kind(), format, v);
+		// the smallest gain that doesn't show as +0, the largest double = no plus for this value
 		double least = value == HudValue.COLEWEIGHT && range != Range.PER_HOUR ? 0.05 : value.signed() ? 0.5 : Double.MAX_VALUE;
 		if (v instanceof Number n && n.doubleValue() >= least) text = "+" + text;
 		return v == null ? text : text + suffix(value, range);

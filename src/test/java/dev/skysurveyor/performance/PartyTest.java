@@ -46,7 +46,7 @@ class PartyTest {
 		party.onTab(List.of("§9§lParty: §r§7Loading..."));
 		party.onChat("§eThe party leader, §a[VIP] Steve_2 §ehas disconnected, they have §c5 §eminutes to rejoin before the party is disbanded.");
 		assertTrue(party.has("Steve_1"));
-		party.onTab(List.of("§9§lParty: §r§7No party"));
+		party.onChat("§cThe party was disbanded because all invites expired and the party was empty.");
 		assertFalse(party.has("Steve_1"));
 	}
 
@@ -56,9 +56,21 @@ class PartyTest {
 		party.onChat("§b[MVP§f+§b] Steve_1 §ejoined the party.");
 		party.onTab(List.of("§9§lParty: §r§7No party"));
 		assertTrue(party.has("Steve_1"));
-		party.onTab(List.of("§9§lParty: §r§f(2)"));
+		party.onTab(List.of("§9§lParty: §r§7Loading..."));
 		party.onTab(List.of("§9§lParty: §r§7No party"));
-		assertFalse(party.has("Steve_1"));
+		assertTrue(party.has("Steve_1"));
+	}
+
+	@Test
+	void aPartyFinderPartyIsUnknownWhateverTheTabListStillSays() {
+		party.onTab(List.of("§9§lParty: §r§7No party"));
+		party.onChat("§dParty Finder §f> §bSteve_1 §ejoined the dungeon group!");
+		party.onTab(List.of("§9§lParty: §r§7No party"));
+		assertFalse(party.isKnown());
+		party.onChat("§eYou left the party.");
+		assertTrue(party.isKnown());
+		party.onTab(List.of("§9§lParty: §r§f(2)"));
+		assertFalse(party.isKnown());
 	}
 
 	@Test

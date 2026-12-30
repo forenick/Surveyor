@@ -288,30 +288,27 @@ final class HotmPage implements Page {
 			middle.child(row(first.perk().name(), (on ? ScreenLook.on() : "§f") + "Unlock" + (named ? " " + first.perk().name() : ""),
 					"§7" + unlocks.size() + (named ? " left" : " perks"), "", 0));
 		}
-		for (Step step : order) {
-			if (!fold || !step.unlock()) middle.child(step(step, step == next, order));
-		}
+		List<Step> shown = order.stream().filter(step -> !fold || !step.unlock()).toList();
+		int costs = widest(shown.stream().map(this::cost).toList());
+		for (Step step : shown) middle.child(step(step, step == next, costs));
 	}
 
-	private FlowLayout step(Step step, boolean next, List<Step> all) {
-		String colour = next ? ScreenLook.on() : "§f";
-		if (look.folds()) {
-			// the colour of the number says which powder it is
-			String cost = step.unlock() ? cost(step) : ProgressionText.powder(step.perk().powder(), step.cost());
-			return row(step.perk().name(), colour + step.perk().name(), cost, step.unlock() ? "" : "§7" + step.to(), widest(all.stream().filter(s -> !s.unlock())
-					.map(s -> ProgressionText.powder(s.perk().powder(), s.cost())).toList()));
-		}
-		return row(step.perk().name(), colour + step.perk().name(), cost(step), step.unlock() ? "" : "§7" + step.from() + " to " + step.to(), widest(all.stream().map(HotmPage::cost).toList()));
+	private FlowLayout step(Step step, boolean next, int costs) {
+		String levels = step.unlock() ? "" : look.folds() ? "§7" + step.to() : "§7" + step.from() + " to " + step.to();
+		return row(step.perk().name(), (next ? ScreenLook.on() : "§f") + step.perk().name(), cost(step), levels, costs);
 	}
 
 	private FlowLayout takenOut(Step step) {
 		return row(step.perk().name(), "§c" + step.perk().name(), step.to() == 0 ? "" : "§f" + step.from() + " §7to §f" + step.to(), "", 0);
 	}
 
-	private static String cost(Step step) {
+	private String cost(Step step) {
 		if (step.unlock()) return "§71 token";
 		String powder = step.perk().powder();
-		return ProgressionText.powder(powder, step.cost()) + switch (powder) {
+		String cost = ProgressionText.powder(powder, step.cost());
+		// the colour of the number says which powder it is
+		if (look.folds()) return cost;
+		return cost + switch (powder) {
 			case "mithril" -> " Mith";
 			case "gemstone" -> " Gem";
 			default -> " Glac";

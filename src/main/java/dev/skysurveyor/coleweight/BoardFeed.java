@@ -16,7 +16,7 @@ import org.slf4j.LoggerFactory;
 import dev.skysurveyor.util.Backoff;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.Net;
-import dev.skysurveyor.util.SafeWrite;
+import dev.skysurveyor.util.SmallFile;
 
 // asks for the list only while something shows it. the last one stays in a file for the next start
 final class BoardFeed {
@@ -101,11 +101,7 @@ final class BoardFeed {
 		backoff.worked();
 		// the same list again: the server can't get a newer one either
 		nextAt = board.at() == before ? now + HOUR : next(now);
-		try {
-			SafeWrite.write(cache, json);
-		} catch (IOException e) {
-			LOGGER.warn("Could not save {}: {}", cache, e.toString());
-		}
+		SmallFile.write(cache, json);
 	}
 
 	private long next(long now) {

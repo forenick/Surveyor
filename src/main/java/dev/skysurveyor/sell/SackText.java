@@ -3,6 +3,7 @@ package dev.skysurveyor.sell;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.TextPatterns;
@@ -62,6 +63,11 @@ public final class SackText {
 		SELL_SACKS, SELL_INVENTORY, SELL_INSTANTLY
 	}
 
+	// every slot of an open menu goes through these a few times a second
+	private static final Pattern ICONS = Pattern.compile("[\\ue000-\\uf8ff]");
+	private static final Pattern SPACES = Pattern.compile("\\s+");
+	private static final Pattern COUNT = Pattern.compile(" x[\\d,]+$");
+
 	private final TextPatterns patterns;
 
 	public SackText(TextPatterns patterns) {
@@ -69,7 +75,8 @@ public final class SackText {
 	}
 
 	public static String item(String legacy) {
-		return TextPatterns.strip(legacy).replaceAll("[\\ue000-\\uf8ff]", "").replaceAll("\\s+", " ").strip().replaceFirst(" x[\\d,]+$", "");
+		String plain = SPACES.matcher(ICONS.matcher(TextPatterns.strip(legacy)).replaceAll("")).replaceAll(" ").strip();
+		return COUNT.matcher(plain).replaceFirst("");
 	}
 
 	public boolean gemSack(String title) {

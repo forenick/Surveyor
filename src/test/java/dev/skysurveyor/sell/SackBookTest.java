@@ -2,6 +2,7 @@ package dev.skysurveyor.sell;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -491,12 +492,29 @@ class SackBookTest {
 		SackBook book = sameInBoth();
 		book.inventory(Map.of(), 2_000);
 		assertEquals(45, book.held(BLOCK));
-		book.inventory(Map.of(BLOCK, 45L), true, 3_000);
+		book.inventory(Map.of(BLOCK, 45L), Set.of(BLOCK), 3_000);
 		assertEquals(45, book.held(BLOCK));
 		book.npcSold(BLOCK, 45);
 		assertEquals(0, book.held(BLOCK));
 		book.sacksMessage(30, List.of(), List.of(new ItemCount(BLOCK, 45)), 20_000);
 		assertEquals(0, book.held(BLOCK));
+	}
+
+	@Test
+	void takenOutCountsOnceWhenTheMessageIsFirst() {
+		SackBook book = sameInBoth();
+		book.inventory(Map.of(), 2_000);
+		book.sacksMessage(5, List.of(), List.of(new ItemCount(BLOCK, 20)), 60_000);
+		book.inventory(Map.of(BLOCK, 20L), Set.of(BLOCK), 60_700);
+		assertEquals(45, book.held(BLOCK));
+	}
+
+	@Test
+	void anotherItemComingInDoesNotComeOutOfTheOpenSack() {
+		SackBook book = sameInBoth();
+		book.inventory(Map.of(), 2_000);
+		book.inventory(Map.of(BLOCK, 45L), Set.of("Titanium"), 3_000);
+		assertEquals(90, book.held(BLOCK));
 	}
 
 	@Test

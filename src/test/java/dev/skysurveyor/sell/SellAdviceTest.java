@@ -57,7 +57,7 @@ class SellAdviceTest {
 	private Plan plan() {
 		SackBook sacks = new SackBook();
 		sacks.sellSacks(lore, 1);
-		return new SellPlan().plan(sacks.held(), lore, false, market, SellPlan.tax(lore, 0.98875), new Ways(true, false, 24, 12_500), ItemRules.NONE);
+		return new SellPlan().plan(sacks.held(), lore, false, market, SellPlan.tax(lore, 0.98875), NPC, ItemRules.NONE);
 	}
 
 	@Test
@@ -80,17 +80,15 @@ class SellAdviceTest {
 
 	@Test
 	void itemRulesDecideShopEdgesAndWarnings() {
-		Ways npcOn = new Ways(true, false, 24, 12_500);
-		Ways npcOff = new Ways(false, false, 24, 12_500);
 		ItemRules rules = ItemRules.NONE.withSell(ItemRules.gem("Onyx"), ItemRules.Sell.INSTA_SELL).withSell(ItemRules.gem("Jade"), ItemRules.Sell.NPC);
-		assertTrue(SellAdvice.shop("Flawless Onyx Gemstone", 1, 0.98875, market, npcOn).sell());
-		assertNull(SellAdvice.shop("Flawless Onyx Gemstone", 1, 0.98875, market, SellAdvice.ways("Flawless Onyx Gemstone", npcOn, rules, market)));
-		assertFalse(SellAdvice.shop("Flawless Jade Gemstone", 1, 0.98875, market, npcOff).sell());
-		assertTrue(SellAdvice.shop("Flawless Jade Gemstone", 1, 0.98875, market, SellAdvice.ways("Flawless Jade Gemstone", npcOff, rules, market)).sell());
+		assertTrue(SellAdvice.shop("Flawless Onyx Gemstone", 1, 0.98875, market, NPC).sell());
+		assertNull(SellAdvice.shop("Flawless Onyx Gemstone", 1, 0.98875, market, SellAdvice.ways("Flawless Onyx Gemstone", NPC, rules, market)));
+		assertFalse(SellAdvice.shop("Flawless Jade Gemstone", 1, 0.98875, market, NO_NPC).sell());
+		assertTrue(SellAdvice.shop("Flawless Jade Gemstone", 1, 0.98875, market, SellAdvice.ways("Flawless Jade Gemstone", NO_NPC, rules, market)).sell());
 		SackText.SellSacks onyx = text.sellLore(List.of("§7Instantly sell any items in your", "§7inventory that can be sold on the", "§7Bazaar.", "",
 				"§r §a1§7x §5 Flawless Onyx Gemstone §7for §62,976,683 coins", "", "§7You earn: §62,943,195 coins", "", "§eClick to sell!"));
 		assertTrue(SellAdvice.inventoryLoss(onyx, 0.98875, market.npc(), item -> true) > 0);
-		assertEquals(0, SellAdvice.inventoryLoss(onyx, 0.98875, market.npc(), item -> SellAdvice.ways(item, npcOn, rules, market).npc()));
+		assertEquals(0, SellAdvice.inventoryLoss(onyx, 0.98875, market.npc(), item -> SellAdvice.ways(item, NPC, rules, market).npc()));
 	}
 
 	@Test
@@ -172,7 +170,7 @@ class SellAdviceTest {
 		held.forEach((item, count) -> {
 			for (int i = 0; i < count; i++) sacks.crafted(new SackText.Crafted(item, 1, item.replace("Flawless", "Fine"), 0, true), 1);
 		});
-		return new SellPlan().plan(sacks.held(), lore, false, market, SellPlan.tax(lore, 0.98875), new Ways(true, false, 24, 12_500), ItemRules.NONE);
+		return new SellPlan().plan(sacks.held(), lore, false, market, SellPlan.tax(lore, 0.98875), NPC, ItemRules.NONE);
 	}
 
 	@Test
@@ -187,7 +185,7 @@ class SellAdviceTest {
 	@Test
 	void sacksLineIsGreenOnTheLastStep() {
 		Plan crafted = new SellPlan().plan(Map.of(), Map.of("Flawless Onyx Gemstone", 5L), Set.of(), null, Map.of(), false, market, 0.98875,
-				new Ways(true, false, 24, 12_500), ItemRules.NONE);
+				NPC, ItemRules.NONE);
 		assertEquals(1, crafted.rows().size());
 		assertEquals(0, SellAdvice.sacksLoss(crafted, item -> 0L));
 		Step sell = next(crafted, Map.of("Flawless Onyx Gemstone", 5L), 30, Round.NONE);
@@ -255,7 +253,7 @@ class SellAdviceTest {
 
 	@Test
 	void recipePageEdgeOnlyOnTheNextCraft() {
-		Plan crafted = new SellPlan().plan(Map.of("Fine Onyx Gemstone", 1_493L), null, false, market, 0.98875, new Ways(true, false, 24, 12_500),
+		Plan crafted = new SellPlan().plan(Map.of("Fine Onyx Gemstone", 1_493L), null, false, market, 0.98875, NPC,
 				ItemRules.NONE);
 		SellAdvice.Recipe page = SellAdvice.recipe(crafted, "Flawless Onyx Gemstone", 33);
 		assertEquals("Supercraft 18 Flawless", page.text());

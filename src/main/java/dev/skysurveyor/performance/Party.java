@@ -14,8 +14,8 @@ final class Party {
 	private final TextPatterns patterns;
 	private final Set<String> members = new HashSet<>();
 	private boolean known;
-	// someone joined and the tab list still says what it said before that
-	private boolean tabBehind;
+	// the tab list can still say No party for a while after you got one, only chat says when it ended
+	private boolean joined;
 
 	Party(TextPatterns patterns) {
 		this.patterns = patterns;
@@ -29,11 +29,14 @@ final class Party {
 		if (patterns.match("party.over", line) != null) {
 			members.clear();
 			known = true;
-			tabBehind = false;
+			joined = false;
 			return;
 		}
 		// the others in a party you join aren't named
-		if (patterns.match("party.unsure", line) != null) known = false;
+		if (patterns.match("party.unsure", line) != null) {
+			known = false;
+			joined = true;
+		}
 		Matcher left = patterns.match("party.left", line);
 		if (left != null) members.remove(key(left.group("name")));
 		Matcher in = patterns.match("party.member", line);
@@ -49,25 +52,22 @@ final class Party {
 
 	private void add(String name) {
 		members.add(key(name));
-		tabBehind = true;
+		joined = true;
 	}
 
 	void onTab(List<String> lines) {
 		for (String line : lines) {
 			String text = TextPatterns.clean(line);
-			if (patterns.match("party.tab", text) == null) continue;
-			if (patterns.match("party.none", text) == null) {
-				tabBehind = false;
-			} else if (!tabBehind) {
-				members.clear();
-				known = true;
-			}
+			if (patterns.match("party.none", text) != null) known |= !joined;
+			// a party nobody was named in
+			else if (patterns.match("party.tab", text) != null && members.isEmpty()) known = false;
 		}
 	}
 
 	// parties go on while you're offline, so what happened there wasn't seen
 	void onOffline() {
 		known = false;
+		joined = false;
 	}
 
 	boolean isKnown() {
