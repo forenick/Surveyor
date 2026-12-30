@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BiFunction;
+import java.util.function.ToDoubleFunction;
 
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.NumberId;
@@ -91,11 +93,16 @@ public final class SettingsList {
 	public static final String BADGES = "badges";
 	public static final String COSMETICS = "cosmetics";
 	public static final String LOOKS = "looks";
+	public static final String PERFORMANCE = "performance";
 	public static final String DEV = "dev";
 	public static final String MAKE_REPORT = "make_report";
 	public static final String OPEN_LOGS = "open_logs";
 	public static final String PER_ITEM = "per_item";
 	public static final String DELETE_DATA = "delete_data";
+	public static final String VIDEO_SETTINGS = "video_settings";
+	public static final String FRAME_TIME = "frame_time";
+	private static final String VIDEO_NAME = "Video settings";
+	private static final String FRAME_NAME = "Surveyor's frame time";
 
 	public static final String READY_ALERT = "Ability ready alert";
 	public static final String HOLD_BOOST = "Hold your boost";
@@ -124,6 +131,9 @@ public final class SettingsList {
 	public static final String SELL_PLAN = "Sell plan";
 	public static final String SHOW_COSMETICS = "Show cosmetics";
 	public static final String UNLOCK_ALL = "Unlock the whole Locker";
+	public static final String FAR_DECORATION = "Far decoration";
+	public static final String FAR_PLAYERS = "Far players";
+	public static final String FAR_ARMOR = "Far armor";
 	public static final String DELETE_MY_DATA = "Delete my data";
 
 	// saved with the calculator's typed numbers, not in a section of its own
@@ -135,6 +145,11 @@ public final class SettingsList {
 	private static Number level(NumberId id, String line) {
 		return new Number(id.displayName(), line, line, "", 0, id.levels(), s -> s.calculator().typedOr(id, start(id)),
 				(s, v) -> s.withCalculator(s.calculator().withSetting(id, v, start(id))), null, 1);
+	}
+
+	private static Number blocks(int min, ToDoubleFunction<Settings> get, BiFunction<PerformanceSettings, Integer, PerformanceSettings> set) {
+		return new Number("Distance", "How far away it starts.", "How far away it starts.", " blocks", min, PerformanceSettings.MAX, get,
+				(s, v) -> s.withPerformance(set.apply(s.performance(), (int) Math.round(v))), null, 4);
 	}
 
 	private static double start(NumberId id) {
@@ -463,6 +478,22 @@ public final class SettingsList {
 									(s, v) -> s.withLooks(s.looks().withHud(v)), NO_LOOK),
 							new Toggle("Scoreboard", "The look on the scoreboard sidebar.", "The look on the scoreboard sidebar.", s -> s.looks().isBoard(),
 									(s, v) -> s.withLooks(s.looks().withBoard(v)), NO_LOOK))))),
+			new Category(PERFORMANCE, "Performance", List.of(
+					new Section("Game", List.of(
+							new Action(VIDEO_SETTINGS, VIDEO_NAME, "Game settings that cost a lot of fps in the mines.",
+									"Game settings that cost a lot of fps in the mines.", "Open Video Settings"),
+							new Action(FRAME_TIME, FRAME_NAME, "What Surveyor adds to each frame.",
+									"What Surveyor adds to each frame.", ""))),
+					new Section("Left out in the mines", List.of(
+							new Toggle(FAR_DECORATION, "Base Camp decoration this far away isn't drawn.", "Base Camp decoration this far away isn't drawn.",
+									s -> s.performance().farDecoration(), (s, v) -> s.withPerformance(s.performance().withFarDecoration(v)), null, null,
+									blocks(PerformanceSettings.MIN, s -> s.performance().decorationFrom(), PerformanceSettings::withDecorationFrom)),
+							new Toggle(FAR_PLAYERS, "Other players this far away aren't drawn.", "Other players this far away aren't drawn.",
+									s -> s.performance().farPlayers(), (s, v) -> s.withPerformance(s.performance().withFarPlayers(v)), null, null,
+									blocks(PerformanceSettings.MIN, s -> s.performance().playersFrom(), PerformanceSettings::withPlayersFrom)),
+							new Toggle(FAR_ARMOR, "Other players this far away are drawn without armor.", "Other players this far away are drawn without armor.",
+									s -> s.performance().farArmor(), (s, v) -> s.withPerformance(s.performance().withFarArmor(v)), null, null,
+									blocks(PerformanceSettings.MIN_ARMOR, s -> s.performance().armorFrom(), PerformanceSettings::withArmorFrom)))))),
 			new Category(DEV, "Bug reports", List.of(
 					new Section("Report a bug", List.of(
 							new Action(MAKE_REPORT, "Make a report", "Copies what we need to find a bug.",
@@ -508,7 +539,7 @@ public final class SettingsList {
 
 	public enum Preview {
 		TOAST, BACKGROUND, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN,
-		SERVER, METER
+		SERVER, METER, VIDEO, FRAMES, PARTY
 	}
 
 	// the log settings stay: back at 7 days, the next start would delete logs the player kept
@@ -589,6 +620,10 @@ public final class SettingsList {
 					+ "left out.";
 			case "Log screens" -> "Never your own inventory.";
 			case "Debug overlay" -> "/sv debug log lists the last events.";
+			case FRAME_NAME -> "The average of your last 5 minutes of play. Time with a menu open is left out.";
+			case FAR_DECORATION -> "Only props without a name. NPCs, mobs, corpses and everything in a shaft stay.";
+			case FAR_PLAYERS -> "Never in a shaft. NPCs, anyone at a portal and your party stay.";
+			case FAR_ARMOR -> "Never in a shaft. Their name, body and held item stay.";
 			case "Christmas look" -> "Auto goes by your computer's date.";
 			default -> null;
 		};
@@ -613,6 +648,9 @@ public final class SettingsList {
 			case LEVEL_UP_ALERT -> Preview.LEVEL_UP;
 			case COUNTDOWN_ALERT -> Preview.COUNTDOWN;
 			case METER_ALERT -> Preview.METER;
+			case VIDEO_NAME -> Preview.VIDEO;
+			case FAR_PLAYERS -> Preview.PARTY;
+			case FRAME_NAME -> Preview.FRAMES;
 			case "Menu background", "HUD background", "Highlight" -> Preview.BACKGROUND;
 			case "Christmas look", "Style", "Colour", "Falling snow", "Snowman moves", "Opacity", "HUD boxes", "Scoreboard" -> Preview.LOOKS;
 			default -> null;

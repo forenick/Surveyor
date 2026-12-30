@@ -77,14 +77,15 @@ public final class RowsBuild {
 		return new Valued.Player(s.numbers(), context, s.gems(), game, data, rules(s.all(), s.shaft(), s.tunnel(), s.numbers()));
 	}
 
-	public static ProgressionList.Result build(Snapshot s) {
+	// the setup cost chart is most of the work, and only the Upgrades page draws it
+	public static ProgressionList.Result build(Snapshot s, boolean chart) {
 		Valued.Player player = player(s);
 		UpgradePrices prices = UpgradePrices.of(s.all(), s.book()::get, s.side());
 		Map<String, String> byId = new HashMap<>();
 		s.names().forEach((name, id) -> byId.putIfAbsent(id, name));
 		ProgressionList.Input in = new ProgressionList.Input(player, s.all(), s.shaft(), s.tunnels(), s.base(), prices, byId::get, s.tiers()::get,
 				s.owned(), s.goal(), s.running(), s.trees(), s.other(), shares(s.all(), s.tunnel(), s.uses()),
-				s.pets());
+				s.pets(), chart && !prices.isEmpty());
 		return ProgressionList.build(in);
 	}
 

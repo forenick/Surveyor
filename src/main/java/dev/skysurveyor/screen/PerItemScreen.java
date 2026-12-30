@@ -86,6 +86,7 @@ public final class PerItemScreen extends OwoScreen {
 	private Double before;
 	private Double allTime;
 	private MoneySettings seen;
+	private boolean picked;
 	private int seenChanges = -1;
 	private int seenEntries = -1;
 
@@ -173,10 +174,16 @@ public final class PerItemScreen extends OwoScreen {
 	@Override
 	protected void onTick() {
 		MoneySettings now = Surveyor.SETTINGS.get().money();
-		boolean picks = !now.equals(seen);
-		if (picks || Surveyor.MONEY.changes() != seenChanges || Surveyor.JOURNAL.entryCount() != seenEntries) {
+		if (!now.equals(seen)) {
+			// the row shows the pick at once, the coins follow when the journal is valued again
+			seen = now;
+			picked = true;
+			fill();
+		}
+		if (Surveyor.MONEY.changes() != seenChanges || Surveyor.JOURNAL.entryCount() != seenEntries) {
 			// new prices or a shaft aren't the player's picks, so the difference starts again from there
-			load(!picks);
+			load(!picked);
+			picked = false;
 			fill();
 		}
 	}
@@ -353,6 +360,7 @@ public final class PerItemScreen extends OwoScreen {
 
 	private void change(UnaryOperator<ItemRules> edit) {
 		Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withItemRules(edit.apply(s.money().rules()))));
+		picked = true;
 		load(false);
 		fill();
 	}

@@ -27,7 +27,7 @@ public final class ProgressionList {
 	public record Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
 			Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
 			Map<String, String> owned, Goal goal, Set<String> running, Gear.Trees trees, Map<String, String> other, Map<String, Double> shares,
-			Map<String, String> pets) {
+			Map<String, String> pets, boolean chart) {
 	}
 
 	public record PricePart(String id, String name, double count, Double coins) {
@@ -305,7 +305,7 @@ public final class ProgressionList {
 				List.copyOf(owned), chips(in.player(), list), List.copyOf(leftOut), !in.prices().isEmpty(), uses(in),
 				PowderList.build(in.player(), in.all(), in.trees()), in.trees().shaft() != null,
 				ahead.size() > PLAN_STEPS ? List.copyOf(ahead.subList(0, PLAN_STEPS)) : ahead, goalPrice(in),
-				worth, ahead, in.prices().isEmpty() ? List.of() : down(in, owned, each, count.partial(), start),
+				worth, ahead, !in.chart() ? List.of() : down(in, owned, each, count.partial(), start),
 				SetupCost.breakdown(owned, each, u -> piece(in.all(), u)));
 	}
 

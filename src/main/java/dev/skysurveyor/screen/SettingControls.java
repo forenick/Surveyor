@@ -64,6 +64,7 @@ final class SettingControls {
 	private NumberField field;
 	private Setting.Number typed;
 	private DiscreteSliderComponent slider;
+	private Setting.Number slides;
 	private boolean syncing;
 	private boolean slid;
 	private int slidAt;
@@ -89,6 +90,10 @@ final class SettingControls {
 		box.child(unused);
 		controls();
 		box.child(preview);
+		// its line in the list has a value where the button would be
+		if (setting instanceof Action action && PerformanceParts.value(action) != null && !action.button().isEmpty()) {
+			box.child(Parts.button(action.button(), () -> SettingLinks.run(action, host.screen())).margins(Insets.top(TOP)));
+		}
 		if (!texts.isEmpty()) titleText();
 		refresh();
 	}
@@ -146,7 +151,8 @@ final class SettingControls {
 	}
 
 	private void toggle(Toggle toggle) {
-		if (toggle.beside() != null) number(toggle.beside(), toggle.beside().name());
+		if (toggle.beside() != null && toggle.beside().slider()) slider(toggle.beside());
+		else if (toggle.beside() != null) number(toggle.beside(), toggle.beside().name());
 		if (toggle.pick() != null) {
 			pickButton = Parts.button("", () -> host.dropdown().toggle(toggle.pick(), pickButton, () -> ChoiceList.under(pickButton, toggle.pick(), host, font,
 					(item, option) -> ScreenParts.tip(item, List.of("§f" + option.label(), "§7" + option.tip())))));
@@ -192,6 +198,7 @@ final class SettingControls {
 	}
 
 	private void slider(Setting.Number number) {
+		slides = number;
 		slider = new DiscreteSliderComponent(Sizing.fixed(Math.min(width, PREVIEW)), number.min(), number.max()) {
 			// scrolling the page over it would change the setting
 			@Override
@@ -220,16 +227,15 @@ final class SettingControls {
 	private void saveSlider() {
 		if (!slid) return;
 		slid = false;
-		Setting.Number number = (Setting.Number) setting;
-		double value = slidTo(number);
-		if (!host.apply(s -> number.set().apply(s, value))) refresh();
+		double value = slidTo(slides);
+		if (!host.apply(s -> slides.set().apply(s, value))) refresh();
 	}
 
 	// the settings with what is being dragged and not saved yet
 	private Settings drawn() {
 		Settings settings = host.settings();
 		if (colour != null) settings = colour.with(settings);
-		return slid && setting instanceof Setting.Number number ? number.set().apply(settings, slidTo(number)) : settings;
+		return slid ? slides.set().apply(settings, slidTo(slides)) : settings;
 	}
 
 	private void paint(int rgb) {
@@ -302,7 +308,7 @@ final class SettingControls {
 		}
 		if (slider != null) {
 			slider.active(active);
-			if (!slid) sync(((Setting.Number) setting).get().applyAsDouble(settings));
+			if (!slid) sync(slides.get().applyAsDouble(settings));
 		}
 		if (setting instanceof Toggle toggle) {
 			boolean on = active && toggle.get().test(settings);

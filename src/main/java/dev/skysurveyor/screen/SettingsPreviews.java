@@ -99,6 +99,11 @@ final class SettingsPreviews {
 			case LOOKS -> looks(out, settings.looks(), font, width);
 			case READY -> alert(out, settings.mining().isReadyAlert(),
 					LiveAbility.readyText("Mining Speed Boost", settings.titles()), font, width);
+			case VIDEO -> out.addAll(PerformanceParts.video());
+			case FRAMES -> out.addAll(PerformanceParts.frames());
+			case PARTY -> {
+				if (settings.performance().farPlayers() && !Surveyor.FAR.isPartyKnown()) out.add(ScreenParts.wrapped("§6Starts once you type /p list, so your party stays."));
+			}
 			case SERVER -> status(out, Surveyor.COSMETICS::deleteStatus, font, width);
 			case PORTAL -> {
 				if (!settings.portal().isShow()) break;

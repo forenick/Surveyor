@@ -40,6 +40,8 @@ public final class ProgressionRows {
 	private final Supplier<Set<String>> running;
 	private Inputs built;
 	private boolean pending;
+	private boolean chart;
+	private boolean charted;
 	private State state = State.LOADING;
 	private ProgressionList.Result last = ProgressionList.Result.EMPTY;
 	private int version;
@@ -72,14 +74,25 @@ public final class ProgressionRows {
 		return version;
 	}
 
+	// on while the Upgrades page is open
+	public void chart(boolean on) {
+		chart = on;
+	}
+
+	public boolean charted() {
+		return charted;
+	}
+
+	// a guide that is being worked out again brings new numbers, building before that is for nothing
 	public void refresh() {
-		if (pending) return;
+		if (pending || guide.pending()) return;
 		MoneySettings.UpgradePrice side = settings.get().money().upgradePrices();
 		Goal goal = this.goal.get();
 		AbilityTimer.View ability = this.ability.get();
 		Inputs now = new Inputs(guide.version(), money.priceChanges(), gearChanges.getAsInt(), side, goal == null ? null : goal.id(),
 				goal == null ? -1 : goal.tier(), ability == null ? null : ability.ability(), Set.copyOf(running.get()));
-		if (now.equals(built)) return;
+		boolean withChart = chart;
+		if (now.equals(built) && (charted || !withChart || state != State.READY)) return;
 		Gear gear = this.gear.get();
 		YourNumbers numbers = guide.cachedNumbers();
 		if (gear == null || numbers == null) {
@@ -97,8 +110,8 @@ public final class ProgressionRows {
 				money.allItemIds(), money.tiers(), money.uses(), System.currentTimeMillis());
 		pending = true;
 		try {
-			CompletableFuture.supplyAsync(() -> Guard.get("progression rows", () -> RowsBuild.build(s), () -> null), worker)
-					.whenComplete((result, error) -> client.execute(() -> Guard.run("progression rows landed", () -> land(now, result))));
+			CompletableFuture.supplyAsync(() -> Guard.get("progression rows", () -> RowsBuild.build(s, withChart), () -> null), worker)
+					.whenComplete((result, error) -> client.execute(() -> Guard.run("progression rows landed", () -> land(now, result, withChart))));
 		} catch (RejectedExecutionException e) {
 			pending = false;
 		}
@@ -115,8 +128,9 @@ public final class ProgressionRows {
 		version++;
 	}
 
-	private void land(Inputs now, ProgressionList.Result result) {
+	private void land(Inputs now, ProgressionList.Result result, boolean withChart) {
 		pending = false;
+		charted = withChart;
 		built = now;
 		state = result == null ? State.FAILED : State.READY;
 		if (result != null) last = result;

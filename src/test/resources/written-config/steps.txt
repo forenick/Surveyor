@@ -267,6 +267,24 @@ Looks / HUD boxes flipped
   looks.hud: false
 Looks / Scoreboard flipped
   looks.board: false
+Performance / Far decoration flipped
+  performance.farDecoration: true
+Performance / Far decoration / Distance highest
+  performance.decorationFrom: 64
+Performance / Far decoration / Distance lowest
+  performance.decorationFrom: 16
+Performance / Far players flipped
+  performance.farPlayers: true
+Performance / Far players / Distance highest
+  performance.playersFrom: 64
+Performance / Far players / Distance lowest
+  performance.playersFrom: 16
+Performance / Far armor flipped
+  performance.farArmor: true
+Performance / Far armor / Distance highest
+  performance.armorFrom: 64
+Performance / Far armor / Distance lowest
+  performance.armorFrom: 8
 Bug reports / Auto-log = Off
   dev.autoRecord: "off"
 Bug reports / Auto-log = Mining areas

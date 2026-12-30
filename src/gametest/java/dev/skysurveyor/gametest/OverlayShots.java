@@ -21,7 +21,7 @@ final class OverlayShots {
 			context.runOnClient(mc -> {
 				mc.gui.toastManager().clear();
 				JournalEntry last = Surveyor.JOURNAL.entries().getLast();
-				ToastText text = ToastText.of(last, null, Surveyor.MONEY.value(last), false);
+				ToastText text = ToastText.of(last, null, Surveyor.MONEY.valuer().value(last), false);
 				mc.gui.toastManager().addToast(new ShaftToast(mc.font, text, style, 20));
 			});
 			context.waitTicks(25);

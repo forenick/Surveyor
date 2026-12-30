@@ -54,6 +54,7 @@ import dev.skysurveyor.money.LiveMeterMenu;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.LiveTradeMenu;
 import dev.skysurveyor.money.MeterView;
+import dev.skysurveyor.performance.LiveFar;
 import dev.skysurveyor.portal.LivePortal;
 import dev.skysurveyor.progression.LiveGoalAlert;
 import dev.skysurveyor.progression.LiveHotmPlans;
@@ -74,6 +75,7 @@ import dev.skysurveyor.sound.LiveSounds;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.FrameTimes;
 import dev.skysurveyor.util.IoThread;
+import dev.skysurveyor.util.Threads;
 import dev.skysurveyor.wear.LiveWear;
 
 public class Surveyor implements ClientModInitializer {
@@ -84,7 +86,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final IoThread IO = new IoThread("Surveyor IO");
 	public static final LiveTracker TRACKER = new LiveTracker();
 	public static final LiveSettings SETTINGS = new LiveSettings();
-	public static final LiveMoney MONEY = new LiveMoney(SETTINGS, IO);
+	public static final LiveMoney MONEY = new LiveMoney(SETTINGS, IO, Threads.single("Surveyor coins"), task -> Minecraft.getInstance().execute(task));
 	public static final LiveReviews REVIEWS = new LiveReviews(task -> Minecraft.getInstance().execute(task), MONEY, SETTINGS);
 	static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, TRACKER::elsewherePlace, MONEY,
 			SETTINGS, REVIEWS);
@@ -105,6 +107,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveSkills SKILLS = new LiveSkills(SETTINGS, ALERT_TITLE);
 	public static final LiveEntryCooldown ENTRY_COOLDOWN = new LiveEntryCooldown(() -> SETTINGS.get().mining(), ALERT_TITLE, RECORDER);
 	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal(), ENTRY_COOLDOWN::left);
+	public static final LiveFar FAR = new LiveFar(() -> SETTINGS.get().performance(), TRACKER, PORTAL);
 	public static final LiveProgression PROGRESSION = new LiveProgression(Surveyor::gearPlace, EFFECTS::onSkyblock, RECORDER::onGearSeen);
 	public static final ProgressionRows PROGRESSION_ROWS = new ProgressionRows(task -> Minecraft.getInstance().execute(task), SETTINGS, GUIDE, MONEY,
 			PROGRESSION::gear, PROGRESSION::changes, PROGRESSION::goal, ABILITY::view, EFFECTS::runningWithCakes);

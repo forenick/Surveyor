@@ -18,7 +18,7 @@ public final class PortalStands {
 	// portals really last a bit over 30 s, so the timer can be early but never late
 	public static final long LIFE_MILLIS = 30_000;
 
-	public record Stand(int id, String legacyName, double x, double y, double z) {
+	public record Stand(int id, String name, double x, double y, double z) {
 	}
 
 	public record Portal(String owner, int x, int y, int z, long since, String key) {
@@ -42,15 +42,15 @@ public final class PortalStands {
 		this.patterns = patterns;
 	}
 
-	public String owner(String legacyName) {
-		Matcher matcher = patterns.match("portal.stand", TextPatterns.clean(legacyName));
+	public String owner(String name) {
+		Matcher matcher = patterns.match("portal.stand", TextPatterns.clean(name));
 		return matcher == null ? null : matcher.group("owner");
 	}
 
 	public void onScan(long now, List<Stand> stands) {
 		List<Portal> found = new ArrayList<>();
 		for (Stand stand : stands) {
-			String owner = owner(stand.legacyName());
+			String owner = owner(stand.name());
 			if (owner == null) continue;
 			int x = (int) Math.floor(stand.x());
 			int y = (int) Math.floor(stand.y());

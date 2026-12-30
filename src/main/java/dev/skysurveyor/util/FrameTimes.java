@@ -4,8 +4,10 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Supplier;
 
 // how long the last minutes of play took per frame, and how much of that was Surveyor. client thread only
@@ -17,7 +19,7 @@ public final class FrameTimes {
 		PLAYERS("names and cosmetics"),
 		TICKS("ticks");
 
-		private final String label;
+		public final String label;
 
 		Part(String label) {
 			this.label = label;
@@ -27,6 +29,10 @@ public final class FrameTimes {
 	static final int SECONDS = 300;
 	static final long SLOW = 50_000_000;
 	private static final long SECOND = 1_000_000_000;
+
+	// milliseconds a frame, own is Surveyor's part of it
+	public record Average(double frame, double own, Map<Part, Double> parts) {
+	}
 
 	private static final class Bucket {
 		final long[] own = new long[Part.values().length];
@@ -86,7 +92,21 @@ public final class FrameTimes {
 		b.slowestOwn = Math.max(b.slowestOwn, mine);
 	}
 
-	public List<String> lines() {
+	// null until something is measured
+	public Average average() {
+		Bucket all = sum();
+		if (all.frames == 0) return null;
+		Map<Part, Double> parts = new EnumMap<>(Part.class);
+		double mine = 0;
+		for (Part part : Part.values()) {
+			double millis = all.own[part.ordinal()] / 1e6 / all.frames;
+			parts.put(part, millis);
+			mine += millis;
+		}
+		return new Average(all.nanos / 1e6 / all.frames, mine, parts);
+	}
+
+	private Bucket sum() {
 		Bucket all = new Bucket();
 		for (Bucket b : seconds) {
 			all.frames += b.frames;
@@ -96,6 +116,11 @@ public final class FrameTimes {
 			all.slowestOwn = Math.max(all.slowestOwn, b.slowestOwn);
 			for (int i = 0; i < all.own.length; i++) all.own[i] += b.own[i];
 		}
+		return all;
+	}
+
+	public List<String> lines() {
+		Bucket all = sum();
 		if (all.frames == 0) return List.of("nothing measured yet");
 		long mine = 0;
 		List<String> parts = new ArrayList<>();

@@ -67,7 +67,7 @@ public final class ProgressionDump {
 	}
 
 	static ProgressionList.Result result(Path dir, Live live) throws IOException {
-		return RowsBuild.build(read(dir, Map.of(), live).snapshot());
+		return RowsBuild.build(read(dir, Map.of(), live).snapshot(), true);
 	}
 
 	public static RowsBuild.Snapshot snapshot(Path dir) throws IOException {
@@ -119,7 +119,7 @@ public final class ProgressionDump {
 		out.append("tunnel  ").append(tunnel).append('\n');
 		dev.skysurveyor.progression.Rules.State steps = RowsBuild.rules(s.all(), s.shaft(), tunnel, run.numbers());
 		out.append("rules  totals ").append(steps.totals()).append(" levels ").append(steps.levels()).append(" guessed ").append(steps.guessed()).append("\n\n");
-		ProgressionList.Result built = RowsBuild.build(s);
+		ProgressionList.Result built = RowsBuild.build(s, true);
 		out.insert(out.length() - 1, "used  " + new java.util.TreeMap<>(RowsBuild.shares(s.all(), tunnel, b.uses())) + "\n");
 		return out + text(built);
 	}

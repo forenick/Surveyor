@@ -13,6 +13,7 @@ import io.wispforest.owo.ui.core.ParentUIComponent;
 import io.wispforest.owo.ui.core.UIComponent;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.hud.AlertText;
@@ -22,6 +23,7 @@ import dev.skysurveyor.screen.PortalScreen;
 import dev.skysurveyor.screen.ReportScreen;
 import dev.skysurveyor.screen.SurveyorScreen;
 import dev.skysurveyor.screen.Switch;
+import dev.skysurveyor.settings.PerformanceSettings;
 import dev.skysurveyor.settings.Settings;
 import dev.skysurveyor.settings.SettingsList;
 import dev.skysurveyor.sound.AlertSound;
@@ -50,6 +52,7 @@ final class SettingsPageShots {
 		colours(context, end);
 		dependent(context, end, narrow);
 		slider(context, end);
+		performance(context, end);
 		searching(context, end, narrow);
 		reset(context, end);
 		titles(context, end);
@@ -267,6 +270,26 @@ final class SettingsPageShots {
 		click(context, r -> last(r, "On"), "On");
 		context.waitTicks(3);
 		shot(context, NAME + "christmas" + end);
+	}
+
+	private static void performance(ClientGameTestContext context, String end) {
+		context.runOnClient(mc -> mc.options.improvedTransparency().set(true));
+		open(context, "Video settings");
+		must(context, label("1 costs fps"), "Improved Transparency isn't on the page");
+		shot(context, NAME + "video" + end);
+		there(context, "Open Video Settings", VideoSettingsScreen.class);
+		context.runOnClient(mc -> mc.options.improvedTransparency().set(false));
+		open(context, "Surveyor's frame time");
+		shot(context, NAME + "frame-time" + end);
+		open(context, SettingsList.FAR_ARMOR);
+		dragSlider(context, 0.99, null);
+		check(context, s -> s.performance().armorFrom() == 64 && !s.performance().farArmor(), "The distance wasn't saved, or turned the setting on");
+		shot(context, NAME + "far-armor" + end);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPerformance(s.performance().withFarPlayers(true))));
+		open(context, SettingsList.FAR_PLAYERS);
+		must(context, label("Starts once you type /p list, so your party stays."), "Nothing says why Far players waits");
+		shot(context, NAME + "far-players" + end);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPerformance(PerformanceSettings.DEFAULTS)));
 	}
 
 	private static void searching(ClientGameTestContext context, String end, boolean narrow) {
