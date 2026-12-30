@@ -54,7 +54,7 @@ Coins / Goal reached alert flipped
 Coins / Rare corpse drops in Coins / h = At their avg
 Coins / Rare corpse drops in Coins / h = As dropped
   money.rareDrops: "as_dropped"
-Coins / Count the RNG meter flipped
+Coins / RNG meter in Coins / h flipped
   money.rngMeter: false
 Coins / Vanguard sales flipped
   money.vanguardSales: true

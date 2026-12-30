@@ -238,11 +238,12 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 	record Flag(String label, String tip, Predicate<Settings> get, BiFunction<Settings, Boolean, Settings> set) {
 	}
 
-	// any mix of the flags, none = what it says with all of them off
-	record Flags(String name, String description, String none, List<Flag> flags, Unused unusedWhen) implements Setting {
+	// always = what counts besides any mix of the flags
+	record Flags(String name, String description, String always, List<Flag> flags, Unused unusedWhen) implements Setting {
 		public String picked(Settings settings) {
-			List<String> on = flags.stream().filter(f -> f.get().test(settings)).map(Flag::label).toList();
-			return on.isEmpty() ? none : String.join(", ", on);
+			List<String> on = new ArrayList<>(List.of(always));
+			flags.stream().filter(f -> f.get().test(settings)).map(Flag::label).forEach(on::add);
+			return String.join(", ", on);
 		}
 
 		public boolean isDefault(Settings settings) {
@@ -261,7 +262,7 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 
 		public List<String> searchText() {
 			List<String> text = new ArrayList<>(List.of(name, description));
-			flags.forEach(f -> text.add(f.label()));
+			for (Flag flag : flags) text.addAll(List.of(flag.label(), flag.tip()));
 			return text;
 		}
 	}

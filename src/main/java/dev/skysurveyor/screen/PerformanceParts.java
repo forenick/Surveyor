@@ -12,7 +12,9 @@ import net.minecraft.client.PrioritizeChunkUpdates;
 import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.settings.Setting;
 import dev.skysurveyor.settings.Setting.Action;
+import dev.skysurveyor.settings.Settings;
 import dev.skysurveyor.settings.SettingsList;
 import dev.skysurveyor.util.FrameTimes;
 
@@ -27,6 +29,11 @@ final class PerformanceParts {
 	}
 
 	// null for a setting without one
+	static String value(Setting setting, Settings settings) {
+		if (setting instanceof Action action) return value(action);
+		return setting.name().equals(SettingsList.FAR_PLAYERS) && settings.performance().farPlayers() && !Surveyor.FAR.isPartyKnown() ? "§6Needs /p list" : null;
+	}
+
 	static String value(Action action) {
 		return switch (action.id()) {
 			case SettingsList.VIDEO_SETTINGS -> {

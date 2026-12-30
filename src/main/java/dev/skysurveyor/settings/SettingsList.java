@@ -117,7 +117,7 @@ public final class SettingsList {
 	public static final String BLOCK_EARLY_ENTRY = "Block early entry";
 	public static final String LEVEL_UP_ALERT = "Mining level up";
 	public static final String METER_ALERT = "RNG meter alert";
-	public static final String COUNT_METER = "Count the RNG meter";
+	public static final String COUNT_METER = "RNG meter in Coins / h";
 	public static final String COLEWEIGHT_LIST = "Coleweight leaderboard";
 	public static final String ENTRY_TITLE = "Entry title";
 	public static final String ENTRY_TITLE_PANEL = "entryTitle";
@@ -623,7 +623,7 @@ public final class SettingsList {
 			case "Keep game logs" -> "Checked when the game starts. Game logs you started yourself always stay.";
 			case "Developer log" -> "Adds all game messages, your position, name tags near you, your held item and menus you open. Player chat is "
 					+ "left out.";
-			case "Log screens" -> "Never your own inventory.";
+			case "Log screens" -> "Also what's in your inventory while a menu is open: names and counts.";
 			case "Debug overlay" -> "/sv debug log lists the last events.";
 			case FRAME_NAME -> "The average of your last 5 minutes of play. Time with a menu open is left out.";
 			case FAR_DECORATION -> "Only props without a name. NPCs, mobs, corpses and everything in a shaft stay.";

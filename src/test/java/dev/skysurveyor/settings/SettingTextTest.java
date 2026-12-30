@@ -30,8 +30,8 @@ class SettingTextTest {
 	@Test
 	void sellToShowsEveryWayThatIsOn() {
 		MoneySettings money = Settings.DEFAULTS.money();
-		assertEquals("NPC", value("Sell to"));
-		assertEquals("NPC, Sell offer", SettingText.value(named("Sell to"), Settings.DEFAULTS.withMoney(money.withSellTo(true, true))));
+		assertEquals("Insta-sell, NPC", value("Sell to"));
+		assertEquals("Insta-sell, NPC, Sell offer", SettingText.value(named("Sell to"), Settings.DEFAULTS.withMoney(money.withSellTo(true, true))));
 		assertEquals("Insta-sell", SettingText.value(named("Sell to"), Settings.DEFAULTS.withMoney(money.withSellTo(false, false))));
 	}
 

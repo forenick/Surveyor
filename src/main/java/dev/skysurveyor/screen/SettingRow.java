@@ -90,7 +90,7 @@ final class SettingRow extends PickRow {
 		if (control instanceof ButtonComponent button) button.active(used);
 		boolean changed = !setting.isDefault(settings);
 		Integer colour = colour(settings);
-		String live = setting instanceof Action action ? PerformanceParts.value(action) : null;
+		String live = PerformanceParts.value(setting, settings);
 		String value = live != null ? live : SettingText.value(setting, settings);
 		String now = used + " " + changed + " " + colour + " " + value;
 		if (now.equals(shown)) return;
