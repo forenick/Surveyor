@@ -749,7 +749,7 @@ public final class MathSheet {
 		yourLine(lines, NumberId.SPAWN, scope.averageSpawn() == AverageSpawn.MIDDLE
 				? "middle per session with " + Learner.MIN_SESSION_SPAWNS + " spawns, then middle of the sessions"
 				: "average, same spawns as Coins per spawn", range);
-		mixLine(lines, NumberId.NOT_MINING, "entry to next entry after a skip, minus the spawn, average, a longer one counts as " + Breaks.BREAK_MILLIS / 60_000 + " minutes", range, "the starting value");
+		mixLine(lines, NumberId.NOT_MINING, "entry to next entry after a skip, minus the spawn, average, each at most " + Breaks.BREAK_MILLIS / 60_000 + " minutes", range, "the starting value");
 		mixLine(lines, NumberId.BACK_MINED, "exit of a mined shaft to next entry, minus the spawn, middle", range, "the starting value");
 		lines.add(new Say(List.of(Part.of("§7Both leave out pauses, gaps with a saved break and gaps over " + Learner.MAX_CYCLE_MILLIS / 60_000
 				+ " minutes. A skip is under " + Learner.SKIPPED_MILLIS / 60_000 + " minutes inside."))));

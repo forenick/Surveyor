@@ -72,6 +72,10 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 			return rare == null ? loot : loot + rare.shift();
 		}
 
+		public double rolledLoot() {
+			return rare == null ? loot : loot + rare.rolledShift();
+		}
+
 		public double net() {
 			return loot + key;
 		}

@@ -145,7 +145,7 @@ final class CalculatorTips {
 			return lines;
 		}
 		lines.add("§7Fine at §6" + Coins.format(row.perFine()) + " §7(" + CoinBreakdown.sellName(Surveyor.MONEY.settings()) + ")");
-		lines.add("§7Inside §f" + Coins.format(row.insidePerHour()) + " / h §7with no Lapis looted");
+		lines.add("§7Inside §f" + Coins.format(row.insidePerHour()) + " / h §7with no corpse looted");
 		lines.add("§8Gems and other drops, setup time counted");
 		return lines;
 	}

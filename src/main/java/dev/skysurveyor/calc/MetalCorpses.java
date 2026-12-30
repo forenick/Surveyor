@@ -28,7 +28,7 @@ public record MetalCorpses(Double worth, int least) {
 
 	public int count(List<Corpse> corpses) {
 		long count = corpses.stream().map(corpse -> CorpseType.of(corpse.type()))
-				.filter(type -> type == CorpseType.LAPIS || opened() && CorpseType.KEY_LOOT.contains(type)).count();
+				.filter(type -> type == CorpseType.LAPIS || opened() && type != null && CorpseType.KEY_LOOT.contains(type)).count();
 		return (int) Math.min(ShaftModel.MAX_CORPSES, count);
 	}
 }

@@ -138,7 +138,8 @@ final class GuideSide {
 				"§f" + NumberId.FREEZE.format(shaft.seconds()) + (shaft.seconds() < worth.freeze() - 1 ? " §7inside on average, a route ends before you freeze"
 						: " §7inside until you freeze"))));
 		body.child(row("Other drops", "§6+" + Coins.format(shaft.other()), List.of("§fOther drops", "§f" + NumberId.OTHER.format(yours.get(NumberId.OTHER)) + " §7a minute for §f" + NumberId.FREEZE.format(shaft.seconds()))));
-		body.child(row("Leaving instead", "§c-" + Coins.format(shaft.away() * worth.leaving()), List.of("§fLeaving instead",
+		double leaving = -shaft.away() * worth.leaving();
+		body.child(row("Leaving instead", (leaving > 0 ? "§a" : "§c") + Coins.signed(leaving), List.of("§fLeaving instead",
 				"§f" + NumberId.FREEZE.format(shaft.away()) + " §7with the way back, at §f" + Coins.format(worth.perHour(worth.leaving())) + " / h",
 				"§8That is your Best loop: green and yellow ones mined")));
 	}

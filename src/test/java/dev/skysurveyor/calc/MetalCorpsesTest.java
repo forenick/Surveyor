@@ -112,6 +112,7 @@ class MetalCorpsesTest {
 		Guide guide = run(CHEAP, true);
 		assertEquals(2, guide.metal().least());
 		for (int k = 0; k < 2; k++) assertEquals(0, guide.chance()[k]);
+		assertTrue(guide.walk().stream().allMatch(step -> step.lapis() >= 2 && step.chance() > 0));
 		assertEquals("Always", GuideText.from(guide.metal(), 2));
 		assertEquals("3 corpses", GuideText.from(guide.metal(), 3));
 	}
@@ -121,6 +122,7 @@ class MetalCorpsesTest {
 		Guide guide = run(DEAR, true);
 		assertEquals(gain(guide, corpses(1, "Umber")), gain(guide, List.of(new Corpse("Lapis", true), new Corpse("Umber", true))));
 		assertEquals(gain(guide, corpses(2)), gain(guide, corpses(2, "Vanguard")));
+		assertEquals(gain(guide, corpses(2)), gain(guide, corpses(2, "Glacite")));
 	}
 
 	@Test

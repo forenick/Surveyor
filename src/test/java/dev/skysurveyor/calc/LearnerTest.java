@@ -19,6 +19,7 @@ import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.mining.Efficiency;
 import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.money.ShaftValue;
@@ -912,13 +913,15 @@ class LearnerTest {
 		List<JournalEntry> entries = skipsWithRest(session, 30_000, 90_000, 30_000);
 		long gap = entries.get(1).endedAt();
 		assertEquals(50, timePerSkip(session, entries, List.of()), 1e-9);
-		List<BreakEntry> pauses = List.of(new BreakEntry(BreakEntry.VERSION, session, gap, gap + 40_000, "spawn"),
-				new BreakEntry(BreakEntry.VERSION, session, gap + 20_000, gap + 60_000, "manual"));
+		List<BreakEntry> pauses = List.of(new BreakEntry(BreakEntry.VERSION, session, gap, gap + 40_000, Pauses.SPAWN),
+				new BreakEntry(BreakEntry.VERSION, session, gap + 20_000, gap + 60_000, Pauses.SPAWN));
 		assertEquals(30, timePerSkip(session, entries, pauses), 1e-9);
 		// a pause of 8 minutes isn't a gap that is too long either
 		List<JournalEntry> parked = skipsWithRest(session, 30_000, 510_000, 30_000);
-		pauses = List.of(new BreakEntry(BreakEntry.VERSION, session, gap, gap + 480_000, "manual"));
+		pauses = List.of(new BreakEntry(BreakEntry.VERSION, session, gap, gap + 480_000, Pauses.SPAWN));
 		assertEquals(30, timePerSkip(session, parked, pauses), 1e-9);
+		pauses = List.of(new BreakEntry(BreakEntry.VERSION, session, gap, gap + 5_000, Pauses.MANUAL));
+		assertEquals(30, timePerSkip(session, entries, pauses), 1e-9);
 	}
 
 	@Test
@@ -933,7 +936,7 @@ class LearnerTest {
 		List<JournalEntry> entries = new ArrayList<>();
 		for (int i = 0; i <= 3; i++) entries.add(EntryBuilder.from(mined(session + i * 960_000L, 0, 0.15)).sessionId(session).searchMillis(100_000L).build());
 		List<BreakEntry> pauses = new ArrayList<>();
-		for (int i = 0; i < 2; i++) pauses.add(new BreakEntry(BreakEntry.VERSION, session, entries.get(i).endedAt(), entries.get(i).endedAt() + 60_000, "spawn"));
+		for (int i = 0; i < 2; i++) pauses.add(new BreakEntry(BreakEntry.VERSION, session, entries.get(i).endedAt(), entries.get(i).endedAt() + 60_000, Pauses.SPAWN));
 		assertEquals(40, learn(List.of(session(session, entries).breaks(pauses).build()), Map.of()).num(NumberId.BACK_MINED).tracked(), 1e-9);
 	}
 

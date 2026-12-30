@@ -115,7 +115,7 @@ public final class ShaftModel {
 			double type = typeChance(n, gem.code(), data);
 			for (Variant variant : list) {
 				double[] fine = fine(n, variant.pace(), variant.time().mining(), perTier, perCorpse);
-				for (int k = 0; k <= MAX_CORPSES; k++) {
+				for (int k = metal.least(); k <= MAX_CORPSES; k++) {
 					double coins = fine[k] * perFine + otherPerSecond * variant.time().inside();
 					options.add(new Option(gem.code(), variant.layout(), k, coins / variant.time().away(), type * variant.weight() * chance[k],
 							variant.time().away()));
