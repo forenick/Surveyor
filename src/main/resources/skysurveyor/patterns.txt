@@ -237,6 +237,7 @@ sell.offer_price            ^At what price are you selling\?$
 sell.offer_best             ^Best Offer -0\.1$
 sell.offer_confirm          ^Confirm Sell Offer$
 sell.offer_submit           ^Sell Offer$
+sell.offer_each             ^(?:Unit price|Price per unit): (?<coins>[\d,]+(?:\.\d+)?) coins$
 sell.offer_item             ^(?:To|Selling: [\d,]+x) (?<item>.+)$
 sell.orders_seen            ^(?:Orders: [\d,]+|You don't have any ongoing orders\.)$
 sell.orders_claim           ^You have [\d,]+(?:\.\d+)? coins to claim!$
@@ -277,6 +278,8 @@ party.member                ^The party was transferred to (?:\[[^\]]+\] )?(?<nam
 # party chat, removed, kicked and partying with unconfirmed
 party.member                ^Party > (?:\[[^\]]+\] )?(?<name>\w{1,16})(?: [^:]+)?: 
 party.left                  ^(?:\[[^\]]+\] )?(?<name>\w{1,16}) has (?:left|been removed from) the party\.$
+party.list_start            ^Party Members \(\d+\)$
+party.list_end              ^-{20,}$
 party.list                  ^Party (?:Leader|Moderators|Members): (?<names>.+)$
 party.list                  ^You'll be partying with: (?<names>.+)$
 party.over                  ^You left the party\.$

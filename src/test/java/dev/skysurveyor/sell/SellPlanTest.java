@@ -468,6 +468,27 @@ class SellPlanTest {
 	}
 
 	@Test
+	void lowerTiersStopWhereTheLastBuyerDoes() {
+		Map<String, OrderBook> books = Map.of("FLAWED_ONYX_GEM", new OrderBook(List.of(new OrderBook.Order(100_000, 400)), null, true),
+				"FINE_ONYX_GEM", new OrderBook(List.of(new OrderBook.Order(1_000, 20_000)), null, true),
+				"FLAWLESS_ONYX_GEM", new OrderBook(List.of(new OrderBook.Order(1, 4_000_000)), null, true));
+		Market one = new Market(books::get, id -> null, id -> null, id -> null);
+		Row onyx = holding(Map.of("Flawed Onyx Gemstone", 12_800L), Map.of(), null, one, NO_NPC).rows().getFirst();
+		assertEquals(6_560_000, onyx.best().coins(), 0.01);
+		assertEquals(List.of(new Craft("Fine Onyx Gemstone", 80), new Craft("Flawless Onyx Gemstone", 1)), onyx.best().crafts());
+	}
+
+	@Test
+	void anOfferPaysUntilAnotherWayPaysMore() {
+		Plan p = run(OFFERS);
+		Row jade = row(p, "Jade");
+		assertEquals(Way.OFFER, jade.best().way());
+		assertTrue(jade.offerPays(book.orders("FLAWLESS_JADE_GEM").offer() - SellPlan.OFFER_UNDERCUT, tax()));
+		assertFalse(jade.offerPays(1_900_000, tax()));
+		assertTrue(row(p, "Onyx").offerPays(1, tax()));
+	}
+
+	@Test
 	void craftsUpToTheOrderThatStillPays() {
 		Market falling = onyx(30_000, List.of(new OrderBook.Order(1, 3_500_000), new OrderBook.Order(1, 1_000_000)), null);
 		Row onyx = holding(Map.of("Fine Onyx Gemstone", 160L), Map.of(), null, falling, NO_NPC).rows().getFirst();

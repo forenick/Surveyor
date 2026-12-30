@@ -146,13 +146,15 @@ public final class SackBook {
 	}
 
 	// returns what nothing before the message explained
+	// 0 when a screen may have it already, or the inventory would not take it off either
 	private long change(ItemCount item, long delta, long since) {
 		String key = SackText.item(item.item());
 		Count known = sacks.get(key);
 		long left = unexplained(key, delta);
 		// a screen read inside the message's window already has this change, it would count twice
 		if (known == null) unseen.merge(key, left, Long::sum);
-		if (known == null || known.at() >= since || left == 0) return left;
+		if (known == null || left == 0) return left;
+		if (known.at() >= since) return 0;
 		sacks.put(key, known.plus(left));
 		changes++;
 		return left;

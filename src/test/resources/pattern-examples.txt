@@ -216,6 +216,8 @@ sell.offer_price|At what price are you selling?
 sell.offer_best|Best Offer -0.1
 sell.offer_confirm|Confirm Sell Offer
 sell.offer_submit|Sell Offer
+sell.offer_each|Unit price: 2,899,997.1 coins
+sell.offer_each|Price per unit: 2,899,997.1 coins
 sell.offer_item|To Flawless Jade Gemstone
 sell.offer_item|Selling: 7x Flawless Jade Gemstone
 sell.orders_seen|Orders: 1
@@ -248,6 +250,8 @@ party.member|You have joined [MVP+] Steve_1's party!
 party.member|The party was transferred to [MVP+] Steve_1 by [VIP] Steve_2
 party.member|Party > [MVP+] Steve_1: hi
 party.left|[VIP] Steve_1 has left the party.
+party.list_start|Party Members (23)
+party.list_end|-----------------------------------------------------
 party.list|Party Members: [MVP+] Steve_1 ● Steve_2 ● 
 party.list|You'll be partying with: [MVP+] Steve_1, Steve_2
 party.over|You left the party.

@@ -75,8 +75,8 @@ public final class SellPanel {
 	private record Shown(Screen screen, PanelLayout layout, SellGo.Go go, List<SellGo.Go> links) {
 	}
 
-	// item = the one the menu is about: a recipe, a product page or a sell offer
-	private record Place(SellGo.Where where, String item) {
+	// item = the one the menu is about: a recipe, a product page or a sell offer, each = the coins that offer asks
+	private record Place(SellGo.Where where, String item, Double each) {
 		boolean shop() {
 			return where == SellGo.Where.SHOP;
 		}
@@ -186,7 +186,7 @@ public final class SellPanel {
 		else if (TEXT.shop(slots)) where = SellGo.Where.SHOP;
 		else if (TEXT.gemSack(title)) where = SellGo.Where.GEM_SACK;
 		else if (slots.stream().anyMatch(slot -> TEXT.sackItem(slot.name()))) where = SellGo.Where.SACKS;
-		place = where == null ? null : new Place(where, item);
+		place = where == null ? null : new Place(where, item, where == SellGo.Where.OFFER_PRICE || where == SellGo.Where.OFFER_CONFIRM ? TEXT.offerEach(slots) : null);
 		return place;
 	}
 
@@ -312,9 +312,13 @@ public final class SellPanel {
 		return view.priced() ? SellGo.go(view.plan(), view.next(), at.where(), at.item()) : null;
 	}
 
+	private static boolean offerPays(Place at, View view) {
+		return at.each() == null || view.plan().rows().stream().filter(row -> at.item() != null && at.item().equals(row.best().item())).allMatch(row -> row.offerPays(at.each(), view.tax()));
+	}
+
 	// a green edge on the menu button the next step needs
 	private static SellPaint.Look marked(AbstractContainerScreen<?> screen, GuiGraphicsExtractor graphics, Place at, View view) {
-		SellGo.Mark mark = view.priced() ? SellGo.mark(view.next(), at.where(), at.item()) : null;
+		SellGo.Mark mark = view.priced() && offerPays(at, view) ? SellGo.mark(view.next(), at.where(), at.item()) : null;
 		if (mark == null) return new SellPaint.Look(null, false, view.next(), null, go(view, at));
 		boolean item = mark == SellGo.Mark.ITEM;
 		List<Slot> buttons = find(screen, item ? view.next().item() : mark, item,

@@ -510,6 +510,15 @@ class SackBookTest {
 	}
 
 	@Test
+	void takenOutCountsOnceRightAfterAScreen() {
+		SackBook book = sameInBoth();
+		book.inventory(Map.of(), 2_000);
+		book.sacksMessage(5, List.of(), List.of(new ItemCount(BLOCK, 20)), 4_000);
+		book.inventory(Map.of(BLOCK, 20L), Set.of(BLOCK), 4_700);
+		assertEquals(45, book.held(BLOCK));
+	}
+
+	@Test
 	void anotherItemComingInDoesNotComeOutOfTheOpenSack() {
 		SackBook book = sameInBoth();
 		book.inventory(Map.of(), 2_000);

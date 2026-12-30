@@ -131,6 +131,13 @@ public final class SellPlan {
 			return flawless() || best.way() == Way.NPC || best.way() == Way.OFFER;
 		}
 
+		// each = what the open sell offer asks, the plan's own price can be minutes old
+		public boolean offerPays(double each, double tax) {
+			if (best.way() != Way.OFFER) return true;
+			double coins = best.count() * each * tax + best.rest();
+			return options.stream().allMatch(option -> option.way() == Way.OFFER || option.coins() <= coins);
+		}
+
 		public long toCraft() {
 			return flawless() ? Math.max(0, best.count() - held.getOrDefault(best.item(), 0L)) : 0;
 		}
@@ -276,7 +283,7 @@ public final class SellPlan {
 	private void options(List<Option> options, Material gem, long[] counts, int tier, boolean crafted, Prices prices, Ways ways) {
 		Market market = prices.market();
 		double tax = prices.tax();
-		Target target = target(gem, counts, tier, Long.MAX_VALUE);
+		Target target = target(gem, counts, tier, Long.MAX_VALUE, false);
 		if (target.count() == 0) return;
 		Double rest = rest(gem, target.left(), prices, ways.bazaar());
 		if (rest == null) return;
@@ -303,13 +310,15 @@ public final class SellPlan {
 		Option best = null;
 		int top = gem.group().top();
 		for (long most : book.steps()) {
-			Target target = target(gem, counts, tier, most);
-			if (target.crafts().isEmpty()) continue;
-			Double coins = tierBaseline(gem, tier, target.count(), prices, true);
-			Double left = rest(gem, target.left(), prices, ways.bazaar());
-			if (coins == null || left == null) continue;
-			Option option = option(Way.INSTA, tier, gem.item(tier), target, coins + left, left);
-			if (best == null || worth(option, top, counts, ways.second()) > worth(best, top, counts, ways.second())) best = option;
+			for (boolean lean : new boolean[] { false, true }) {
+				Target target = target(gem, counts, tier, most, lean);
+				if (target.crafts().isEmpty()) continue;
+				Double coins = tierBaseline(gem, tier, target.count(), prices, true);
+				Double left = rest(gem, target.left(), prices, ways.bazaar());
+				if (coins == null || left == null) continue;
+				Option option = option(Way.INSTA, tier, gem.item(tier), target, coins + left, left);
+				if (best == null || worth(option, top, counts, ways.second()) > worth(best, top, counts, ways.second())) best = option;
+			}
 		}
 		return best;
 	}
@@ -359,21 +368,25 @@ public final class SellPlan {
 	}
 
 	// most = how many of the last tier are worth having, the rest stays uncrafted
-	private Target target(Material gem, long[] counts, int tier, long most) {
+	// lean = the tiers under it only go up as far as the last one needs
+	private Target target(Material gem, long[] counts, int tier, long most, boolean lean) {
 		Ladder ladder = gem.group().ladder();
+		long[] made = new long[tier + 1];
+		for (int t = 1; t <= tier; t++) made[t] = (counts[t - 1] + made[t - 1]) / per(ladder, t);
+		made[tier] = Math.min(made[tier], Math.max(0, most - counts[tier]));
+		for (int t = tier - 1; lean && t > 0; t--) made[t] = Math.min(made[t], Math.max(0, made[t + 1] * per(ladder, t + 1) - counts[t]));
 		Map<String, Long> left = new LinkedHashMap<>();
 		List<Craft> crafts = new ArrayList<>();
-		long carry = 0;
 		for (int t = 0; t < tier; t++) {
-			long have = counts[t] + carry;
-			long per = ladder.base(t + 1) / ladder.base(t);
-			carry = have / per;
-			if (t == tier - 1) carry = Math.min(carry, Math.max(0, most - counts[tier]));
-			long over = have - carry * per;
+			long over = counts[t] + made[t] - made[t + 1] * per(ladder, t + 1);
 			if (over > 0) left.put(gem.item(t), over);
-			if (carry > 0) crafts.add(new Craft(gem.item(t + 1), carry));
+			if (made[t + 1] > 0) crafts.add(new Craft(gem.item(t + 1), made[t + 1]));
 		}
-		return new Target(counts[tier] + carry, left, List.copyOf(crafts));
+		return new Target(counts[tier] + made[tier], left, List.copyOf(crafts));
+	}
+
+	private static long per(Ladder ladder, int tier) {
+		return ladder.base(tier) / ladder.base(tier - 1);
 	}
 
 	private Double rest(Material gem, Map<String, Long> left, Prices prices, boolean bazaar) {

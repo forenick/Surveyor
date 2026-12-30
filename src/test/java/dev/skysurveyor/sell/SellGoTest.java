@@ -170,6 +170,9 @@ class SellGoTest {
 		assertTrue(text.bestOffer(best.name()));
 		assertFalse(text.bestOffer("§6Same as Best Offer"));
 		assertEquals("Flawless Jade Gemstone", text.offered(List.of(best, back)));
+		Slot same = new Slot("§6Same as Best Offer", List.of("§7Unit price: §62,899,997.2 coins"));
+		assertEquals(2_899_997.1, text.offerEach(List.of(same, best, back)));
+		assertNull(text.offerEach(List.of(same, back)));
 		Slot submit = new Slot("§6Sell Offer", List.of("§8Bazaar", "", "§7Price per unit: §62,899,997.1 coins", "", "§7Selling: §a7§7x §5\ue053 Flawless Jade Gemstone"));
 		Slot pricing = new Slot("§aGo Back", List.of("§7To pricing selection."));
 		assertTrue(text.offerConfirm("§rConfirm Sell Offer"));
@@ -177,6 +180,7 @@ class SellGoTest {
 		assertFalse(text.submitOffer("§cCancel Sell Offer"));
 		assertEquals("Flawless Jade Gemstone", text.offered(List.of(pricing, submit)));
 		assertNull(text.offered(List.of(pricing)));
+		assertEquals(2_899_997.1, text.offerEach(List.of(pricing, submit)));
 	}
 
 	@Test

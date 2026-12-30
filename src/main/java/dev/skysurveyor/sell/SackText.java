@@ -230,6 +230,18 @@ public final class SackText {
 		return patterns.matches("sell.offer_confirm", TextPatterns.clean(title));
 	}
 
+	// null = this menu doesn't have the button of the plan's own price
+	public Double offerEach(List<Slot> slots) {
+		for (Slot slot : slots) {
+			if (!bestOffer(slot.name()) && !submitOffer(slot.name())) continue;
+			for (String line : slot.lore()) {
+				Matcher m = patterns.match("sell.offer_each", TextPatterns.clean(line));
+				if (m != null) return Double.valueOf(m.group("coins").replace(",", ""));
+			}
+		}
+		return null;
+	}
+
 	// the gem a sell offer is being made for, the menu only names it in its lore
 	public String offered(List<Slot> slots) {
 		for (Slot slot : slots) {
