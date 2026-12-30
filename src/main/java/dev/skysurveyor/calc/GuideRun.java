@@ -96,7 +96,8 @@ public final class GuideRun {
 	}
 
 	private static String firstBad(ShaftModel.Guide guide) {
-		if (!coins(guide.leaving())) return "leaving " + guide.leaving();
+		// keys that cost more than their loot can make the whole loop a loss
+		if (!Double.isFinite(guide.leaving())) return "leaving " + guide.leaving();
 		if (!Double.isFinite(guide.skipAll())) return "skip all " + guide.skipAll();
 		if (!Double.isFinite(guide.greenOnly())) return "green only " + guide.greenOnly();
 		if (!coins(guide.keyLoot())) return "key loot " + guide.keyLoot();

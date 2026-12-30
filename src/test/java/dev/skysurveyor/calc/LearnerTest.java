@@ -892,6 +892,51 @@ class LearnerTest {
 		}
 	}
 
+	private static List<JournalEntry> skipsWithRest(long session, long... rests) {
+		List<JournalEntry> entries = new ArrayList<>();
+		long at = session;
+		for (int i = 0; i <= rests.length; i++) {
+			entries.add(EntryBuilder.entry().sessionId(session).enteredAt(at).durationMillis(10_000).searchMillis(100_000L).shaftId("JADE_1").build());
+			if (i < rests.length) at += 100_000 + rests[i];
+		}
+		return entries;
+	}
+
+	private static double timePerSkip(long session, List<JournalEntry> entries, List<BreakEntry> breaks) {
+		return learn(List.of(session(session, entries).breaks(breaks).build()), Map.of()).num(NumberId.NOT_MINING).tracked();
+	}
+
+	@Test
+	void aPauseIsNotTimePerSkip() {
+		long session = 1_000_000_000L;
+		List<JournalEntry> entries = skipsWithRest(session, 30_000, 90_000, 30_000);
+		long gap = entries.get(1).endedAt();
+		assertEquals(50, timePerSkip(session, entries, List.of()), 1e-9);
+		List<BreakEntry> pauses = List.of(new BreakEntry(BreakEntry.VERSION, session, gap, gap + 40_000, "spawn"),
+				new BreakEntry(BreakEntry.VERSION, session, gap + 20_000, gap + 60_000, "manual"));
+		assertEquals(30, timePerSkip(session, entries, pauses), 1e-9);
+		// a pause of 8 minutes isn't a gap that is too long either
+		List<JournalEntry> parked = skipsWithRest(session, 30_000, 510_000, 30_000);
+		pauses = List.of(new BreakEntry(BreakEntry.VERSION, session, gap, gap + 480_000, "manual"));
+		assertEquals(30, timePerSkip(session, parked, pauses), 1e-9);
+	}
+
+	@Test
+	void oneLongSkipCountsAsTwoMinutes() {
+		long session = 1_000_000_000L;
+		assertEquals((30 + 120 + 30) / 3.0, timePerSkip(session, skipsWithRest(session, 30_000, 400_000, 30_000), List.of()), 1e-9);
+	}
+
+	@Test
+	void aPauseIsNotTheWayBack() {
+		long session = 1_000_000_000L;
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i <= 3; i++) entries.add(EntryBuilder.from(mined(session + i * 960_000L, 0, 0.15)).sessionId(session).searchMillis(100_000L).build());
+		List<BreakEntry> pauses = new ArrayList<>();
+		for (int i = 0; i < 2; i++) pauses.add(new BreakEntry(BreakEntry.VERSION, session, entries.get(i).endedAt(), entries.get(i).endedAt() + 60_000, "spawn"));
+		assertEquals(40, learn(List.of(session(session, entries).breaks(pauses).build()), Map.of()).num(NumberId.BACK_MINED).tracked(), 1e-9);
+	}
+
 	@Test
 	void extraLootRollStaysOwnFrom20() {
 		List<JournalEntry> entries = new ArrayList<>();

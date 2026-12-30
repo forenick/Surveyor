@@ -119,7 +119,7 @@ class MathSheetTest {
 		for (ShaftModel.Row row : g.rows()) {
 			List<GameData.Layout> layouts = MathSheet.layouts(g, DATA, row.gem().code());
 			for (int li = 0; li < Math.max(1, layouts.size()); li++) {
-				for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
+				for (int k = g.metal().least(); k <= ShaftModel.MAX_CORPSES; k++) {
 					MathSheet.Sheet sheet = sheet(g, n, row.gem().code(), li, k);
 					assertNotNull(sheet);
 					String what = sheet.plain().lines().findFirst().orElse("");
@@ -147,7 +147,7 @@ class MathSheetTest {
 				}
 			}
 		}
-		assertEquals(5 * (12 + 2 + 2), sheets);
+		assertEquals((ShaftModel.MAX_CORPSES + 1 - g.metal().least()) * (12 + 2 + 2), sheets);
 	}
 
 	@Test
@@ -342,7 +342,7 @@ class MathSheetTest {
 		for (NumberId id : List.of(NumberId.COINS_PER_SPAWN, NumberId.EFFICIENCY)) {
 			YourNumbers n = own.withNum(id, new Num(own.get(id), Source.START, null, 0, null));
 			for (ShaftModel.Row row : g.rows()) {
-				for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
+				for (int k = 0; k <= ShaftModel.MAX_CORPSES; k++) {
 					MathSheet.Sheet sheet = sheet(g, n, row.gem().code(), 0, k);
 					assertFalse(verdictText(sheet), id + " " + row.gem().name() + " " + k);
 					assertTrue(sheet.section("gain").result().text().startsWith("§7"));

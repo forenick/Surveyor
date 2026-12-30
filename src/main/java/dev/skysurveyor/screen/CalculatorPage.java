@@ -18,6 +18,7 @@ import net.minecraft.client.input.KeyEvent;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.GuideHelp;
 import dev.skysurveyor.calc.GuideProgress;
+import dev.skysurveyor.calc.GuideText;
 import dev.skysurveyor.calc.MathSheet;
 import dev.skysurveyor.calc.PastShafts;
 import dev.skysurveyor.calc.ShaftModel;
@@ -80,9 +81,12 @@ final class CalculatorPage implements Page {
 		shownChecks = Surveyor.GUIDE.checksVersion();
 		grey = Surveyor.GUIDE.failed() || yours == null || !yours.own();
 		checks.refresh(grey || worth == null);
-		if (!checks.previewing()) return;
-		yours = checks.numbers();
-		worth = checks.guide();
+		if (checks.previewing()) {
+			yours = checks.numbers();
+			worth = checks.guide();
+		}
+		// All corpses has no column for 0 and 1, a cell picked there moves along
+		if (worth != null) pickedLapis = Math.max(pickedLapis, worth.metal().least());
 	}
 
 	private ShaftModel.Row row() {
@@ -100,10 +104,10 @@ final class CalculatorPage implements Page {
 		ShaftModel.Row row = row();
 		if (row != null) {
 			String gem = ShaftNames.defaults().colorCode(row.gem().code()) + row.gem().name();
-			if (row.perFine() == null) return CalculatorAnswer.noPrice(gem, pickedLapis);
+			if (row.perFine() == null) return CalculatorAnswer.noPrice(gem, GuideText.opened(worth.metal(), pickedLapis));
 			ShaftModel.Shaft shaft = row.lapis().get(pickedLapis);
 			GuideSide side = side(host.look());
-			return CalculatorAnswer.cell(gem, pickedLapis, shaft.gain(), worth.band(shaft), grey, side.why(row, pickedLapis) != null).tips(List.of(), side.gainTip(row, pickedLapis));
+			return CalculatorAnswer.cell(gem, GuideText.opened(worth.metal(), pickedLapis), shaft.gain(), worth.band(shaft), grey, side.why(row, pickedLapis) != null).tips(List.of(), side.gainTip(row, pickedLapis));
 		}
 		Answer answer = CalculatorAnswer.hourly(worth == null ? null : worth.perHour(worth.greenOnly()), Surveyor.GUIDE.cachedMade());
 		if (checks.previewing()) answer = answer.strip("§e" + checks.title(), answer.stripUnder());

@@ -578,12 +578,13 @@ public final class Learner {
 				JournalEntry entry = entries.get(i);
 				if (before.durationMillis() >= SKIPPED_MILLIS || !gap(in, before, entry)) continue;
 				if (paused(session, before.endedAt(), entry.enteredAt())) continue;
-				long cycle = entry.enteredAt() - before.enteredAt();
+				long cycle = entry.enteredAt() - before.enteredAt() - Breaks.pausedWithin(session.breaks(), before.enteredAt(), entry.enteredAt());
 				long rest = cycle - entry.searchMillis();
-				if (cycle <= MAX_CYCLE_MILLIS && rest >= 0) found.add(rest / 1000.0);
+				// one long stop would pull the average up, past this it's a break
+				if (cycle <= MAX_CYCLE_MILLIS && rest >= 0) found.add(Math.min(rest, Breaks.BREAK_MILLIS) / 1000.0);
 			}
 		}
-		return found.isEmpty() ? null : mixed(NumberId.NOT_MINING, Stats.median(found), found.size(), start, "spawns", mixes);
+		return found.isEmpty() ? null : mixed(NumberId.NOT_MINING, found.stream().mapToDouble(s -> s).average().orElseThrow(), found.size(), start, "spawns", mixes);
 	}
 
 	private static Tracked backMined(Input in, double start, Map<NumberId, Mixed> mixes) {
@@ -595,7 +596,7 @@ public final class Learner {
 				JournalEntry entry = entries.get(i);
 				if (before.durationMillis() < Efficiency.RECORD_MILLIS || !gap(in, before, entry)) continue;
 				if (paused(session, before.endedAt(), entry.enteredAt())) continue;
-				long rest = entry.enteredAt() - before.endedAt() - entry.searchMillis();
+				long rest = entry.enteredAt() - before.endedAt() - entry.searchMillis() - Breaks.pausedWithin(session.breaks(), before.endedAt(), entry.enteredAt());
 				if (rest >= 0 && rest <= MAX_CYCLE_MILLIS) found.add(rest / 1000.0);
 			}
 		}

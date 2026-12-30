@@ -125,7 +125,7 @@ class GuideBacktestPlayerTest {
 		List<JournalEntry> mined = files.entries().stream().filter(e -> Learner.mined(e, DATA)).toList();
 		List<double[]> errors = new ArrayList<>();
 		for (JournalEntry entry : mined) {
-			int looted = Math.min(CorpseCounts.looted(CorpseCounts.of(entry)), ShaftModel.MAX_LAPIS);
+			int looted = Math.min(CorpseCounts.looted(CorpseCounts.of(entry)), ShaftModel.MAX_CORPSES);
 			double fine = entry.gems().fineEquivalent();
 			double made = made(entry);
 			StringBuilder line = new StringBuilder(String.format("%s %-7s %dL %-5s cold %4s  fine %5.1f made %5.2fM |", TIME.format(Instant.ofEpochMilli(entry.enteredAt())),

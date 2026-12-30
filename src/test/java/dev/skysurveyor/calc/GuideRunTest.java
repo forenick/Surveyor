@@ -132,16 +132,16 @@ class GuideRunTest {
 		ShaftModel.Shaft s = row.lapis().getFirst();
 		for (double bad : new double[] {Double.NaN, Double.POSITIVE_INFINITY}) {
 			assertEquals("campfire gain " + bad, gain(good, row, new ShaftModel.Shaft(s.seconds(), s.fine(), s.gems(), s.other(), s.gain(), bad, s.extraSecond(),
-					s.pristine(), s.away(), s.route(), s.metal(), s.keys(), s.pristineSecond())));
+					s.pristine(), s.away(), s.route())));
 			assertEquals("key gain " + bad, gain(good, row, new ShaftModel.Shaft(s.seconds(), s.fine(), s.gems(), s.other(), s.gain(), s.campfire(), s.extraSecond(),
-					bad, s.away(), s.route(), s.metal(), s.keys(), s.pristineSecond())));
+					bad, s.away(), s.route())));
 		}
 	}
 
 	private static String gain(ShaftModel.Guide g, ShaftModel.Row row, ShaftModel.Shaft shaft) {
 		ShaftModel.Row broken = new ShaftModel.Row(row.gem(), row.ticks(), row.boostTicks(), row.perFine(), List.of(shaft), row.mineFrom(), row.chance());
 		ShaftModel.Guide guide = new ShaftModel.Guide(g.leaving(), g.greenOnly(), g.skipAll(), g.minedShare(), g.closeShare(), g.freeze(), g.campfire(),
-				g.yellowUpTo(), List.of(broken), Map.of(), g.lapisChance(), g.campfireCost(), g.keyLoot(), g.keyCosts(), g.keyBand(), g.away(), g.walk(), g.metal());
+				g.yellowUpTo(), List.of(broken), Map.of(), g.chance(), g.campfireCost(), g.keyLoot(), g.keyCosts(), g.keyBand(), g.away(), g.walk(), g.metal());
 		return assertThrows(IllegalStateException.class, () -> GuideRun.check(guide, PLAYER)).getMessage()
 				.replaceAll("^Calculator gave .* 0 Lapis |, inputs.*", "");
 	}

@@ -112,7 +112,7 @@ public record TableChecks(Changed changed, List<Without> rows) {
 	static int cells(ShaftModel.Guide a, ShaftModel.Guide b) {
 		int count = 0;
 		for (ShaftModel.Row row : a.rows()) {
-			for (int k = 0; k < row.lapis().size(); k++) if (differs(a, b, row.gem().code(), k)) count++;
+			for (int k = a.metal().least(); k < row.lapis().size(); k++) if (differs(a, b, row.gem().code(), k)) count++;
 		}
 		return count;
 	}

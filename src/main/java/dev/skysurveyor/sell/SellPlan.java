@@ -56,7 +56,7 @@ public final class SellPlan {
 
 		// second = the coins you'd mine in it, null = not known yet
 		public static Ways of(MoneySettings money, Double second) {
-			double each = second == null ? COINS_A_SECOND : second;
+			double each = second == null ? COINS_A_SECOND : Math.max(0, second);
 			if (money.isIronman()) return ironman(each);
 			return new Ways(money.npcOn(), money.offerOn(), money.offersWithin().hours(), each);
 		}

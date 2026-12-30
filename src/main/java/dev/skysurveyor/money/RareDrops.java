@@ -42,6 +42,7 @@ public record RareDrops(double dropped, double avg, double meter) {
 			Double each = today.loot(row.name(), row.id());
 			if (each != null) perRoll += (double) row.weight() / total * row.amount() * each;
 		}
-		return perRoll * (table.averageRolls() + (bonus ? 1 : 0));
+		// the wiki's rolls, else Coins / h of every old session would change
+		return perRoll * (table.wikiRolls() + (bonus ? 1 : 0));
 	}
 }

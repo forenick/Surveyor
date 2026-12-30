@@ -1,0 +1,3 @@
+- Fixed `All corpses` in the Calculator: a shaft counts by how many corpses it has, so 3 metal corpses are as good as 3 Lapis, and keys you use in shafts you skip count too.
+- `Time per skip` and `Back after mining` leave out your pauses, and `Time per skip` is your average now.
+- Key corpse loot in the Calculator is about 9% lower: corpses drop fewer items than the wiki says.

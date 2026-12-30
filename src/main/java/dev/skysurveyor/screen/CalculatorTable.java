@@ -29,7 +29,7 @@ import static dev.skysurveyor.screen.ScreenParts.clickable;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
-// the Calculator page's table: a row per gem, a cell per Lapis count
+// the Calculator page's table: a row per gem, a cell per corpse count
 final class CalculatorTable {
 	private static final int LIT = 0x1BFFFFFF;
 	private static final int MINE = 0x901E6B2E;
@@ -117,10 +117,10 @@ final class CalculatorTable {
 		out.add(new Col(Kind.NAME, 0, new ListTable.Column("name", "Shaft", false, 15, 0), List.of()));
 		out.add(new Col(Kind.FROM, 0, new ListTable.Column("from", brief ? "From" : "Mine from", false, 10, 0), CalculatorTips.fromTip(worth)));
 		if (CalculatorTips.sameCampfire(worth) == null) {
-			out.add(new Col(Kind.CAMPFIRE, 0, new ListTable.Column("campfire", "Campfire", false, 10, 0), CalculatorTips.CAMPFIRE_TIP));
+			out.add(new Col(Kind.CAMPFIRE, 0, new ListTable.Column("campfire", "Campfire", false, 10, 0), CalculatorTips.campfireColumnTip(worth)));
 		}
-		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
-			out.add(new Col(Kind.LAPIS, k, new ListTable.Column(String.valueOf(k), GuideText.lapis(k), true, 10, 0), CalculatorTips.lapisTip(worth, k, legacy ? "§cred" : "§fgrey")));
+		for (int k = worth.metal().least(); k <= ShaftModel.MAX_CORPSES; k++) {
+			out.add(new Col(Kind.LAPIS, k, new ListTable.Column(String.valueOf(k), GuideText.opened(worth.metal(), k), true, 10, 0), CalculatorTips.lapisTip(worth, k, legacy ? "§cred" : "§fgrey")));
 		}
 		for (CorpseType key : CorpseType.KEY_LOOT) {
 			out.add(new Col(Kind.KEY, 0, new ListTable.Column(key.label(), key.label(), true, 10, 0), CalculatorTips.keyColumnTip(worth, key.label())));
@@ -157,10 +157,10 @@ final class CalculatorTable {
 				FlowLayout box = box(row, col);
 				if (picked) line.edges.add(new CalculatorTips.Row.Edge(box, true, true));
 				if (outlined) {
-					line.edges.add(new CalculatorTips.Row.Edge(box, col.lapis() == ShaftModel.MAX_LAPIS || !checks.outlined(code, col.lapis() + 1),
+					line.edges.add(new CalculatorTips.Row.Edge(box, col.lapis() == ShaftModel.MAX_CORPSES || !checks.outlined(code, col.lapis() + 1),
 							next == null || !checks.outlined(next, col.lapis())));
 				}
-				int lapis = col.kind() == Kind.LAPIS ? col.lapis() : litCode == null ? CalculatorParts.usualLapis(row) : pickedLapis;
+				int lapis = col.kind() == Kind.LAPIS ? col.lapis() : litCode == null ? CalculatorParts.usualCorpses(worth, row) : pickedLapis;
 				if (!preview) clickable(box, "calculator pick", () -> pick.accept(code, lapis));
 				line.child(box);
 			}
@@ -196,21 +196,21 @@ final class CalculatorTable {
 	}
 
 	private String from(ShaftModel.Row row) {
-		if (row.mineFrom() == null) return GuideText.never(worth, row);
-		return "§f" + (brief && row.mineFrom() > 0 ? String.valueOf(row.mineFrom()) : GuideText.from(row.mineFrom()));
+		if (row.mineFrom() == null) return "§cSkip";
+		return "§f" + (brief && row.mineFrom() > worth.metal().least() ? String.valueOf(row.mineFrom()) : GuideText.from(worth.metal(), row.mineFrom()));
 	}
 
 	private Cell campfire(ShaftModel.Row row, boolean priced) {
 		if (worth.campfireCost() == null) return new Cell(priced ? "§8no price" : CalculatorParts.DASH, null, List.of());
 		if (!priced) return new Cell(CalculatorParts.DASH, null, List.of());
-		return new Cell(grey ? CalculatorParts.DASH : GuideText.campfire(row, worth::band), null, CalculatorTips.campfireTip(worth, row, grey));
+		return new Cell(grey ? CalculatorParts.DASH : GuideText.campfire(worth, row), null, CalculatorTips.campfireTip(worth, row, grey));
 	}
 
 	private Cell lapis(ShaftModel.Row row, int lapis) {
 		ShaftModel.Shaft shaft = row.lapis().get(lapis);
 		Verdict.State state = Verdict.State.of(shaft.gain(), worth.band(shaft));
 		Unsure.Why why = unsure.of(row.gem().code(), lapis);
-		return new Cell(coins(shaft.gain(), state) + (why == null ? "" : "?"), grey ? null : state, why == null ? List.of() : CalculatorTips.unsureTip(row, lapis, why));
+		return new Cell(coins(shaft.gain(), state) + (why == null ? "" : "?"), grey ? null : state, why == null ? List.of() : CalculatorTips.unsureTip(worth, row, lapis, why));
 	}
 
 	private Cell key(ShaftModel.Row row, String type) {
