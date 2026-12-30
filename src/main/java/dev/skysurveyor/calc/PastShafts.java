@@ -44,7 +44,7 @@ public final class PastShafts {
 			int looted = CorpseCounts.looted(CorpseCounts.of(entry));
 			double made = value.total(Part.MINED) + value.total(Part.OTHER) + value.total(Part.GLOSSY) + value.total(Part.SCRAP)
 					+ value.total(Part.FOSSIL);
-			lines.add(new Line(entry, looted, row.with(Math.min(looted, ShaftModel.MAX_LAPIS), 0, 0).coins(), made));
+			lines.add(new Line(entry, looted, row.lapis().get(Math.min(looted, ShaftModel.MAX_CORPSES)).coins(), made));
 		}
 		return new Check(List.copyOf(lines), lines.isEmpty() ? null : Stats.median(lines.stream().map(Line::off).toList()));
 	}

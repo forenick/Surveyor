@@ -145,7 +145,7 @@ class TableChecksTest {
 		GuideRun.Result real = played.run(LeftOut.NONE);
 		int differ = 0;
 		for (ShaftModel.Row gem : real.guide().rows()) {
-			for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) if (TableChecks.differs(real.guide(), row.table().guide(), gem.gem().code(), k)) differ++;
+			for (int k = 0; k <= ShaftModel.MAX_CORPSES; k++) if (TableChecks.differs(real.guide(), row.table().guide(), gem.gem().code(), k)) differ++;
 		}
 		assertEquals(row.cells(), differ);
 		LeftOut leftOut = row.leaveOut(LeftOut.NONE);

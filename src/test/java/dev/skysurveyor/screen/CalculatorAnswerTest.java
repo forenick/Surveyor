@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class CalculatorAnswerTest {
 	private static Answer cell(double gain, boolean grey, boolean unsure) {
-		return CalculatorAnswer.cell("§2Peridot", 2, gain, 500_000, grey, unsure);
+		return CalculatorAnswer.cell("§2Peridot", "2 Lapis", gain, 500_000, grey, unsure);
 	}
 
 	@Test

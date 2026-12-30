@@ -16,14 +16,11 @@ public final class CorpseLootTable {
 	public record Row(String id, int amount, int weight, String name) {
 	}
 
-	public record Table(int leastRolls, int mostRolls, List<Row> rows, int totalWeight) {
-		static Table of(int leastRolls, int mostRolls, List<Row> rows) {
+	// rolls = what corpses really gave, wikiRolls = averages the wiki lists
+	public record Table(double averageRolls, double wikiRolls, List<Row> rows, int totalWeight) {
+		static Table of(double averageRolls, double wikiRolls, List<Row> rows) {
 			int total = rows.stream().mapToInt(Row::weight).filter(w -> w > 0).sum();
-			return new Table(leastRolls, mostRolls, List.copyOf(rows), total);
-		}
-
-		public double averageRolls() {
-			return (leastRolls + mostRolls) / 2.0;
+			return new Table(averageRolls, wikiRolls, List.copyOf(rows), total);
 		}
 
 		public boolean rare(Row row) {
@@ -70,7 +67,8 @@ public final class CorpseLootTable {
 	}
 
 	public static CorpseLootTable parse(List<String> lines) {
-		Map<String, int[]> rolls = new HashMap<>();
+		Map<String, Double> rolls = new HashMap<>();
+		Map<String, Double> wiki = new HashMap<>();
 		Map<String, List<Row>> rows = new HashMap<>();
 		for (String line : lines) {
 			int hash = line.indexOf('#');
@@ -80,9 +78,9 @@ public final class CorpseLootTable {
 			if (eq < 0) throw new IllegalArgumentException("Bad corpse loot line: " + line);
 			String[] key = text.substring(0, eq).strip().split("\\s+");
 			String value = text.substring(eq + 1).strip();
-			if (key[0].equals("rolls")) {
+			if (key[0].equals("rolls") || key[0].equals("wiki_rolls")) {
 				String[] parts = value.split("\\s+");
-				rolls.put(key[1], new int[] {Integer.parseInt(parts[0]), Integer.parseInt(parts[1])});
+				(key[0].equals("rolls") ? rolls : wiki).put(key[1], (Integer.parseInt(parts[0]) + Integer.parseInt(parts[1])) / 2.0);
 			} else if (key[0].equals("loot")) {
 				String[] parts = value.split(",", 4);
 				String weight = parts[2].strip();
@@ -92,9 +90,9 @@ public final class CorpseLootTable {
 		}
 		Map<String, Table> tables = new HashMap<>();
 		rows.forEach((name, list) -> {
-			int[] r = rolls.get(name);
-			if (r == null) throw new IllegalArgumentException("No rolls for " + name);
-			tables.put(name, Table.of(r[0], r[1], list));
+			Double average = rolls.get(name);
+			if (average == null) throw new IllegalArgumentException("No rolls for " + name);
+			tables.put(name, Table.of(average, wiki.getOrDefault(name, average), list));
 		});
 		return new CorpseLootTable(tables);
 	}

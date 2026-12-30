@@ -19,6 +19,7 @@ import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.mining.Efficiency;
 import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.money.ShaftValue;
@@ -890,6 +891,53 @@ class LearnerTest {
 			assertEquals(n == 0 ? Source.START : Source.TRACKED, numbers.num(NumberId.BACK_MINED).source(), "gaps " + n);
 			assertEquals(n >= 10 ? 100 : (n * 100 + (10 - n) * 40) / 10.0, numbers.get(NumberId.BACK_MINED), 1e-9, "gaps " + n);
 		}
+	}
+
+	private static List<JournalEntry> skipsWithRest(long session, long... rests) {
+		List<JournalEntry> entries = new ArrayList<>();
+		long at = session;
+		for (int i = 0; i <= rests.length; i++) {
+			entries.add(EntryBuilder.entry().sessionId(session).enteredAt(at).durationMillis(10_000).searchMillis(100_000L).shaftId("JADE_1").build());
+			if (i < rests.length) at += 100_000 + rests[i];
+		}
+		return entries;
+	}
+
+	private static double timePerSkip(long session, List<JournalEntry> entries, List<BreakEntry> breaks) {
+		return learn(List.of(session(session, entries).breaks(breaks).build()), Map.of()).num(NumberId.NOT_MINING).tracked();
+	}
+
+	@Test
+	void aPauseIsNotTimePerSkip() {
+		long session = 1_000_000_000L;
+		List<JournalEntry> entries = skipsWithRest(session, 30_000, 90_000, 30_000);
+		long gap = entries.get(1).endedAt();
+		assertEquals(50, timePerSkip(session, entries, List.of()), 1e-9);
+		List<BreakEntry> pauses = List.of(new BreakEntry(BreakEntry.VERSION, session, gap, gap + 40_000, Pauses.SPAWN),
+				new BreakEntry(BreakEntry.VERSION, session, gap + 20_000, gap + 60_000, Pauses.SPAWN));
+		assertEquals(30, timePerSkip(session, entries, pauses), 1e-9);
+		// a pause of 8 minutes isn't a gap that is too long either
+		List<JournalEntry> parked = skipsWithRest(session, 30_000, 510_000, 30_000);
+		pauses = List.of(new BreakEntry(BreakEntry.VERSION, session, gap, gap + 480_000, Pauses.SPAWN));
+		assertEquals(30, timePerSkip(session, parked, pauses), 1e-9);
+		pauses = List.of(new BreakEntry(BreakEntry.VERSION, session, gap, gap + 5_000, Pauses.MANUAL));
+		assertEquals(30, timePerSkip(session, entries, pauses), 1e-9);
+	}
+
+	@Test
+	void oneLongSkipCountsAsTwoMinutes() {
+		long session = 1_000_000_000L;
+		assertEquals((30 + 120 + 30) / 3.0, timePerSkip(session, skipsWithRest(session, 30_000, 400_000, 30_000), List.of()), 1e-9);
+	}
+
+	@Test
+	void aPauseIsNotTheWayBack() {
+		long session = 1_000_000_000L;
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i <= 3; i++) entries.add(EntryBuilder.from(mined(session + i * 960_000L, 0, 0.15)).sessionId(session).searchMillis(100_000L).build());
+		List<BreakEntry> pauses = new ArrayList<>();
+		for (int i = 0; i < 2; i++) pauses.add(new BreakEntry(BreakEntry.VERSION, session, entries.get(i).endedAt(), entries.get(i).endedAt() + 60_000, Pauses.SPAWN));
+		assertEquals(40, learn(List.of(session(session, entries).breaks(pauses).build()), Map.of()).num(NumberId.BACK_MINED).tracked(), 1e-9);
 	}
 
 	@Test

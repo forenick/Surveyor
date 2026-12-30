@@ -70,7 +70,7 @@ class ShaftModelPinTest {
 		assertEquals(0.239755, guide.minedShare(), 1e-6);
 		assertEquals(0.139658, guide.closeShare(), 1e-6);
 		assertEquals(241.75, guide.campfire(), 1e-4);
-		assertArrayEquals(new double[] {0.096136, 0.339285, 0.38861, 0.156581, 0.019388}, guide.lapisChance(), 1e-6);
+		assertArrayEquals(new double[] {0.096136, 0.339285, 0.38861, 0.156581, 0.019388}, guide.chance(), 1e-6);
 		gains(guide, "JASP", new double[] {320320.2, 1026286.5, 1732252.7, 2438219.0, 3144185.3},
 				new double[] {-2319827.2, -2069948.2, -1820069.2, -1570190.2, -1320311.2});
 		gains(guide, "PERI", new double[] {-69672.6, 612317.5, 1294307.5, 1976297.5, 2658287.6},

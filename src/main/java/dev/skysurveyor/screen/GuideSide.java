@@ -116,7 +116,7 @@ final class GuideSide {
 				List.of("§fTicks a block", "§7From " + YourNumbers.ticksOf(row.gem().strength()).displayName() + " and " + NumberId.BOOST_TICKS.displayName() + ",",
 						"§7under Your numbers")));
 		if (!campfire && row.perFine() != null && worth.campfireCost() != null && CalculatorTips.sameCampfire(worth) == null) {
-			body.child(row("Campfire", grey ? CalculatorParts.DASH : GuideText.campfire(row, worth::band), CalculatorTips.campfireTip(worth, row, grey)));
+			body.child(row("Campfire", grey ? CalculatorParts.DASH : GuideText.campfire(worth, row), CalculatorTips.campfireTip(worth, row, grey)));
 		}
 	}
 
@@ -131,10 +131,6 @@ final class GuideSide {
 		return (grey ? GuideText.GREY : GuideText.colour(gain, band)) + Coins.signed(gain);
 	}
 
-	private static String signed(double coins) {
-		return (coins < 0 ? "§c" : "§6") + Coins.signed(coins);
-	}
-
 	void sum(FlowLayout body, ShaftModel.Row row, int k) {
 		ShaftModel.Shaft shaft = row.lapis().get(k);
 		body.child(row("Gems", "§6+" + Coins.format(shaft.gems()), List.of("§fGems",
@@ -142,12 +138,8 @@ final class GuideSide {
 				"§f" + NumberId.FREEZE.format(shaft.seconds()) + (shaft.seconds() < worth.freeze() - 1 ? " §7inside on average, a route ends before you freeze"
 						: " §7inside until you freeze"))));
 		body.child(row("Other drops", "§6+" + Coins.format(shaft.other()), List.of("§fOther drops", "§f" + NumberId.OTHER.format(yours.get(NumberId.OTHER)) + " §7a minute for §f" + NumberId.FREEZE.format(shaft.seconds()))));
-		if (shaft.metal() > 0) {
-			double each = worth.metal().average();
-			body.child(row("Keys", signed(shaft.keys()), List.of("§fKeys", "§f" + Format.decimal(shaft.metal()) + " §7metal corpses on average, each " + signed(each),
-					"§7Their loot minus the key, the Pristine is in Gems")));
-		}
-		body.child(row("Leaving instead", "§c-" + Coins.format(shaft.away() * worth.leaving()), List.of("§fLeaving instead",
+		double leaving = -shaft.away() * worth.leaving();
+		body.child(row("Leaving instead", (leaving > 0 ? "§a" : "§c") + Coins.signed(leaving), List.of("§fLeaving instead",
 				"§f" + NumberId.FREEZE.format(shaft.away()) + " §7with the way back, at §f" + Coins.format(worth.perHour(worth.leaving())) + " / h",
 				"§8That is your Best loop: green and yellow ones mined")));
 	}
@@ -166,8 +158,7 @@ final class GuideSide {
 				lines.add("§7" + Layouts.name(names, layout) + " " + gain(own.gain(), worth.band(own), grey));
 			}
 		}
-		if (k < ShaftModel.MAX_LAPIS) lines.add("§8One more Lapis " + Coins.signed(shaft.pristine()));
-		if (worth.metal().opened()) lines.add("§8One more metal corpse " + Coins.signed(shaft.pristine() + worth.metal().average()));
+		if (k < ShaftModel.MAX_CORPSES) lines.add("§8One more " + (worth.metal().opened() ? "corpse " : "Lapis ") + Coins.signed(shaft.pristine()));
 		Unsure.Why why = why(row, k);
 		if (why != null) lines.add("§7" + why.text(System.currentTimeMillis()));
 		return lines;
@@ -391,10 +382,10 @@ final class GuideSide {
 		tip.add("§fCampfire");
 		tip.add("§7Adds §f" + NumberId.CAMPFIRE.format(worth.campfire()) + " §7of mining, costs §c" + Coins.format(worth.campfireCost()));
 		ShaftModel.Row bestRow = null;
-		int bestK = 0;
+		int bestK = worth.metal().least();
 		for (ShaftModel.Row row : worth.rows()) {
 			if (row.perFine() == null) continue;
-			for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
+			for (int k = worth.metal().least(); k <= ShaftModel.MAX_CORPSES; k++) {
 				if (bestRow == null || row.lapis().get(k).campfire() > bestRow.lapis().get(bestK).campfire()) {
 					bestRow = row;
 					bestK = k;
@@ -403,7 +394,7 @@ final class GuideSide {
 		}
 		if (bestRow != null) {
 			ShaftModel.Shaft best = bestRow.lapis().get(bestK);
-			tip.add("§7Best gain over leaving: " + bestRow.gem().name() + " at " + GuideText.lapis(bestK) + " " + gain(best.campfire(), worth.band(best), grey));
+			tip.add("§7Best gain over leaving: " + bestRow.gem().name() + " at " + GuideText.opened(worth.metal(), bestK) + " " + gain(best.campfire(), worth.band(best), grey));
 		}
 		tip.add("§8The Campfire column comes back when shafts differ");
 		return tip;

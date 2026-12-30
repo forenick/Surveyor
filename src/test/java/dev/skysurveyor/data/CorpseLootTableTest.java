@@ -19,15 +19,15 @@ class CorpseLootTableTest {
 		assertNull(CorpseLootTable.defaults().of("Glacite"));
 		assertEquals(6_640, TABLE.totalWeight());
 		assertEquals(38, TABLE.rows().size());
-		assertEquals(5.5, TABLE.averageRolls());
+		assertEquals(5, TABLE.averageRolls());
 	}
 
 	@Test
 	void worthIsRollsTimesTheAverageRoll() {
 		CorpseLootTable.Value value = CorpseLootTable.value(TABLE, row -> 1.0, 0.302);
 		assertEquals(37_090.0 / 6_640, value.perRoll(), 1e-9);
-		assertEquals(5.802, value.rolls(), 1e-9);
-		assertEquals(37_090.0 / 6_640 * 5.802, value.worth(), 1e-9);
+		assertEquals(5.302, value.rolls(), 1e-9);
+		assertEquals(37_090.0 / 6_640 * 5.302, value.worth(), 1e-9);
 	}
 
 	@Test
@@ -35,7 +35,7 @@ class CorpseLootTableTest {
 		CorpseLootTable.Table lapis = CorpseLootTable.defaults().of("Lapis");
 		assertEquals(16_750, lapis.totalWeight());
 		assertEquals(48, lapis.rows().size());
-		assertEquals(4.5, lapis.averageRolls());
+		assertEquals(4, lapis.averageRolls());
 		CorpseLootTable.Table vanguard = CorpseLootTable.defaults().of("Vanguard");
 		assertEquals(3_515, vanguard.totalWeight());
 		assertEquals(40, vanguard.rows().size());

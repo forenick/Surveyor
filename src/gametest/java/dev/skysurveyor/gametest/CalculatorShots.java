@@ -75,7 +75,7 @@ final class CalculatorShots {
 		hover(context, label(narrow ? "4 Lapis" : "Tungsten"), "column title");
 		shot(context, NAME + "title-tip" + end);
 		if (!narrow) {
-			hoverCell(context, "Peridot", ShaftModel.MAX_LAPIS + 1);
+			hoverCell(context, "Peridot", ShaftModel.MAX_CORPSES + 1);
 			shot(context, NAME + "key-tip" + end);
 		}
 		clickCell(context, "Peridot", 2);
@@ -98,7 +98,7 @@ final class CalculatorShots {
 		if (!context.computeOnClient(mc -> Surveyor.SETTINGS.get().calculator().opensMetal())) throw new AssertionError("All corpses wasn't saved");
 		if (!context.computeOnClient(mc -> Surveyor.GUIDE.guide().metal().opened())) throw new AssertionError("The table still counts only Lapis");
 		shot(context, NAME + "corpses" + end);
-		hover(context, label("0 Lapis"), "0 Lapis title");
+		hover(context, label("2 corpses"), "2 corpses title");
 		shot(context, NAME + "corpses-title-tip" + end);
 		if (narrow) clickButton(context, "Details");
 		clickButton(context, "Math");

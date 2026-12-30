@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.34
+- Fixed `All corpses` in the Calculator: a shaft counts by how many corpses it has, so 3 metal corpses are as good as 3 Lapis, and keys you use in shafts you skip count too.
+- `Time per skip` and `Back after mining` leave out your pauses, and `Time per skip` is your average now.
+- Corpses count for fewer items than the wiki says, in the Calculator and the RNG meter's chance.
+
 ### 0.31.0-alpha.32
 - Fixed the game crashing at startup on Minecraft 26.3 with `Prefer Vulkan` on (reported by savedkarton on Discord).
 

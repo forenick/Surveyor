@@ -56,8 +56,8 @@ public final class CalcView {
 				+ GuideText.yellowUpTo(guide));
 		for (ShaftModel.Row row : guide.rows()) {
 			List<String> gains = new ArrayList<>();
-			for (int lapis = 0; lapis < row.lapis().size(); lapis++) gains.add(lapis + ": " + Coins.signed(row.lapis().get(lapis).gain()));
-			lines.add(row.gem().name() + ": mine from " + (row.mineFrom() == null ? "never" : row.mineFrom() + " Lapis") + ", gain "
+			for (int lapis = guide.metal().least(); lapis < row.lapis().size(); lapis++) gains.add(lapis + ": " + Coins.signed(row.lapis().get(lapis).gain()));
+			lines.add(row.gem().name() + ": mine from " + (row.mineFrom() == null ? "never" : GuideText.from(guide.metal(), row.mineFrom())) + ", gain "
 					+ String.join(", ", gains) + (row.perFine() == null ? ", no price" : ""));
 		}
 		return lines;

@@ -26,7 +26,6 @@ import dev.skysurveyor.calc.Mark;
 import dev.skysurveyor.calc.MathSheet;
 import dev.skysurveyor.calc.MathSheet.Part;
 import dev.skysurveyor.calc.ShaftModel;
-import dev.skysurveyor.calc.Verdict;
 import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
@@ -227,7 +226,7 @@ public final class MathScreen extends OwoScreen {
 		for (int i = 0; i < layouts.size(); i++) {
 			if (layouts.get(i).variant().equals(shaft.id().variant())) layout = i;
 		}
-		return new MathSheet.Pick(type, layout, Verdict.lapis(shaft.corpses()));
+		return new MathSheet.Pick(type, layout, guide.metal().count(shaft.corpses()));
 	}
 
 	private static MathSheet.Moment moment(Shaft shaft) {
@@ -288,10 +287,10 @@ public final class MathScreen extends OwoScreen {
 				}
 			}
 			bar.child(spacer());
-			if (words) bar.child(label("§7Lapis"));
-			for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
+			if (words) bar.child(label("§7" + corpses(guide)));
+			for (int k = guide.metal().least(); k <= ShaftModel.MAX_CORPSES; k++) {
 				int count = k;
-				bar.child(chip(String.valueOf(k), k == pick.lapis(), List.of("§f" + GuideText.lapis(k), "§7Lapis corpses looted in the shaft"),
+				bar.child(chip(String.valueOf(k), k == pick.lapis(), List.of("§f" + GuideText.opened(guide.metal(), k), guide.metal().opened() ? "§7Corpses in the shaft" : "§7Lapis corpses looted in the shaft"),
 						() -> repick(new MathSheet.Pick(pick.code(), pick.layout(), count))));
 			}
 		}
@@ -309,6 +308,10 @@ public final class MathScreen extends OwoScreen {
 		return bar;
 	}
 
+	private static String corpses(ShaftModel.Guide guide) {
+		return guide.metal().opened() ? "Corpses" : "Lapis";
+	}
+
 	private int controlsWidth(ShaftModel.Guide guide, boolean words) {
 		int w = 2 * (font.width("Copy") + 20 + 4) + font.width("Copied") + 4;
 		if (sheet == null || guide == null) return w;
@@ -317,7 +320,7 @@ public final class MathScreen extends OwoScreen {
 			w += 8 + (words ? font.width("Layout") + 4 : 0);
 			for (String layout : sheet.layouts()) w += font.width(layout) + 8 + 4;
 		}
-		w += 8 + (words ? font.width("Lapis") + 4 : 0) + (ShaftModel.MAX_LAPIS + 1) * (font.width("0") + 8 + 4);
+		w += 8 + (words ? font.width(corpses(guide)) + 4 : 0) + (ShaftModel.MAX_CORPSES + 1 - guide.metal().least()) * (font.width("0") + 8 + 4);
 		return w;
 	}
 
