@@ -35,7 +35,6 @@ final class HotmBoard {
 	private HotmChest chest;
 	private int tiers = TIERS;
 	private int top = HALF;
-	private HotmPlan asked;
 
 	HotmBoard(LiveHotmPlans plans, Runnable changed) {
 		this.plans = plans;
@@ -58,17 +57,8 @@ final class HotmBoard {
 	}
 
 	String bestText() {
-		return asked == plans.plan() ? "§cReplace?" : "Best tree";
-	}
-
-	// a plan that isn't saved anywhere only goes after a second click
-	void best() {
-		if (asked == plans.plan() || !plans.unsaved()) plans.best();
-		else asked = plans.plan();
-	}
-
-	void forget() {
-		asked = null;
+		HotmWorth.Gain adds = plans.bestAdds();
+		return adds == null || adds.coins() < 1 ? "Best tree" : "Best tree " + HotmText.gain(adds);
 	}
 
 	// the slot to light up for a perk: itself, or the arrow to it
@@ -105,11 +95,11 @@ final class HotmBoard {
 						}));
 				// stand-ins, real heads' skins unknown
 				case 4 -> new HotmChest.Slot(tiers, column, Items.AMETHYST_BLOCK, null, 0, null, () -> HotmText.left(plan, view(plan).changes()), null);
-				case 7 -> new HotmChest.Slot(tiers, column, Items.TNT, null, 0, null, () -> List.of("§cStart over", "§7Puts your own tree back."),
-						left(() -> {
-							plans.startOver();
-							changed.run();
-						}));
+				case 7 -> new HotmChest.Slot(tiers, column, Items.TNT, null, 0, null, () -> List.of("§cStart over", "§7Click for your own tree.", "§7Right-click for an empty one."), event -> {
+					if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) plans.startOver();
+					else if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) plans.clear();
+					changed.run();
+				});
 				case COLUMNS - 1 -> tiers < TIERS && first == TIERS ? arrow(tiers, DOWN, HALF) : pane(tiers, column);
 				default -> pane(tiers, column);
 			});

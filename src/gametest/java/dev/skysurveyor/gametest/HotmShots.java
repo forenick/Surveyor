@@ -174,7 +174,7 @@ final class HotmShots {
 		shot(context, NAME + "help" + end);
 		must(context, label("takes it out"), "No help for the clicks");
 		escape(context);
-		must(context, button("Best tree"), "Esc didn't go back from the help");
+		must(context, button("Saved trees"), "Esc didn't go back from the help");
 	}
 
 	private static void saves(ClientGameTestContext context, String end) {
@@ -188,7 +188,7 @@ final class HotmShots {
 		context.waitTicks(5);
 		type(context, "Powder with a very long tree name");
 		clickButton(context, "Save");
-		check(plan(context, p -> p.saved().size() == 2 && !p.unsaved()), "The Save button saved nothing");
+		check(plan(context, p -> p.saved().size() == 2 && p.saved().values().stream().anyMatch(p::planned)), "The Save button saved nothing");
 		type(context, TREE);
 		must(context, button("Overwrite"), "A name that's taken doesn't say Overwrite");
 		context.runOnClient(mc -> plans().change(plans().plan().down(perk("Mole"), 10)));
@@ -197,13 +197,9 @@ final class HotmShots {
 		parkCursor(context);
 		shot(context, NAME + "saves" + end);
 		click(context, label(TREE), TREE);
-		context.waitTicks(3);
-		must(context, label("Load over your plan?"), "A plan goes without asking");
-		shot(context, NAME + "saves-asks" + end);
-		click(context, label("Load over your plan?"), "Load over your plan?");
 		context.waitTicks(5);
-		check(plan(context, p -> !p.unsaved()), "The saved tree wasn't loaded");
-		must(context, button("Best tree"), "Loading a tree kept Saved trees open");
+		check(plan(context, p -> p.planned(p.saved().get(TREE))), "The saved tree wasn't loaded");
+		must(context, button("Saved trees"), "Loading a tree kept Saved trees open");
 		clickButton(context, "Saved trees");
 		click(context, label("x"), "x");
 		must(context, label("Delete it?"), "A tree goes without asking");
@@ -211,7 +207,7 @@ final class HotmShots {
 		click(context, label("x"), "x");
 		check(plan(context, p -> p.saved().size() == 1), "The x deleted nothing");
 		clickButton(context, "Done");
-		must(context, button("Best tree"), "Done kept Saved trees open");
+		must(context, button("Saved trees"), "Done kept Saved trees open");
 	}
 
 	private static void codes(ClientGameTestContext context, String end, boolean small) {
@@ -226,9 +222,6 @@ final class HotmShots {
 		context.runOnClient(mc -> plans().change(plans().plan().down(perk("Mining Speed"), 7)));
 		context.waitTicks(5);
 		clickButton(context, paste);
-		must(context, button("Load it?"), "Paste replaces a plan without asking");
-		shot(context, NAME + "paste-asks" + end);
-		clickButton(context, "Load it?");
 		context.waitTicks(5);
 		check(plan(context, p -> p.plan().levels().equals(planned)), "The code gave another tree");
 		clickButton(context, "Saved trees");
@@ -237,18 +230,42 @@ final class HotmShots {
 		must(context, label("Not a tree code"), "A wrong code says nothing");
 		shot(context, NAME + "paste-wrong" + end);
 		escape(context);
-		must(context, button("Best tree"), "Esc didn't close Saved trees");
+		must(context, button("Saved trees"), "Esc didn't close Saved trees");
 	}
 
 	private static void reset(ClientGameTestContext context, String end) {
+		// the menu of the step before took the tunnels from this tree
+		context.runOnClient(mc -> {
+			TestMenus.feed("crystaline", false, TestMenus.TUNNEL, List.of(), AT + 2);
+			Surveyor.PROGRESSION.upgradesChanged();
+		});
+		context.waitTicks(20);
 		context.runOnClient(mc -> plans().startOver());
 		context.waitTicks(5);
 		press(context, "Surveyor", RIGHT, InputConstants.MOD_SHIFT);
 		context.waitTicks(10);
 		parkCursor(context);
+		counted(context);
 		shot(context, NAME + "reset" + end);
 		must(context, label(end.endsWith("4") ? "Reset" : "Needs a reset"), "Taking a perk out doesn't ask for a reset");
+		var before = plan(context, p -> p.plan().levels());
+		slot(context, 7, 10);
+		context.waitTicks(5);
+		shot(context, NAME + "tnt" + end);
+		context.getInput().pressMouse(RIGHT);
+		context.waitTicks(20);
+		check(plan(context, p -> p.plan().picked().isEmpty()), "Right-click on the TNT didn't empty the tree");
+		parkCursor(context);
+		counted(context);
+		shot(context, NAME + "empty" + end);
+		clickButton(context, "Undo");
+		check(plan(context, p -> p.plan().levels().equals(before)), "Undo gave another tree");
 		context.runOnClient(mc -> plans().startOver());
+	}
+
+	private static void counted(ClientGameTestContext context) {
+		context.waitFor(mc -> plans().view() != null && plans().view().plan() == plans().plan());
+		context.waitTicks(5);
 	}
 
 	private static void trees(ClientGameTestContext context, String end) {
@@ -275,18 +292,18 @@ final class HotmShots {
 		context.runOnClient(mc -> plans().startOver());
 		for (int i = 0; i < 40 && !plan(context, LiveHotmPlans::hasBetter); i++) context.waitTicks(5);
 		context.waitTicks(5);
-		clickButton(context, "Best tree");
+		parkCursor(context);
+		shot(context, NAME + "best-offer" + end);
+		context.runOnClient(mc -> plans().best());
 		context.waitTicks(20);
 		check(plan(context, p -> p.plan().tokens() == 25 && !p.hasBetter()), "Best tree didn't fill in the tree");
 		shot(context, NAME + "best" + end);
 		press(context, "Mole", RIGHT, 0);
 		context.waitTicks(20);
-		clickButton(context, "Best tree");
-		check(plan(context, LiveHotmPlans::hasBetter), "Best tree replaced a plan without asking");
 		parkCursor(context);
-		shot(context, NAME + "best-asks" + end);
-		clickButton(context, "Replace?");
-		check(plan(context, p -> !p.hasBetter()), "Best tree didn't come back");
+		shot(context, NAME + "best-less" + end);
+		context.runOnClient(mc -> plans().undo());
+		check(plan(context, p -> !p.hasBetter()), "Undo didn't bring the best tree back");
 		context.waitTicks(20);
 	}
 

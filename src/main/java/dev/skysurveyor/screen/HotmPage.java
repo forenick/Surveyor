@@ -201,17 +201,24 @@ final class HotmPage implements Page {
 			if (out) changes.takenOut().forEach(step -> middle.child(takenOut(step)));
 			else listSteps(middle, changes.order(), next);
 		}
-		List<ButtonComponent> buttons = new ArrayList<>();
-		if (!changes.done()) {
-			buttons.add(menus.openToBuy(plans.kind()));
-		}
-		buttons.add(Parts.button(SAVED, () -> show(Shown.SAVES)));
-		buttons(foot, buttons);
+		boolean changed = !changes.done();
+		if (changed) buttons(foot, List.of(menus.openToBuy(plans.kind())));
+		ButtonComponent undo = Parts.button("Undo", () -> {
+			plans.undo();
+			host.rebuild(true);
+		});
+		undo.active(plans.canUndo());
+		FlowLayout trees = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		trees.gap(Parts.BUTTON_GAP);
+		trees.margins(Insets.top(changed ? Parts.BUTTON_GAP : AnswerView.PAD));
+		ButtonComponent saved = Parts.button(SAVED, () -> show(Shown.SAVES));
+		saved.horizontalSizing(Sizing.expand());
+		foot.child(trees.child(saved).child(undo));
 	}
 
 	private void answer(FlowLayout top, String big) {
 		ButtonComponent best = Parts.button(board.bestText(), () -> {
-			board.best();
+			plans.best();
 			host.rebuild(true);
 		});
 		best.active(plans.hasBetter());
@@ -344,7 +351,7 @@ final class HotmPage implements Page {
 		foot.child(naming);
 		ButtonComponent copy = Parts.button(saves.copyText(look.folds() ? "Copy" : "Copy code"), saves::copy);
 		copy.active(plans.picksAny());
-		foot.child(Parts.buttons(List.of(copy, Parts.button(saves.pasteText(look.folds() ? "Paste" : "Paste code"), saves::paste)), inner));
+		foot.child(Parts.buttons(List.of(copy, Parts.button(look.folds() ? "Paste" : "Paste code", saves::paste)), inner));
 		foot.child(Parts.buttons(List.of(Parts.button("Done", () -> show(Shown.PLAN))), inner).margins(Insets.top(Parts.BUTTON_GAP)));
 	}
 
@@ -357,7 +364,7 @@ final class HotmPage implements Page {
 		FlowLayout x = ScreenParts.closeX("§7x", Insets.horizontal(3), "hotm tree delete", () -> saves.deleteTree(tree));
 		LabelComponent text = label(asks != null ? asks : "§f" + ScreenParts.clip(font, tree, inner - font.width("x") - 2 * GAP));
 		text.horizontalSizing(Sizing.expand());
-		ScreenParts.clickable(row, "hotm tree load", () -> saves.loadTree(tree, levels));
+		ScreenParts.clickable(row, "hotm tree load", () -> saves.load(levels));
 		return row.child(text).child(x);
 	}
 
@@ -379,7 +386,6 @@ final class HotmPage implements Page {
 
 	private void show(Shown next) {
 		if (next == Shown.SAVES) saves.open();
-		board.forget();
 		shown = next;
 		host.rebuild(true);
 	}
