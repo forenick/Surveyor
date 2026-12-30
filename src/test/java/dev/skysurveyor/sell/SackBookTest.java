@@ -487,6 +487,27 @@ class SackBookTest {
 	}
 
 	@Test
+	void takenOutOfASackCountsOnce() {
+		SackBook book = sameInBoth();
+		book.inventory(Map.of(), 2_000);
+		assertEquals(45, book.held(BLOCK));
+		book.inventory(Map.of(BLOCK, 45L), true, 3_000);
+		assertEquals(45, book.held(BLOCK));
+		book.npcSold(BLOCK, 45);
+		assertEquals(0, book.held(BLOCK));
+		book.sacksMessage(30, List.of(), List.of(new ItemCount(BLOCK, 45)), 20_000);
+		assertEquals(0, book.held(BLOCK));
+	}
+
+	@Test
+	void onlyOtherSacksHideWhatTheyHold() {
+		assertFalse(text.otherSack("§rGemstones Sack"));
+		assertFalse(text.otherSack("§rSack of Sacks"));
+		assertFalse(text.otherSack("§rBazaar ➜ Mining"));
+		assertTrue(text.otherSack("§rMining Sack"));
+	}
+
+	@Test
 	void sameLoreCountsAgainAfterAWhile() {
 		SackBook book = new SackBook();
 		book.gemSack(List.of(new SackText.Tier("Flawed Jade Gemstone", 200_000)), 1_000);

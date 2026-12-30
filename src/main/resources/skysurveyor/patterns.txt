@@ -219,6 +219,8 @@ trade.menu_coins            ^(?<amount>\d[\d,]*(?:\.\d+)?[kKmMbB]?) coins$
 trade.menu_exact            ^\((?<coins>\d[\d,]*)\)$
 
 sell.gem_sack               ^Gemstones Sack$
+# unconfirmed for every sack but the Gemstones one
+sell.sack_screen            ^.+ Sack$
 sell.gem_sack_gem           ^(?<gem>.+) Gemstones$
 sell.gem_sack_tier          ^ (?<tier>[A-Z][a-z]+): (?<count>[\d,]+) \([\d,]+\)$
 sell.sell_sacks             ^Sell Sacks Now$
@@ -278,4 +280,5 @@ party.over                  ^(?:\[[^\]]+\] )?\w{1,16} has disbanded the party!$
 party.over                  ^You have been kicked from the party 
 party.unsure                ^You have joined .+ party!$
 party.unsure                ^Party Finder > 
+party.tab                   ^\s*Party: .+$
 party.none                  ^\s*Party: No party\s*$

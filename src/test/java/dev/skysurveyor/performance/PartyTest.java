@@ -51,6 +51,17 @@ class PartyTest {
 	}
 
 	@Test
+	void aTabListThatIsBehindKeepsWhoJustJoined() {
+		party.onTab(List.of("§9§lParty: §r§7No party"));
+		party.onChat("§b[MVP§f+§b] Steve_1 §ejoined the party.");
+		party.onTab(List.of("§9§lParty: §r§7No party"));
+		assertTrue(party.has("Steve_1"));
+		party.onTab(List.of("§9§lParty: §r§f(2)"));
+		party.onTab(List.of("§9§lParty: §r§7No party"));
+		assertFalse(party.has("Steve_1"));
+	}
+
+	@Test
 	void anInviteIsNoMember() {
 		party.onChat("§b[MVP§a+§b] Steve_1 §einvited §b[MVP§6+§b] Steve_2 §eto the party! They have §c60 §eseconds to accept.");
 		assertFalse(party.has("Steve_2"));

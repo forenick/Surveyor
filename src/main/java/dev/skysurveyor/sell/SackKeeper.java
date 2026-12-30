@@ -1,5 +1,6 @@
 package dev.skysurveyor.sell;
 
+import java.util.Map;
 import java.util.Objects;
 
 public final class SackKeeper {
@@ -15,6 +16,7 @@ public final class SackKeeper {
 	private volatile boolean writeFailed;
 	// the counts from before a world change: what's read after it can be another profile's
 	private SackBook.Saved before;
+	private long changedAt;
 	private long unsureUntil;
 
 	public SackKeeper(SackBook book) {
@@ -30,14 +32,17 @@ public final class SackKeeper {
 	public void onWorldChange(long now) {
 		if (book.profile() == null) return;
 		if (before == null) before = book.saved();
+		changedAt = now;
 		unsureUntil = now + UNSURE_MS;
 	}
 
 	public void profile(String id) {
 		SackBook.Saved own = before != null ? before : book.saved();
+		Map<String, SackBook.Count> read = before != null ? book.readSince(changedAt) : Map.of();
 		before = null;
 		String old = book.profile();
 		boolean switched = book.profile(id);
+		if (switched) book.seen(read);
 		if (switched && loaded) saved = saved.with(own);
 		if (switched || old == null) restore(id);
 	}

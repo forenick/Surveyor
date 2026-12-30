@@ -26,6 +26,18 @@ public record OrderBook(List<Order> orders, Double offer, boolean ends) {
 		return ends || orders.isEmpty() ? orders.stream().mapToLong(Order::amount).sum() : Long.MAX_VALUE;
 	}
 
+	// how many are sold once each order is full, and then as many as they buy at all
+	public List<Long> steps() {
+		List<Long> steps = new ArrayList<>();
+		long sold = 0;
+		for (Order order : orders) {
+			if (order.amount() >= Long.MAX_VALUE - sold) break;
+			steps.add(sold += order.amount());
+		}
+		if (!ends && !orders.isEmpty()) steps.add(Long.MAX_VALUE);
+		return steps;
+	}
+
 	// the best orders go first, a book that goes on past what's listed keeps its last price
 	public OrderBook without(long sold) {
 		List<Order> open = new ArrayList<>();

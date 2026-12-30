@@ -157,6 +157,7 @@ public final class LiveSackBook {
 			if (stack.isEmpty()) continue;
 			counts.merge(SackText.item(TextUtil.toLegacy(stack.getHoverName())), (long) stack.getCount(), Long::sum);
 		}
-		book.inventory(counts, now);
+		AbstractContainerScreen<?> shown = chest(client.gui.screen());
+		book.inventory(counts, shown != null && text.otherSack(TextUtil.toLegacy(shown.getTitle())), now);
 	}
 }

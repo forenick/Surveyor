@@ -468,6 +468,32 @@ class SellPlanTest {
 	}
 
 	@Test
+	void craftsUpToTheOrderThatStillPays() {
+		Market falling = onyx(30_000, List.of(new OrderBook.Order(1, 3_500_000), new OrderBook.Order(1, 1_000_000)), null);
+		Row onyx = holding(Map.of("Fine Onyx Gemstone", 160L), Map.of(), null, falling, NO_NPC).rows().getFirst();
+		assertEquals(1, onyx.best().count());
+		assertEquals(5_900_000, onyx.best().coins(), 0.01);
+	}
+
+	@Test
+	void nothingLeftToCraftIsNoGain() {
+		Map<String, Long> sacks = Map.of("Fine Onyx Gemstone", 57L, "Flawed Onyx Gemstone", 40L);
+		SellSacks lore = lore("§r §a57§7x §9 Fine Onyx Gemstone §7for §62,097,600 coins", "", "§7You earn: §62,097,600 coins");
+		assertEquals(List.of(), holding(sacks, Map.of(), lore, onyx(37_000, List.of(), null), NO_NPC).rows());
+	}
+
+	@Test
+	void aLoreWithoutBuyersBeatsOlderOrders() {
+		Map<String, Long> sacks = Map.of("Fine Onyx Gemstone", 80L);
+		SellSacks lore = lore("§r §c0§7x §9 Fine Onyx Gemstone §7for §60.0 coins", "", "§7You earn: §60.0 coins");
+		Plan p = holding(sacks, Map.of(), lore, onyx(40_000, List.of(), 3_072_000.0), DEFAULT);
+		assertEquals(0, p.sacks(), 0.01);
+		assertEquals(Way.NPC, p.rows().getFirst().best().way());
+		Plan mined = plan.plan(sacks, Map.of(), Set.of(), lore, Map.of(), true, onyx(40_000, List.of(), null), 1, NO_NPC, ItemRules.NONE);
+		assertEquals(3_200_000, row(mined, "Onyx").baseline(), 0.01);
+	}
+
+	@Test
 	void sellSacksNowDoesNotLoseWhatTheInventoryGains() {
 		Market even = new Market(id -> id.equals("FLAWLESS_ONYX_GEM") ? new OrderBook(List.of(new OrderBook.Order(10, 2_000_000)), 4e6, true)
 				: new OrderBook(List.of(new OrderBook.Order(1_000, 37_500)), 5e4, true), id -> 3e6, id -> null, market.ids());

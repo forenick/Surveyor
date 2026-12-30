@@ -199,6 +199,7 @@ meter.boost|Your RNG Meter fills +10% faster.
 meter.boost_on|Enabled: Yes
 log.keep| Pristine: 2
 sell.gem_sack|Gemstones Sack
+sell.sack_screen|Gemstones Sack
 sell.gem_sack_gem|Jade Gemstones
 sell.gem_sack_tier| Flawed: 72,423 (5,793,840)
 sell.sell_sacks|Sell Sacks Now
@@ -248,5 +249,6 @@ party.over|The party was disbanded because the party leader disconnected.
 party.over|[MVP+] Steve_1 has disbanded the party!
 party.over|You have been kicked from the party by [MVP+] Steve_1
 party.none|Party: No party
+party.tab|Party: No party
 party.unsure|You have joined [MVP+] Steve_1's party!
 party.unsure|Party Finder > Your party has been queued in the dungeon finder!

@@ -14,6 +14,8 @@ final class Party {
 	private final TextPatterns patterns;
 	private final Set<String> members = new HashSet<>();
 	private boolean known;
+	// someone joined and the tab list still says what it said before that
+	private boolean tabBehind;
 
 	Party(TextPatterns patterns) {
 		this.patterns = patterns;
@@ -27,6 +29,7 @@ final class Party {
 		if (patterns.match("party.over", line) != null) {
 			members.clear();
 			known = true;
+			tabBehind = false;
 			return;
 		}
 		// the others in a party you join aren't named
@@ -34,21 +37,31 @@ final class Party {
 		Matcher left = patterns.match("party.left", line);
 		if (left != null) members.remove(key(left.group("name")));
 		Matcher in = patterns.match("party.member", line);
-		if (in != null) members.add(key(in.group("name")));
+		if (in != null) add(in.group("name"));
 		Matcher list = patterns.match("party.list", line);
 		if (list == null) return;
 		known = true;
 		for (String part : list.group("names").split("[●,]")) {
 			String name = part.replaceAll("\\[[^\\]]*\\]", "").strip();
-			if (!name.isEmpty()) members.add(key(name));
+			if (!name.isEmpty()) add(name);
 		}
+	}
+
+	private void add(String name) {
+		members.add(key(name));
+		tabBehind = true;
 	}
 
 	void onTab(List<String> lines) {
 		for (String line : lines) {
-			if (patterns.match("party.none", TextPatterns.clean(line)) == null) continue;
-			members.clear();
-			known = true;
+			String text = TextPatterns.clean(line);
+			if (patterns.match("party.tab", text) == null) continue;
+			if (patterns.match("party.none", text) == null) {
+				tabBehind = false;
+			} else if (!tabBehind) {
+				members.clear();
+				known = true;
+			}
 		}
 	}
 

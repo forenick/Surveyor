@@ -296,6 +296,21 @@ public final class SackBook {
 		return switched;
 	}
 
+	Map<String, Count> readSince(long at) {
+		Map<String, Count> out = new HashMap<>(sacks);
+		out.values().removeIf(count -> count.at() < at);
+		return out;
+	}
+
+	void seen(Map<String, Count> counts) {
+		sacks.putAll(counts);
+		counts.forEach((item, count) -> {
+			if (count.source() == Source.GEM_SACK) gemSackItems.add(item);
+		});
+		atLore.putAll(sackCounts());
+		changes++;
+	}
+
 	public String profile() {
 		return profile;
 	}
@@ -365,6 +380,12 @@ public final class SackBook {
 	}
 
 	public void inventory(Map<String, Long> counts, long now) {
+		inventory(counts, false, now);
+	}
+
+	// fromSack = a sack is open whose screen doesn't say what's in it, so what comes in came out of it
+	public void inventory(Map<String, Long> counts, boolean fromSack, long now) {
+		if (fromSack) counts.forEach((item, count) -> takenOut(item, count - inventory(item), now));
 		for (Map.Entry<String, Long> was : inventory.entrySet()) {
 			long fell = was.getValue() - counts.getOrDefault(was.getKey(), 0L);
 			if (fell > 0) dropped.put(was.getKey(), new Sale(was.getKey(), fell, now));
@@ -381,6 +402,13 @@ public final class SackBook {
 		if (counts.equals(inventory)) return;
 		inventory = Map.copyOf(counts);
 		changes++;
+	}
+
+	private void takenOut(String item, long count, long now) {
+		Count sack = sacks.get(item);
+		if (count <= 0 || sack == null) return;
+		sacks.put(item, sack.plus(-count));
+		pending.add(new Pending(item, -count, now));
 	}
 
 	public void ignored(String item, boolean ignore) {

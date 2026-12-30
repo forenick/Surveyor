@@ -181,7 +181,8 @@ public final class SellPlan {
 		count(gems, sacks, 0);
 		count(gems, inventory, 1);
 		Map<String, SellLine> lines = new LinkedHashMap<>();
-		if (lore != null) for (SellLine line : lore.lines()) lines.put(line.item(), line);
+		// 0x with some in the sack = nobody buys it, 0x without any says nothing
+		if (lore != null) for (SellLine line : lore.lines()) if (line.count() > 0 || atLore.getOrDefault(line.item(), 0L) > 0) lines.put(line.item(), line);
 		Prices prices = new Prices(lines, fresh, market, tax);
 		List<Row> all = new ArrayList<>();
 		double inSacks = lore == null ? 0 : sacksNow(lore, lines, atLore, sacks, fresh, market, tax);
@@ -290,10 +291,8 @@ public final class SellPlan {
 		String id = gem.id(tier);
 		OrderBook book = market.orders().apply(id);
 		if (ways.insta() && crafted && book != null) {
-			Target bought = target.count() <= book.buyers() ? target : target(gem, counts, tier, book.buyers());
-			Double left = rest(gem, bought.left(), prices, ways.bazaar());
-			boolean crafts = bought == target || bought.count() > counts[tier];
-			if (crafts && left != null) options.add(option(Way.INSTA, tier, item, bought, book.walk(bought.count()) * tax + left, left));
+			Option insta = insta(gem, counts, tier, book, prices, ways);
+			if (insta != null) options.add(insta);
 		}
 		if (tier != gem.group().top()) return;
 		Double npc = market.npc().apply(id);
@@ -304,6 +303,22 @@ public final class SellPlan {
 		double hours = target.count() / (weekly / HOURS_A_WEEK);
 		double coins = target.count() * (book.offer() - OFFER_UNDERCUT) * tax + rest;
 		options.add(new Option(Way.OFFER, tier, item, target.count(), coins, rest, target.left(), target.crafts(), hours, hours > ways.offerHours()));
+	}
+
+	// each order pays less than the one before it, so crafting can pay up to one of them and not further
+	private Option insta(Material gem, long[] counts, int tier, OrderBook book, Prices prices, Ways ways) {
+		Option best = null;
+		int top = gem.group().top();
+		for (long most : book.steps()) {
+			Target target = target(gem, counts, tier, most);
+			if (target.count() <= counts[tier]) continue;
+			Double coins = tierBaseline(gem, tier, target.count(), prices, true);
+			Double left = rest(gem, target.left(), prices, ways.bazaar());
+			if (coins == null || left == null) continue;
+			Option option = option(Way.INSTA, tier, gem.item(tier), target, coins + left, left);
+			if (best == null || worth(option, top, counts, ways.second()) > worth(best, top, counts, ways.second())) best = option;
+		}
+		return best;
 	}
 
 	private Row other(SellLine line, long count, String id, boolean fresh, Market market, double tax, Ways ways) {
@@ -323,9 +338,13 @@ public final class SellPlan {
 	private static Option best(List<Option> options, int top, long[] counts, double second) {
 		Option best = options.getFirst();
 		for (Option option : options) {
-			if (!option.slow() && option.coins() - seconds(option, top, counts) * second > best.coins() - seconds(best, top, counts) * second) best = option;
+			if (!option.slow() && worth(option, top, counts, second) > worth(best, top, counts, second)) best = option;
 		}
 		return best;
+	}
+
+	private static double worth(Option option, int top, long[] counts, double second) {
+		return option.coins() - seconds(option, top, counts) * second;
 	}
 
 	private static double seconds(Option option, int top, long[] counts) {
@@ -399,7 +418,8 @@ public final class SellPlan {
 	private static Double baseline(String id, long count, SellLine line, boolean fresh, Market market, double tax) {
 		if (count <= 0) return 0.0;
 		OrderBook book = market.orders().apply(id);
-		if (fresh && line != null && line.count() > 0) {
+		if (fresh && line != null) {
+			if (line.count() == 0) return 0.0;
 			if (count == line.count()) return line.coins() * tax;
 			Double all = book == null ? null : book.walk(count);
 			Double shown = book == null ? null : book.walk(line.count());

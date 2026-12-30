@@ -305,6 +305,23 @@ class SellAdviceTest {
 	}
 
 	@Test
+	void aGemWithoutABazaarPriceGetsItsNpcEdge() {
+		Market missing = new Market(id -> null, id -> 3_072_000.0, id -> null, market.ids());
+		String onyx = "Flawless Onyx Gemstone";
+		Plan p = new SellPlan().plan(Map.of(), Map.of(onyx, 1L), Set.of(), null, Map.of(), false, missing, 1, NPC, ItemRules.NONE);
+		assertTrue(SellAdvice.shop(p, onyx, 1, 1, missing, NPC).sell());
+	}
+
+	@Test
+	void theStepIsTheCraftOpenGoesTo() {
+		Market fine = new Market(id -> id.equals("FINE_ONYX_GEM") ? new OrderBook(List.of(new OrderBook.Order(1_000, 100_000)), null, true) : new OrderBook(List.of(), null, true),
+				id -> null, id -> null, market.ids());
+		Plan p = new SellPlan().plan(Map.of("Rough Onyx Gemstone", 64_000L), null, false, fine, 1, NO_NPC, ItemRules.NONE);
+		Step step = next(p, Map.of(), 30, SackBook.Round.NONE);
+		assertEquals(List.of("Flawed Onyx Gemstone", 800L), List.of(step.item(), step.count()));
+	}
+
+	@Test
 	void shopSaysWhenASellOfferPaysMore() {
 		Market calm = new Market(id -> new OrderBook(List.of(new OrderBook.Order(2_900_000, 50)), 3_400_000.0), id -> 3_072_000.0, id -> 50_000.0, market.ids());
 		Ways ways = new Ways(true, true, 24, 12_500);
@@ -346,7 +363,7 @@ class SellAdviceTest {
 		Map<String, Long> noOnyx = Map.of("Flawless Amber Gemstone", 8L, "Flawless Jade Gemstone", 11L);
 		Step amber = next(offers(noOnyx), noOnyx, 30, Round.NONE);
 		assertEquals("Sell offer 8 Flawless Amber", amber.text());
-		assertEquals("Sell offer 8 Amber", amber.shortText());
+		assertEquals("Offer 8 Flawless Amber", amber.shortText());
 		Map<String, Long> jade = Map.of("Flawless Jade Gemstone", 11L);
 		assertEquals("Sell offer 11 Flawless Jade", next(offers(jade), jade, 30, Round.NONE).text());
 		Plan done = offers(Map.of());

@@ -233,7 +233,7 @@ public final class SellPanel {
 
 	private static void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		MoneySettings money = Surveyor.MONEY.settings();
-		if (!money.sellPlan()) return;
+		if (!money.sellPlan() || market == null && !Surveyor.EFFECTS.onSkyblock()) return;
 		Place at = place(screen);
 		if (at == null || money.isIronman() && !at.shop()) return;
 		long now = System.currentTimeMillis();
@@ -473,7 +473,7 @@ public final class SellPanel {
 		links = rowLinks;
 		if (sacksIcon == null) sacksIcon = new ItemStack(Items.CAULDRON);
 		g.item(sacksIcon, left, y + 1);
-		g.text(font, "§7Sell Sacks Now", left + 20, y + 5, WHITE, true);
+		g.text(font, "§7Left in sacks", left + 20, y + 5, WHITE, true);
 		String sacks = Coins.format(plan.sacksAfter());
 		g.text(font, sacks, gainRight - font.width(sacks), y + 5, 0xFFAAAAAA, true);
 	}
@@ -523,7 +523,8 @@ public final class SellPanel {
 		String line = "§7Next: " + step;
 		if (font.width(line) > width) line = step;
 		if (font.width(line) > width) line = "§e" + (look.foot() == null ? next.shortText() : look.foot().split(", then ")[0]);
-		if (font.width(line) > width) line = line.replace("Enchanted ", "");
+		if (font.width(line) > width) line = line.replace("Enchanted ", "Ench. ");
+		if (font.width(line) > width) line = line.replace("Ench. ", "");
 		g.text(font, fit(font, line, width), x, layout.footY() + 4, WHITE, true);
 	}
 

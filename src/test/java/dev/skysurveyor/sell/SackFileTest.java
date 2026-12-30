@@ -184,6 +184,23 @@ class SackFileTest {
 	}
 
 	@Test
+	void whatWasReadBeforeTheNewProfileIsNamedGoesToThatOne() {
+		SackBook two = new SackBook();
+		two.profile("b2");
+		two.gemSack(List.of(new SackText.Tier("Fine Jade Gemstone", 10), new SackText.Tier("Fine Ruby Gemstone", 5)), 50);
+		SackBook book = new SackBook();
+		SackKeeper keeper = new SackKeeper(book);
+		keeper.load(SackFile.NONE.with(two.saved()));
+		keeper.profile("a1");
+		book.gemSack(List.of(new SackText.Tier("Fine Onyx Gemstone", 1_000)), 100);
+		keeper.onWorldChange(1_000_000);
+		book.gemSack(List.of(new SackText.Tier("Fine Jade Gemstone", 50)), 1_002_000);
+		keeper.profile("b2");
+		assertEquals(Map.of("Fine Jade Gemstone", 50L, "Fine Ruby Gemstone", 5L), book.sackCounts());
+		assertTrue(book.counted());
+	}
+
+	@Test
 	void sameProfileKeepsWhatWasReadAfterAWorldChange() {
 		for (boolean named : new boolean[] {true, false}) {
 			SackBook book = new SackBook();

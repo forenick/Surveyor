@@ -58,9 +58,10 @@ public final class SellAdvice {
 
 		public String shortText() {
 			return switch (kind) {
-				case SELL_OFFER, CLAIM, SELL_INSTANTLY, SUPERCRAFT -> text().replace("Flawless ", "");
+				case SELL_OFFER -> "Offer " + Format.number(count) + " " + shortName(item);
+				case CLAIM, SELL_INSTANTLY, SUPERCRAFT -> text().replace("Flawless ", "");
 				case OPEN_SACK -> "Gemstones Sack";
-				case TAKE_OUT -> "Take out " + Format.number(count) + " " + item;
+				case TAKE_OUT -> "Take " + Format.number(count) + " " + item;
 				default -> text();
 			};
 		}
@@ -141,8 +142,8 @@ public final class SellAdvice {
 	private static Step inSacks(Plan plan, Function<String, Long> inventory, int freeSlots) {
 		for (Row row : plan.rows()) {
 			if (row.flawless() || row.best().crafts().isEmpty()) continue;
-			Craft last = row.best().crafts().getLast();
-			return new Step(Kind.CRAFT_IN_SACKS, last.count(), 0, last.item());
+			Craft first = row.best().crafts().getFirst();
+			return new Step(Kind.CRAFT_IN_SACKS, first.count(), 0, first.item());
 		}
 		for (Row row : plan.rows()) {
 			long left = row.best().count() - inventory.apply(row.gem());
@@ -286,9 +287,9 @@ public final class SellAdvice {
 	public static Shop shop(Plan plan, String item, long count, double tax, Market market, Ways ways) {
 		Shop here = shop(item, count, tax, market, ways);
 		TierGroup.Part part = TierGroup.of(item);
-		if (here == null || part == null || !part.crafts()) return here;
-		// one gem can pay more on the Bazaar while the round it belongs to doesn't
-		if (!here.sell()) return plan.rows().stream().anyMatch(row -> row.best().way() == Way.NPC && item.equals(row.best().item())) ? new Shop(true, 0) : here;
+		if (part == null || !part.crafts()) return here;
+		// one gem can pay more on the Bazaar while the round it belongs to doesn't, or have no Bazaar price at all
+		if (here == null || !here.sell()) return plan.rows().stream().anyMatch(row -> row.best().way() == Way.NPC && item.equals(row.best().item())) ? new Shop(true, 0) : here;
 		for (Row row : plan.rows()) {
 			Option best = row.best();
 			if (!row.held().containsKey(item) || best.count() == 0) continue;

@@ -76,6 +76,10 @@ public final class SackText {
 		return patterns.matches("sell.gem_sack", TextPatterns.clean(title));
 	}
 
+	public boolean otherSack(String title) {
+		return !gemSack(title) && patterns.matches("sell.sack_screen", TextPatterns.clean(title));
+	}
+
 	public List<Tier> gemSack(List<Slot> slots) {
 		List<Tier> tiers = new ArrayList<>();
 		for (Slot slot : slots) {
