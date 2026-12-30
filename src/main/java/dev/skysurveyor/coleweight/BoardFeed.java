@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 
 import com.google.gson.JsonParseException;
 import org.slf4j.Logger;
@@ -31,6 +32,7 @@ final class BoardFeed {
 		String fetch() throws IOException, InterruptedException;
 	}
 
+	private final BooleanSupplier allowed;
 	private final Source source;
 	private final Path cache;
 	private final Executor thread;
@@ -41,7 +43,8 @@ final class BoardFeed {
 	private volatile boolean failed;
 	private volatile long nextAt;
 
-	BoardFeed(Source source, Path cache, Executor thread) {
+	BoardFeed(BooleanSupplier allowed, Source source, Path cache, Executor thread) {
+		this.allowed = allowed;
 		this.source = source;
 		this.cache = cache;
 		this.thread = thread;
@@ -75,6 +78,8 @@ final class BoardFeed {
 			nextAt = next(now);
 			return;
 		}
+		// turned off while this waited for its thread
+		if (!allowed.getAsBoolean()) return;
 		// also when something below breaks in a way nobody thought of, or every tick would ask
 		nextAt = now + AGAIN_MILLIS;
 		long before = board == null ? 0 : board.at();

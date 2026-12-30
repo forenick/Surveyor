@@ -63,7 +63,7 @@ public final class LiveColeweight {
 	}
 
 	public void start(Path folder, String version) {
-		feed = new BoardFeed(() -> RemoteText.get(BoardFeed.LIST, version, MAX_BYTES), folder.resolve(BoardFeed.CACHE),
+		feed = new BoardFeed(this::on, () -> RemoteText.get(BoardFeed.LIST, version, MAX_BYTES), folder.resolve(BoardFeed.CACHE),
 				task -> Threads.daemon("Surveyor Coleweight").newThread(task).start());
 		if (!LOOKUP) return;
 		net = new Net(version);
@@ -230,7 +230,7 @@ public final class LiveColeweight {
 			List<SessionSummary> last = journal.sessions().stream().limit(PACE_SESSIONS).toList();
 			Double rate = JournalStats.perHour(last.stream().mapToDouble(this::session).sum(), last.stream().mapToLong(SessionSummary::rateMillis).sum());
 			return rate == null ? 0 : rate;
-		}, by, journal.entryCount(), journal.miningCount(), journal.breakCount(), journal.views());
+		}, by, journal.entryCount(), journal.miningCount(), journal.breakCount(), journal.views(), settings.get().journal().tracking().breakMillis());
 		return perHour > 0 ? perHour : null;
 	}
 

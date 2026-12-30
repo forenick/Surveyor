@@ -3,6 +3,8 @@ package dev.skysurveyor.coleweight;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -21,9 +23,10 @@ class BoardFeedTest {
 	Path folder;
 	private int asked;
 	private String answer;
+	private boolean on = true;
 
 	private BoardFeed feed() {
-		return new BoardFeed(() -> {
+		return new BoardFeed(() -> on, () -> {
 			asked++;
 			if (answer == null) throw new IOException("offline");
 			return answer;
@@ -56,8 +59,26 @@ class BoardFeedTest {
 	}
 
 	@Test
+	void turnedOffWhileItWaits() {
+		answer = madeAt(START);
+		List<Runnable> waiting = new ArrayList<>();
+		BoardFeed feed = new BoardFeed(() -> on, () -> {
+			asked++;
+			return answer;
+		}, folder.resolve(BoardFeed.CACHE), waiting::add);
+		feed.wanted(START);
+		on = false;
+		waiting.removeFirst().run();
+		assertEquals(0, asked);
+		on = true;
+		feed.wanted(START + 1);
+		waiting.removeFirst().run();
+		assertEquals(1, asked);
+	}
+
+	@Test
 	void anErrorNobodyThoughtOf() {
-		BoardFeed feed = new BoardFeed(() -> {
+		BoardFeed feed = new BoardFeed(() -> true, () -> {
 			asked++;
 			throw new IllegalArgumentException();
 		}, folder.resolve(BoardFeed.CACHE), Runnable::run);

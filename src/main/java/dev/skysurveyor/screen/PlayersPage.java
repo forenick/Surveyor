@@ -97,7 +97,9 @@ final class PlayersPage implements Page {
 
 	// with To pass and At your pace, both are empty below you
 	private boolean passing() {
-		return you != null && (query.isEmpty() ? around : jump() != null && jump() < you.place());
+		if (you == null) return false;
+		if (query.isEmpty()) return around;
+		return jump() != null ? jump() < you.place() : rows().stream().anyMatch(row -> row.place() < you.place());
 	}
 
 	private Integer jump() {
