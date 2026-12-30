@@ -1,8 +1,10 @@
 # wiki Frozen_Corpses
-# format: rolls <table> = least most
+# format: rolls <table> = least most, wiki_rolls when the wiki has it wrong
 # format: loot <table> = ID, amount, weight, Name
 # table total unconfirmed
-rolls umber_tungsten = 4 7
+# the wiki says 4 to 7 and 3 to 6, but no corpse without an extra roll ever dropped that many
+rolls umber_tungsten = 4 6
+wiki_rolls umber_tungsten = 4 7
 loot umber_tungsten = CAGED_WISP, 1, 2, Caged Wisp
 loot umber_tungsten = FROZEN_SCUTE, 1, 4, Frozen Scute
 loot umber_tungsten = SKELETON_KEY, 1, 4, Skeleton Key
@@ -43,7 +45,8 @@ loot umber_tungsten = FINE_PERIDOT_GEM, 4, 700, Fine Peridot Gemstone
 loot umber_tungsten = SUSPICIOUS_SCRAP, 2, 700, Suspicious Scrap
 
 # flawed peridot as the wiki has it
-rolls lapis = 3 6
+rolls lapis = 3 5
+wiki_rolls lapis = 3 6
 loot lapis = BEJEWELED_HANDLE, 4, 25, Bejeweled Handle
 loot lapis = GLACITE_AMALGAMATION, 1, 25, Glacite Amalgamation
 loot lapis = REFINED_TUNGSTEN, 1, 25, Refined Tungsten

@@ -63,6 +63,10 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 			return rules;
 		}
 
+		double[] shaftColds() {
+			return StatMap.shaftColds(numbers, context);
+		}
+
 		public YourNumbers with(Map<String, Double> stats) {
 			return StatMap.apply(numbers, Rules.expand(stats, rules), context, game, data);
 		}

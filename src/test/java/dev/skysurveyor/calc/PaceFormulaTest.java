@@ -87,10 +87,10 @@ class PaceFormulaTest {
 	}
 
 	@Test
-	void expectedLapisIsCorpsesTimesTheShare() {
-		assertEquals(1 * 0.5 + 2 * 0.25, ShaftModel.expectedLapis(new double[] {0.25, 0.5, 0.25, 0, 0}), 1e-12);
+	void expectedIsCorpsesTimesTheShare() {
+		assertEquals(1 * 0.5 + 2 * 0.25, ShaftModel.expected(new double[] {0.25, 0.5, 0.25, 0, 0}), 1e-12);
 		double corpses = DATA.value("corpses_base") + DATA.value("third_corpse") + 0.3;
-		assertEquals(corpses * 0.4, ShaftModel.expectedLapis(lapisChance(0.4, 0.3, DATA)), 1e-12);
+		assertEquals(corpses * 0.4, ShaftModel.expected(lapisChance(0.4, 0.3, DATA)), 1e-12);
 	}
 
 	@Test

@@ -11,53 +11,48 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 public final class HotmPlans {
-	// off until the planner was tried on Hypixel: no page, no outline, and its file is left alone
-	public static final boolean ON = Boolean.getBoolean("skysurveyor.planner");
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-	public record Saved(boolean show, Map<String, Integer> levels) {
-	}
-
-	private final Map<String, Saved> plans = new LinkedHashMap<>();
+	private final Map<String, Map<String, Integer>> plans = new LinkedHashMap<>();
 	private final Map<String, Map<String, Integer>> trees = new LinkedHashMap<>();
 
-	public Saved get(String tree) {
-		Saved saved = plans.get(tree);
-		return saved == null || onlyUnknown(saved.levels()) ? null : saved;
+	public Map<String, Integer> get(String tree) {
+		Map<String, Integer> saved = plans.get(tree);
+		return saved == null || onlyUnknown(saved) ? null : saved;
 	}
 
 	private static boolean onlyUnknown(Map<String, Integer> levels) {
 		return !levels.isEmpty() && levels.keySet().stream().allMatch(name -> HotmTree.defaults().perk(name) == null);
 	}
 
-	public void put(String tree, boolean show, HotmPlan plan) {
+	public void put(String tree, HotmPlan plan) {
 		Map<String, Integer> levels = new LinkedHashMap<>(plan.levels());
-		Saved was = plans.get(tree);
+		Map<String, Integer> was = plans.get(tree);
 		if (was != null) {
-			was.levels().forEach((name, level) -> {
+			was.forEach((name, level) -> {
 				if (HotmTree.defaults().perk(name) == null) levels.put(name, level);
 			});
 		}
-		plans.put(tree, new Saved(show, Collections.unmodifiableMap(levels)));
+		plans.put(tree, Collections.unmodifiableMap(levels));
 	}
 
 	public void remove(String tree) {
-		Saved was = plans.remove(tree);
+		Map<String, Integer> was = plans.remove(tree);
 		if (was == null) return;
 		// a perk this version doesn't know stays in the file, a later one may know it again
-		Map<String, Integer> unknown = new LinkedHashMap<>(was.levels());
+		Map<String, Integer> unknown = new LinkedHashMap<>(was);
 		unknown.keySet().removeIf(name -> HotmTree.defaults().perk(name) != null);
-		if (!unknown.isEmpty()) plans.put(tree, new Saved(was.show(), Collections.unmodifiableMap(unknown)));
+		if (!unknown.isEmpty()) plans.put(tree, Collections.unmodifiableMap(unknown));
 	}
 
 	public boolean follow(HotmTree table, String tree, HotmNow before, HotmNow now) {
-		Saved saved = get(tree);
+		Map<String, Integer> saved = get(tree);
 		if (saved == null) return false;
-		Map<String, Integer> levels = before == null ? saved.levels() : HotmPlan.follow(saved.levels(), before, now);
+		Map<String, Integer> levels = before == null ? saved : HotmPlan.follow(saved, before, now);
 		HotmPlan plan = HotmPlan.of(table, now, levels);
 		if (plan.levels().equals(now.levels())) remove(tree);
-		else if (levels.equals(saved.levels())) return false;
-		else put(tree, saved.show(), plan);
+		else if (levels.equals(saved)) return false;
+		else put(tree, plan);
 		return true;
 	}
 
@@ -75,10 +70,9 @@ public final class HotmPlans {
 
 	public String json() {
 		JsonObject all = new JsonObject();
-		plans.forEach((tree, saved) -> {
+		plans.forEach((tree, levels) -> {
 			JsonObject o = new JsonObject();
-			o.addProperty("show", saved.show());
-			o.add("levels", levelsJson(saved.levels()));
+			o.add("levels", levelsJson(levels));
 			all.add(tree, o);
 		});
 		JsonObject root = new JsonObject();
@@ -109,8 +103,7 @@ public final class HotmPlans {
 		HotmPlans out = new HotmPlans();
 		JsonObject root = JsonParser.parseString(raw).getAsJsonObject();
 		for (Map.Entry<String, JsonElement> e : root.getAsJsonObject("plans").entrySet()) {
-			JsonObject o = e.getValue().getAsJsonObject();
-			out.plans.put(e.getKey(), new Saved(o.get("show").getAsBoolean(), levels(o.getAsJsonObject("levels"))));
+			out.plans.put(e.getKey(), levels(e.getValue().getAsJsonObject().getAsJsonObject("levels")));
 		}
 		if (root.has("trees")) {
 			for (Map.Entry<String, JsonElement> e : root.getAsJsonObject("trees").entrySet()) out.trees.put(e.getKey(), levels(e.getValue().getAsJsonObject()));

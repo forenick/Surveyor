@@ -1,7 +1,7 @@
 {
   "money": {
     "sellPrice": "insta_sell_or_npc",
-    "gemTier": "flawless",
+    "gemTier": "best",
     "bazaarTax": 1.125,
     "oldShafts": "that_day",
     "crystals": "perfect_minus_flawless",
@@ -12,7 +12,9 @@
     "rareDrops": "at_avg",
     "vanguardSales": false,
     "vanguardMinutes": 3,
-    "rngMeter": true
+    "rngMeter": true,
+    "offersWithin": "day",
+    "sellPlan": true
   },
   "journal": {
     "byDay": false,

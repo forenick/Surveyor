@@ -29,15 +29,33 @@ final class CalculatorTips {
 	private static final int OLD_SKIP = 0x605E1C1C;
 	private static final int OLD_INSET = 2;
 	static final List<String> GAIN_TIP = List.of("§fGain over leaving", "§7What mining a shaft makes over leaving it", "§7and spawning the next one");
-	static final List<String> FROM_TIP = List.of("§fMine from", "§7Mine it from this many Lapis looted:", "§7the first green cell", "§cSkip §7never green");
-	static final List<String> CAMPFIRE_TIP = List.of("§fCampfire", "§7Place one from this many Lapis looted:", "§7the first green count", "§7Never never green");
+
+	static final List<String> OPENS = List.of("Lapis only", "All corpses");
 
 	private CalculatorTips() {
 	}
 
+	private static String corpses(ShaftModel.Guide worth) {
+		return worth.metal().opened() ? "corpses" : "Lapis looted";
+	}
+
+	static List<String> campfireColumnTip(ShaftModel.Guide worth) {
+		return List.of("§fCampfire", "§7Place one from this many " + corpses(worth) + ":", "§7the first green count", "§7Never never green");
+	}
+
+	static List<String> fromTip(ShaftModel.Guide worth) {
+		return List.of("§fMine from", "§7Mine it from this many " + corpses(worth) + ":", "§7the first green cell", "§cSkip §7never green");
+	}
+
+	static List<String> opensTip(int all) {
+		return all == 0 ? List.of("§fLapis only", "§7Umber and Tungsten stay closed")
+				: List.of("§fAll corpses", "§7You open every Umber and Tungsten too,", "§7also in shafts you skip");
+	}
+
 	static List<String> lapisTip(ShaftModel.Guide worth, int k, String skip) {
-		return List.of("§f" + GuideText.lapis(k), "§7Mining it over leaving, with " + k + " Lapis looted", "§aGreen §7mine, §eyellow §7a small gain, " + skip + " §7skip",
-				"§8Yellow from 0 up to " + GuideText.yellowUpTo(worth), "§8" + Format.percent(worth.lapisChance()[k]) + " of shafts have " + k + " Lapis");
+		String count = GuideText.opened(worth.metal(), k);
+		return List.of("§f" + count, "§7Mining it over leaving, with " + count + (worth.metal().opened() ? " in it" : " looted"), "§aGreen §7mine, §eyellow §7a small gain, " + skip + " §7skip",
+				"§8Yellow from 0 up to " + GuideText.yellowUpTo(worth), "§8" + Format.percent(worth.chance()[k]) + " of shafts have " + count);
 	}
 
 	static List<String> keyColumnTip(ShaftModel.Guide worth, String type) {
@@ -70,8 +88,8 @@ final class CalculatorTips {
 		}
 	}
 
-	static List<String> unsureTip(ShaftModel.Row row, int lapis, Unsure.Why why) {
-		return List.of("§f" + row.gem().name() + ", " + GuideText.lapis(lapis), "§7" + why.text(System.currentTimeMillis()));
+	static List<String> unsureTip(ShaftModel.Guide worth, ShaftModel.Row row, int count, Unsure.Why why) {
+		return List.of("§f" + row.gem().name() + ", " + GuideText.opened(worth.metal(), count), "§7" + why.text(System.currentTimeMillis()));
 	}
 
 	static Surface tile(Verdict.State state) {
@@ -108,7 +126,7 @@ final class CalculatorTips {
 		String same = null;
 		for (ShaftModel.Row row : worth.rows()) {
 			if (row.perFine() == null) continue;
-			String text = GuideText.campfire(row, worth::band);
+			String text = GuideText.campfire(worth, row);
 			if (same != null && !same.equals(text)) return null;
 			same = text;
 		}
@@ -127,7 +145,7 @@ final class CalculatorTips {
 			return lines;
 		}
 		lines.add("§7Fine at §6" + Coins.format(row.perFine()) + " §7(" + CoinBreakdown.sellName(Surveyor.MONEY.settings()) + ")");
-		lines.add("§7Inside §f" + Coins.format(row.insidePerHour()) + " / h §7with no Lapis looted");
+		lines.add("§7Inside §f" + Coins.format(row.insidePerHour()) + " / h §7with no corpse looted");
 		lines.add("§8Gems and other drops, setup time counted");
 		return lines;
 	}
@@ -151,7 +169,7 @@ final class CalculatorTips {
 		double skipped = worth.keyGainSkipped(type);
 		if (gain != null) lines.add("§fGain " + GuideSide.gain(gain, worth.keyBand(), grey) + " §7if you mine the shaft");
 		lines.add("§7Skipping it, no Pristine " + GuideSide.gain(skipped, worth.keyBand(), grey));
-		lines.add("§8Same at any Lapis count");
+		lines.add("§8Same at any corpse count");
 		lines.add("§8Worth less the later you loot it");
 		return lines;
 	}
@@ -161,9 +179,9 @@ final class CalculatorTips {
 		lines.add("§fA campfire in " + row.gem().name());
 		lines.add("§7Adds §f" + NumberId.CAMPFIRE.format(worth.campfire()) + " §7of mining, costs §c" + Coins.format(worth.campfireCost()));
 		lines.add("§7Gain over leaving:");
-		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
+		for (int k = worth.metal().least(); k <= ShaftModel.MAX_CORPSES; k++) {
 			ShaftModel.Shaft shaft = row.lapis().get(k);
-			lines.add("§7" + GuideText.lapis(k) + " " + GuideSide.gain(shaft.campfire(), worth.band(shaft), grey));
+			lines.add("§7" + GuideText.opened(worth.metal(), k) + " " + GuideSide.gain(shaft.campfire(), worth.band(shaft), grey));
 		}
 		return lines;
 	}

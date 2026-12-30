@@ -8,7 +8,6 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.MoneySettings.OldShafts;
-import dev.skysurveyor.settings.MoneySettings.SellPrice;
 
 public record Valuation(ShaftValue.Prices today, MoneySettings settings, ItemIds ids) implements Valuer {
 	@Override
@@ -41,7 +40,7 @@ public record Valuation(ShaftValue.Prices today, MoneySettings settings, ItemIds
 
 	static MoneySettings untaxedSettings(MoneySettings settings) {
 		// without the tax the Bazaar can beat the NPC price, so there's no honest tax number then
-		boolean best = settings.sellPrice() == SellPrice.BEST || settings.rules().picks(ItemRules.Sell.BEST);
+		boolean best = settings.sellPrice().npc() || settings.rules().picks(ItemRules.Sell.BEST);
 		return settings.isIronman() || settings.bazaarTax() == 0 || best ? null : settings.withBazaarTax(0);
 	}
 

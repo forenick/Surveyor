@@ -2,7 +2,6 @@ package dev.skysurveyor.calc;
 
 import java.util.List;
 
-import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.ShaftId;
 import dev.skysurveyor.mining.Efficiency;
@@ -43,13 +42,13 @@ public record Verdict(State state, double gain) {
 	public static Verdict of(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
 		ShaftModel.Row row = row(guide, numbers, id, corpses);
 		if (row == null || row.perFine() == null) return null;
-		ShaftModel.Shaft shaft = row.lapis().get(lapis(corpses));
+		ShaftModel.Shaft shaft = row.lapis().get(guide.metal().count(corpses));
 		return new Verdict(State.of(shaft.gain(), guide.band(shaft)), shaft.gain());
 	}
 
 	public static Double band(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
 		ShaftModel.Row row = row(guide, numbers, id, corpses);
-		return row == null || row.perFine() == null ? null : guide.band(row.lapis().get(lapis(corpses)));
+		return row == null || row.perFine() == null ? null : guide.band(row.lapis().get(guide.metal().count(corpses)));
 	}
 
 	public static String waiting(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
@@ -70,7 +69,7 @@ public record Verdict(State state, double gain) {
 	public static Double campfire(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, int placed) {
 		ShaftModel.Row row = row(guide, numbers, id, corpses);
 		if (row == null || row.perFine() == null || guide.campfireCost() == null) return null;
-		ShaftModel.Shaft shaft = row.lapis().get(lapis(corpses));
+		ShaftModel.Shaft shaft = row.lapis().get(guide.metal().count(corpses));
 		double after = Math.max(0, shaft.route() - mining(guide, numbers));
 		double extra = Math.min(ColdModel.campfireSeconds(guide.freeze(), placed + 1), after) - Math.min(ColdModel.campfireSeconds(guide.freeze(), placed), after);
 		return extra * shaft.extraSecond() - guide.campfireCost();
@@ -79,10 +78,10 @@ public record Verdict(State state, double gain) {
 	public static Double key(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, String corpseType, double left) {
 		ShaftModel.Row row = row(guide, numbers, id, corpses);
 		if (row == null) return null;
-		int lapis = lapis(corpses);
-		Double atStart = guide.keyGain(row, lapis, corpseType);
+		int count = guide.metal().count(corpses);
+		Double atStart = guide.keyGain(row, count, corpseType);
 		if (atStart == null) return null;
-		double pristine = row.lapis().get(lapis).pristine();
+		double pristine = row.lapis().get(count).pristine();
 		return atStart - pristine * (1 - Math.max(0, left));
 	}
 
@@ -120,10 +119,6 @@ public record Verdict(State state, double gain) {
 
 	private static double mining(ShaftModel.Guide guide, YourNumbers numbers) {
 		return guide.freeze() - setup(guide, numbers);
-	}
-
-	public static int lapis(List<Corpse> corpses) {
-		return (int) Math.min(ShaftModel.MAX_LAPIS, corpses.stream().filter(c -> c.type().equals(CorpseType.LAPIS.label())).count());
 	}
 
 	private static final String OVER = " §7over leaving";

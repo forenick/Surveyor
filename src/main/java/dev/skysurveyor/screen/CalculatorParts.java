@@ -39,8 +39,8 @@ final class CalculatorParts {
 		return Surveyor.SETTINGS.get().calculator().minedShafts().count();
 	}
 
-	static int usualLapis(ShaftModel.Row row) {
-		return row.mineFrom() == null ? 2 : row.mineFrom();
+	static int usualCorpses(ShaftModel.Guide worth, ShaftModel.Row row) {
+		return row.mineFrom() == null ? 2 : Math.max(worth.metal().least(), row.mineFrom());
 	}
 
 	static List<String> rangeTip() {

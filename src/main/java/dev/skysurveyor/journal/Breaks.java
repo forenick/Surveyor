@@ -68,6 +68,20 @@ public final class Breaks {
 		return counted(breaks.stream().filter(BreakEntry::paused).toList(), from, until, 0);
 	}
 
+	// also counts a pause that goes on past the end, up to there
+	public static long pausedWithin(List<BreakEntry> breaks, long from, long to) {
+		return within(spans(breaks.stream().filter(BreakEntry::paused).toList(), from, Long.MAX_VALUE, 0), from, to);
+	}
+
+	// a break, or a manual pause: its start can be in the spawn timer too, so what's left of the gap isn't known
+	public static boolean unclear(List<BreakEntry> breaks, long from, long to) {
+		for (BreakEntry entry : breaks) {
+			boolean leaveOut = entry.paused() ? Pauses.MANUAL.equals(entry.pause()) : entry.to() - entry.from() > BREAK_MILLIS;
+			if (leaveOut && entry.from() < to && entry.to() > from) return true;
+		}
+		return false;
+	}
+
 	public void onBlockHit(long now) {
 		if (clock.onBlockHit(now)) mining(now);
 	}

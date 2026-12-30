@@ -29,7 +29,6 @@ import dev.skysurveyor.calc.YourNumbers.Speed;
 import dev.skysurveyor.calc.YourNumbers.StateNum;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.TextPatterns;
-import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.GemYield;
@@ -558,13 +557,6 @@ public final class Learner {
 		return all.size() >= MIN_SPAWNS ? new Tracked(Stats.median(all), all.size(), "spawns") : null;
 	}
 
-	private static boolean paused(SessionSummary session, long from, long to) {
-		for (BreakEntry pause : session.breaks()) {
-			if (!pause.paused() && pause.to() - pause.from() > Breaks.BREAK_MILLIS && pause.from() < to && pause.to() > from) return true;
-		}
-		return false;
-	}
-
 	private static boolean gap(Input in, JournalEntry before, JournalEntry entry) {
 		return in.teaches(before) && in.teaches(entry) && Valid.gap(before, entry);
 	}
@@ -577,13 +569,14 @@ public final class Learner {
 				JournalEntry before = entries.get(i - 1);
 				JournalEntry entry = entries.get(i);
 				if (before.durationMillis() >= SKIPPED_MILLIS || !gap(in, before, entry)) continue;
-				if (paused(session, before.endedAt(), entry.enteredAt())) continue;
-				long cycle = entry.enteredAt() - before.enteredAt();
+				if (Breaks.unclear(session.breaks(), before.endedAt(), entry.enteredAt())) continue;
+				long cycle = entry.enteredAt() - before.enteredAt() - Breaks.pausedWithin(session.breaks(), before.enteredAt(), entry.enteredAt());
 				long rest = cycle - entry.searchMillis();
-				if (cycle <= MAX_CYCLE_MILLIS && rest >= 0) found.add(rest / 1000.0);
+				// one long stop would pull the average up, past this it's a break
+				if (cycle <= MAX_CYCLE_MILLIS && rest >= 0) found.add(Math.min(rest, Breaks.BREAK_MILLIS) / 1000.0);
 			}
 		}
-		return found.isEmpty() ? null : mixed(NumberId.NOT_MINING, Stats.median(found), found.size(), start, "spawns", mixes);
+		return found.isEmpty() ? null : mixed(NumberId.NOT_MINING, found.stream().mapToDouble(s -> s).average().orElseThrow(), found.size(), start, "spawns", mixes);
 	}
 
 	private static Tracked backMined(Input in, double start, Map<NumberId, Mixed> mixes) {
@@ -594,8 +587,8 @@ public final class Learner {
 				JournalEntry before = entries.get(i - 1);
 				JournalEntry entry = entries.get(i);
 				if (before.durationMillis() < Efficiency.RECORD_MILLIS || !gap(in, before, entry)) continue;
-				if (paused(session, before.endedAt(), entry.enteredAt())) continue;
-				long rest = entry.enteredAt() - before.endedAt() - entry.searchMillis();
+				if (Breaks.unclear(session.breaks(), before.endedAt(), entry.enteredAt())) continue;
+				long rest = entry.enteredAt() - before.endedAt() - entry.searchMillis() - Breaks.pausedWithin(session.breaks(), before.endedAt(), entry.enteredAt());
 				if (rest >= 0 && rest <= MAX_CYCLE_MILLIS) found.add(rest / 1000.0);
 			}
 		}
@@ -822,7 +815,7 @@ public final class Learner {
 			if (value == null) continue;
 			for (ShaftValue.CorpseValue corpse : value.corpses()) {
 				if (!type.test(corpse.type()) || !Valid.atLeastZero(corpse.loot())) continue;
-				sum += corpse.averageLoot();
+				sum += corpse.rolledLoot();
 				count++;
 			}
 		}
@@ -830,7 +823,7 @@ public final class Learner {
 	}
 
 	static boolean isKeyCorpse(String type) {
-		return CorpseType.KEY_LOOT.contains(CorpseType.of(type));
+		return CorpseType.KEY_LOOT.stream().anyMatch(key -> key.label().equals(type));
 	}
 
 	private static Tracked extraRoll(List<JournalEntry> entries) {

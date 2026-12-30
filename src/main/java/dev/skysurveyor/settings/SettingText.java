@@ -18,6 +18,7 @@ public final class SettingText {
 			case Toggle toggle when toggle.beside() != null -> amount(toggle.beside(), settings);
 			case Toggle toggle when toggle.pick() != null -> picked(toggle.pick(), settings);
 			case Toggle toggle -> "";
+			case Setting.Flags flags -> flags.picked(settings);
 			case Action action when SettingsList.PER_ITEM.equals(action.id()) -> perItem(settings.money().rules().rules().size());
 			case Action action -> "";
 		};

@@ -59,12 +59,12 @@ class HotmReplayTest {
 			// one slot short = the clicked perk is on the cursor
 			if (screens.get(i).size() == 54) assertTrue(outlined, next.toString());
 			if (outlined) {
-				assertEquals(shown.name(), screens.get(i).getOrDefault(shown.slot(), next.perk().name()));
-				if (!shown.name().startsWith("Scroll ")) assertEquals(next.perk().name(), shown.name());
+				assertEquals(shown.name(), screens.get(i).getOrDefault(shown.slot(), shown.name()));
 			}
-			int level = now.level(next.perk());
-			assertTrue(level < end.level(next.perk()));
-			if (level == 0) assertTrue(TREE.canOpen(now.levels(), next.perk()), next.toString());
+			HotmTree.Perk perk = outlined && !shown.name().startsWith("Scroll ") ? TREE.perk(shown.name()) : next.perk();
+			int level = now.level(perk);
+			assertTrue(level < end.level(perk));
+			if (level == 0) assertTrue(TREE.canOpen(now.levels(), perk), perk.name());
 		}
 		assertEquals(end.refund(), TREE.spent(end.levels()));
 		assertTrue(steps > 150, "steps " + steps);

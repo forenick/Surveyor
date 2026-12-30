@@ -70,7 +70,7 @@ class ShaftModelPinTest {
 		assertEquals(0.239755, guide.minedShare(), 1e-6);
 		assertEquals(0.139658, guide.closeShare(), 1e-6);
 		assertEquals(241.75, guide.campfire(), 1e-4);
-		assertArrayEquals(new double[] {0.096136, 0.339285, 0.38861, 0.156581, 0.019388}, guide.lapisChance(), 1e-6);
+		assertArrayEquals(new double[] {0.096136, 0.339285, 0.38861, 0.156581, 0.019388}, guide.chance(), 1e-6);
 		gains(guide, "JASP", new double[] {320320.2, 1026286.5, 1732252.7, 2438219.0, 3144185.3},
 				new double[] {-2319827.2, -2069948.2, -1820069.2, -1570190.2, -1320311.2});
 		gains(guide, "PERI", new double[] {-69672.6, 612317.5, 1294307.5, 1976297.5, 2658287.6},
@@ -82,7 +82,7 @@ class ShaftModelPinTest {
 		gains(guide, "RUBY", new double[] {-3048473.4, -2549615.9, -2050758.3, -1551900.8, -1053043.3},
 				new double[] {-3512222.3, -3335650.1, -3159077.9, -2982505.7, -2805933.5});
 		ShaftModel.Guide keyed = ShaftModel.run(numbers(player(), "PERI"), PRICES, CAMPFIRE,
-				Map.of("Tungsten", 3_213_703.1, "Umber", 3_705_229.4), DATA);
+				Map.of("Tungsten", 3_213_703.1, "Umber", 3_705_229.4), false, DATA);
 		assertEquals(681_990.0, keyed.row("PERI").lapis().get(2).pristine(), 0.5);
 		assertEquals(705_966.3, keyed.row("JASP").lapis().get(0).pristine(), 0.5);
 		assertEquals(681_990.0 + 2_989_000 - 3_213_703.1, keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), 0.5);

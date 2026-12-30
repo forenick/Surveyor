@@ -11,14 +11,15 @@ import static dev.skysurveyor.settings.Records.within;
 
 public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarTax, OldShafts oldShafts, Crystals crystals,
 		Boolean ironman, MetalTier metalTier, OwnMetal ownMetal, UpgradePrice upgradePrices, ItemRules itemRules, RareDrops rareDrops,
-		Boolean vanguardSales, Integer vanguardMinutes, OwnMetal campfires, OwnMetal consumables, Boolean rngMeter) {
-	public static final MoneySettings DEFAULTS = new MoneySettings(SellPrice.BEST, null, null, null, null, null, null, null, null, null, null, null, null, null,
-			null, null);
+		Boolean vanguardSales, Integer vanguardMinutes, OwnMetal campfires, OwnMetal consumables, Boolean rngMeter,
+		OfferWait offersWithin, Boolean sellPlan) {
+	public static final MoneySettings DEFAULTS = new MoneySettings(SellPrice.BEST, GemTier.BEST, null, null, null, null, null, null, null, null, null, null, null, null,
+			null, null, null, null);
 	public static final int MIN_VANGUARD_MINUTES = 1;
 	public static final int MAX_VANGUARD_MINUTES = 10;
 
 	public MoneySettings {
-		// not in the file: older than this setting, so those coins stay on Insta-sell. new files start on DEFAULTS
+		// a file without these is older than they are, so its coins stay on Insta-sell and Flawless
 		sellPrice = or(sellPrice, SellPrice.INSTA_SELL);
 		gemTier = or(gemTier, GemTier.FLAWLESS);
 		bazaarTax = within(bazaarTax, 0, 100, 1.125);
@@ -34,6 +35,8 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		vanguardSales = or(vanguardSales, false);
 		vanguardMinutes = clamp(vanguardMinutes, 3, MIN_VANGUARD_MINUTES, MAX_VANGUARD_MINUTES);
 		rngMeter = or(rngMeter, true);
+		offersWithin = or(offersWithin, OfferWait.DAY);
+		sellPlan = or(sellPlan, true);
 	}
 
 	public enum SellPrice {
@@ -42,14 +45,50 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		@SerializedName("sell_offer")
 		SELL_OFFER,
 		@SerializedName("insta_sell_or_npc")
-		BEST
+		BEST,
+		@SerializedName("npc_and_sell_offer")
+		NPC_AND_OFFER;
+
+		public boolean npc() {
+			return this == BEST || this == NPC_AND_OFFER;
+		}
+
+		public boolean offer() {
+			return this == SELL_OFFER || this == NPC_AND_OFFER;
+		}
+
+		public static SellPrice of(boolean npc, boolean offer) {
+			if (npc) return offer ? NPC_AND_OFFER : BEST;
+			return offer ? SELL_OFFER : INSTA_SELL;
+		}
 	}
 
 	public enum GemTier {
 		@SerializedName("fine")
 		FINE,
 		@SerializedName("flawless")
-		FLAWLESS
+		FLAWLESS,
+		@SerializedName("best")
+		BEST
+	}
+
+	public enum OfferWait {
+		@SerializedName("hour")
+		HOUR(1),
+		@SerializedName("day")
+		DAY(24),
+		@SerializedName("week")
+		WEEK(168);
+
+		private final int hours;
+
+		OfferWait(int hours) {
+			this.hours = hours;
+		}
+
+		public int hours() {
+			return hours;
+		}
 	}
 
 	public enum OldShafts {
@@ -177,6 +216,26 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 
 	public MoneySettings withRngMeter(boolean value) {
 		return with(this, "rngMeter", value);
+	}
+
+	public MoneySettings withSellTo(boolean npc, boolean offer) {
+		return withSellPrice(SellPrice.of(npc, offer));
+	}
+
+	public MoneySettings withOffersWithin(OfferWait value) {
+		return with(this, "offersWithin", value);
+	}
+
+	public MoneySettings withSellPlan(boolean value) {
+		return with(this, "sellPlan", value);
+	}
+
+	public boolean npcOn() {
+		return sellPrice.npc();
+	}
+
+	public boolean offerOn() {
+		return sellPrice.offer();
 	}
 
 	public boolean countsMeter() {

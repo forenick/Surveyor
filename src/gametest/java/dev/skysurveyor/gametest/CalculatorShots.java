@@ -31,6 +31,7 @@ final class CalculatorShots {
 		context.waitTicks(20);
 		shot(context, "ui-calculator" + end);
 		cells(context, end, narrow);
+		corpses(context, end, narrow);
 		layouts(context, end, narrow);
 		numbers(context, end, narrow);
 		view(context, "Past shafts", narrow);
@@ -74,7 +75,7 @@ final class CalculatorShots {
 		hover(context, label(narrow ? "4 Lapis" : "Tungsten"), "column title");
 		shot(context, NAME + "title-tip" + end);
 		if (!narrow) {
-			hoverCell(context, "Peridot", ShaftModel.MAX_LAPIS + 1);
+			hoverCell(context, "Peridot", ShaftModel.MAX_CORPSES + 1);
 			shot(context, NAME + "key-tip" + end);
 		}
 		clickCell(context, "Peridot", 2);
@@ -84,6 +85,34 @@ final class CalculatorShots {
 		if (!context.computeOnClient(mc -> mc.gui.screen() instanceof MathScreen)) throw new AssertionError("Math didn't open");
 		escape(context);
 		need(context, label("Peridot with 2 Lapis"), "Math didn't come back to the picked cell");
+	}
+
+	private static void corpses(ClientGameTestContext context, String end, boolean narrow) {
+		if (narrow) escape(context);
+		clickButton(context, "Lapis only ▾");
+		context.waitTicks(5);
+		hover(context, inList("All corpses"), "All corpses");
+		shot(context, NAME + "corpses-list" + end);
+		click(context, inList("All corpses"), "All corpses");
+		context.waitTicks(20);
+		if (!context.computeOnClient(mc -> Surveyor.SETTINGS.get().calculator().opensMetal())) throw new AssertionError("All corpses wasn't saved");
+		if (!context.computeOnClient(mc -> Surveyor.GUIDE.guide().metal().opened())) throw new AssertionError("The table still counts only Lapis");
+		shot(context, NAME + "corpses" + end);
+		hover(context, label("2 corpses"), "2 corpses title");
+		shot(context, NAME + "corpses-title-tip" + end);
+		if (narrow) clickButton(context, "Details");
+		clickButton(context, "Math");
+		context.waitTicks(10);
+		clickLabel(context, "Coins");
+		shot(context, NAME + "corpses-math" + end);
+		escape(context);
+		if (narrow) escape(context);
+		clickButton(context, "All corpses ▾");
+		context.waitTicks(5);
+		click(context, inList("Lapis only"), "Lapis only");
+		context.waitTicks(20);
+		if (context.computeOnClient(mc -> Surveyor.GUIDE.guide().metal().opened())) throw new AssertionError("The table still counts metal corpses");
+		if (narrow) clickButton(context, "Details");
 	}
 
 	private static void layouts(ClientGameTestContext context, String end, boolean narrow) {

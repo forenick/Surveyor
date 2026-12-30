@@ -106,7 +106,7 @@ class OldJournalTest {
 
 	private static MoneySettings settings(Path dir) {
 		Path config = dir.resolve("config.json");
-		if (!Files.exists(config)) return MoneySettings.DEFAULTS;
+		if (!Files.exists(config)) return MoneySettings.DEFAULTS.withGemTier(MoneySettings.GemTier.FLAWLESS);
 		JsonObject json = JsonParser.parseString(OldSaves.read(config)).getAsJsonObject();
 		return new Gson().fromJson(json.get("money"), MoneySettings.class);
 	}

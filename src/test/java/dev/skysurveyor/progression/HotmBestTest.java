@@ -45,13 +45,17 @@ class HotmBestTest {
 
 	@Test
 	void everyTreeInTheFileCanBeBought() {
+		for (String side : new String[] {null, Upgrades.SHAFT, Upgrades.TUNNEL}) canBeBought(side);
+	}
+
+	private static void canBeBought(String side) {
 		for (int tier = 1; tier <= HotmTree.TIERS; tier++) {
 			for (int core = 0; core <= (tier < 5 ? 0 : 5); core++) {
 				HotmNow now = now(core == 0 ? Map.of() : Map.of("Core of the Mountain", 2 * core), tier, TOKENS[tier - 1] + core, RICH);
-				List<Perk> perks = HotmBest.perks(TREE, now);
+				List<Perk> perks = HotmBest.perks(TREE, now, side);
 				Map<String, Integer> levels = new LinkedHashMap<>(now.levels());
 				for (Perk p : perks) levels.put(p.name(), 1);
-				String at = "tier " + tier + " core " + core;
+				String at = side + " tier " + tier + " core " + core;
 				assertTrue(perks.size() <= now.tokens() && perks.size() >= Math.min(now.tokens(), 11) - 1, at + " has " + perks.size());
 				assertTrue(perks.stream().allMatch(p -> p.tier() <= now.tier()), at);
 				assertEquals(levels, TREE.connected(levels), at);
@@ -71,11 +75,28 @@ class HotmBestTest {
 	}
 
 	@Test
-	void enoughPowderMakesOneTreeForBothSides() {
+	void onlyTheShaftTreeHasFrontLoaded() {
 		HotmNow now = now(CORE, 10, 25, RICH);
-		Map<String, Integer> one = best(ONE, "a", now).levels();
-		assertEquals(one, best(TWO, "a", now).levels());
-		assertEquals(one, best(TWO, "b", now).levels());
+		HotmPlan shaft = best(TWO, "a", now);
+		HotmPlan spawn = best(TWO, "b", now);
+		assertEquals(25, shaft.tokens());
+		assertEquals(1, shaft.level(TREE.perk("Front Loaded")));
+		assertEquals(0, spawn.level(TREE.perk("Front Loaded")));
+		for (String rolled : List.of("Dead Man's Chest", "Mineshaft Mayhem")) {
+			assertEquals(0, shaft.level(TREE.perk(rolled)), rolled);
+			assertEquals(TREE.perk(rolled).max(), spawn.level(TREE.perk(rolled)), rolled);
+		}
+		assertEquals(best(ONE, "a", now).levels(), spawn.levels());
+	}
+
+	@Test
+	void freeTokensOfTheShaftTreeGoToFrontLoaded() {
+		Map<String, Integer> mine = new LinkedHashMap<>(best(TWO, "a", now(CORE, 10, 25, RICH)).levels());
+		mine.remove("Front Loaded");
+		mine.remove("Seasoned Mineman");
+		HotmPlan plan = best(TWO, "a", now(mine, 10, 25, RICH));
+		assertFalse(plan.reset());
+		assertEquals(1, plan.level(TREE.perk("Front Loaded")));
 	}
 
 	@Test

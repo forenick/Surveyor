@@ -22,6 +22,7 @@ final class HotmSaves {
 	private ButtonComponent save;
 	private String typed = "";
 	private String armed;
+	private String armedOn;
 	private String said;
 	private boolean copied;
 
@@ -34,7 +35,7 @@ final class HotmSaves {
 	void open() {
 		forget();
 		typed = "";
-		if (!plans.canWrite()) said = "Can't save hotm-plans.json";
+		if (!plans.canWrite()) said = "Can't save your trees";
 	}
 
 	// the boxes are about to go, what was typed stays for the next ones
@@ -71,13 +72,13 @@ final class HotmSaves {
 	}
 
 	String pasteText(String text) {
-		return PASTE.equals(armed) ? "§cReplace?" : text;
+		return armed(PASTE) ? "§cReplace?" : text;
 	}
 
 	// a tree asks in its own row
 	String asks(String tree) {
-		if (loading(tree).equals(armed)) return "§cReplace your plan?";
-		return deleting(tree).equals(armed) ? "§cDelete it?" : null;
+		if (armed(loading(tree))) return "§cReplace your plan?";
+		return armed(deleting(tree)) ? "§cDelete it?" : null;
 	}
 
 	private static String loading(String tree) {
@@ -115,10 +116,18 @@ final class HotmSaves {
 		return plans.canWrite() && plans.picksAny();
 	}
 
+	// the chest slot can switch to the other tree while a question is open, that one's plan wasn't asked about
+	private boolean armed(String what) {
+		return what.equals(armed) && plans.tree().equals(armedOn);
+	}
+
 	private boolean sure(String what) {
-		boolean again = what.equals(armed);
+		boolean again = armed(what);
 		forget();
-		if (!again) armed = what;
+		if (!again) {
+			armed = what;
+			armedOn = plans.tree();
+		}
 		return again;
 	}
 

@@ -225,13 +225,33 @@ public final class StatMap {
 	}
 
 	static double meanCold(YourNumbers n) {
+		double sum = 0;
+		double[] colds = colds(n);
+		for (double cold : colds) sum += cold;
+		return sum / colds.length;
+	}
+
+	// Cold over a shaft mined at an even pace until you freeze
+	private static double[] colds(YourNumbers n) {
 		double freeze = n.get(NumberId.FREEZE);
 		double setup = Math.min(n.get(NumberId.SETUP), freeze);
 		double perCold = ColdModel.exposure(freeze) / ColdModel.FREEZE_COLD;
-		int steps = 400;
-		double sum = 0;
-		for (int i = 0; i < steps; i++) sum += ColdModel.exposure(setup + (freeze - setup) * (i + 0.5) / steps) / perCold;
-		return sum / steps;
+		double[] out = new double[400];
+		for (int i = 0; i < out.length; i++) out[i] = ColdModel.exposure(setup + (freeze - setup) * (i + 0.5) / out.length) / perCold;
+		return out;
+	}
+
+	// stretched to the tracked average, which leaving early lowers and a campfire raises. the Cold you start
+	// mining at stays, or a long setup would hand out blocks at a Cold you never mined at
+	static double[] shaftColds(YourNumbers n, Context c) {
+		double[] out = colds(n);
+		if (c.coldShaft() == null) return out;
+		double mean = meanCold(n);
+		double start = Math.min(out[0], c.coldShaft());
+		double stretch = mean > out[0] ? (c.coldShaft() - start) / (mean - out[0]) : 0;
+		double first = out[0];
+		for (int i = 0; i < out.length; i++) out[i] = start + (out[i] - first) * stretch;
+		return out;
 	}
 
 	// at the cap a boost is faster than it shows, so read it from the normal ticks: less gear can slow it down

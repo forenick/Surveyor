@@ -51,6 +51,33 @@ class PriceBookTest {
 	}
 
 	@Test
+	void weeklyInstaBuysFromQuickStatus() throws IOException {
+		JsonObject bazaar = json("/samples/bazaar-2026-11-12.json");
+		PriceBook book = PriceBook.EMPTY.withBazaar(PriceBook.parseBazaar(bazaar), PriceBook.parseDepth(bazaar), PriceBook.parseWeekly(bazaar), 1_000);
+		assertEquals(13_518, book.weekly("FLAWLESS_JASPER_GEM"));
+		assertEquals(208_751, book.weekly("FINE_JASPER_GEM"));
+		assertNull(book.weekly("NOT_AN_ITEM"));
+
+		JsonObject saved = book.toJson();
+		assertEquals("weekly", saved.keySet().stream().reduce((a, b) -> b).orElseThrow());
+		assertEquals(13_518, PriceBook.fromJson(saved).weekly("FLAWLESS_JASPER_GEM"));
+	}
+
+	@Test
+	void oldPricesFileWithoutWeeklyLoads() {
+		JsonObject old = JsonParser.parseString("""
+				{"bazaarAt":1766200000000,"binsAt":1766199000000,"bazaar":{"FLAWLESS_JADE_GEM":[2464931.8,2543209.6],"EMPTY_SIDE":[null,902.5]},"bins":{"PORTABLE_CAMPFIRE":3499000.0}}
+				""").getAsJsonObject();
+		PriceBook book = PriceBook.fromJson(old);
+		assertEquals(new ItemPrice(2464931.8, 2543209.6, null), book.get("FLAWLESS_JADE_GEM"));
+		assertEquals(new ItemPrice(null, null, 3_499_000.0), book.get("PORTABLE_CAMPFIRE"));
+		assertEquals(1766200000000L, book.bazaarAt());
+		assertNull(book.weekly("FLAWLESS_JADE_GEM"));
+		assertEquals(old.get("bazaar"), book.toJson().get("bazaar"));
+		assertEquals(old.get("bins"), book.toJson().get("bins"));
+	}
+
+	@Test
 	void hypixelItemNamesSkipAmbiguousOnes() {
 		JsonObject json = JsonParser.parseString("""
 				{"success":true,"items":[

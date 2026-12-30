@@ -11,9 +11,10 @@ import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
 
 import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.util.Format;
 
-public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.Toggle, Setting.Action {
+public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.Toggle, Setting.Flags, Setting.Action {
 	String name();
 
 	String description();
@@ -159,6 +160,10 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		}
 
 		public String show(double value) {
+			if (reads == null && COINS.equals(unit)) {
+				String text = Coins.whole(value);
+				return Double.valueOf(value).equals(NumberId.coins(text)) ? text : format(value);
+			}
 			if (reads == null) return format(value);
 			if (NumberId.isShare(value)) return format(BigDecimal.valueOf(value).movePointRight(2).doubleValue()) + "%";
 			// a bare 50 would be read back as 50%, so it shows as 0.05k
@@ -227,6 +232,37 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 			if (beside != null) onOff += ", " + beside.name() + " " + beside.defaultText();
 			if (pick != null) onOff += ", " + pick.name() + " " + pick.defaultText();
 			return swatch == null ? onOff : onOff + ", " + Format.hex(swatch.get().applyAsInt(Settings.DEFAULTS));
+		}
+	}
+
+	record Flag(String label, String tip, Predicate<Settings> get, BiFunction<Settings, Boolean, Settings> set) {
+	}
+
+	// any mix of the flags, none = what it says with all of them off
+	record Flags(String name, String description, String none, List<Flag> flags, Unused unusedWhen) implements Setting {
+		public String picked(Settings settings) {
+			List<String> on = flags.stream().filter(f -> f.get().test(settings)).map(Flag::label).toList();
+			return on.isEmpty() ? none : String.join(", ", on);
+		}
+
+		public boolean isDefault(Settings settings) {
+			return flags.stream().allMatch(f -> f.get().test(settings) == f.get().test(Settings.DEFAULTS));
+		}
+
+		public Settings reset(Settings settings) {
+			Settings reset = settings;
+			for (Flag flag : flags) reset = flag.set().apply(reset, flag.get().test(Settings.DEFAULTS));
+			return reset;
+		}
+
+		public String defaultText() {
+			return picked(Settings.DEFAULTS);
+		}
+
+		public List<String> searchText() {
+			List<String> text = new ArrayList<>(List.of(name, description));
+			flags.forEach(f -> text.add(f.label()));
+			return text;
 		}
 	}
 

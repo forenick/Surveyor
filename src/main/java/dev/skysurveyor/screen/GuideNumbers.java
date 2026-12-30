@@ -288,7 +288,7 @@ final class GuideNumbers {
 		PriceRules rules = Surveyor.MONEY.rules();
 		if (rules == null) return List.of();
 		String value = NumberId.KEY_LOOT.format(GuideRun.wiki(rules, yours.get(NumberId.EXTRA_ROLL), !common));
-		return common ? List.of("§8With rare drops §f" + value) : List.of("§8Most corpses give about §f" + value, "§8Rare drops lift the average");
+		return common ? List.of("§8With rare drops §f" + value) : List.of("§8Without rare drops §f" + value);
 	}
 
 	private static String startHint(NumberId id) {

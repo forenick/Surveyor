@@ -198,6 +198,43 @@ meter.stored|Frozen Corpse XP: 1,282,450/12,000
 meter.boost|Your RNG Meter fills +10% faster.
 meter.boost_on|Enabled: Yes
 log.keep| Pristine: 2
+sell.gem_sack|Gemstones Sack
+sell.gem_sack_gem|Jade Gemstones
+sell.gem_sack_tier| Flawed: 72,423 (5,793,840)
+sell.sell_sacks|Sell Sacks Now
+sell.sell_sacks_other| 584,866x Other items for 24,303,928 coins
+sell.sell_sacks_line| 71,680x  Flawed Onyx Gemstone for 30,545,551 coins
+sell.sell_sacks_short|Some items can't be sold!
+sell.sell_sacks_earn|You earn: 271,033,979 coins
+sell.ignore|Instasell Ignore
+sell.ignore_state|Bulk Instasell: Ignored!
+sell.product|Sell Instantly
+sell.bazaar|Manage Orders
+sell.orders_seen|Orders: 1
+sell.orders_seen|You don't have any ongoing orders.
+sell.orders_claim|You have 77.7 coins to claim!
+sell.sack_item|Large Gemstone Sack
+sell.sack_item|Gemstones Sack
+sell.sell_inventory|Sell Inventory Now
+sell.sell_instantly|Sell Instantly
+sell.instantly_count|Inventory: 18 items
+sell.instantly_total|Total: 52,214,895 coins
+sell.recipe_supercraft|Supercraft
+sell.recipe_supercraft|Supercraft (905x crafts)
+sell.recipe_have| ✔ 72,407/80 (905x)  Flawed Peridot Gemstone
+sell.recipe_table|Crafting Table
+sell.shop_sell|Sell Item
+sell.shop_lore|Click items in your inventory to sell them to this Shop!
+sell.shop_buyback|Click to buyback!
+sell.crafted|You Supercrafted  Fine Peridot Gemstone x689!
+sell.crafted|You Supercrafted  Flawless Onyx Gemstone!
+sell.npc_sold|You sold  Flawless Onyx Gemstone x1 for 3,072,000 Coins!
+sell.bazaar_sold|[Bazaar] Sold 77x  Flawed Jade Gemstone for 24,756 coins!
+sell.profile|Profile ID: uuid31
+sell.offer_setup|[Bazaar] Sell Offer Setup! 18x  Flawless Onyx Gemstone for 54,282,354 coins.
+sell.offer_filled|[Bazaar] Your Sell Offer for 1x  Perfect Onyx Gemstone was filled!
+sell.offer_claimed|[Bazaar] Claimed 47,435,825 coins from selling 15x  Flawless Jade Gemstone at 3,198,370 each!
+sell.offer_cancelled|[Bazaar] Cancelled! Refunded 18x  Flawless Onyx Gemstone from cancelling Sell Offer!
 party.member|[MVP+] Steve_1 joined the party.
 party.member|You have joined [MVP+] Steve_1's party!
 party.member|The party was transferred to [MVP+] Steve_1 by [VIP] Steve_2

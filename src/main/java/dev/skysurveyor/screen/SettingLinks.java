@@ -63,7 +63,7 @@ final class SettingLinks {
 	static List<UIComponent> perItem(MoneySettings money, Font font, int width) {
 		ItemRules rules = money.rules();
 		if (rules.isEmpty()) {
-			LabelComponent all = label("§7Everything at Sell price.");
+			LabelComponent all = label("§7Everything follows Sell to.");
 			all.horizontalSizing(Sizing.fixed(width));
 			all.margins(Insets.top(4));
 			return List.of(all);
