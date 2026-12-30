@@ -19,6 +19,8 @@ public final class SackBook {
 	// the inventory is read once a second and can be a moment behind chat
 	static final long SURE_MS = 1_500;
 	static final long DROP_MS = 2_000;
+	// the inventory is read once a second, so a message is at most that much ahead of it
+	private static final long TOLD_MS = 2_000;
 	// a guess: longer than one round of selling between two crafts of the same gem
 	static final long STARTED_MS = 10 * 60_000;
 	// longer than prices are kept
@@ -59,6 +61,8 @@ public final class SackBook {
 	private final Map<String, Boolean> ignored = new HashMap<>();
 	private final Set<String> gemSackItems = new HashSet<>();
 	private final List<Pending> pending = new ArrayList<>();
+	// taken out by a [Sacks] message, the inventory is only read after it
+	private final List<Sale> told = new ArrayList<>();
 	// chat is the same for a sale from the sacks and from the inventory, these wait for the next inventory
 	private final List<Sale> unsure = new ArrayList<>();
 	private final Map<String, Sale> dropped = new HashMap<>();
@@ -135,18 +139,23 @@ public final class SackBook {
 		pending.removeIf(p -> p.at() < since - PENDING_SLACK);
 		for (ItemCount item : removed) settle(SackText.item(item.item()));
 		for (ItemCount item : added) change(item, item.count(), since);
-		for (ItemCount item : removed) change(item, -item.count(), since);
+		for (ItemCount item : removed) {
+			long left = change(item, -item.count(), since);
+			if (left < 0) told.add(new Sale(SackText.item(item.item()), -left, now));
+		}
 	}
 
-	private void change(ItemCount item, long delta, long since) {
+	// returns what nothing before the message explained
+	private long change(ItemCount item, long delta, long since) {
 		String key = SackText.item(item.item());
 		Count known = sacks.get(key);
 		long left = unexplained(key, delta);
 		// a screen read inside the message's window already has this change, it would count twice
 		if (known == null) unseen.merge(key, left, Long::sum);
-		if (known == null || known.at() >= since || left == 0) return;
+		if (known == null || known.at() >= since || left == 0) return left;
 		sacks.put(key, known.plus(left));
 		changes++;
+		return left;
 	}
 
 	private long unexplained(String item, long delta) {
@@ -356,6 +365,7 @@ public final class SackBook {
 		ignored.clear();
 		gemSackItems.clear();
 		pending.clear();
+		told.clear();
 		unsure.clear();
 		dropped.clear();
 		unseen.clear();
@@ -380,12 +390,13 @@ public final class SackBook {
 	}
 
 	public void inventory(Map<String, Long> counts, long now) {
-		inventory(counts, false, now);
+		inventory(counts, Set.of(), now);
 	}
 
-	// fromSack = a sack is open whose screen doesn't say what's in it, so what comes in came out of it
-	public void inventory(Map<String, Long> counts, boolean fromSack, long now) {
-		if (fromSack) counts.forEach((item, count) -> takenOut(item, count - inventory(item), now));
+	// fromSack = the items of a sack that was open since the last time, its screen doesn't say how many are in it
+	public void inventory(Map<String, Long> counts, Set<String> fromSack, long now) {
+		told.removeIf(out -> now - out.at() > TOLD_MS);
+		for (String item : fromSack) takenOut(item, counts.getOrDefault(item, 0L) - inventory(item), now);
 		for (Map.Entry<String, Long> was : inventory.entrySet()) {
 			long fell = was.getValue() - counts.getOrDefault(was.getKey(), 0L);
 			if (fell > 0) dropped.put(was.getKey(), new Sale(was.getKey(), fell, now));
@@ -405,10 +416,12 @@ public final class SackBook {
 	}
 
 	private void takenOut(String item, long count, long now) {
+		long left = count;
+		for (Sale out : told) if (out.item().equals(item)) left -= out.count();
 		Count sack = sacks.get(item);
-		if (count <= 0 || sack == null) return;
-		sacks.put(item, sack.plus(-count));
-		pending.add(new Pending(item, -count, now));
+		if (left <= 0 || sack == null) return;
+		sacks.put(item, sack.plus(-left));
+		pending.add(new Pending(item, -left, now));
 	}
 
 	public void ignored(String item, boolean ignore) {

@@ -148,7 +148,7 @@ class SellAdviceTest {
 	}
 
 	@Test
-	void NPClyGemNeverGoesToSellInventoryNow() {
+	void npcOnlyGemNeverGoesToSellInventoryNow() {
 		ItemRules rules = ItemRules.NONE.withSell(ItemRules.gem("Jade"), ItemRules.Sell.NPC);
 		Map<String, Long> held = Map.of("Flawless Jade Gemstone", 1L);
 		Plan p = new SellPlan().plan(Map.of(), held, Set.of(), null, Map.of(), false, market, 0.98875, NPC, rules);

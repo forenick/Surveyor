@@ -476,6 +476,15 @@ class SellPlanTest {
 	}
 
 	@Test
+	void lowerTiersStillGoUpNextToAFlawless() {
+		Market flawless = onyx(30_000, List.of(new OrderBook.Order(100, 3_500_000)), null);
+		Market cheap = new Market(id -> id.equals("FLAWED_ONYX_GEM") ? new OrderBook(List.of(new OrderBook.Order(100_000, 100)), null, true) : flawless.orders().apply(id),
+				flawless.npc(), flawless.weekly(), flawless.ids());
+		Row row = holding(Map.of("Flawless Onyx Gemstone", 1L, "Flawed Onyx Gemstone", 5_600L), Map.of(), null, cheap, NO_NPC).rows().getFirst();
+		assertEquals(3_500_000 + 70 * 30_000, row.best().coins(), 0.01);
+	}
+
+	@Test
 	void nothingLeftToCraftIsNoGain() {
 		Map<String, Long> sacks = Map.of("Fine Onyx Gemstone", 57L, "Flawed Onyx Gemstone", 40L);
 		SellSacks lore = lore("§r §a57§7x §9 Fine Onyx Gemstone §7for §62,097,600 coins", "", "§7You earn: §62,097,600 coins");

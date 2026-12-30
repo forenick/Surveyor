@@ -304,7 +304,7 @@ public final class SellPlan {
 		int top = gem.group().top();
 		for (long most : book.steps()) {
 			Target target = target(gem, counts, tier, most);
-			if (target.count() <= counts[tier]) continue;
+			if (target.crafts().isEmpty()) continue;
 			Double coins = tierBaseline(gem, tier, target.count(), prices, true);
 			Double left = rest(gem, target.left(), prices, ways.bazaar());
 			if (coins == null || left == null) continue;

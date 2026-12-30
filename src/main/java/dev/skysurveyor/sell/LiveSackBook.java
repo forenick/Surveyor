@@ -3,8 +3,10 @@ package dev.skysurveyor.sell;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -29,6 +31,7 @@ public final class LiveSackBook {
 	private final SackKeeper keeper = new SackKeeper(book);
 	private final SackText text = new SackText(TextPatterns.defaults());
 	private final BooleanSupplier onSkyblock;
+	private final Set<String> fromSack = new HashSet<>();
 	private int tick;
 	private Path file;
 	private Consumer<Runnable> io;
@@ -102,6 +105,7 @@ public final class LiveSackBook {
 		AbstractContainerScreen<?> shown = GameText.container(client.gui.screen());
 		if (shown == null) return;
 		List<SackText.Slot> slots = slots(shown);
+		if (text.otherSack(TextUtil.toLegacy(shown.getTitle()))) slots.forEach(slot -> fromSack.add(SackText.item(slot.name())));
 		if (text.gemSack(TextUtil.toLegacy(shown.getTitle()))) {
 			book.gemSack(text.gemSack(slots), now);
 			return;
@@ -126,13 +130,14 @@ public final class LiveSackBook {
 	}
 
 	private void inventory(Minecraft client, long now) {
-		if (client.player == null) return;
+		// a stack on the cursor left its slot, but it isn't gone
+		if (client.player == null || !client.player.containerMenu.getCarried().isEmpty()) return;
 		Map<String, Long> counts = new HashMap<>();
 		for (ItemStack stack : client.player.getInventory().getNonEquipmentItems()) {
 			if (stack.isEmpty()) continue;
 			counts.merge(SackText.item(TextUtil.toLegacy(stack.getHoverName())), (long) stack.getCount(), Long::sum);
 		}
-		AbstractContainerScreen<?> shown = GameText.container(client.gui.screen());
-		book.inventory(counts, shown != null && text.otherSack(TextUtil.toLegacy(shown.getTitle())), now);
+		book.inventory(counts, fromSack, now);
+		fromSack.clear();
 	}
 }
