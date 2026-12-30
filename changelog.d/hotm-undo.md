@@ -1,0 +1,3 @@
+- Undo on the HOTM page, instead of asking before every change.
+- Best tree says what it adds before you take it.
+- Right-click the TNT for an empty tree.

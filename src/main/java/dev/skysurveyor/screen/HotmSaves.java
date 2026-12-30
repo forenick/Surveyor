@@ -11,9 +11,8 @@ import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.progression.HotmCode;
 import dev.skysurveyor.progression.LiveHotmPlans;
 
-// what a click in Saved trees does. anything that would lose a plan or a tree asks first
+// what a click in Saved trees does. Undo brings a plan back but not a saved tree, so only those ask first
 final class HotmSaves {
-
 	private final LiveHotmPlans plans;
 	private final Runnable changed;
 	private final Runnable loaded;
