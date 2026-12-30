@@ -16,6 +16,7 @@ final class Party {
 	private boolean known;
 	// the tab list can still say No party for a while after you got one, only chat says when it ended
 	private boolean joined;
+	private boolean listing;
 
 	Party(TextPatterns patterns) {
 		this.patterns = patterns;
@@ -30,7 +31,17 @@ final class Party {
 			members.clear();
 			known = true;
 			joined = false;
+			listing = false;
 			return;
+		}
+		// /p list comes as a message per rank, so it only counts once it's all there
+		if (patterns.match("party.list_start", line) != null) {
+			listing = true;
+			known = false;
+		}
+		if (listing && patterns.match("party.list_end", line) != null) {
+			listing = false;
+			known = true;
 		}
 		// the others in a party you join aren't named
 		if (patterns.match("party.unsure", line) != null) {
@@ -43,7 +54,7 @@ final class Party {
 		if (in != null) add(in.group("name"));
 		Matcher list = patterns.match("party.list", line);
 		if (list == null) return;
-		known = true;
+		known = !listing;
 		for (String part : list.group("names").split("[●,]")) {
 			String name = part.replaceAll("\\[[^\\]]*\\]", "").strip();
 			if (!name.isEmpty()) add(name);
@@ -66,6 +77,7 @@ final class Party {
 
 	// parties go on while you're offline, so what happened there wasn't seen
 	void onOffline() {
+		listing = false;
 		known = false;
 		joined = false;
 	}

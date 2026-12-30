@@ -33,6 +33,17 @@ class PartyTest {
 	}
 
 	@Test
+	void aListIsKnownOnceItIsComplete() {
+		party.onTab(List.of("§9§lParty: §r§7No party"));
+		party.onChat("§6Party Members (3)");
+		party.onChat("§eParty Leader: §6[MVP§6++§6] Steve_1 §a●");
+		assertFalse(party.isKnown(), "the members come in the next message");
+		party.onChat("§eParty Members: §6[MVP§2++§6] Steve_3§a ● §7Steve_4§c ● ");
+		party.onChat("§9§m-----------------------------------------------------");
+		assertTrue(party.isKnown() && party.has("Steve_4"));
+	}
+
+	@Test
 	void joiningSomeonesParty() {
 		party.onChat("§9§m-----------------------------§9\n§eYou have joined §b[MVP§f+§b] Steve_1's §eparty!\n§9§m-----------------------------");
 		assertTrue(party.has("Steve_1"));
