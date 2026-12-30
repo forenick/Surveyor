@@ -11,10 +11,8 @@ import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.progression.HotmCode;
 import dev.skysurveyor.progression.LiveHotmPlans;
 
-// what a click in Saved trees does. anything that would lose a plan or a tree asks first
+// what a click in Saved trees does. Undo brings a plan back but not a saved tree, so only those ask first
 final class HotmSaves {
-	private static final String PASTE = "paste";
-
 	private final LiveHotmPlans plans;
 	private final Runnable changed;
 	private final Runnable loaded;
@@ -71,18 +69,9 @@ final class HotmSaves {
 		return copied ? "§aCopied" : text;
 	}
 
-	String pasteText(String text) {
-		return armed(PASTE) ? "§cLoad it?" : text;
-	}
-
 	// a tree asks in its own row
 	String asks(String tree) {
-		if (armed(loading(tree))) return "§cLoad over your plan?";
 		return armed(deleting(tree)) ? "§cDelete it?" : null;
-	}
-
-	private static String loading(String tree) {
-		return "load " + tree;
 	}
 
 	private static String deleting(String tree) {
@@ -94,15 +83,7 @@ final class HotmSaves {
 		changed.run();
 	}
 
-	void loadTree(String tree, Map<String, Integer> levels) {
-		if (plans.unsaved() && !sure(loading(tree))) {
-			changed.run();
-			return;
-		}
-		load(levels);
-	}
-
-	private void load(Map<String, Integer> levels) {
+	void load(Map<String, Integer> levels) {
 		forget();
 		if (plans.load(levels)) {
 			loaded.run();
@@ -153,7 +134,7 @@ final class HotmSaves {
 		if (wrong != null) {
 			forget();
 			said = wrong;
-		} else if (!plans.unsaved() || sure(PASTE)) {
+		} else {
 			load(read.levels());
 			return;
 		}
