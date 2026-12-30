@@ -2,11 +2,13 @@ package dev.skysurveyor.screen;
 
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.calc.MetalCorpses;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class CalculatorAnswerTest {
 	private static Answer cell(double gain, boolean grey, boolean unsure) {
-		return CalculatorAnswer.cell("§2Peridot", "2 Lapis", gain, 500_000, grey, unsure);
+		return CalculatorAnswer.cell("§2Peridot", "2 Lapis", gain, 500_000, MetalCorpses.NONE, grey, unsure);
 	}
 
 	@Test

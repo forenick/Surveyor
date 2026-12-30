@@ -61,8 +61,12 @@ class MathSheetTest {
 		return new Num(value, source, null, source == Source.TRACKED ? 2 : 0, "shafts");
 	}
 
+	private static MetalCorpses metal(YourNumbers n) {
+		return MetalCorpses.of(n.get(NumberId.KEY_LOOT), KEYS, DATA);
+	}
+
 	private static ShaftModel.Guide guide(YourNumbers n) {
-		return ShaftModel.run(n, ShaftModelTest.PRICES, 3_250_000.0, KEYS, false, DATA);
+		return ShaftModel.run(n, ShaftModelTest.PRICES, 3_250_000.0, KEYS, MetalCorpses.NONE, DATA);
 	}
 
 	@Test
@@ -95,14 +99,14 @@ class MathSheetTest {
 		YourNumbers n = seeded();
 		for (double loot : new double[] {0, 3_400_000, 9_000_000}) {
 			YourNumbers rich = n.withNum(NumberId.KEY_LOOT, new Num(loot, Source.SET, null, 0, null));
-			resultsAre(ShaftModel.run(rich, ShaftModelTest.PRICES, 3_250_000.0, KEYS, true, DATA), rich);
+			resultsAre(ShaftModel.run(rich, ShaftModelTest.PRICES, 3_250_000.0, KEYS, metal(rich), DATA), rich);
 		}
 	}
 
 	@Test
 	void liveGainCountsTheMetalCorpsesInYourShaft() {
 		YourNumbers n = seeded();
-		ShaftModel.Guide g = ShaftModel.run(n, ShaftModelTest.PRICES, 3_250_000.0, KEYS, true, DATA);
+		ShaftModel.Guide g = ShaftModel.run(n, ShaftModelTest.PRICES, 3_250_000.0, KEYS, metal(n), DATA);
 		ShaftId id = new ShaftId("CITR_2", "CITR", "2");
 		List<Corpse> corpses = List.of(new Corpse("Lapis", true), new Corpse("Tungsten", false), new Corpse("Umber", true));
 		MathSheet.Moment moment = new MathSheet.Moment(id, corpses, 60_000, List.of(new ColdStep(2_000, 0)), 0, List.of("Tungsten"), true);

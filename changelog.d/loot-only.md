@@ -1,0 +1,2 @@
+- With All corpses, a shaft not worth mining says Loot only instead of Skip.
+- Fixed nearly every shaft turning green with All corpses and Key corpse loot on Pristine only.

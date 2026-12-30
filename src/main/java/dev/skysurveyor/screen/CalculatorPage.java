@@ -107,7 +107,7 @@ final class CalculatorPage implements Page {
 			if (row.perFine() == null) return CalculatorAnswer.noPrice(gem, GuideText.opened(worth.metal(), pickedLapis));
 			ShaftModel.Shaft shaft = row.lapis().get(pickedLapis);
 			GuideSide side = side(host.look());
-			return CalculatorAnswer.cell(gem, GuideText.opened(worth.metal(), pickedLapis), shaft.gain(), worth.band(shaft), grey, side.why(row, pickedLapis) != null).tips(List.of(), side.gainTip(row, pickedLapis));
+			return CalculatorAnswer.cell(gem, GuideText.opened(worth.metal(), pickedLapis), shaft.gain(), worth.band(shaft), worth.metal(), grey, side.why(row, pickedLapis) != null).tips(List.of(), side.gainTip(row, pickedLapis));
 		}
 		Answer answer = CalculatorAnswer.hourly(worth == null ? null : worth.perHour(worth.greenOnly()), Surveyor.GUIDE.cachedMade());
 		if (checks.previewing()) answer = answer.strip("§e" + checks.title(), answer.stripUnder());

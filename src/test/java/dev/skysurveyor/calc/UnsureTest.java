@@ -138,7 +138,7 @@ class UnsureTest {
 		assertTrue(two.gain(held.getKey().code(), held.getKey().lapis()) >= 0);
 		Redraw.Table without = two.redraw().of(two.redraw().sessions(), Set.of(good.enteredAt()));
 		assertTrue(without.guide().row(held.getKey().code()).lapis().get(held.getKey().lapis()).gain() < 0);
-		assertEquals("Unsure: skip without your Jasper shaft, 2d ago", held.getValue().text(good.enteredAt() + 2 * DAY));
+		assertEquals("Unsure: skip without your Jasper shaft, 2d ago", held.getValue().text(good.enteredAt() + 2 * DAY, MetalCorpses.NONE));
 	}
 
 	@Test

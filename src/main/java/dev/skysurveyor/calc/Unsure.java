@@ -3,6 +3,7 @@ package dev.skysurveyor.calc;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
@@ -25,8 +26,8 @@ public record Unsure(Map<Cell, Why> cells) {
 	}
 
 	public record Why(boolean skip, int draws, int of, JournalEntry shaft) {
-		public String text(long now) {
-			String other = skip ? "skip" : "mine";
+		public String text(long now, MetalCorpses metal) {
+			String other = (skip ? Verdict.State.SKIP : Verdict.State.MINE).label(metal).toLowerCase(Locale.ROOT);
 			if (shaft == null) return "Unsure: " + other + " in " + draws + " of " + of + " mixes of your sessions";
 			return "Unsure: " + other + " without your " + GameData.defaults().gem(shaft.shaftType()).name() + " shaft, " + Format.ago(now - shaft.enteredAt());
 		}
