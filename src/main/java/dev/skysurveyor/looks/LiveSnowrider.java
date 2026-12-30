@@ -19,6 +19,8 @@ public final class LiveSnowrider {
 	private static final int RING_FROM = 0x56A6E4;
 	private static final int RING_TO = 0xE5F9FF;
 	private static final double RANGE = 1.5;
+	// a bit wider than the ring, its owner may have moved since
+	private static final double RING = 1;
 
 	private final BooleanSupplier on;
 	private final Map<ItemDisplay, Boolean> mine = new WeakHashMap<>();
@@ -42,6 +44,7 @@ public final class LiveSnowrider {
 	public boolean hides(ParticleOptions particle, double x, double y, double z) {
 		if (!on.getAsBoolean() || !firstPerson() || !(particle instanceof DustColorTransitionOptions dust)) return false;
 		if (!dust.getFromColor().equals(ARGB.vector3fFromRGB24(RING_FROM)) || !dust.getToColor().equals(ARGB.vector3fFromRGB24(RING_TO))) return false;
+		if (nearSomeone(x, y, z)) return false;
 		return atMyFeet(x, y, z) || mine.entrySet().stream().anyMatch(entry -> entry.getValue() && !entry.getKey().isRemoved() && around(entry.getKey(), x, y, z));
 	}
 
@@ -61,6 +64,12 @@ public final class LiveSnowrider {
 		if (away > RANGE * RANGE) return false;
 		LocalPlayer player = Minecraft.getInstance().player;
 		return player.level().players().stream().noneMatch(other -> other != player && other.distanceToSqr(x, y, z) <= away);
+	}
+
+	// standing in someone's ring you're nearer to a part of it than they are
+	private static boolean nearSomeone(double x, double y, double z) {
+		LocalPlayer player = Minecraft.getInstance().player;
+		return player != null && player.level().players().stream().anyMatch(other -> other != player && other.distanceToSqr(x, y, z) <= RING * RING);
 	}
 
 	private static boolean firstPerson() {

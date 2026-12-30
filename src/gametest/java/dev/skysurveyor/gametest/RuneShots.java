@@ -74,6 +74,7 @@ final class RuneShots {
 		hidden(context, 0, "someone standing on you keeps their rune");
 		dust(context, 0xE5F9FF, 0, true, "your ring");
 		dust(context, 0xE5F9FF, 1.5, false, "the ring of someone close");
+		dust(context, 0xE5F9FF, 0.9, false, "the part of their ring at your feet");
 		dust(context, 0xFF0000, 0, false, "dust to another colour");
 		server.runCommand("kill @e[tag=rune]");
 		context.runOnClient(mc -> mc.level.removeEntity(OTHER, Entity.RemovalReason.DISCARDED));
