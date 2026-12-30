@@ -479,7 +479,8 @@ class SellPlanTest {
 	void nothingLeftToCraftIsNoGain() {
 		Map<String, Long> sacks = Map.of("Fine Onyx Gemstone", 57L, "Flawed Onyx Gemstone", 40L);
 		SellSacks lore = lore("§r §a57§7x §9 Fine Onyx Gemstone §7for §62,097,600 coins", "", "§7You earn: §62,097,600 coins");
-		assertEquals(List.of(), holding(sacks, Map.of(), lore, onyx(37_000, List.of(), null), NO_NPC).rows());
+		Set<String> started = Set.of("Flawless Onyx Gemstone");
+		assertEquals(List.of(), plan.plan(sacks, Map.of(), started, lore, sacks, true, onyx(37_000, List.of(), null), 1, NO_NPC, ItemRules.NONE).rows());
 	}
 
 	@Test
