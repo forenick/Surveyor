@@ -12,9 +12,9 @@ final class CalculatorAnswer {
 	}
 
 	// grey: no verdict before your own numbers are in
-	static Answer cell(String gem, int lapis, double gain, double band, boolean grey, boolean unsure) {
-		String title = gem + " §fwith " + GuideText.lapis(lapis);
-		String under = gem + " §7with " + GuideText.lapis(lapis);
+	static Answer cell(String gem, String corpses, double gain, double band, boolean grey, boolean unsure) {
+		String title = gem + " §fwith " + corpses;
+		String under = gem + " §7with " + corpses;
 		Verdict.State state = Verdict.State.of(gain, band);
 		String coins = Coins.signed(gain) + (unsure ? "?" : "");
 		if (grey) return new Answer(title, "", GuideText.GREY + coins, "§7over leaving", "").strip("§7over leaving", under);
@@ -22,8 +22,8 @@ final class CalculatorAnswer {
 		return new Answer(title, "", state.colour() + state.label(), line, "").strip(line, under);
 	}
 
-	static Answer noPrice(String gem, int lapis) {
-		return new Answer(gem + " §fwith " + GuideText.lapis(lapis), "", "", GuideSide.NO_PRICE, "").strip(GuideSide.NO_PRICE, gem + " §7with " + GuideText.lapis(lapis));
+	static Answer noPrice(String gem, String corpses) {
+		return new Answer(gem + " §fwith " + corpses, "", "", GuideSide.NO_PRICE, "").strip(GuideSide.NO_PRICE, gem + " §7with " + corpses);
 	}
 
 	static Answer hourly(Double perHour, Double made) {

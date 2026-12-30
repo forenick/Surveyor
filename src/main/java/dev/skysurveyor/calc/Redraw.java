@@ -18,6 +18,7 @@ import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 public final class Redraw {
 	private final Learner.Input input;
 	private final KeyLoot keyLoot;
+	private final boolean openMetal;
 	private final PriceRules rules;
 	private final List<JournalEntry> older;
 	// not thread safe, in game only the guide worker uses it
@@ -29,9 +30,10 @@ public final class Redraw {
 		}
 	}
 
-	public Redraw(Learner.Input input, KeyLoot keyLoot, PriceRules rules) {
+	public Redraw(Learner.Input input, KeyLoot keyLoot, boolean openMetal, PriceRules rules) {
 		this.input = input;
 		this.keyLoot = keyLoot;
+		this.openMetal = openMetal;
 		this.rules = rules;
 		Set<Long> inRange = input.sessions().stream().map(SessionSummary::id).collect(Collectors.toSet());
 		older = input.allTime() == null ? List.of() : input.allTime().stream().filter(entry -> !inRange.contains(entry.sessionId())).toList();
@@ -65,13 +67,13 @@ public final class Redraw {
 		Set<Long> all = new HashSet<>(input.without());
 		all.addAll(without);
 		try {
-			return GuideRun.table(input.with(sessions, allTime, all), keyLoot, rules);
+			return GuideRun.table(input.with(sessions, allTime, all), keyLoot, openMetal, rules);
 		} catch (IllegalStateException e) {
 			return null;
 		}
 	}
 
 	ShaftModel.Guide guide(YourNumbers numbers) {
-		return GuideRun.guide(numbers, rules);
+		return GuideRun.guide(numbers, openMetal, rules);
 	}
 }

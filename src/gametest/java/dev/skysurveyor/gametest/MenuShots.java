@@ -8,7 +8,6 @@ import net.minecraft.client.gui.screens.Screen;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.progression.Gear;
-import dev.skysurveyor.progression.HotmPlans;
 import dev.skysurveyor.progression.HotmTree;
 import dev.skysurveyor.progression.LiveHotmPlans;
 import dev.skysurveyor.progression.Menu;
@@ -62,7 +61,7 @@ final class MenuShots {
 			if (read < 4) throw new AssertionError("only " + read + " of 4 fast pages read");
 			context.waitTicks(5);
 		}
-		if (HotmPlans.ON) hotm(context, scale);
+		hotm(context, scale);
 	}
 
 	private static void hotm(ClientGameTestContext context, int scale) {
@@ -76,7 +75,7 @@ final class MenuShots {
 		context.waitTicks(20);
 		context.runOnClient(mc -> {
 			plans.startOver();
-			plans.show(true);
+			plans.change(plans.plan().down(HotmTree.defaults().perk("Mining Speed"), 1));
 		});
 		hotmMenu(context, 5, "hotm-menu-reset-scale" + scale);
 		context.runOnClient(mc -> {
@@ -85,12 +84,7 @@ final class MenuShots {
 		});
 		hotmMenu(context, 5, "hotm-menu-perk-scale" + scale);
 		hotmMenu(context, 10, "hotm-menu-arrow-scale" + scale);
-		context.runOnClient(mc -> plans.show(false));
-		hotmMenu(context, 5, "hotm-menu-off-scale" + scale);
-		context.runOnClient(mc -> {
-			plans.show(true);
-			plans.startOver();
-		});
+		context.runOnClient(mc -> plans.startOver());
 		// an open menu would be read into the gear that comes back
 		context.setScreen(() -> null);
 		UpgradeShots.gear(context, Gear.fromJson(gear));

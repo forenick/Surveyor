@@ -112,11 +112,11 @@ class HotmTreeTest {
 		HotmNow before = HotmNow.of(TREE, gear, "crystaline", NOW);
 		HotmPlans plans = new HotmPlans();
 		HotmPlan plan = HotmPlan.of(TREE, before, before.levels()).up(TREE.perk("Mining Speed"), 5);
-		plans.put("crystaline", true, plan);
-		Map<String, Integer> planned = plans.get("crystaline").levels();
+		plans.put("crystaline", plan);
+		Map<String, Integer> planned = plans.get("crystaline");
 		OwnedTest.feed(gear, cleared(), NOW + 1);
 		assertFalse(plans.follow(TREE, "crystaline", before, HotmNow.of(TREE, gear, "crystaline", NOW + 1)));
-		assertEquals(planned, plans.get("crystaline").levels());
+		assertEquals(planned, plans.get("crystaline"));
 	}
 
 	@Test

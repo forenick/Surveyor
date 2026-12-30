@@ -13,7 +13,7 @@ import dev.skysurveyor.journal.GemYield;
 // a shaft's gain = its coins minus what its time makes in the best loop: spawning, skipping, and mining
 // every shaft that lifts coins per hour. both sides use the same prices
 public final class ShaftModel {
-	public static final int MAX_LAPIS = 4;
+	public static final int MAX_CORPSES = 4;
 
 	private ShaftModel() {
 	}
@@ -25,6 +25,7 @@ public final class ShaftModel {
 		}
 	}
 
+	// lapis = a cell per corpse you open, metal ones too when the guide counts them
 	public record Row(GameData.Gem gem, double ticks, double boostTicks, Double perFine, List<Shaft> lapis, Integer mineFrom, double chance) {
 		public Integer campfireFrom(ToDoubleFunction<Shaft> atLeast) {
 			for (int k = 0; k < lapis.size(); k++) {
@@ -43,8 +44,8 @@ public final class ShaftModel {
 	// coins per second: leaving = the best loop, every gain is against it, greenOnly = without the yellow shafts,
 	// skipAll = only spawning
 	public record Guide(double leaving, double greenOnly, double skipAll, double minedShare, double closeShare, double freeze,
-			double campfire, double yellowUpTo, List<Row> rows, Map<String, Row> layouts, double[] lapisChance, Double campfireCost, double keyLoot,
-			Map<String, Double> keyCosts, double keyBand, double away, List<Step> walk) {
+			double campfire, double yellowUpTo, List<Row> rows, Map<String, Row> layouts, double[] chance, Double campfireCost, double keyLoot,
+			Map<String, Double> keyCosts, double keyBand, double away, List<Step> walk, MetalCorpses metal) {
 		public Double keyGain(Row row, int lapis, String type) {
 			Double key = keyCosts.get(type);
 			if (key == null || row.perFine() == null) return null;
@@ -78,7 +79,7 @@ public final class ShaftModel {
 	}
 
 	public static Guide run(YourNumbers n, Map<String, Double> prices, Double campfireCost, GameData data) {
-		return run(n, prices, campfireCost, Map.of(), data);
+		return run(n, prices, campfireCost, Map.of(), false, data);
 	}
 
 	private record Pace(GameData.Gem gem, double ticks, double boostTicks, double blocksPerSecond) {
@@ -93,13 +94,15 @@ public final class ShaftModel {
 	private record Loop(double otherPerSecond, double perTier, double perCorpse, double yellowUpTo, Double campfireCost, double leaving) {
 	}
 
-	public static Guide run(YourNumbers n, Map<String, Double> prices, Double campfireCost, Map<String, Double> keyCosts, GameData data) {
+	public static Guide run(YourNumbers n, Map<String, Double> prices, Double campfireCost, Map<String, Double> keyCosts, boolean openMetal,
+			GameData data) {
 		double freeze = n.get(NumberId.FREEZE);
 		double campfireSeconds = n.get(NumberId.CAMPFIRE);
 		double perTier = GemYield.RECIPE;
 		double perCorpse = n.get(NumberId.PRISTINE_PER_CORPSE);
 		double otherPerSecond = n.get(NumberId.OTHER) / 60;
-		double[] chance = lapisChance(n, data);
+		MetalCorpses metal = openMetal ? MetalCorpses.of(n.get(NumberId.KEY_LOOT), keyCosts, data) : MetalCorpses.NONE;
+		double[] chance = metal.opened() ? corpseChance(n, data) : lapisChance(n, data);
 		double yellowUpTo = n.get(NumberId.CLOSE_CALL);
 
 		Map<GameData.Gem, List<Variant>> variants = new LinkedHashMap<>();
@@ -112,15 +115,16 @@ public final class ShaftModel {
 			double type = typeChance(n, gem.code(), data);
 			for (Variant variant : list) {
 				double[] fine = fine(n, variant.pace(), variant.time().mining(), perTier, perCorpse);
-				for (int k = 0; k <= MAX_LAPIS; k++) {
+				for (int k = metal.least(); k <= MAX_CORPSES; k++) {
 					double coins = fine[k] * perFine + otherPerSecond * variant.time().inside();
 					options.add(new Option(gem.code(), variant.layout(), k, coins / variant.time().away(), type * variant.weight() * chance[k],
 							variant.time().away()));
 				}
 			}
 		});
-		// assumes you loot the Lapis corpses of a shaft you skip too. Vanguard shafts have none
-		double base = n.get(NumberId.COINS_PER_SPAWN) + n.get(NumberId.LAPIS_LOOT) * expectedLapis(chance) * (1 - vanguardChance(n, data));
+		// assumes you open the same corpses in a shaft you skip. Vanguard shafts have none of them
+		double loot = n.get(NumberId.LAPIS_LOOT) * expected(lapisChance(n, data)) + (metal.opened() ? metal.worth() * expectedMetal(n, data) : 0);
+		double base = n.get(NumberId.COINS_PER_SPAWN) + loot * (1 - vanguardChance(n, data));
 		double cycle = Math.max(1, n.get(NumberId.SPAWN) + n.get(NumberId.NOT_MINING));
 		List<Step> walk = walk(options, base, cycle);
 		double leaving = base / cycle;
@@ -145,7 +149,7 @@ public final class ShaftModel {
 			Row row = mix(own, entry.getValue(), type, yellowUpTo, perFine != null);
 			rows.add(row);
 			if (perFine == null) continue;
-			for (int k = 0; k <= MAX_LAPIS; k++) {
+			for (int k = 0; k <= MAX_CORPSES; k++) {
 				// each layout gets its own verdict, like on the HUD. the cell's colour is their average
 				for (Row layout : own) {
 					Shaft shaft = layout.lapis().get(k);
@@ -171,7 +175,7 @@ public final class ShaftModel {
 		if (chances > 0) away = weighted / chances;
 		return new Guide(leaving, greenOnly, base / cycle, minedShare, closeShare, freeze, campfireSeconds, yellowUpTo, List.copyOf(rows),
 				Collections.unmodifiableMap(layouts), chance, campfireCost, n.get(NumberId.KEY_LOOT), Map.copyOf(keyCosts),
-				n.get(NumberId.KEY_CLOSE_CALL), away, List.copyOf(walk));
+				n.get(NumberId.KEY_CLOSE_CALL), away, List.copyOf(walk), metal);
 	}
 
 	private static List<Variant> variants(YourNumbers n, GameData.Gem gem, GameData data) {
@@ -218,7 +222,7 @@ public final class ShaftModel {
 		Row first = rows.getFirst();
 		List<Shaft> lapis = new ArrayList<>();
 		Integer mineFrom = null;
-		for (int k = 0; k <= MAX_LAPIS; k++) {
+		for (int k = 0; k <= MAX_CORPSES; k++) {
 			double[] sum = new double[8];
 			boolean campfire = true;
 			for (int i = 0; i < rows.size(); i++) {
@@ -250,8 +254,8 @@ public final class ShaftModel {
 	}
 
 	private static double[] fine(YourNumbers n, Pace pace, double mining, double perTier, double perCorpse) {
-		double[] perLapis = new double[MAX_LAPIS + 1];
-		for (int k = 0; k <= MAX_LAPIS; k++) {
+		double[] perLapis = new double[MAX_CORPSES + 1];
+		for (int k = 0; k <= MAX_CORPSES; k++) {
 			double flawed = n.get(NumberId.FLAWED) + perCorpse / 100 * k;
 			perLapis[k] = pace.blocksPerSecond() * mining * n.get(NumberId.GEMS_PER_BLOCK) * (1 + (perTier - 1) * flawed) / (perTier * perTier);
 		}
@@ -263,7 +267,7 @@ public final class ShaftModel {
 		double fineDrops = loop.perTier() * loop.perTier();
 		List<Shaft> lapis = new ArrayList<>();
 		Integer mineFrom = null;
-		for (int k = 0; k <= MAX_LAPIS; k++) {
+		for (int k = 0; k <= MAX_CORPSES; k++) {
 			double gems = perFine == null ? 0 : fine[k] * perFine;
 			double other = loop.otherPerSecond() * time.inside();
 			double gain = gems + other - time.away() * loop.leaving();
@@ -292,24 +296,33 @@ public final class ShaftModel {
 	}
 
 	public static double[] lapisChance(YourNumbers n, GameData data) {
-		double extra = n.get(NumberId.EXTRA_CORPSE);
-		double third = data.value("third_corpse");
 		double lapis = n.get(NumberId.LAPIS_SHARE);
-		int base = (int) data.value("corpses_base");
-		double[] corpses = new double[base + 3];
-		corpses[base] = (1 - third) * (1 - extra);
-		corpses[base + 1] = third * (1 - extra) + (1 - third) * extra;
-		corpses[base + 2] = third * extra;
-		double[] chance = new double[MAX_LAPIS + 1];
-		for (int count = base; count < corpses.length; count++) {
-			for (int k = 0; k <= Math.min(count, MAX_LAPIS); k++) {
+		double[] corpses = corpseChance(n, data);
+		double[] chance = new double[corpses.length];
+		for (int count = 0; count < corpses.length; count++) {
+			for (int k = 0; k <= count; k++) {
 				chance[k] += corpses[count] * choose(count, k) * Math.pow(lapis, k) * Math.pow(1 - lapis, count - k);
 			}
 		}
 		return chance;
 	}
 
-	public static double expectedLapis(double[] chance) {
+	static double[] corpseChance(YourNumbers n, GameData data) {
+		double extra = n.get(NumberId.EXTRA_CORPSE);
+		double third = data.value("third_corpse");
+		int base = (int) data.value("corpses_base");
+		double[] corpses = new double[MAX_CORPSES + 1];
+		corpses[base] = (1 - third) * (1 - extra);
+		corpses[base + 1] = third * (1 - extra) + (1 - third) * extra;
+		corpses[base + 2] = third * extra;
+		return corpses;
+	}
+
+	static double expectedMetal(YourNumbers n, GameData data) {
+		return expected(corpseChance(n, data)) - expected(lapisChance(n, data));
+	}
+
+	public static double expected(double[] chance) {
 		double expected = 0;
 		for (int k = 0; k < chance.length; k++) expected += k * chance[k];
 		return expected;

@@ -21,7 +21,6 @@ import static dev.skysurveyor.progression.HotmTree.TIERS;
 
 // the planner's chest: what is in its slots and what a click on one does to the plan
 final class HotmBoard {
-	static final String TITLE = "Heart of the Mountain";
 	// the game's six row chest with the inventory under it, so ours sits where the real menu opens
 	static final int GAME_HEIGHT = 222;
 	private static final int HALF = 5;
@@ -99,7 +98,7 @@ final class HotmBoard {
 		String other = plans.otherTree();
 		for (int column = 0; column < COLUMNS; column++) {
 			out.add(switch (column) {
-				case 2 -> new HotmChest.Slot(tiers, column, Items.CHEST, null, 0, null, () -> HotmText.trees(plans.tree(), other),
+				case 2 -> new HotmChest.Slot(tiers, column, Items.CHEST, null, 0, null, () -> HotmText.trees(plans.kind(), plans.tree(), other),
 						other == null ? null : left(() -> {
 							plans.swap();
 							changed.run();

@@ -1,6 +1,6 @@
 {
   "money": {
-    "sellPrice": "insta_sell_or_npc",
+    "sellPrice": "sell_offer",
     "gemTier": "fine",
     "bazaarTax": 0.0,
     "oldShafts": "today",
@@ -13,6 +13,8 @@
     "vanguardSales": true,
     "vanguardMinutes": 1,
     "rngMeter": false,
+    "offersWithin": "week",
+    "sellPlan": false,
     "campfires": "dont_count",
     "consumables": "dont_count",
     "itemRules": {

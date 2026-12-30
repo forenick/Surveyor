@@ -94,7 +94,7 @@ public record Unsure(Map<Cell, Why> cells) {
 		Map<Cell, Double> out = new LinkedHashMap<>();
 		for (ShaftModel.Row row : guide.rows()) {
 			if (row.perFine() == null) continue;
-			for (int k = 0; k < row.lapis().size(); k++) out.put(new Cell(row.gem().code(), k), row.lapis().get(k).gain());
+			for (int k = guide.metal().least(); k < row.lapis().size(); k++) out.put(new Cell(row.gem().code(), k), row.lapis().get(k).gain());
 		}
 		return out;
 	}

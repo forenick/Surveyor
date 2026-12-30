@@ -95,7 +95,13 @@ class MenuScanTest {
 			}
 		}
 		assertEquals(List.of("MenuCommands.java"), senders);
-		assertEquals(List.of("ProgressionMenus.java"), openers);
+		assertEquals(List.of("ProgressionMenus.java", "SellPanel.java"), openers.stream().sorted().toList());
+	}
+
+	@Test
+	void aKeyNeverOpensAMenu() throws IOException {
+		String menus = Files.readString(Path.of("src/main/java/dev/skysurveyor/screen/ProgressionMenus.java"));
+		assertFalse(Pattern.compile("Parts\\.button\\([^;]*(send|open)\\(").matcher(menus).find());
 	}
 
 	@Test

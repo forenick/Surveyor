@@ -8,7 +8,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.looks.LiveLooks;
-import dev.skysurveyor.progression.HotmPlans;
 import dev.skysurveyor.settings.CosmeticSettings;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
@@ -65,7 +64,7 @@ public class ScreenShots implements FabricClientGameTest {
 				MenuShots.perScale(context, scale);
 				GoalShots.perScale(context, scale);
 			}
-			if (wants("hotm") && HotmPlans.ON) HotmShots.perScale(context, scale);
+			if (wants("hotm")) HotmShots.perScale(context, scale);
 			if (wants("settings")) {
 				SettingsPageShots.perScale(context, scale);
 				CoinRuleShots.perScale(context, scale);
@@ -102,6 +101,7 @@ public class ScreenShots implements FabricClientGameTest {
 			if (wants("pets")) PetShots.run(context, world);
 			if (wants("locker")) LockerShots.run(context);
 		}
+		if (wants("sell")) SellShots.shots(context, SCALES);
 		if (wants("portal")) PortalShots.inWorld(context, world);
 		if (wants("leap")) LeapShots.run(context, world);
 		if (wants("rune")) RuneShots.run(context, world);

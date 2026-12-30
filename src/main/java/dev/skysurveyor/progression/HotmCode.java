@@ -11,7 +11,7 @@ import java.util.zip.CRC32;
 // two letters a perk and its level (none = 1): fits in one chat line and survives a perk moving in the menu
 public final class HotmCode {
 	private static final int VERSION = 1;
-	private static final Pattern CODE = Pattern.compile("SVHOTM(\\d{1,3})-(?:((?:[A-Z]{2}(?:[1-9]\\d{0,2})?)+)-([0-9A-F]{4})(?![A-Z0-9]))?");
+	private static final Pattern CODE = Pattern.compile("(?<kind>SV[A-Z]+)(\\d{1,3})-(?:((?:[A-Z]{2}(?:[1-9]\\d{0,2})?)+)-([0-9A-F]{4})(?![A-Z0-9]))?");
 	private static final Pattern PERK = Pattern.compile("([A-Z]{2})(\\d{0,3})");
 
 	public enum State {
@@ -35,15 +35,15 @@ public final class HotmCode {
 			out.append(p.code());
 			if (level > 1) out.append(level);
 		}
-		return "SVHOTM" + VERSION + "-" + out + "-" + check(out.toString());
+		return table.kind().codeStart() + VERSION + "-" + out + "-" + check(out.toString());
 	}
 
 	public static Read read(HotmTree table, String text) {
 		Matcher code = CODE.matcher(text);
-		if (!code.find()) return new Read(State.NONE, Map.of());
-		if (Integer.parseInt(code.group(1)) > VERSION) return new Read(State.NEWER, Map.of());
-		String perks = code.group(2);
-		if (perks == null || !check(perks).equals(code.group(3))) return new Read(State.CUT_OFF, Map.of());
+		if (!code.find() || !code.group("kind").equals(table.kind().codeStart())) return new Read(State.NONE, Map.of());
+		if (Integer.parseInt(code.group(2)) > VERSION) return new Read(State.NEWER, Map.of());
+		String perks = code.group(3);
+		if (perks == null || !check(perks).equals(code.group(4))) return new Read(State.CUT_OFF, Map.of());
 		Map<String, String> names = new LinkedHashMap<>();
 		for (HotmTree.Perk p : table.perks()) names.put(p.code(), p.name());
 		Map<String, Integer> levels = new LinkedHashMap<>();

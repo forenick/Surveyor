@@ -151,7 +151,7 @@ class ReviewSourceTest {
 		SessionSummary reviewed = priced(10 * day, Map.of("FLAWLESS_JADE_GEM", offer(1)));
 		List<SessionSummary> journal = List.of(priced(13 * day, Map.of("FLAWLESS_JASPER_GEM", offer(2), "FLAWLESS_ONYX_GEM", offer(3))), reviewed,
 				priced(9 * day, Map.of("FLAWLESS_JASPER_GEM", offer(4), "FLAWLESS_JADE_GEM", offer(5))), priced(8 * day, Map.of("FLAWLESS_JASPER_GEM", offer(6))));
-		MoneySettings untaxed = MoneySettings.DEFAULTS.withBazaarTax(0);
+		MoneySettings untaxed = MoneySettings.DEFAULTS.withGemTier(MoneySettings.GemTier.FLAWLESS).withBazaarTax(0);
 		ReviewSource thatDay = new ReviewSource(id -> offer(7), untaxed, ItemIds.bundled(Map.of()), Excluded.NONE, List.of(), List.of(), YELLOW_UP_TO);
 		Map<String, Double> prices = thatDay.data(reviewed, journal).gemPrices();
 		assertEquals(1, prices.get("Jade") * GemYield.RECIPE, 1e-9);

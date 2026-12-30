@@ -87,7 +87,7 @@ class ShaftModelTest {
 
 	@Test
 	void aKeyGainIsTheSameAtAnyLapis() {
-		ShaftModel.Guide keyed = ShaftModel.run(numbers(player(), "PERI"), PRICES, CAMPFIRE, Map.of("Tungsten", 3_213_703.1, "Umber", 3_705_229.4), DATA);
+		ShaftModel.Guide keyed = ShaftModel.run(numbers(player(), "PERI"), PRICES, CAMPFIRE, Map.of("Tungsten", 3_213_703.1, "Umber", 3_705_229.4), false, DATA);
 		ShaftModel.Row peridot = keyed.row("PERI");
 		double tungsten = keyed.keyGain(peridot, 2, "Tungsten");
 		for (int k = 0; k <= 4; k++) assertEquals(tungsten, keyed.keyGain(peridot, k, "Tungsten"), 1e-6);
@@ -165,12 +165,12 @@ class ShaftModelTest {
 	@Test
 	void lapisInWords() {
 		ShaftModel.Guide guide = playerGuide(0);
-		assertEquals("Always", GuideText.from(0));
-		assertEquals("3 Lapis", GuideText.from(3));
-		assertEquals("§a2 Lapis", GuideText.mineFrom(guide.row("PERI")));
-		assertEquals("§cSkip", GuideText.mineFrom(guide.row("JADE")));
-		assertEquals("§a3 Lapis", GuideText.campfire(guide.row("JASP"), guide::band));
-		assertEquals("§7Never", GuideText.campfire(guide.row("RUBY"), guide::band));
+		assertEquals("Always", GuideText.from(MetalCorpses.NONE, 0));
+		assertEquals("3 Lapis", GuideText.from(MetalCorpses.NONE, 3));
+		assertEquals("§a2 Lapis", GuideText.mineFrom(guide, guide.row("PERI")));
+		assertEquals("§cSkip", GuideText.mineFrom(guide, guide.row("JADE")));
+		assertEquals("§a3 Lapis", GuideText.campfire(guide, guide.row("JASP")));
+		assertEquals("§7Never", GuideText.campfire(guide, guide.row("RUBY")));
 	}
 
 	static YourNumbers.LayoutNum layout(double efficiency, double weight) {
@@ -242,13 +242,13 @@ class ShaftModelTest {
 		double green = 0;
 		double yellow = 0;
 		boolean split = false;
-		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
+		for (int k = 0; k <= ShaftModel.MAX_CORPSES; k++) {
 			Verdict.State[] states = new Verdict.State[2];
 			for (int i = 0; i < 2; i++) {
 				ShaftModel.Row row = guide.row("PERI", String.valueOf(i + 1));
 				ShaftModel.Shaft shaft = row.lapis().get(k);
 				states[i] = Verdict.State.of(shaft.gain(), guide.band(shaft));
-				double share = row.chance() * guide.lapisChance()[k];
+				double share = row.chance() * guide.chance()[k];
 				if (states[i] == Verdict.State.MINE) green += share;
 				if (states[i] == Verdict.State.CLOSE) yellow += share;
 			}

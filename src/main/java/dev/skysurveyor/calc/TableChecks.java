@@ -51,7 +51,7 @@ public record TableChecks(Changed changed, List<Without> rows) {
 		Function<MiningEntry, Double> tunnel = entry -> tunnels.containsKey(entry) ? tunnels.get(entry) : outside.apply(entry);
 		GuideRun.Result run = GuideRun.run(entries, mining, breaks, setup, shafts::get, tunnel, rules);
 		if (!run.table().coloured()) return null;
-		return find(new Redraw(run.input(), setup.keyLoot(), rules), run.table(),
+		return find(new Redraw(run.input(), setup.keyLoot(), setup.openMetal(), rules), run.table(),
 				() -> GuideRun.beforeNewest(entries, mining, breaks, setup, shafts::get, tunnel, rules), () -> false);
 	}
 
@@ -112,7 +112,7 @@ public record TableChecks(Changed changed, List<Without> rows) {
 	static int cells(ShaftModel.Guide a, ShaftModel.Guide b) {
 		int count = 0;
 		for (ShaftModel.Row row : a.rows()) {
-			for (int k = 0; k < row.lapis().size(); k++) if (differs(a, b, row.gem().code(), k)) count++;
+			for (int k = a.metal().least(); k < row.lapis().size(); k++) if (differs(a, b, row.gem().code(), k)) count++;
 		}
 		return count;
 	}

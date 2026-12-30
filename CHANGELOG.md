@@ -4,6 +4,36 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.34
+- Fixed `All corpses` in the Calculator: a shaft counts by how many corpses it has, so 3 metal corpses are as good as 3 Lapis, and keys you use in shafts you skip count too.
+- `Time per skip` and `Back after mining` leave out your pauses, and `Time per skip` is your average now.
+- Corpses count for fewer items than the wiki says, in the Calculator and the RNG meter's chance.
+
+### 0.31.0-alpha.32
+- Fixed the game crashing at startup on Minecraft 26.3 with `Prefer Vulkan` on (reported by savedkarton on Discord).
+
+### 0.31.0-alpha.31
+- HOTM page: plan your Heart of the Mountain, see the powder it still needs and what it adds an hour ([#4](https://github.com/forenick/Surveyor/pull/4), suggested by @NotWilcode).
+- `Best tree` fills in the best shaft or spawning tree for your tokens and powder.
+- The next perk of your plan gets an outline in the Heart of the Mountain menu.
+- Save HOTM trees by name and share them with a short code.
+
+### 0.31.0-alpha.30
+- Sell plan: a button beside the Bazaar, your sacks, NPC shops and gem recipes opens a plan for selling everything in your sacks for the most coins, one step at a time.
+- Each step has a button that opens the right menu, and a green edge on what to click there.
+- Only gems that earn more than you'd mine in the time they take get a row.
+- Sell Sacks Now, Sell Inventory Now and Sell Instantly show what a click would lose.
+- NPC shops: green edge on what to sell there, red on what the Bazaar pays more for. Ironman too.
+- Sell to replaces Sell price: insta-sell, plus NPC and Sell offer where they pay more.
+- Gem tier Best: each gem counts as Fine or Flawless, whichever pays more. The default for new installs.
+- Fixed the icon of Enchanted Gold and other vanilla items.
+
+### 0.31.0-alpha.28
+No changes in game.
+
+### 0.31.0-alpha.27
+- Calculator, entry title and Shaft gain can count Umber and Tungsten corpses too: `All corpses` on the Shafts page.
+
 ### 0.31.0-alpha.26
 - The 2nd Divan's Drill with Lustrous Reforge row in Upgrades also counts the start of a shaft, and says at how much Cold to swap to Glacial.
 - A 2nd Divan's Drill in Upgrades counts as rare as your main one, with the Recombobulator in its price.

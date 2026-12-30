@@ -14,7 +14,7 @@ class SettingTextTest {
 
 	@Test
 	void choicesShowTheirPick() {
-		assertEquals("Insta-sell or NPC", value("Sell price"));
+		assertEquals("Best", value("Gem tier"));
 		assertEquals("Title", value(SettingsList.ENTRY_TITLE));
 		assertEquals("5s", value(SettingsList.COUNTDOWN_ALERT));
 	}
@@ -25,6 +25,14 @@ class SettingTextTest {
 		assertEquals("50 Cold", value(SettingsList.SWAP_DRILL));
 		assertEquals("80%", value("Menu background"));
 		assertEquals("3 min", value("Vanguard sales"));
+	}
+
+	@Test
+	void sellToShowsEveryWayThatIsOn() {
+		MoneySettings money = Settings.DEFAULTS.money();
+		assertEquals("NPC", value("Sell to"));
+		assertEquals("NPC, Sell offer", SettingText.value(named("Sell to"), Settings.DEFAULTS.withMoney(money.withSellTo(true, true))));
+		assertEquals("Insta-sell", SettingText.value(named("Sell to"), Settings.DEFAULTS.withMoney(money.withSellTo(false, false))));
 	}
 
 	@Test

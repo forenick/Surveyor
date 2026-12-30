@@ -3,7 +3,6 @@ package dev.skysurveyor.calc;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.function.ToDoubleFunction;
 
 import dev.skysurveyor.data.ShaftNames;
 
@@ -17,17 +16,21 @@ public final class GuideText {
 		return count + " Lapis";
 	}
 
-	public static String from(int count) {
-		return count == 0 ? "Always" : lapis(count);
+	public static String opened(MetalCorpses metal, int count) {
+		return !metal.opened() ? lapis(count) : count + (count == 1 ? " corpse" : " corpses");
 	}
 
-	public static String mineFrom(ShaftModel.Row row) {
-		return row.mineFrom() == null ? "§cSkip" : "§a" + from(row.mineFrom());
+	public static String from(MetalCorpses metal, int count) {
+		return count <= metal.least() ? "Always" : opened(metal, count);
 	}
 
-	public static String campfire(ShaftModel.Row row, ToDoubleFunction<ShaftModel.Shaft> band) {
-		Integer from = row.campfireFrom(band);
-		return from == null ? "§7Never" : "§a" + from(from);
+	public static String mineFrom(ShaftModel.Guide guide, ShaftModel.Row row) {
+		return row.mineFrom() == null ? "§cSkip" : "§a" + from(guide.metal(), row.mineFrom());
+	}
+
+	public static String campfire(ShaftModel.Guide guide, ShaftModel.Row row) {
+		Integer from = row.campfireFrom(guide::band);
+		return from == null ? "§7Never" : "§a" + from(guide.metal(), from);
 	}
 
 	public static String yellowUpTo(ShaftModel.Guide guide) {

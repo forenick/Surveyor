@@ -19,8 +19,12 @@ public final class MenuGate {
 		if (!menu.read) return No.NO_READER;
 		if (!skyblock) return No.OFF_SKYBLOCK;
 		if (containerOpen) return No.CONTAINER_OPEN;
-		if (last != Long.MIN_VALUE && now - last < GAP_MILLIS) return No.TOO_SOON;
+		return gap(now) ? null : No.TOO_SOON;
+	}
+
+	public boolean gap(long now) {
+		if (last != Long.MIN_VALUE && now - last < GAP_MILLIS) return false;
 		last = now;
-		return null;
+		return true;
 	}
 }

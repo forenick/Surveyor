@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MathSheetTest {
 	private static final GameData DATA = GameData.defaults();
 	private static final ShaftNames NAMES = ShaftNames.defaults();
-	private static final MathSheet.Prices PRICES = new MathSheet.Prices("Flawless", "insta-sell");
+	private static final MathSheet.Prices PRICES = new MathSheet.Prices(gem -> "Flawless", "insta-sell");
 	private static final Map<String, Double> KEYS = Map.of("Tungsten", 3_213_703.0, "Umber", 3_705_229.0);
 
 	static YourNumbers seeded() {
@@ -62,7 +62,7 @@ class MathSheetTest {
 	}
 
 	private static ShaftModel.Guide guide(YourNumbers n) {
-		return ShaftModel.run(n, ShaftModelTest.PRICES, 3_250_000.0, KEYS, DATA);
+		return ShaftModel.run(n, ShaftModelTest.PRICES, 3_250_000.0, KEYS, false, DATA);
 	}
 
 	@Test
@@ -87,12 +87,39 @@ class MathSheetTest {
 	@Test
 	void resultsAreTheGuides() {
 		YourNumbers n = seeded();
-		ShaftModel.Guide g = guide(n);
+		resultsAre(guide(n), n);
+	}
+
+	@Test
+	void resultsAreTheGuidesWithMetalCorpses() {
+		YourNumbers n = seeded();
+		for (double loot : new double[] {0, 3_400_000, 9_000_000}) {
+			YourNumbers rich = n.withNum(NumberId.KEY_LOOT, new Num(loot, Source.SET, null, 0, null));
+			resultsAre(ShaftModel.run(rich, ShaftModelTest.PRICES, 3_250_000.0, KEYS, true, DATA), rich);
+		}
+	}
+
+	@Test
+	void liveGainCountsTheMetalCorpsesInYourShaft() {
+		YourNumbers n = seeded();
+		ShaftModel.Guide g = ShaftModel.run(n, ShaftModelTest.PRICES, 3_250_000.0, KEYS, true, DATA);
+		ShaftId id = new ShaftId("CITR_2", "CITR", "2");
+		List<Corpse> corpses = List.of(new Corpse("Lapis", true), new Corpse("Tungsten", false), new Corpse("Umber", true));
+		MathSheet.Moment moment = new MathSheet.Moment(id, corpses, 60_000, List.of(new ColdStep(2_000, 0)), 0, List.of("Tungsten"), true);
+		MathSheet.Sheet sheet = MathSheet.build(g, g, n, DATA, NAMES, new MathSheet.Pick("CITR", 1, 1), PRICES, moment, 4.0, null, Unsure.NONE, 0);
+		for (String name : List.of("Shaft gain", "1st campfire")) {
+			Sum sum = last(sheet, "live", name);
+			assertEquals(name.equals("Shaft gain") ? Verdict.of(g, n, id, corpses).gain() : Verdict.campfire(g, n, id, corpses, 0), sum.value(), 1e-6);
+			assertEquals(sum.value(), sum.check().applyAsDouble(sum.inputs()), 1e-3);
+		}
+	}
+
+	private static void resultsAre(ShaftModel.Guide g, YourNumbers n) {
 		int sheets = 0;
 		for (ShaftModel.Row row : g.rows()) {
 			List<GameData.Layout> layouts = MathSheet.layouts(g, DATA, row.gem().code());
 			for (int li = 0; li < Math.max(1, layouts.size()); li++) {
-				for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
+				for (int k = g.metal().least(); k <= ShaftModel.MAX_CORPSES; k++) {
 					MathSheet.Sheet sheet = sheet(g, n, row.gem().code(), li, k);
 					assertNotNull(sheet);
 					String what = sheet.plain().lines().findFirst().orElse("");
@@ -120,7 +147,7 @@ class MathSheetTest {
 				}
 			}
 		}
-		assertEquals(5 * (12 + 2 + 2), sheets);
+		assertEquals((ShaftModel.MAX_CORPSES + 1 - g.metal().least()) * (12 + 2 + 2), sheets);
 	}
 
 	@Test
@@ -315,7 +342,7 @@ class MathSheetTest {
 		for (NumberId id : List.of(NumberId.COINS_PER_SPAWN, NumberId.EFFICIENCY)) {
 			YourNumbers n = own.withNum(id, new Num(own.get(id), Source.START, null, 0, null));
 			for (ShaftModel.Row row : g.rows()) {
-				for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
+				for (int k = 0; k <= ShaftModel.MAX_CORPSES; k++) {
 					MathSheet.Sheet sheet = sheet(g, n, row.gem().code(), 0, k);
 					assertFalse(verdictText(sheet), id + " " + row.gem().name() + " " + k);
 					assertTrue(sheet.section("gain").result().text().startsWith("§7"));

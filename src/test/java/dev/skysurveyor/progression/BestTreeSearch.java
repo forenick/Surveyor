@@ -26,6 +26,11 @@ public final class BestTreeSearch {
 	private static final List<String> USEFUL = List.of("Professional", "Gem Lover", "Speedy Mineman", "Fortunate Mineman", "Warm Heart", "Eager Adventurer",
 			"Rags to Riches", "Steady Hand", "Mining Master", "Surveyor", "Dead Man's Chest", "Mineshaft Mayhem", "Sky Mall", "Gifts from the Departed",
 			"No Stone Unturned");
+	// these are rolled or used up before you mine the shaft
+	private static final Set<String> SPAWN_ONLY = Set.of("Surveyor", "Dead Man's Chest", "Mineshaft Mayhem");
+	// coins an hour at max for perks the engine has no value for, Front Loaded at 3 hours a day
+	private static final Map<String, Double> SHAFT_EXTRA = Map.of("Front Loaded", 420_000.0, "No Stone Unturned", 88_000.0, "Gifts from the Departed", 4_000.0);
+	private static final Map<String, Double> SPAWN_EXTRA = Map.of("Gifts from the Departed", 35_000.0);
 	// the trees the numbers were played with, a data folder only keeps the last look at each
 	private static final Map<String, Integer> SHAFT_NOW = max("Mining Speed", "Mining Speed Boost", "Precision Mining", "Mining Fortune", "Efficient Miner",
 			"Old-School", "Professional", "Mole", "Gem Lover", "Seasoned Mineman", "Eager Adventurer", "Fortunate Mineman", "Keep It Cool", "Miner's Blessing",
@@ -38,10 +43,16 @@ public final class BestTreeSearch {
 	private final Valued.Player player;
 	private final Map<String, Upgrades.Perk> perks = new HashMap<>();
 	private final List<Perk> nodes = TREE.perks().stream().toList();
+	private final List<String> useful;
 	private int[][] cost;
 	private int[][][] from;
 
-	private BestTreeSearch(RowsBuild.Snapshot s) {
+	private BestTreeSearch(RowsBuild.Snapshot s, Use use) {
+		useful = new ArrayList<>(USEFUL);
+		if (use == Use.SHAFT) {
+			useful.removeAll(SPAWN_ONLY);
+			useful.add("Front Loaded");
+		}
 		player = RowsBuild.player(s);
 		for (Upgrades.Perk p : s.all().perks()) perks.put(p.name(), p);
 	}
@@ -87,10 +98,14 @@ public final class BestTreeSearch {
 		return step.isEmpty() ? 0 : player.gain(step);
 	}
 
+	private static double extra(Map<String, Double> coins, Map<String, Integer> tree) {
+		return coins.entrySet().stream().mapToDouble(e -> e.getValue() * tree.getOrDefault(e.getKey(), 0) / TREE.perk(e.getKey()).max()).sum();
+	}
+
 	private double gain(Use use, Map<String, Integer> tree) {
 		return switch (use) {
-			case SHAFT -> both(tree, null);
-			case SPAWN -> both(null, tree);
+			case SHAFT -> both(tree, null) + extra(SHAFT_EXTRA, tree);
+			case SPAWN -> both(null, tree) + extra(SPAWN_EXTRA, tree);
 			case ONE -> both(tree, tree);
 		};
 	}
@@ -111,7 +126,7 @@ public final class BestTreeSearch {
 
 	private void connect(int tiers, boolean core) {
 		int n = nodes.size();
-		int k = USEFUL.size();
+		int k = useful.size();
 		int[] price = new int[n];
 		for (int v = 0; v < n; v++) price[v] = nodes.get(v).kind() == Kind.CORE || FORCED.contains(nodes.get(v).name()) ? 0 : 1;
 		int[][] edges = new int[n][];
@@ -125,7 +140,7 @@ public final class BestTreeSearch {
 			Arrays.fill(c, 1_000);
 			if (mask == 0) c[root] = 0;
 			if (Integer.bitCount(mask) == 1) {
-				int v = nodes.indexOf(TREE.perk(USEFUL.get(Integer.numberOfTrailingZeros(mask))));
+				int v = nodes.indexOf(TREE.perk(useful.get(Integer.numberOfTrailingZeros(mask))));
 				if (nodes.get(v).tier() <= tiers) c[v] = price[v];
 			}
 			int low = mask & -mask;
@@ -177,15 +192,15 @@ public final class BestTreeSearch {
 	private Best best(Use use, int tiers, int tokens, Map<String, Long> powder) {
 		Map<String, Integer> all = new LinkedHashMap<>();
 		for (String n : FORCED) all.put(n, TREE.perk(n).max());
-		for (String n : USEFUL) if (TREE.perk(n).tier() <= tiers) all.put(n, TREE.perk(n).max());
+		for (String n : useful) if (TREE.perk(n).tier() <= tiers) all.put(n, TREE.perk(n).max());
 		double top = gain(use, all);
-		double[] worth = new double[USEFUL.size()];
+		double[] worth = new double[useful.size()];
 		Map<String, Double> perLevel = new HashMap<>();
 		for (String n : all.keySet()) {
 			Map<String, Integer> less = new LinkedHashMap<>(all);
 			less.remove(n);
 			double x = top - gain(use, less);
-			if (USEFUL.contains(n)) worth[USEFUL.indexOf(n)] = x;
+			if (useful.contains(n)) worth[useful.indexOf(n)] = x;
 			perLevel.put(n, x / TREE.perk(n).max());
 		}
 		int root = nodes.indexOf(TREE.perk("Mining Speed"));
@@ -331,9 +346,10 @@ public final class BestTreeSearch {
 		return levels.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> new Gear.Perk(1, e.getValue(), e.getValue(), true, 0)));
 	}
 
-	// the lines of hotm_best.txt
-	public static String file(RowsBuild.Snapshot s) {
-		BestTreeSearch b = new BestTreeSearch(s);
+	// the lines of hotm_best.txt for one side
+	public static String file(RowsBuild.Snapshot s, String side) {
+		Use use = Use.valueOf(side.toUpperCase(Locale.ROOT));
+		BestTreeSearch b = new BestTreeSearch(s, use);
 		Map<String, Long> rich = Map.of("mithril", 1L << 40, "gemstone", 1L << 40, "glacite", 1L << 40);
 		int[] perTier = {1, 2, 2, 2, 2, 2, 3, 2, 2, 2};
 		StringBuilder out = new StringBuilder();
@@ -341,24 +357,25 @@ public final class BestTreeSearch {
 		for (int tier = 1; tier <= perTier.length; tier++) {
 			tokens += perTier[tier - 1];
 			if (tokens < FORCED.size()) {
-				out.append(tier).append(' ').append(tokens).append(" =");
+				out.append(side).append(' ').append(tier).append(' ').append(tokens).append(" =");
 				FORCED.subList(0, tokens).forEach(n -> out.append(' ').append(TREE.perk(n).code()));
 				out.append('\n');
 				continue;
 			}
 			for (int core = 0; core <= (tier < 5 ? 0 : 5); core++) {
 				b.connect(tier, core > 0);
-				Map<String, Integer> levels = new LinkedHashMap<>(b.best(Use.ONE, tier, tokens + core, rich).levels());
+				Map<String, Integer> levels = new LinkedHashMap<>(b.best(use, tier, tokens + core, rich).levels());
 				if (core == 0) levels.remove("Core of the Mountain");
 				String row = TREE.perks().stream().filter(p -> levels.containsKey(p.name())).map(p -> " " + p.code()).collect(Collectors.joining());
-				if (out.indexOf(" =" + row + "\n") < 0) out.append(tier).append(' ').append(tokens + core).append(" =").append(row).append('\n');
+				// the game takes the last row that fits, so only a repeat of the row right above can go
+				if (!out.toString().endsWith(" =" + row + "\n")) out.append(side).append(' ').append(tier).append(' ').append(tokens + core).append(" =").append(row).append('\n');
 			}
 		}
 		return out.toString();
 	}
 
 	public static String report(RowsBuild.Snapshot s) {
-		BestTreeSearch b = new BestTreeSearch(s);
+		BestTreeSearch b = new BestTreeSearch(s, Use.ONE);
 		StringBuilder out = new StringBuilder();
 		out.append(String.format(Locale.ROOT, "now %.2fM / h with the shaft tree in shafts and the spawning tree in the tunnels%n", b.player.leaving() / 1e6));
 		out.append("spawning tree for everything ").append(m(b.both(SPAWN_NOW, SPAWN_NOW))).append(", shaft tree for everything ")

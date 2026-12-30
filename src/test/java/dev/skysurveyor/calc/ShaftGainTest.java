@@ -60,7 +60,7 @@ class ShaftGainTest {
 	}
 
 	private static double coinsPerSpawn(YourNumbers n) {
-		double lapis = ShaftModel.expectedLapis(ShaftModel.lapisChance(n, DATA));
+		double lapis = ShaftModel.expected(ShaftModel.lapisChance(n, DATA));
 		return n.get(NumberId.COINS_PER_SPAWN) + n.get(NumberId.LAPIS_LOOT) * lapis * (1 - ShaftModel.vanguardChance(n, DATA));
 	}
 
@@ -79,7 +79,7 @@ class ShaftGainTest {
 		for (Row row : guide.rows()) {
 			double blocks = PLAIN.get(NumberId.EFFICIENCY) * (1 + PLAIN.get(NumberId.SPREAD))
 					* ShaftModel.perfect(PLAIN, row.ticks(), row.boostTicks()) * mining;
-			for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
+			for (int k = 0; k <= ShaftModel.MAX_CORPSES; k++) {
 				double flawed = PLAIN.get(NumberId.FLAWED) + PLAIN.get(NumberId.PRISTINE_PER_CORPSE) / 100 * k;
 				double fine = blocks * PLAIN.get(NumberId.GEMS_PER_BLOCK) * (1 + 79 * flawed) / 6400;
 				assertEquals(fine, row.lapis().get(k).fine(), close(fine), row.gem().code() + " " + k);
@@ -182,7 +182,7 @@ class ShaftGainTest {
 				rows.addAll(guide.layouts().values());
 				for (Row row : rows) {
 					Integer first = null;
-					for (int k = ShaftModel.MAX_LAPIS; k >= 0; k--) {
+					for (int k = ShaftModel.MAX_CORPSES; k >= 0; k--) {
 						Shaft shaft = row.lapis().get(k);
 						if (shaft.gain() >= (band < 1 ? band * shaft.coins() : band)) first = k;
 					}

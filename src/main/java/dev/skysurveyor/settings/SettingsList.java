@@ -22,13 +22,15 @@ import dev.skysurveyor.settings.MiningSettings.MeterTiming;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
 import dev.skysurveyor.settings.MoneySettings.MetalTier;
+import dev.skysurveyor.settings.MoneySettings.OfferWait;
 import dev.skysurveyor.settings.MoneySettings.OldShafts;
 import dev.skysurveyor.settings.MoneySettings.OwnMetal;
 import dev.skysurveyor.settings.MoneySettings.RareDrops;
-import dev.skysurveyor.settings.MoneySettings.SellPrice;
 import dev.skysurveyor.settings.MoneySettings.UpgradePrice;
 import dev.skysurveyor.settings.Setting.Action;
 import dev.skysurveyor.settings.Setting.Choice;
+import dev.skysurveyor.settings.Setting.Flag;
+import dev.skysurveyor.settings.Setting.Flags;
 import dev.skysurveyor.settings.Setting.Number;
 import dev.skysurveyor.settings.Setting.Option;
 import dev.skysurveyor.settings.Setting.Toggle;
@@ -120,6 +122,8 @@ public final class SettingsList {
 	public static final String KEYS = "Keys";
 	public static final String CAMPFIRES = "Campfires";
 	public static final String CONSUMABLES = "Consumables";
+	public static final String SELL_TO = "Sell to";
+	public static final String SELL_PLAN = "Sell plan";
 	public static final String SHOW_COSMETICS = "Show cosmetics";
 	public static final String UNLOCK_ALL = "Unlock the whole Locker";
 	public static final String DELETE_MY_DATA = "Delete my data";
@@ -142,6 +146,7 @@ public final class SettingsList {
 	private static final double YELLOW_MAX = 1e9;
 
 	private static final Unused IRONMAN = new Unused(s -> s.money().isIronman(), "Not used while Ironman is on");
+	private static final Unused NO_OFFER = new Unused(s -> !s.money().offerOn() || s.money().isIronman(), null, true);
 	private static final Unused NO_COSMETICS = new Unused(s -> !s.cosmetics().isOnline(), "Not used while " + SHOW_COSMETICS + " is off", true);
 	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off", true);
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
@@ -173,16 +178,22 @@ public final class SettingsList {
 									"NPC prices only, for Ironman profiles.",
 									s -> s.money().isIronman(), (s, v) -> s.withMoney(s.money().withIronman(v))))),
 					new Section("Selling", List.of(
-							new Choice<>("Sell price", "The Bazaar price your drops count at.", List.of(
-									new Option<>(SellPrice.INSTA_SELL, "Insta-sell", "What you get right away: the highest buy order."),
-									new Option<>(SellPrice.SELL_OFFER, "Sell offer", "The lowest sell offer. More coins, but you wait."),
-									new Option<>(SellPrice.BEST, "Insta-sell or NPC", "Whichever pays more.")),
-									s -> s.money().sellPrice(), (s, v) -> s.withMoney(s.money().withSellPrice(v)), IRONMAN),
+							new Flags(SELL_TO, "Insta-sell, plus these where they pay more.", "Insta-sell", List.of(
+									new Flag("NPC", "The NPC sell price.", s -> s.money().npcOn(),
+											(s, v) -> s.withMoney(s.money().withSellTo(v, s.money().offerOn()))),
+									new Flag("Sell offer", "The lowest sell offer. You wait.", s -> s.money().offerOn(),
+											(s, v) -> s.withMoney(s.money().withSellTo(s.money().npcOn(), v)))), IRONMAN),
+							new Choice<>("Sell offers within", "Slower offers count as insta-sell.", List.of(
+									new Option<>(OfferWait.HOUR, "1 h", "Filled within an hour."),
+									new Option<>(OfferWait.DAY, "1 day", "Filled within a day."),
+									new Option<>(OfferWait.WEEK, "1 week", "Filled within a week.")),
+									s -> s.money().offersWithin(), (s, v) -> s.withMoney(s.money().withOffersWithin(v)), NO_OFFER),
 							new Number("Bazaar tax", "Taken off Bazaar sales, not lowest BIN or NPC.", "Taken off Bazaar sales.", "%", 0, 100,
 									s -> s.money().bazaarTax(), (s, v) -> s.withMoney(s.money().withBazaarTax(v)), IRONMAN),
 							new Action(PER_ITEM, "Per item", "Price and counting per drop.", "Price and counting per drop.", "Edit"))),
 					new Section("Gems", List.of(
 							new Choice<>("Gem tier", "Rough, Flawed and Fine count as this tier.", List.of(
+									new Option<>(GemTier.BEST, "Best", "Fine or Flawless, whichever pays more."),
 									new Option<>(GemTier.FLAWLESS, "Flawless", "80 Fine count as 1 Flawless."),
 									new Option<>(GemTier.FINE, "Fine", "At the Fine price.")),
 									s -> s.money().gemTier(), (s, v) -> s.withMoney(s.money().withGemTier(v)), IRONMAN),
@@ -191,6 +202,9 @@ public final class SettingsList {
 											"The Perfect gem's price minus 5 Flawless of that gem."),
 									new Option<>(Crystals.ZERO, "Zero", "Crystals add no coins.")),
 									s -> s.money().crystals(), (s, v) -> s.withMoney(s.money().withCrystals(v)), IRONMAN))),
+					new Section("Sell plan", List.of(
+							new Toggle(SELL_PLAN, "Beside the Bazaar, NPC shops and recipes.", "Beside the Bazaar, NPC shops and recipes.",
+									s -> s.money().sellPlan(), (s, v) -> s.withMoney(s.money().withSellPlan(v))))),
 					new Section("Metal", List.of(
 							new Choice<>("Metal tier", "What mined Tungsten and Umber count as.", List.of(
 											new Option<>(MetalTier.ENCHANTED, "Enchanted", "160 count as 1 Enchanted."),

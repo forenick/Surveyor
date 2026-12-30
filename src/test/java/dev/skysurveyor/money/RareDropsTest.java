@@ -48,6 +48,7 @@ class RareDropsTest {
 		assertEquals(0, value.rare().dropped());
 		assertEquals(TUNGSTEN_AVG, value.rare().avg(), 1e-6);
 		assertEquals(157_099.96, value.rare().avg(), 0.01);
+		assertEquals(TUNGSTEN_AVG / 5.5 * 5, value.rare().rolled(), 1e-6);
 		assertEquals(TUNGSTEN_AVG / 5.5 * 6.5, value(shaft(tungsten(true)), AT_AVG).rare().avg(), 1e-6);
 		assertNull(value(entry, AS_DROPPED).rare());
 	}

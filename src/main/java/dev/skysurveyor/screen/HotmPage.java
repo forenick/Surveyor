@@ -44,7 +44,7 @@ final class HotmPage implements Page {
 	private static final int EDGE = 4; // rows are this much wider than the text over them
 	private static final int STEP = 14;
 	private static final int GAP = 6;
-	private static final int OPEN = 150;
+	private static final int OPEN = 190;
 	private static final int SMALL = 120;
 
 	private enum Shown {
@@ -110,11 +110,12 @@ final class HotmPage implements Page {
 			chest = null;
 			menus.read(Surveyor.PROGRESSION.gear(), System.currentTimeMillis());
 			FlowLayout open = open();
-			frame.child(open.positioning(Positioning.absolute((host.screen().width - OPEN) / 2 - left, (height - PackButton.HEIGHT) / 2 - look.pad())));
+			open.inflate(Size.of(OPEN, height));
+			frame.child(open.positioning(Positioning.absolute((host.screen().width - OPEN) / 2 - left, (height - open.fullSize().height()) / 2)));
 			return frame;
 		}
 		if (seeThrough == null) seeThrough = CompletableFuture.supplyAsync(HotmChest::packSeesThrough, Util.ioPool()).exceptionally(e -> false);
-		chest = new HotmChest(HotmBoard.TITLE);
+		chest = new HotmChest(plans.kind().title());
 		chest.seeThrough(() -> seeThrough.getNow(false));
 		chest.tipsLeft();
 		board.on(chest);
@@ -130,13 +131,18 @@ final class HotmPage implements Page {
 	}
 
 	private FlowLayout open() {
-		FlowLayout row = UIContainers.horizontalFlow(Sizing.fixed(OPEN + 2 * look.pad()), Sizing.content());
-		row.surface(Parts.PANEL);
-		row.padding(Insets.of(look.pad()));
+		FlowLayout box = UIContainers.verticalFlow(Sizing.fixed(OPEN), Sizing.content());
+		box.surface(Parts.PANEL);
+		box.padding(Insets.of(look.pad()));
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(PackButton.HEIGHT));
 		row.verticalAlignment(VerticalAlignment.CENTER);
-		row.child(label("§f" + HotmBoard.TITLE));
-		row.child(Parts.space());
-		return menus.loading() ? row : row.child(menus.openHotm());
+		row.child(label("§f" + plans.kind().title())).child(Parts.space());
+		box.child(row);
+		if (menus.loading()) return box;
+		row.child(menus.openHotm());
+		String why = !Surveyor.EFFECTS.onSkyblock() ? "Join SkyBlock and open it once to plan your perks"
+				: plans.unclear() ? "Your perks don't add up. Open it and scroll through every tier, or update Surveyor." : "Open it once to plan your perks";
+		return box.child(ScreenParts.wrapped("§7" + why).margins(Insets.top(4)));
 	}
 
 	// as high as what is in it, the list in the middle scrolls when that is more than the screen
@@ -192,14 +198,12 @@ final class HotmPage implements Page {
 			top.child((out && look.folds() ? Parts.section(reset) : Parts.section(out ? "Taken out" : "Next", out ? reset : "")).margins(Insets.of(look.folds() ? 5 : 7, 2, 0, 0)));
 			Step next = plans.view() == null || out ? null : plans.next();
 			chest.next(next == null ? null : next.perk().name());
-			for (Step step : out ? changes.takenOut() : changes.order()) middle.child(out ? takenOut(step) : step(step, step == next, changes.order()));
+			if (out) changes.takenOut().forEach(step -> middle.child(takenOut(step)));
+			else listSteps(middle, changes.order(), next);
 		}
 		List<ButtonComponent> buttons = new ArrayList<>();
 		if (!changes.done()) {
-			buttons.add(Parts.button("Show in menu", plans.shows(), () -> {
-				plans.show(!plans.shows());
-				host.rebuild(true);
-			}));
+			buttons.add(menus.openToBuy(plans.kind()));
 		}
 		buttons.add(Parts.button(SAVED, () -> show(Shown.SAVES)));
 		buttons(foot, buttons);
@@ -231,7 +235,7 @@ final class HotmPage implements Page {
 	}
 
 	private void powder(FlowLayout top, Changes changes) {
-		List<String> kinds = HotmText.POWDERS.stream().filter(k -> changes.needs().getOrDefault(k, 0L) > 0).toList();
+		List<String> kinds = plans.kind().powders().stream().filter(k -> changes.needs().getOrDefault(k, 0L) > 0).toList();
 		if (changes.done() || kinds.isEmpty()) return;
 		List<String> names = new ArrayList<>(List.of("§7Powder"));
 		List<String> needs = new ArrayList<>(List.of("§7Need"));
@@ -266,19 +270,32 @@ final class HotmPage implements Page {
 		return label;
 	}
 
+	// a new tree has up to 25 unlocks, the chest shows which
+	private void listSteps(FlowLayout middle, List<Step> order, Step next) {
+		List<Step> unlocks = order.stream().filter(Step::unlock).toList();
+		boolean fold = unlocks.size() > 1;
+		if (fold) {
+			boolean on = next != null && next.unlock();
+			middle.child(row((on ? next : unlocks.getFirst()).perk().name(), (on ? ScreenLook.on() : "§f") + "Unlock", "§7" + unlocks.size() + " perks", "", 0));
+		}
+		for (Step step : order) {
+			if (!fold || !step.unlock()) middle.child(step(step, step == next, order));
+		}
+	}
+
 	private FlowLayout step(Step step, boolean next, List<Step> all) {
 		String colour = next ? ScreenLook.on() : "§f";
 		if (look.folds()) {
 			String cost = cost(step);
 			// the colour of the number says which powder it is, a perk's name says more than the word
 			if (font.width(step.perk().name() + cost) + GAP > inner) cost = step.unlock() ? "" : cost.substring(0, cost.indexOf(' '));
-			return row(step, colour, cost, "", 0);
+			return row(step.perk().name(), colour + step.perk().name(), cost, "", 0);
 		}
-		return row(step, colour, cost(step), step.unlock() ? "" : "§7" + step.from() + " to " + step.to(), widest(all.stream().map(HotmPage::cost).toList()));
+		return row(step.perk().name(), colour + step.perk().name(), cost(step), step.unlock() ? "" : "§7" + step.from() + " to " + step.to(), widest(all.stream().map(HotmPage::cost).toList()));
 	}
 
 	private FlowLayout takenOut(Step step) {
-		return row(step, "§c", step.to() == 0 ? "" : "§f" + step.from() + " §7to §f" + step.to(), "", 0);
+		return row(step.perk().name(), "§c" + step.perk().name(), step.to() == 0 ? "" : "§f" + step.from() + " §7to §f" + step.to(), "", 0);
 	}
 
 	private static String cost(Step step) {
@@ -291,19 +308,19 @@ final class HotmPage implements Page {
 		};
 	}
 
-	private FlowLayout row(Step step, String colour, String value, String levels, int valueWidth) {
+	private FlowLayout row(String lights, String text, String value, String levels, int valueWidth) {
 		FlowLayout row = new HoverFlow(Sizing.fill(100), Sizing.fixed(STEP), HoverFlow.ROW);
 		row.surface(Parts.ROW.and((graphics, c) -> {
 			// pointing at the perk in the chest lights its row, like the other way round
-			if (step.perk().name().equals(chest.over())) graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), HoverFlow.ROW);
+			if (lights.equals(chest.over())) graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), HoverFlow.ROW);
 		}));
 		row.padding(Insets.horizontal(EDGE));
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		int wide = Math.max(valueWidth, font.width(value));
-		LabelComponent perk = label(ScreenParts.clip(font, colour + step.perk().name(), inner - wide - font.width(levels) - GAP));
+		LabelComponent perk = label(ScreenParts.clip(font, text, inner - wide - font.width(levels) - GAP - KeptScroll.GUTTER));
 		perk.horizontalSizing(Sizing.expand());
 		row.child(perk).child(label(levels)).child(right(value, wide + (levels.isEmpty() ? 0 : GAP)));
-		steps.put(row, step.perk().name());
+		steps.put(row, lights);
 		return row;
 	}
 
@@ -367,7 +384,8 @@ final class HotmPage implements Page {
 	@Override
 	public List<Help> help() {
 		return List.of(new Help("Click", "one level"), new Help("Shift + click", "10 levels"), new Help("Ctrl + click", "to its max"),
-				new Help("Right-click", "one level off"), new Help("Shift + right-click", "takes it out"), new Help("Best tree", "most coins for your powder"));
+				new Help("Right-click", "one level off"), new Help("Shift + right-click", "takes it out"), new Help("Chest", "your other tree"), new Help("TNT", "starts over"),
+				new Help("Best tree", "most coins for your powder"), new Help("Grey ?", "includes a guess"));
 	}
 
 	@Override

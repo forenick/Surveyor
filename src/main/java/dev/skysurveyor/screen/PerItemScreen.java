@@ -256,7 +256,8 @@ public final class PerItemScreen extends OwoScreen {
 		row.child(left);
 		if (!ironman) {
 			int picked = own.sell() == null ? -1 : SELLS.indexOf(own.sell());
-			int followed = own.sell() == null ? SELLS.indexOf(shown) : -1;
+			List<Integer> followed = own.sell() != null ? List.of()
+					: shown == Sell.NPC_AND_OFFER ? List.of(SELLS.indexOf(Sell.SELL_OFFER), SELLS.indexOf(Sell.NPC)) : List.of(SELLS.indexOf(shown));
 			SellChips chips = new SellChips(picked, followed, on, i -> change(r -> r.withSell(key, SELLS.get(i))));
 			chips.margins(Insets.horizontal(RESET_GAP));
 			row.child(chips);
@@ -366,12 +367,12 @@ public final class PerItemScreen extends OwoScreen {
 		private static final List<String> TIPS = List.of("Insta-sell", "Sell offer", "NPC", "Insta-sell or NPC");
 
 		private final int picked;
-		private final int followed;
+		private final List<Integer> followed;
 		private final boolean on;
 		private final Consumer<Integer> pick;
 		private int tipFor = -1;
 
-		SellChips(int picked, int followed, boolean on, Consumer<Integer> pick) {
+		SellChips(int picked, List<Integer> followed, boolean on, Consumer<Integer> pick) {
 			this.picked = picked;
 			this.followed = followed;
 			this.on = on;
@@ -408,12 +409,12 @@ public final class PerItemScreen extends OwoScreen {
 				graphics.fill(cx + 1, y + 1, cx + chipWidth - 1, y + height - 1, i == hover ? FILL_HOVER : FILL);
 				outline(graphics, cx, EDGE);
 			}
-			int mark = picked >= 0 ? picked : followed;
-			if (mark >= 0) outline(graphics, x + mark * (chipWidth - 1), !on ? EDGE_OFF : picked >= 0 ? EDGE_PICKED : EDGE_FOLLOWED);
+			List<Integer> marks = picked >= 0 ? List.of(picked) : followed;
+			for (int mark : marks) if (mark >= 0) outline(graphics, x + mark * (chipWidth - 1), !on ? EDGE_OFF : picked >= 0 ? EDGE_PICKED : EDGE_FOLLOWED);
 			for (int i = 0; i < SELLS.size(); i++) {
 				int cx = x + i * (chipWidth - 1);
 				String text = CHIPS.get(i);
-				int color = !on ? (i == mark ? 0xFF777777 : 0xFF555555) : i == picked ? 0xFFFFFF55 : i == followed ? 0xFFFFFFFF : 0xFFAAAAAA;
+				int color = !on ? (marks.contains(i) ? 0xFF777777 : 0xFF555555) : i == picked ? 0xFFFFFF55 : followed.contains(i) ? 0xFFFFFFFF : 0xFFAAAAAA;
 				graphics.text(font, text, cx + (chipWidth - font.width(text) + 1) / 2, y + (height - 8) / 2, color, true);
 			}
 		}

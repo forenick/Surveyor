@@ -206,6 +206,7 @@ class WrittenConfigTest {
 				steps.add(new Step(label + " highest", s -> number.set().apply(s, number.max())));
 				steps.add(new Step(label + " lowest", s -> number.set().apply(s, number.min())));
 			}
+			case Setting.Flags flags -> flags.flags().forEach(f -> steps.add(new Step(label + " " + f.label() + " flipped", s -> f.set().apply(s, !f.get().test(s)))));
 			case Setting.Action _ -> {
 			}
 		}

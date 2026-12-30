@@ -64,7 +64,7 @@ class TableChecksTest {
 		}
 
 		GuideRun.Setup setup(LeftOut leftOut) {
-			return new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, entries.getLast().endedAt(), 0, AverageSpawn.AVERAGE, leftOut, false);
+			return new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, entries.getLast().endedAt(), 0, AverageSpawn.AVERAGE, leftOut, false, false);
 		}
 
 		GuideRun.Result run(LeftOut leftOut) throws IOException {
@@ -145,7 +145,7 @@ class TableChecksTest {
 		GuideRun.Result real = played.run(LeftOut.NONE);
 		int differ = 0;
 		for (ShaftModel.Row gem : real.guide().rows()) {
-			for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) if (TableChecks.differs(real.guide(), row.table().guide(), gem.gem().code(), k)) differ++;
+			for (int k = 0; k <= ShaftModel.MAX_CORPSES; k++) if (TableChecks.differs(real.guide(), row.table().guide(), gem.gem().code(), k)) differ++;
 		}
 		assertEquals(row.cells(), differ);
 		LeftOut leftOut = row.leaveOut(LeftOut.NONE);
@@ -167,11 +167,11 @@ class TableChecksTest {
 	void everyWithoutTableOfTheSaveIsTheLeftOutTable() throws IOException {
 		Played saved = saved();
 		GuideRun.Result run = saved.run(LeftOut.NONE);
-		Redraw redraw = new Redraw(run.input(), KeyLoot.WIKI, rules());
+		Redraw redraw = new Redraw(run.input(), KeyLoot.WIKI, false, rules());
 		for (SessionSummary session : redraw.sessions()) sameTable(redraw.without(session), saved.run(LeftOut.NONE.withSession(session.id())));
 		for (JournalEntry shaft : redraw.mined()) sameTable(redraw.without(shaft), saved.run(LeftOut.NONE.withShaft(shaft.enteredAt())));
 		LeftOut two = LeftOut.NONE.withSession(redraw.sessions().getFirst().id()).withShaft(redraw.mined().getLast().enteredAt());
-		Redraw further = new Redraw(saved.run(LeftOut.NONE.withSession(redraw.sessions().getFirst().id())).input(), KeyLoot.WIKI, rules());
+		Redraw further = new Redraw(saved.run(LeftOut.NONE.withSession(redraw.sessions().getFirst().id())).input(), KeyLoot.WIKI, false, rules());
 		sameTable(further.without(redraw.mined().getLast()), saved.run(two));
 	}
 
@@ -268,7 +268,7 @@ class TableChecksTest {
 	private static LiveGuide.Snapshot snapshot(Played p, LeftOut leftOut) throws IOException {
 		GuideRun.Setup setup = p.setup(leftOut);
 		LiveGuide.Inputs inputs = new LiveGuide.Inputs(0, null, 0, null, 0, null, 0, 0, Map.of(), setup.keyLoot(), setup.range(), null, 5, null,
-				setup.averageSpawn(), 0, 120_000, leftOut, Map.of(), false);
+				setup.averageSpawn(), 0, 120_000, leftOut, Map.of(), false, false);
 		return new LiveGuide.Snapshot(inputs, setup.millis(), p.entries(), p.mining(), p.breaks(), rules(), setup, SessionBook.NONE);
 	}
 
@@ -304,7 +304,7 @@ class TableChecksTest {
 	private static LiveGuide.Built priced(Played played, LeftOut leftOut) throws IOException {
 		GuideRun.Result run = played.run(leftOut);
 		return new LiveGuide.Built(run.numbers(), run.guide(), null, null, null, null, played.setup(leftOut), null, null, null,
-				new Redraw(run.input(), KeyLoot.WIKI, rules()), run.table(), () -> null);
+				new Redraw(run.input(), KeyLoot.WIKI, false, rules()), run.table(), () -> null);
 	}
 
 	@Test

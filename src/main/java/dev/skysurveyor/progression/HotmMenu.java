@@ -23,12 +23,14 @@ public final class HotmMenu {
 
 	public static Shown of(TextPatterns patterns, HotmPlan plan, Changes changes, String started, Map<Integer, String> names) {
 		if (changes.reset()) return new Shown(NO_SLOT, null, List.of("§cNeeds a reset"));
-		Step next = plan.next(changes, started);
 		TreeMap<Integer, Integer> rows = new TreeMap<>();
 		names.forEach((slot, name) -> {
-			Matcher tier = slot % COLUMNS == 0 ? patterns.match("gear.hotm_tier", name) : null;
+			Matcher tier = slot % COLUMNS == 0 ? patterns.match(plan.table().kind().pattern("tier"), name) : null;
 			if (tier != null) rows.put((int) TextPatterns.number(tier.group("tier")), slot);
 		});
+		// with powder for all of it the order costs nothing, so what is on screen goes before a scroll
+		Step next = changes.paid() ? plan.next(changes, started, p -> rows.containsKey(p.tier())) : null;
+		if (next == null) next = plan.next(changes, started);
 		if (next == null || rows.isEmpty()) return null;
 		Perk perk = next.perk();
 		List<String> lines = new ArrayList<>(List.of("§e" + perk.name()));
