@@ -218,8 +218,6 @@ Badges / Badge place = After everything
   badges.placement: "after"
 Cosmetics / Your nametag in F5 flipped
   cosmetics.ownTag: true
-Cosmetics / Unlock the whole Locker flipped
-  wear.unlocked: true
 Looks / Menu background highest
   looks.panels: 100
 Looks / Menu background lowest

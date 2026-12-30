@@ -14,6 +14,9 @@ import dev.skysurveyor.wear.Outfit;
 
 // what the Locker page is showing. a click only tries something on, it's yours to wear once you equip it
 public final class Locker {
+	// for the game test, nothing in the game sets it
+	public static final String UNLOCKED = "skysurveyor.unlocked";
+
 	public enum Filter {
 		ALL("All"), OWNED("Owned"), LOCKED("Locked");
 
@@ -64,12 +67,12 @@ public final class Locker {
 	}
 
 	// nothing says yet what a player has done, so only the free ones are open
-	public static boolean isOwned(LockerItem item, Settings settings) {
-		return isOwned(item, settings, LocalDate.now().getMonth());
+	public static boolean isOwned(LockerItem item) {
+		return isOwned(item, LocalDate.now().getMonth());
 	}
 
-	static boolean isOwned(LockerItem item, Settings settings, Month now) {
-		return !item.isSoon() && (item.isFree(now) || settings.wear().isUnlocked());
+	static boolean isOwned(LockerItem item, Month now) {
+		return !item.isSoon() && (item.isFree(now) || Boolean.getBoolean(UNLOCKED));
 	}
 
 	public List<LockerItem> items(Settings settings) {
@@ -79,8 +82,8 @@ public final class Locker {
 				: place.items();
 		return switch (filter) {
 			case ALL -> from;
-			case OWNED -> from.stream().filter(item -> isOwned(item, settings)).toList();
-			case LOCKED -> from.stream().filter(item -> !item.isSoon() && !isOwned(item, settings)).toList();
+			case OWNED -> from.stream().filter(item -> isOwned(item)).toList();
+			case LOCKED -> from.stream().filter(item -> !item.isSoon() && !isOwned(item)).toList();
 		};
 	}
 
@@ -103,7 +106,7 @@ public final class Locker {
 	// puts on what's picked, or takes it off when it's on already
 	public Settings equip(Settings settings) {
 		LockerItem item = picked(settings);
-		if (item == null || !isOwned(item, settings) && item != place.worn(settings)) return settings;
+		if (item == null || !isOwned(item) && item != place.worn(settings)) return settings;
 		tried.remove(place);
 		return place.wear(settings, item == place.worn(settings) ? null : item);
 	}

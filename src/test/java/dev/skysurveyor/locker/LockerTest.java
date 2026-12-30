@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.cosmetics.Look;
@@ -14,6 +15,7 @@ import dev.skysurveyor.cosmetics.Title;
 import dev.skysurveyor.locker.Locker.Filter;
 import dev.skysurveyor.settings.Settings;
 import dev.skysurveyor.settings.SettingsList;
+import dev.skysurveyor.settings.WearSettings;
 import dev.skysurveyor.wear.Wearable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,9 +26,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LockerTest {
 	private static final Settings NEW = Settings.DEFAULTS;
-	private static final Settings UNLOCKED = NEW.withWear(NEW.wear().withUnlocked(true));
 
 	private final Locker locker = new Locker();
+
+	@AfterEach
+	void lock() {
+		System.clearProperty(Locker.UNLOCKED);
+	}
+
+	private static void unlock() {
+		System.setProperty(Locker.UNLOCKED, "true");
+	}
 
 	private static LockerItem item(Place place, String id) {
 		return place.items().stream().filter(i -> i.id().equals(id)).findFirst().orElseThrow();
@@ -55,6 +65,13 @@ class LockerTest {
 	}
 
 	@Test
+	void theLockerIsHiddenAndWhatWasPickedStaysSaved() {
+		assertFalse(WearSettings.ON);
+		Settings saved = Place.PET.wear(NEW, item(Place.PET, "icewhelp"));
+		assertEquals("icewhelp", saved.wear().pet());
+	}
+
+	@Test
 	void lockedCanBeTriedOnButNotEquipped() {
 		LockerItem crown = item(Place.HAT, "gemcrown");
 		locker.pick(crown, NEW);
@@ -62,16 +79,18 @@ class LockerTest {
 		assertSame(Wearable.GEM_CROWN, locker.outfit(NEW).hat());
 		assertEquals(NEW, locker.equip(NEW));
 		assertTrue(locker.isTrying(), "it stays on the preview");
-		assertEquals("gemcrown", locker.equip(UNLOCKED).wear().hat());
+		unlock();
+		assertEquals("gemcrown", locker.equip(NEW).wear().hat());
 		assertFalse(locker.isTrying());
 	}
 
 	@Test
 	void equipTwiceTakesItOff() {
+		unlock();
 		for (Place place : Place.values()) {
 			LockerItem first = place.items().getFirst();
-			locker.pick(first, UNLOCKED);
-			Settings on = locker.equip(UNLOCKED);
+			locker.pick(first, NEW);
+			Settings on = locker.equip(NEW);
 			assertSame(first, place.worn(on));
 			assertSame(first, locker.shown(place, on));
 			assertNull(place.worn(locker.equip(on)), place.text);
@@ -80,10 +99,11 @@ class LockerTest {
 
 	@Test
 	void whatIsOnComesOffAlsoWhenItIsLocked() {
-		locker.pick(item(Place.PET, "icewhelp"), UNLOCKED);
-		Settings on = locker.equip(UNLOCKED);
-		Settings locked = on.withWear(on.wear().withUnlocked(false));
-		assertNull(Place.PET.worn(locker.equip(locked)));
+		unlock();
+		locker.pick(item(Place.PET, "icewhelp"), NEW);
+		Settings on = locker.equip(NEW);
+		lock();
+		assertNull(Place.PET.worn(locker.equip(on)));
 	}
 
 	@Test
@@ -100,8 +120,9 @@ class LockerTest {
 
 	@Test
 	void pickingWhatYouWearIsNotTrying() {
-		locker.pick(item(Place.HAT, "propeller"), UNLOCKED);
-		Settings on = locker.equip(UNLOCKED);
+		unlock();
+		locker.pick(item(Place.HAT, "propeller"), NEW);
+		Settings on = locker.equip(NEW);
 		locker.pick(item(Place.HAT, "ushanka"), on);
 		locker.pick(item(Place.HAT, "propeller"), on);
 		assertFalse(locker.isTrying());
@@ -112,22 +133,22 @@ class LockerTest {
 		LockerItem diver = item(Place.HAT, "diver");
 		assertTrue(diver.isSoon());
 		assertTrue(Place.HAT.items().getLast().isSoon());
-		locker.pick(diver, UNLOCKED);
-		assertSame(Wearable.LAKE_DIVER, locker.outfit(UNLOCKED).hat(), "you can try it on");
-		assertEquals(UNLOCKED, locker.equip(UNLOCKED));
+		unlock();
+		locker.pick(diver, NEW);
+		assertSame(Wearable.LAKE_DIVER, locker.outfit(NEW).hat(), "you can try it on");
+		assertEquals(NEW, locker.equip(NEW));
 		for (Filter filter : List.of(Filter.OWNED, Filter.LOCKED)) {
 			locker.filter(filter);
 			assertFalse(locker.items(NEW).contains(diver));
-			assertFalse(locker.items(UNLOCKED).contains(diver));
 		}
 	}
 
 	@Test
 	void shaftSantaIsFreeInDecember() {
 		LockerItem santa = item(Place.HAT, "santalantern");
-		assertTrue(Locker.isOwned(santa, NEW, Month.DECEMBER));
-		assertFalse(Locker.isOwned(santa, NEW, Month.JANUARY));
-		assertFalse(Locker.isOwned(item(Place.HAT, "propeller"), NEW, Month.DECEMBER));
+		assertTrue(Locker.isOwned(santa, Month.DECEMBER));
+		assertFalse(Locker.isOwned(santa, Month.JANUARY));
+		assertFalse(Locker.isOwned(item(Place.HAT, "propeller"), Month.DECEMBER));
 	}
 
 	@Test
@@ -137,7 +158,9 @@ class LockerTest {
 		assertEquals(plates, locker.items(NEW).size());
 		locker.filter(Filter.OWNED);
 		assertEquals(List.of("glacite"), locker.items(NEW).stream().map(LockerItem::id).toList());
-		assertEquals(plates, locker.items(UNLOCKED).size());
+		unlock();
+		assertEquals(plates, locker.items(NEW).size());
+		lock();
 		locker.filter(Filter.LOCKED);
 		assertEquals(plates - 1, locker.items(NEW).size());
 		locker.filter(Filter.ALL);

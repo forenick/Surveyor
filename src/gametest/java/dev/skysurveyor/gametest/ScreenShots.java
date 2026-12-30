@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.settings.CosmeticSettings;
+import dev.skysurveyor.settings.WearSettings;
 
 import static dev.skysurveyor.gametest.ShotKit.*;
 
@@ -97,9 +98,9 @@ public class ScreenShots implements FabricClientGameTest {
 			}
 			if (wants("badges")) BadgeShots.run(context);
 			if (wants("cosmetics") && CosmeticSettings.NAMES) CosmeticsShots.run(context);
-			if (wants("wear")) WearShots.run(context);
-			if (wants("pets")) PetShots.run(context, world);
-			if (wants("locker")) LockerShots.run(context);
+			if (wants("wear") && WearSettings.ON) WearShots.run(context);
+			if (wants("pets") && WearSettings.ON) PetShots.run(context, world);
+			if (wants("locker") && WearSettings.ON) LockerShots.run(context);
 		}
 		if (wants("sell")) SellShots.shots(context, SCALES);
 		if (wants("portal")) PortalShots.inWorld(context, world);

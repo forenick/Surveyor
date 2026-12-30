@@ -88,7 +88,7 @@ final class LockerPage implements Page, LockerDetails.Host {
 	private String count() {
 		if (locker.isSearching()) return "§7" + locker.items(settings).size() + " found";
 		List<LockerItem> all = locker.place().items().stream().filter(item -> !item.isSoon()).toList();
-		long owned = all.stream().filter(item -> Locker.isOwned(item, settings)).count();
+		long owned = all.stream().filter(item -> Locker.isOwned(item)).count();
 		String title = host.look().folds() ? "" : "§f" + locker.place().text + "  ";
 		return title + "§7" + owned + (host.wide() ? " of " + all.size() + " owned" : "/" + all.size());
 	}
@@ -134,7 +134,7 @@ final class LockerPage implements Page, LockerDetails.Host {
 				grid.child(row);
 			}
 			LockerItem item = items.get(i);
-			LockerTile.State state = new LockerTile.State(Locker.isOwned(item, settings), item == item.place().worn(settings), item == picked, name, settings.wear().gem());
+			LockerTile.State state = new LockerTile.State(Locker.isOwned(item), item == item.place().worn(settings), item == picked, name, settings.wear().gem());
 			// what doesn't divide goes to the last columns, so the right edge is straight
 			int wide = room * (column + 1) / columns - room * column / columns;
 			row.child(new LockerTile(item, state, font, wide, high, sizes.picture(place), sizes.named(place), this::pick));

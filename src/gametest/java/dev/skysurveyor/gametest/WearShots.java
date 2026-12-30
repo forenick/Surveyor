@@ -120,7 +120,7 @@ final class WearShots {
 
 	private static void own(ClientGameTestContext context) {
 		context.runOnClient(mc -> {
-			Surveyor.SETTINGS.change(s -> s.withWear(new WearSettings("icecrown", "gemwings", "gemhog", "satellites", "gemgarden", Gem.AMETHYST, false)));
+			Surveyor.SETTINGS.change(s -> s.withWear(new WearSettings("icecrown", "gemwings", "gemhog", "satellites", "gemgarden", Gem.AMETHYST)));
 			mc.player.setXRot(20);
 		});
 		context.waitTicks(10);

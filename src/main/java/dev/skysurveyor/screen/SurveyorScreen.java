@@ -27,6 +27,7 @@ import dev.skysurveyor.changelog.Changelog;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
+import dev.skysurveyor.settings.WearSettings;
 
 // Surveyor's own screen: the sidebar, the open page's list and its answer. every page is a Page
 public final class SurveyorScreen extends OwoScreen implements PageHost {
@@ -66,7 +67,7 @@ public final class SurveyorScreen extends OwoScreen implements PageHost {
 		pages.put(NavPage.CALCULATOR, new CalculatorPage(this));
 		pages.put(NavPage.UPGRADES, new UpgradesPage(this));
 		pages.put(NavPage.HOTM, new HotmPage(this));
-		pages.put(NavPage.LOCKER, new LockerPage(this));
+		if (WearSettings.ON) pages.put(NavPage.LOCKER, new LockerPage(this));
 		pages.put(NavPage.PLAYERS, new PlayersPage(this));
 		pages.put(NavPage.CHANGELOG, new ChangelogPage(this));
 		pages.put(NavPage.SETTINGS, settings);

@@ -420,8 +420,7 @@ class ConfigFileTest {
 				    "pet": "none",
 				    "around": "none",
 				    "ground": "none",
-				    "gem": "amethyst",
-				    "unlocked": false
+				    "gem": "amethyst"
 				  },
 				  "performance": {
 				    "farDecoration": false,

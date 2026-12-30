@@ -132,7 +132,6 @@ public final class SettingsList {
 	public static final String SELL_TO = "Sell to";
 	public static final String SELL_PLAN = "Sell plan";
 	public static final String SHOW_COSMETICS = "Show cosmetics";
-	public static final String UNLOCK_ALL = "Unlock the whole Locker";
 	public static final String FAR_DECORATION = "Far decoration";
 	public static final String FAR_PLAYERS = "Far players";
 	public static final String FAR_ARMOR = "Far armor";
@@ -175,9 +174,7 @@ public final class SettingsList {
 	private static List<Section> cosmetics() {
 		String tag = CosmeticSettings.NAMES ? "Your own name, badge, nameplate and title." : "Your own name and badge.";
 		Section you = new Section("You", List.of(
-				new Toggle("Your nametag in F5", tag, tag, s -> s.cosmetics().isOwnTag(), (s, v) -> s.withCosmetics(s.cosmetics().withOwnTag(v))),
-				new Toggle(UNLOCK_ALL, "For testing, goes away before the release.", "For testing, goes away before the release.",
-						s -> s.wear().isUnlocked(), (s, v) -> s.withWear(s.wear().withUnlocked(v)))));
+				new Toggle("Your nametag in F5", tag, tag, s -> s.cosmetics().isOwnTag(), (s, v) -> s.withCosmetics(s.cosmetics().withOwnTag(v)))));
 		if (!CosmeticSettings.NAMES) return List.of(you);
 		return List.of(new Section("Players with Surveyor", List.of(
 				new Toggle(SHOW_COSMETICS, "See other players' titles and nameplates, and show them yours.", "See other players' titles and nameplates, and show them yours.",

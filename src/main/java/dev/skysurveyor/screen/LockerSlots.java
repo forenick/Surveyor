@@ -80,7 +80,7 @@ final class LockerSlots {
 			} else {
 				LockerPaint.back(graphics, item.rarity(), false, left, top, size, size);
 				LockerPaint.slot(graphics, font, item, own, settings.wear().gem(), left, top, size);
-				if (!Locker.isOwned(item, settings)) LockerPaint.lock(graphics, left + size - LockerPaint.LOCK_WIDE - 1, top + 1);
+				if (!Locker.isOwned(item)) LockerPaint.lock(graphics, left + size - LockerPaint.LOCK_WIDE - 1, top + 1);
 			}
 			if (!sizes.names()) return;
 			int text = left + size + TEXT_GAP;

@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.cosmetics.Plate;
 import dev.skysurveyor.cosmetics.Title;
+import dev.skysurveyor.locker.Locker;
 import dev.skysurveyor.locker.Place;
 import dev.skysurveyor.screen.SurveyorScreen;
 import dev.skysurveyor.settings.CosmeticSettings;
@@ -35,7 +36,9 @@ final class LockerShots {
 		clickButton(context, "Locker");
 		painted(context, "locker-new" + end);
 		locked(context, end);
-		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withWear(s.wear().withUnlocked(true))));
+		System.setProperty(Locker.UNLOCKED, "true");
+		context.setScreen(SurveyorScreen::new);
+		clickButton(context, "Locker");
 		context.waitTicks(5);
 		equip(context, Place.HAT, "gemcrown");
 		painted(context, "locker-hats" + end);
@@ -50,6 +53,7 @@ final class LockerShots {
 		equip(context, Place.GROUND, "compassrose");
 		painted(context, "locker-ground" + end);
 		if (CosmeticSettings.NAMES) names(context, end);
+		System.clearProperty(Locker.UNLOCKED);
 		context.setScreen(() -> null);
 	}
 

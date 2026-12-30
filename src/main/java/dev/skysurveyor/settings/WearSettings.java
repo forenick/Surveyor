@@ -11,8 +11,10 @@ import static dev.skysurveyor.settings.Records.or;
 import static dev.skysurveyor.settings.Records.with;
 
 // ids and not the enum, so one from a newer version is kept
-public record WearSettings(String hat, String back, String pet, String around, String ground, Gem gem, Boolean unlocked) {
-	public static final WearSettings DEFAULTS = new WearSettings(null, null, null, null, null, null, null);
+public record WearSettings(String hat, String back, String pet, String around, String ground, Gem gem) {
+	// off until the 3D cosmetics come out: no Locker, nothing drawn, what was picked stays saved
+	public static final boolean ON = Boolean.getBoolean("skysurveyor.wear");
+	public static final WearSettings DEFAULTS = new WearSettings(null, null, null, null, null, null);
 
 	public WearSettings {
 		hat = or(hat, Wearable.NONE);
@@ -21,11 +23,6 @@ public record WearSettings(String hat, String back, String pet, String around, S
 		around = or(around, Wearable.NONE);
 		ground = or(ground, Wearable.NONE);
 		gem = or(gem, Gem.AMETHYST);
-		unlocked = or(unlocked, false);
-	}
-
-	public boolean isUnlocked() {
-		return unlocked;
 	}
 
 	public Outfit outfit() {
@@ -39,9 +36,5 @@ public record WearSettings(String hat, String back, String pet, String around, S
 
 	public WearSettings withGem(Gem value) {
 		return with(this, "gem", value);
-	}
-
-	public WearSettings withUnlocked(boolean value) {
-		return with(this, "unlocked", value);
 	}
 }

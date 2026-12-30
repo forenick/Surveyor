@@ -71,6 +71,7 @@ import dev.skysurveyor.review.LiveReviews;
 import dev.skysurveyor.screen.HotmMenuOverlay;
 import dev.skysurveyor.sell.LiveSackBook;
 import dev.skysurveyor.settings.LiveSettings;
+import dev.skysurveyor.settings.WearSettings;
 import dev.skysurveyor.skills.LiveSkills;
 import dev.skysurveyor.sound.LiveSounds;
 import dev.skysurveyor.util.DataFolder;
@@ -78,6 +79,7 @@ import dev.skysurveyor.util.FrameTimes;
 import dev.skysurveyor.util.IoThread;
 import dev.skysurveyor.util.Threads;
 import dev.skysurveyor.wear.LiveWear;
+import dev.skysurveyor.wear.Outfit;
 
 public class Surveyor implements ClientModInitializer {
 	public static final String MOD_ID = "skysurveyor";
@@ -125,7 +127,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final ChangelogFeed CHANGELOG = new ChangelogFeed(VERSION);
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
 	public static final LiveCosmetics COSMETICS = new LiveCosmetics(SETTINGS, BADGES, Objects.requireNonNullElse(VERSION, "dev"));
-	public static final LiveWear WEAR = new LiveWear(() -> SETTINGS.get().wear().outfit());
+	public static final LiveWear WEAR = new LiveWear(() -> WearSettings.ON ? SETTINGS.get().wear().outfit() : Outfit.NONE);
 	public static final LiveLooks LOOKS = new LiveLooks(() -> SETTINGS.get().looks());
 	public static final LiveSnowrider SNOWRIDER = new LiveSnowrider(() -> SETTINGS.get().looks().isHideSnowrider());
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);

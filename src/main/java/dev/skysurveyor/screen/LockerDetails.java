@@ -66,7 +66,7 @@ final class LockerDetails {
 			panel.child(label("§f" + locker.place().text));
 			panel.child(label("§7Nothing on"));
 		} else {
-			boolean owned = Locker.isOwned(item, settings);
+			boolean owned = Locker.isOwned(item);
 			boolean worn = item == item.place().worn(settings);
 			panel.child(title(item));
 			panel.child(milestone(item, owned));

@@ -169,8 +169,7 @@
     "pet": "theo",
     "around": "toolring",
     "ground": "gemgarden",
-    "gem": "onyx",
-    "unlocked": true
+    "gem": "onyx"
   },
   "performance": {
     "farDecoration": true,

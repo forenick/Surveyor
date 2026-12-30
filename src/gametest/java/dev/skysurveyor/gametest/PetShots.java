@@ -25,7 +25,7 @@ final class PetShots {
 			world.getServer().runCommand(HERE + "fill ~-4 ~" + height + " ~" + (12 + height * 3) + " ~4 ~" + height + " ~40 minecraft:stone");
 		}
 		for (String pet : new String[] {"shaftcat", "penguin", "canary"}) {
-			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withWear(new WearSettings("none", "none", pet, "none", "none", Gem.AMETHYST, false))));
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withWear(new WearSettings("none", "none", pet, "none", "none", Gem.AMETHYST))));
 			context.waitTicks(25);
 			double start = context.computeOnClient(mc -> mc.player.getZ());
 			walk(context, pet);

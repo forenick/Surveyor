@@ -41,6 +41,7 @@ import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.screen.MenuGuideOverlay;
 import dev.skysurveyor.screen.ScreenLook;
 import dev.skysurveyor.screen.SellPanel;
+import dev.skysurveyor.settings.WearSettings;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.FrameTimes;
 import dev.skysurveyor.util.Guard;
@@ -54,7 +55,7 @@ final class Hooks {
 	}
 
 	static void register() {
-		WEAR.register();
+		if (WearSettings.ON) WEAR.register();
 		ClientTickEvents.END_CLIENT_TICK.register(client -> FRAMES.time(FrameTimes.Part.TICKS, () -> tick(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(Hooks::started);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> stopping());
