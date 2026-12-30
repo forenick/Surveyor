@@ -1,6 +1,6 @@
 
 {
-  "updated": "2026-12-28",
+  "updated": "2026-12-30",
   "players": [
     {
       "uuid": "a50427ae-48e9-4dfa-b44e-f2814d58eda0",
@@ -25,6 +25,11 @@
     {
       "uuid": "738937a1-4e5b-40b4-b9f5-1a92207871a8",
       "name": "KowawaBungle",
+      "roles": ["respected_miner"]
+    },
+    {
+      "uuid": "e0842b5e-75b1-4141-9289-4516b50e60dc",
+      "name": "miningfemcel",
       "roles": ["respected_miner"]
     }
   ]
