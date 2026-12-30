@@ -1,18 +1,20 @@
 package dev.skysurveyor.sell;
 
-public record PanelLayout(Box panel, boolean narrow, boolean folded, int pad, Box toggle, Box npc, Box offer, int subY, int rowsY, int rows, int footY, Box go) {
+public record PanelLayout(Box panel, boolean narrow, boolean folded, int pad, Box toggle, Box npc, Box offer, int gainY, int rowsY, int rows, int nextY, Box go) {
 	public static final int WIDE = 216;
 	public static final int NARROW = 144;
 	public static final int MIN = 100;
 	public static final int GAP = 3;
 	public static final int EDGE = 2;
-	public static final int PAD_Y = 4;
-	public static final int HEADER = 16;
-	public static final int SUB = 10;
-	public static final int BUTTON = 14;
+	public static final int PAD_Y = 5;
+	public static final int GAIN = 16;
 	public static final int ROW = 18;
-	public static final int FOOT = 12;
 	public static final int BIG = 20;
+	// the line that says Next, and the step under it
+	public static final int STEP = 12;
+	public static final int FOOT = STEP + 10;
+	private static final int ROWS_Y = 42;
+	private static final int ROWS_GAP = 4;
 
 	public record Box(int x, int y, int w, int h) {
 		public boolean contains(double mx, double my) {
@@ -29,35 +31,42 @@ public record PanelLayout(Box panel, boolean narrow, boolean folded, int pad, Bo
 		int right = screenW - (chestX + chestW) - GAP - EDGE;
 		int left = chestX - GAP - EDGE;
 		int w;
-		int x;
-		if (right >= WIDE) {
-			w = WIDE;
-			x = chestX + chestW + GAP;
-		} else if (left >= WIDE) {
-			w = WIDE;
-			x = chestX - GAP - w;
-		} else if (right >= MIN) {
-			w = Math.min(right, NARROW);
-			x = chestX + chestW + GAP;
-		} else if (left >= MIN) {
-			w = Math.min(left, NARROW);
-			x = chestX - GAP - w;
-		} else {
-			return null;
-		}
-		boolean narrow = w < WIDE;
-		int pad = narrow ? 3 : 5;
-		Box toggle = new Box(x < chestX ? x + w - BIG : x, chestY, BIG, BIG);
-		int subY = chestY + PAD_Y + HEADER + 1;
-		int buttonY = subY + SUB + 3;
-		Box npc = new Box(x + pad, buttonY, npcW, BUTTON);
-		Box offer = new Box(npc.x() + npcW + 2, buttonY, offerW, BUTTON);
-		int rowsY = buttonY + BUTTON + 4;
-		int h = small ? rowsY + ROW + PAD_Y - chestY : chestH;
-		Box go = open ? new Box(x + pad, chestY + h - PAD_Y - BIG, w - 2 * pad, BIG) : null;
-		int footY = (go == null ? chestY + h - PAD_Y : go.y() - 2) - FOOT;
-		int rows = folded ? 0 : Math.max(0, (footY - rowsY) / ROW);
-		return new PanelLayout(folded ? toggle : new Box(x, chestY, w, h), narrow, folded, pad, toggle, npc, offer, subY, rowsY, rows, footY, go);
+		boolean onRight = right >= WIDE || left < WIDE && right >= MIN;
+		if (right >= WIDE || left >= WIDE) w = WIDE;
+		else if (right >= MIN || left >= MIN) w = Math.min(onRight ? right : left, NARROW);
+		else return null;
+		int x = onRight ? chestX + chestW + GAP : chestX - GAP - w;
+		int h = small ? ROWS_Y + ROW + PAD_Y : chestH;
+		return at(new Box(x, chestY, w, h), !onRight, folded, npcW, offerW, open);
+	}
+
+	// without a chest: Open goes above the rows, so however many there are
+	// it sits in the middle, where the game puts the mouse when a screen opens
+	public static PanelLayout alone(int screenW, int screenH, int npcW, int offerW, int rows) {
+		int top = ROWS_Y + FOOT + GAP;
+		int y = Math.max(EDGE, screenH / 2 - top - BIG / 2);
+		int fixed = top + BIG + ROWS_GAP + PAD_Y;
+		int shown = Math.clamp((screenH - EDGE - y - fixed) / ROW, 0, rows);
+		int w = Math.min(WIDE, screenW - 2 * EDGE);
+		PanelLayout base = at(new Box((screenW - w) / 2, y, w, fixed + shown * ROW), false, false, npcW, offerW, true);
+		Box go = new Box(base.go.x(), y + top, base.go.w(), BIG);
+		return new PanelLayout(base.panel, base.narrow, false, base.pad, base.toggle, base.npc, base.offer, base.gainY, go.y() + BIG + ROWS_GAP, shown,
+				y + ROWS_Y, go);
+	}
+
+	private static PanelLayout at(Box box, boolean toggleRight, boolean folded, int npcW, int offerW, boolean open) {
+		boolean narrow = box.w() < WIDE;
+		int pad = narrow ? 4 : 6;
+		int bottom = box.y() + box.h() - PAD_Y;
+		Box toggle = new Box(toggleRight ? box.x() + box.w() - BIG : box.x(), box.y(), BIG, BIG);
+		int gainY = box.y() + BIG + 1;
+		Box offer = new Box(box.x() + box.w() - pad - offerW, gainY, offerW, GAIN);
+		Box npc = new Box(offer.x() - (narrow ? 4 : 8) - npcW, gainY, npcW, GAIN);
+		int rowsY = box.y() + ROWS_Y;
+		Box go = open ? new Box(box.x() + pad, bottom - BIG, box.w() - 2 * pad, BIG) : null;
+		int nextY = (go == null ? bottom : go.y() - GAP) - FOOT;
+		int rows = folded ? 0 : Math.max(0, (nextY - ROWS_GAP - rowsY) / ROW);
+		return new PanelLayout(folded ? toggle : box, narrow, folded, pad, toggle, npc, offer, gainY, rowsY, rows, nextY, go);
 	}
 
 	public boolean contains(double mx, double my) {

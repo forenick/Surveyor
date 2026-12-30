@@ -12,7 +12,11 @@ public final class SellGo {
 	private static final Pattern GEM_ID = Pattern.compile("^(?:ROUGH|FLAWED|FINE|FLAWLESS|PERFECT)_[A-Z]+_GEM$");
 
 	public enum Where {
-		BAZAAR, RECIPE, SHOP, SACKS, GEM_SACK
+		BAZAAR, OFFER_PRICE, OFFER_CONFIRM, RECIPE, SHOP, SACKS, GEM_SACK;
+
+		private boolean inBazaar() {
+			return this == BAZAAR || this == OFFER_PRICE || this == OFFER_CONFIRM;
+		}
 	}
 
 	public enum Menu {
@@ -26,7 +30,12 @@ public final class SellGo {
 	}
 
 	public enum Mark {
-		GEM_SACK, SELL_INVENTORY, SELL_SACKS, MANAGE_ORDERS
+		GEM_SACK, SELL_INVENTORY, SELL_SACKS, MANAGE_ORDERS, ITEM, CREATE_OFFER, BEST_OFFER, SUBMIT_OFFER, SELL_INSTANTLY;
+
+		// false = the menu that has it comes after a click here, so no button to go there
+		public boolean opens() {
+			return this == GEM_SACK || this == SELL_INVENTORY || this == SELL_SACKS || this == MANAGE_ORDERS;
+		}
 	}
 
 	public record Go(Menu menu, String id) {
@@ -68,7 +77,7 @@ public final class SellGo {
 				yield Go.of(Menu.RECIPE, SellAdvice.id(item));
 			}
 			case SELL_NPC -> here == Where.SHOP ? null : Go.of(Menu.BOOSTER_COOKIE, null);
-			case SELL_INVENTORY, SELL_SACKS, SELL_OFFER, CLAIM, SELL_INSTANTLY -> here == Where.BAZAAR ? null : Go.of(Menu.BAZAAR, null);
+			case SELL_INVENTORY, SELL_SACKS, SELL_OFFER, CLAIM, SELL_INSTANTLY -> here != null && here.inBazaar() ? null : Go.of(Menu.BAZAAR, null);
 			case FREE_SLOTS, SELL_HERE, DONE -> null;
 		};
 	}
@@ -80,13 +89,22 @@ public final class SellGo {
 		return Go.of(Menu.RECIPE, SellAdvice.id(item));
 	}
 
-	public static Mark mark(Step step, Where here) {
+	// page = the item the open menu is about, null when it isn't about one
+	public static Mark mark(Step step, Where here, String page) {
+		boolean same = page != null && page.equals(step.item());
 		if (here == Where.SACKS) return step.kind() == Kind.OPEN_SACK ? Mark.GEM_SACK : null;
+		if (here == Where.OFFER_PRICE || here == Where.OFFER_CONFIRM) {
+			if (step.kind() != Kind.SELL_OFFER || !same) return null;
+			return here == Where.OFFER_PRICE ? Mark.BEST_OFFER : Mark.SUBMIT_OFFER;
+		}
 		if (here != Where.BAZAAR) return null;
 		return switch (step.kind()) {
 			case SELL_INVENTORY -> Mark.SELL_INVENTORY;
 			case SELL_SACKS -> Mark.SELL_SACKS;
 			case CLAIM -> Mark.MANAGE_ORDERS;
+			// a click on an item in your inventory opens its page from anywhere in the Bazaar
+			case SELL_OFFER -> same ? Mark.CREATE_OFFER : Mark.ITEM;
+			case SELL_INSTANTLY -> same ? Mark.SELL_INSTANTLY : Mark.ITEM;
 			default -> null;
 		};
 	}

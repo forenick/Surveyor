@@ -46,11 +46,12 @@ import dev.skysurveyor.util.TextUtil;
 // beside Hypixel's sell menus. only the Open button and a click on a gem row send, through MenuCommands
 public final class SellPanel {
 	private static final int WHITE = 0xFFFFFFFF;
-	private static final int GREEN = 0xFF55FF55;
 	private static final Map<Integer, Boolean> marks = new HashMap<>();
 	private static final int TIP_GAP = 12;
 	private static final long RECHECK_MS = 250;
 	private static final long CLOSE_MS = 120_000;
+	// Hypixel closes the menu 0.1 to 0.2 s after the chat line
+	private static final long MENU_CLOSES_MS = 2_000;
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 	private static final SackText TEXT = new SackText(PATTERNS);
 	private static final SellPlan PLAN = new SellPlan();
@@ -59,6 +60,7 @@ public final class SellPanel {
 
 	private static boolean open;
 	private static long seenAt;
+	private static long offerSeen;
 	private static Shown shown;
 	private static Screen checked;
 	private static Screen refreshed;
@@ -73,7 +75,8 @@ public final class SellPanel {
 	private record Shown(Screen screen, PanelLayout layout, SellGo.Go go, List<SellGo.Go> links) {
 	}
 
-	private record Place(SellGo.Where where, String recipe) {
+	// item = the one the menu is about: a recipe, a product page or a sell offer
+	private record Place(SellGo.Where where, String item) {
 		boolean shop() {
 			return where == SellGo.Where.SHOP;
 		}
@@ -137,7 +140,7 @@ public final class SellPanel {
 		return now != null && now.screen() == screen && now.layout().contains(x, y);
 	}
 
-	private static boolean click(Screen screen, double x, double y, int button) {
+	static boolean click(Screen screen, double x, double y, int button) {
 		if (!inside(screen, x, y)) return true;
 		Shown now = shown;
 		if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
@@ -151,6 +154,7 @@ public final class SellPanel {
 		if (hit == null || hit.isEmpty()) return false;
 		if (hit.equals("toggle")) {
 			open = !open;
+			if (screen instanceof SellNextScreen) screen.onClose();
 			return false;
 		}
 		Surveyor.SETTINGS.change(s -> {
@@ -167,14 +171,22 @@ public final class SellPanel {
 		checked = screen;
 		checkedAt = now;
 		String title = TextUtil.toLegacy(screen.getTitle());
-		String recipe = null;
+		String item = null;
 		SellGo.Where where = null;
-		if (TEXT.bazaar(slots)) where = SellGo.Where.BAZAAR;
-		else if ((recipe = TEXT.recipe(title, slots)) != null) where = SellGo.Where.RECIPE;
+		if (TEXT.bazaar(slots)) {
+			where = SellGo.Where.BAZAAR;
+			item = TEXT.product(slots);
+		} else if (TEXT.offerPrice(title)) {
+			where = SellGo.Where.OFFER_PRICE;
+			item = TEXT.offered(slots);
+		} else if (TEXT.offerConfirm(title)) {
+			where = SellGo.Where.OFFER_CONFIRM;
+			item = TEXT.offered(slots);
+		} else if ((item = TEXT.recipe(title, slots)) != null) where = SellGo.Where.RECIPE;
 		else if (TEXT.shop(slots)) where = SellGo.Where.SHOP;
 		else if (TEXT.gemSack(title)) where = SellGo.Where.GEM_SACK;
 		else if (slots.stream().anyMatch(slot -> TEXT.sackItem(slot.name()))) where = SellGo.Where.SACKS;
-		place = where == null ? null : new Place(where, recipe);
+		place = where == null ? null : new Place(where, item);
 		return place;
 	}
 
@@ -222,28 +234,68 @@ public final class SellPanel {
 		long now = System.currentTimeMillis();
 		if (now - seenAt > CLOSE_MS) open = false;
 		seenAt = now;
+		// with another menu open, an older offer may not bring the plan back
+		if (at.where() != SellGo.Where.OFFER_CONFIRM) offerSeen = Surveyor.SACKS.offeredAt();
 		AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) screen;
 		Font font = Minecraft.getInstance().font;
 		if ((!open || money.isIronman()) && !button(screen, a, graphics, money, mouseX, mouseY)) return;
-		if (screen != refreshed && !money.isIronman()) {
-			refreshed = screen;
-			if (market == null && now - Surveyor.MONEY.book().bazaarAt() > LiveMoney.BAZAAR_MAX_AGE) Surveyor.MONEY.refresh();
-		}
+		if (!money.isIronman()) refreshPrices(screen, now);
 		View view = view(money);
 		SellPaint.Look look;
 		if (at.shop()) {
-			look = shop(screen, a, graphics, view, money);
+			look = shop(screen, graphics, view, money);
 			if (money.isIronman()) return;
 		} else {
-			look = marked(screen, a, graphics, at, view);
-			if (at.recipe() != null) look = recipe(screen, a, graphics, at, view, look);
+			look = marked(screen, graphics, at, view);
+			if (at.where() == SellGo.Where.RECIPE) look = recipe(screen, graphics, at, view, look);
 		}
 		PanelLayout layout = layout(screen, a, font, look.go() != null, !view.priced() || look.step().kind() == SellAdvice.Kind.DONE);
 		if (layout == null) return;
-		SellPaint paint = new SellPaint(graphics, font, layout, mouseX, mouseY);
+		paint(screen, graphics, layout, view, money, look, mouseX, mouseY);
+	}
+
+	private static void paint(Screen screen, GuiGraphicsExtractor graphics, PanelLayout layout, View view, MoneySettings money, SellPaint.Look look, int mouseX, int mouseY) {
+		SellPaint paint = new SellPaint(graphics, Minecraft.getInstance().font, layout, mouseX, mouseY);
 		paint.paint(view, money, look);
 		tip = paint.tip();
 		shown = new Shown(screen, layout, look.go(), paint.links());
+	}
+
+	// Hypixel closes its menu after a sell offer, so the plan comes back, but opening the next menu stays a click
+	public static void onTick(Minecraft client) {
+		long offered = Surveyor.SACKS.offeredAt();
+		if (offered == offerSeen) return;
+		boolean late = System.currentTimeMillis() - offered > MENU_CLOSES_MS;
+		if (client.gui.screen() != null && !late) return;
+		offerSeen = offered;
+		MoneySettings money = Surveyor.MONEY.settings();
+		if (late || !open || !money.sellPlan() || money.isIronman()) return;
+		if (nextMenu(view(money)) != null) client.gui.setScreen(new SellNextScreen());
+	}
+
+	private static SellGo.Go nextMenu(View view) {
+		return view.priced() ? SellGo.go(view.plan(), view.next(), null, null) : null;
+	}
+
+	// false = nothing left to go to
+	static boolean drawAlone(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		MoneySettings money = Surveyor.MONEY.settings();
+		View view = view(money);
+		SellGo.Go go = nextMenu(view);
+		if (go == null) return false;
+		seenAt = System.currentTimeMillis();
+		Font font = Minecraft.getInstance().font;
+		PanelLayout layout = PanelLayout.alone(screen.width, screen.height, SellPaint.switchWidth(font, "NPC"), SellPaint.switchWidth(font, "Offer"),
+				view.plan().rows().size() + 1);
+		paint(screen, graphics, layout, view, money, new SellPaint.Look(null, false, view.next(), null, go), mouseX, mouseY);
+		rowTip(screen, graphics, mouseX, mouseY);
+		return true;
+	}
+
+	private static void refreshPrices(Screen screen, long now) {
+		if (screen == refreshed) return;
+		refreshed = screen;
+		if (market == null && now - Surveyor.MONEY.book().bazaarAt() > LiveMoney.BAZAAR_MAX_AGE) Surveyor.MONEY.refresh();
 	}
 
 	// false = only the button. Ironman never gets a panel, there it turns the shop edges on and off
@@ -257,38 +309,40 @@ public final class SellPanel {
 	}
 
 	private static SellGo.Go go(View view, Place at) {
-		return view.priced() ? SellGo.go(view.plan(), view.next(), at.where(), at.recipe()) : null;
+		return view.priced() ? SellGo.go(view.plan(), view.next(), at.where(), at.item()) : null;
 	}
 
 	// a green edge on the menu button the next step needs
-	private static SellPaint.Look marked(AbstractContainerScreen<?> screen, AbstractContainerScreenAccessor a, GuiGraphicsExtractor graphics, Place at, View view) {
-		SellGo.Mark mark = view.priced() ? SellGo.mark(view.next(), at.where()) : null;
+	private static SellPaint.Look marked(AbstractContainerScreen<?> screen, GuiGraphicsExtractor graphics, Place at, View view) {
+		SellGo.Mark mark = view.priced() ? SellGo.mark(view.next(), at.where(), at.item()) : null;
 		if (mark == null) return new SellPaint.Look(null, false, view.next(), null, go(view, at));
-		List<Slot> buttons = find(screen, mark, name -> isButton(mark, name));
-		for (Slot slot : buttons) edge(graphics, a, slot, true);
+		boolean item = mark == SellGo.Mark.ITEM;
+		List<Slot> buttons = find(screen, item ? view.next().item() : mark, item,
+				name -> item ? SackText.item(name).equals(view.next().item()) : isButton(mark, name));
+		// any of your gems opens the page, one edge is enough
+		for (Slot slot : item ? buttons.subList(0, Math.min(1, buttons.size())) : buttons) SlotEdge.draw(graphics, screen, slot, SlotEdge.GREEN);
 		// this menu doesn't have the button, so Open goes to one that does
-		SellGo.Go go = !buttons.isEmpty() ? go(view, at) : SellGo.go(view.plan(), view.next(), null, null);
+		SellGo.Go go = !buttons.isEmpty() || !mark.opens() ? go(view, at) : nextMenu(view);
 		return new SellPaint.Look(null, false, view.next(), mark == SellGo.Mark.GEM_SACK && !buttons.isEmpty() ? "Right-click a Gemstone Sack" : null, go);
 	}
 
-	private static SellPaint.Look recipe(AbstractContainerScreen<?> screen, AbstractContainerScreenAccessor a, GuiGraphicsExtractor graphics, Place at, View view,
-			SellPaint.Look look) {
-		SellAdvice.Recipe recipe = SellAdvice.recipe(view.plan(), at.recipe(), freeSlots());
+	private static SellPaint.Look recipe(AbstractContainerScreen<?> screen, GuiGraphicsExtractor graphics, Place at, View view, SellPaint.Look look) {
+		SellAdvice.Recipe recipe = SellAdvice.recipe(view.plan(), at.item(), freeSlots());
 		if (recipe == null) return look;
 		boolean crafting = crafting(view.next());
 		if (recipe.edge() && crafting) {
-			for (Slot slot : find(screen, at.recipe(), TEXT::supercraft)) edge(graphics, a, slot, true);
+			for (Slot slot : find(screen, at.item(), false, TEXT::supercraft)) SlotEdge.draw(graphics, screen, slot, SlotEdge.GREEN);
 		}
 		return new SellPaint.Look(recipe.row(), false, view.next(), crafting ? recipe.text() : null, look.go());
 	}
 
-	private static SellPaint.Look shop(AbstractContainerScreen<?> screen, AbstractContainerScreenAccessor a, GuiGraphicsExtractor graphics, View view, MoneySettings money) {
+	private static SellPaint.Look shop(AbstractContainerScreen<?> screen, GuiGraphicsExtractor graphics, View view, MoneySettings money) {
 		long green = 0;
 		Map<Integer, SellAdvice.Shop> edges = shopEdges(screen, view, money);
 		for (Slot slot : screen.getMenu().slots) {
 			SellAdvice.Shop edge = edges.get(slot.index);
 			if (edge == null || slot.getItem().isEmpty()) continue;
-			edge(graphics, a, slot, edge.sell());
+			SlotEdge.draw(graphics, screen, slot, edge.sell() ? SlotEdge.GREEN : SlotEdge.RED);
 			marks.put(slot.index, edge.sell());
 			if (edge.sell()) green += slot.getItem().getCount();
 		}
@@ -298,7 +352,7 @@ public final class SellPanel {
 
 	private static PanelLayout layout(Screen screen, AbstractContainerScreenAccessor a, Font font, boolean go, boolean small) {
 		return PanelLayout.of(a.skysurveyor$getLeftPos(), a.skysurveyor$getTopPos(), a.skysurveyor$getImageWidth(), a.skysurveyor$getImageHeight(),
-				screen.width, !open || Surveyor.MONEY.settings().isIronman(), SellPaint.buttonWidth(font, "NPC"), SellPaint.buttonWidth(font, "Offer"), go, small);
+				screen.width, !open || Surveyor.MONEY.settings().isIronman(), SellPaint.switchWidth(font, "NPC"), SellPaint.switchWidth(font, "Offer"), go, small);
 	}
 
 	private static boolean crafting(SellAdvice.Step step) {
@@ -314,22 +368,20 @@ public final class SellPanel {
 			case SELL_INVENTORY -> TEXT.button(name) == SackText.Button.SELL_INVENTORY;
 			case SELL_SACKS -> TEXT.button(name) == SackText.Button.SELL_SACKS;
 			case MANAGE_ORDERS -> TEXT.manageOrders(name);
+			case CREATE_OFFER -> TEXT.createOffer(name);
+			case BEST_OFFER -> TEXT.bestOffer(name);
+			case SUBMIT_OFFER -> TEXT.submitOffer(name);
+			case SELL_INSTANTLY -> TEXT.button(name) == SackText.Button.SELL_INSTANTLY;
+			case ITEM -> false;
 		};
 	}
 
-	private static void edge(GuiGraphicsExtractor g, AbstractContainerScreenAccessor a, Slot slot, boolean good) {
-		int x = a.skysurveyor$getLeftPos() + slot.x;
-		int y = a.skysurveyor$getTopPos() + slot.y;
-		g.fill(x, y, x + 16, y + 16, good ? 0x3355FF55 : 0x33FF5555);
-		g.outline(x - 1, y - 1, 18, 18, good ? GREEN : 0xFFFF5555);
-	}
-
 	// reading every item's name took up to 0.14 ms a frame
-	private static List<Slot> find(AbstractContainerScreen<?> screen, Object what, Predicate<String> named) {
+	private static List<Slot> find(AbstractContainerScreen<?> screen, Object what, boolean mine, Predicate<String> named) {
 		long now = System.currentTimeMillis();
 		if (found != null && found.screen() == screen && found.state() == screen.getMenu().getStateId() && found.what().equals(what) && now - found.at() < RECHECK_MS) return found.slots();
 		List<Slot> slots = screen.getMenu().slots.stream()
-				.filter(slot -> !(slot.container instanceof Inventory) && !slot.getItem().isEmpty() && named.test(TextUtil.toLegacy(slot.getItem().getHoverName())))
+				.filter(slot -> slot.container instanceof Inventory == mine && !slot.getItem().isEmpty() && named.test(TextUtil.toLegacy(slot.getItem().getHoverName())))
 				.toList();
 		found = new Found(screen, screen.getMenu().getStateId(), what, now, slots);
 		return slots;

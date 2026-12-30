@@ -118,7 +118,7 @@ class SellGoTest {
 		assertNull(SellGo.go(p, step(Kind.SELL_NPC), Where.SHOP, null));
 		for (Kind kind : new Kind[] { Kind.SELL_INVENTORY, Kind.SELL_SACKS, Kind.SELL_OFFER, Kind.CLAIM, Kind.SELL_INSTANTLY }) {
 			assertEquals("bazaar", SellGo.go(p, step(kind), Where.SHOP, null).command());
-			assertNull(SellGo.go(p, step(kind), Where.BAZAAR, null));
+			for (Where here : new Where[] { Where.BAZAAR, Where.OFFER_PRICE, Where.OFFER_CONFIRM }) assertNull(SellGo.go(p, step(kind), here, null));
 		}
 		assertEquals("bazaar", SellGo.go(p, step(Kind.SELL_INVENTORY), null, null).command());
 		assertNull(SellGo.go(p, step(Kind.FREE_SLOTS), Where.BAZAAR, null));
@@ -135,12 +135,48 @@ class SellGoTest {
 
 	@Test
 	void marksWhatToClick() {
-		assertEquals(Mark.GEM_SACK, SellGo.mark(step(Kind.OPEN_SACK), Where.SACKS));
-		assertNull(SellGo.mark(step(Kind.SUPERCRAFT), Where.SACKS));
-		assertEquals(Mark.SELL_INVENTORY, SellGo.mark(step(Kind.SELL_INVENTORY), Where.BAZAAR));
-		assertEquals(Mark.SELL_SACKS, SellGo.mark(step(Kind.SELL_SACKS), Where.BAZAAR));
-		assertEquals(Mark.MANAGE_ORDERS, SellGo.mark(step(Kind.CLAIM), Where.BAZAAR));
-		assertNull(SellGo.mark(step(Kind.SELL_INVENTORY), Where.SHOP));
+		assertEquals(Mark.GEM_SACK, SellGo.mark(step(Kind.OPEN_SACK), Where.SACKS, null));
+		assertNull(SellGo.mark(step(Kind.SUPERCRAFT), Where.SACKS, null));
+		assertEquals(Mark.SELL_INVENTORY, SellGo.mark(step(Kind.SELL_INVENTORY), Where.BAZAAR, null));
+		assertEquals(Mark.SELL_SACKS, SellGo.mark(step(Kind.SELL_SACKS), Where.BAZAAR, null));
+		assertEquals(Mark.MANAGE_ORDERS, SellGo.mark(step(Kind.CLAIM), Where.BAZAAR, null));
+		assertNull(SellGo.mark(step(Kind.SELL_INVENTORY), Where.SHOP, null));
+	}
+
+	@Test
+	void marksEveryClickOfASellOffer() {
+		Step offer = new Step(Kind.SELL_OFFER, 7, 0, "Flawless Jade Gemstone");
+		assertEquals(Mark.ITEM, SellGo.mark(offer, Where.BAZAAR, null));
+		assertEquals(Mark.ITEM, SellGo.mark(offer, Where.BAZAAR, "Flawless Topaz Gemstone"));
+		assertEquals(Mark.CREATE_OFFER, SellGo.mark(offer, Where.BAZAAR, "Flawless Jade Gemstone"));
+		assertEquals(Mark.BEST_OFFER, SellGo.mark(offer, Where.OFFER_PRICE, "Flawless Jade Gemstone"));
+		assertEquals(Mark.SUBMIT_OFFER, SellGo.mark(offer, Where.OFFER_CONFIRM, "Flawless Jade Gemstone"));
+		assertNull(SellGo.mark(offer, Where.OFFER_PRICE, "Flawless Topaz Gemstone"));
+		assertNull(SellGo.mark(offer, Where.OFFER_CONFIRM, null));
+		assertNull(SellGo.mark(step(Kind.SELL_NPC), Where.OFFER_CONFIRM, "Flawless Jade Gemstone"));
+		Step instantly = new Step(Kind.SELL_INSTANTLY, 7, 0, "Flawless Jade Gemstone");
+		assertEquals(Mark.ITEM, SellGo.mark(instantly, Where.BAZAAR, null));
+		assertEquals(Mark.SELL_INSTANTLY, SellGo.mark(instantly, Where.BAZAAR, "Flawless Jade Gemstone"));
+	}
+
+	@Test
+	void sellOfferMenusSayWhichGem() {
+		Slot create = new Slot("§6Create Sell Offer", List.of("§8\ue053 Flawless Jade Gemstone", "", "§7Top Offers:"));
+		assertEquals("Flawless Jade Gemstone", text.product(List.of(create)));
+		assertTrue(text.createOffer(create.name()));
+		Slot best = new Slot("§6Best Offer -0.1", List.of("§8Sell Offer Setup", "", "§7Selling: §a7§7x", "§7Unit price: §62,899,997.1 coins"));
+		Slot back = new Slot("§aGo Back", List.of("§7To \ue053 Flawless Jade Gemstone"));
+		assertTrue(text.offerPrice("§rAt what price are you selling?"));
+		assertTrue(text.bestOffer(best.name()));
+		assertFalse(text.bestOffer("§6Same as Best Offer"));
+		assertEquals("Flawless Jade Gemstone", text.offered(List.of(best, back)));
+		Slot submit = new Slot("§6Sell Offer", List.of("§8Bazaar", "", "§7Price per unit: §62,899,997.1 coins", "", "§7Selling: §a7§7x §5\ue053 Flawless Jade Gemstone"));
+		Slot pricing = new Slot("§aGo Back", List.of("§7To pricing selection."));
+		assertTrue(text.offerConfirm("§rConfirm Sell Offer"));
+		assertTrue(text.submitOffer(submit.name()));
+		assertFalse(text.submitOffer("§cCancel Sell Offer"));
+		assertEquals("Flawless Jade Gemstone", text.offered(List.of(pricing, submit)));
+		assertNull(text.offered(List.of(pricing)));
 	}
 
 	@Test

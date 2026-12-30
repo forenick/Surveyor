@@ -100,7 +100,7 @@ public final class MenuGuideOverlay {
 		return lines;
 	}
 
-	static void outline(AbstractContainerScreen<?> screen, Slot slot, GuiGraphicsExtractor graphics) {
+	private static void outline(AbstractContainerScreen<?> screen, Slot slot, GuiGraphicsExtractor graphics) {
 		AbstractContainerScreenAccessor at = (AbstractContainerScreenAccessor) screen;
 		graphics.outline(at.skysurveyor$getLeftPos() + slot.x - 1, at.skysurveyor$getTopPos() + slot.y - 1, 18, 18, OUTLINE);
 	}

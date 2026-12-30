@@ -117,6 +117,7 @@ final class Hooks {
 		Guard.run("leap tick", () -> LEAP.onTick(client));
 		Guard.run("entry title chat", () -> ENTRY_TITLE.tick(client));
 		Guard.run("menu guide tick", () -> MenuGuideOverlay.onTick(client));
+		Guard.run("sell plan tick", () -> SellPanel.onTick(client));
 		Guard.run("hotm outline tick", () -> HOTM_MENU.onTick(client));
 		Guard.run("error notice", () -> errorNotice(client));
 		Guard.run("mining xp tick", SKILLS::onTick);

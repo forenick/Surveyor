@@ -210,6 +210,45 @@ public final class SackText {
 		return patterns.matches("sell.bazaar", item(name));
 	}
 
+	public boolean createOffer(String name) {
+		return patterns.matches("sell.offer_create", item(name));
+	}
+
+	public boolean bestOffer(String name) {
+		return patterns.matches("sell.offer_best", item(name));
+	}
+
+	public boolean submitOffer(String name) {
+		return patterns.matches("sell.offer_submit", item(name));
+	}
+
+	public boolean offerPrice(String title) {
+		return patterns.matches("sell.offer_price", TextPatterns.clean(title));
+	}
+
+	public boolean offerConfirm(String title) {
+		return patterns.matches("sell.offer_confirm", TextPatterns.clean(title));
+	}
+
+	// the gem a sell offer is being made for, the menu only names it in its lore
+	public String offered(List<Slot> slots) {
+		for (Slot slot : slots) {
+			for (String line : slot.lore()) {
+				Matcher m = patterns.match("sell.offer_item", item(line));
+				if (m != null && TierGroup.of(m.group("item")) != null) return m.group("item");
+			}
+		}
+		return null;
+	}
+
+	// what a product page is about, its title gets cut off
+	public String product(List<Slot> slots) {
+		for (Slot slot : slots) {
+			if (!slot.lore().isEmpty() && patterns.matches("sell.product", item(slot.name()))) return item(slot.lore().getFirst());
+		}
+		return null;
+	}
+
 	public boolean supercraft(String name) {
 		return patterns.matches("sell.recipe_supercraft", item(name));
 	}
@@ -240,18 +279,14 @@ public final class SackText {
 
 	public Ignore ignore(List<Slot> slots) {
 		Boolean ignored = null;
-		String product = null;
 		for (Slot slot : slots) {
-			String name = item(slot.name());
-			if (patterns.matches("sell.ignore", name)) {
-				for (String line : slot.lore()) {
-					Matcher m = patterns.match("sell.ignore_state", TextPatterns.clean(line));
-					if (m != null) ignored = m.group("state").equals("Ignored");
-				}
-			} else if (product == null && patterns.matches("sell.product", name) && !slot.lore().isEmpty()) {
-				product = item(slot.lore().getFirst());
+			if (!patterns.matches("sell.ignore", item(slot.name()))) continue;
+			for (String line : slot.lore()) {
+				Matcher m = patterns.match("sell.ignore_state", TextPatterns.clean(line));
+				if (m != null) ignored = m.group("state").equals("Ignored");
 			}
 		}
+		String product = product(slots);
 		return ignored == null || product == null || product.isEmpty() ? null : new Ignore(product, ignored);
 	}
 

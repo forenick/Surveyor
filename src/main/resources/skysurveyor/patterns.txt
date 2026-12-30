@@ -232,6 +232,12 @@ sell.ignore                 ^Instasell Ignore$
 sell.ignore_state           ^Bulk Instasell: (?<state>Allowed|Ignored)!$
 sell.product                ^(?:Buy Instantly|Sell Instantly|Create Buy Order|Create Sell Offer)$
 sell.bazaar                 ^Manage Orders$
+sell.offer_create           ^Create Sell Offer$
+sell.offer_price            ^At what price are you selling\?$
+sell.offer_best             ^Best Offer -0\.1$
+sell.offer_confirm          ^Confirm Sell Offer$
+sell.offer_submit           ^Sell Offer$
+sell.offer_item             ^(?:To|Selling: [\d,]+x) (?<item>.+)$
 sell.orders_seen            ^(?:Orders: [\d,]+|You don't have any ongoing orders\.)$
 sell.orders_claim           ^You have [\d,]+(?:\.\d+)? coins to claim!$
 sell.sack_item              ^(?:(?:Small|Medium|Large) Gemstone Sack|Gemstones Sack)$

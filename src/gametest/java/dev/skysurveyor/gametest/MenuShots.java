@@ -80,7 +80,7 @@ final class MenuShots {
 		hotmMenu(context, 5, "hotm-menu-reset-scale" + scale);
 		context.runOnClient(mc -> {
 			plans.startOver();
-			plans.change(plans.plan().up(HotmTree.defaults().perk("Professional"), 5));
+			plans.change(plans.plan().up(HotmTree.defaults().perk("Professional"), 5).up(HotmTree.defaults().perk("Old-School"), 5));
 		});
 		hotmMenu(context, 5, "hotm-menu-perk-scale" + scale);
 		hotmMenu(context, 10, "hotm-menu-arrow-scale" + scale);

@@ -395,7 +395,7 @@ final class HotmPage implements Page {
 	public List<Help> help() {
 		return List.of(new Help("Click", "one level"), new Help("Shift + click", "10 levels"), new Help("Ctrl + click", "to its max"),
 				new Help("Right-click", "one level off"), new Help("Shift + right-click", "takes it out"), new Help("Chest", "your other tree"), new Help("TNT", "starts over"),
-				new Help("Best tree", "most coins for your powder"), new Help("Open HOTM", "outlines the next perk"), new Help("Grey ?", "includes a guess"));
+				new Help("Best tree", "most coins for your powder"), new Help("Open HOTM", "green is next, yellow after that"), new Help("Grey ?", "includes a guess"));
 	}
 
 	@Override

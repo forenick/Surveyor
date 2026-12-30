@@ -5,6 +5,7 @@ import io.wispforest.owo.ui.core.OwoUIGraphics;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 // the font only stays sharp at whole sizes: twice as big or, without the room, as big as the rest
@@ -16,7 +17,24 @@ final class BigText extends BaseUIComponent {
 
 	BigText(String text, int room) {
 		this.text = Component.literal(text);
-		scale = 2 * font.width(this.text) <= room ? 2 : 1;
+		scale = scale(font, this.text, room);
+	}
+
+	private static int scale(Font font, Component text, int room) {
+		return 2 * font.width(text) <= room ? 2 : 1;
+	}
+
+	static void draw(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int room) {
+		Component line = Component.literal(text);
+		draw(graphics, font, line, x, y, scale(font, line, room));
+	}
+
+	private static void draw(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int scale) {
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(x, y + (HEIGHT - 8 * scale) / 2f);
+		graphics.pose().scale(scale, scale);
+		graphics.text(font, text, 0, 0, 0xFFFFFFFF, true);
+		graphics.pose().popMatrix();
 	}
 
 	@Override
@@ -31,10 +49,6 @@ final class BigText extends BaseUIComponent {
 
 	@Override
 	public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(x, y + (HEIGHT - 8 * scale) / 2f);
-		graphics.pose().scale(scale, scale);
-		graphics.text(font, text, 0, 0, 0xFFFFFFFF, true);
-		graphics.pose().popMatrix();
+		draw(graphics, font, text, x, y, scale);
 	}
 }

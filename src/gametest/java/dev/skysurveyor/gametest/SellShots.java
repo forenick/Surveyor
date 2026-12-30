@@ -34,6 +34,7 @@ import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.OrderBook;
 import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.screen.PerItemScreen;
+import dev.skysurveyor.screen.SellNextScreen;
 import dev.skysurveyor.screen.SellPanel;
 import dev.skysurveyor.sell.PanelLayout;
 import dev.skysurveyor.sell.SackBook;
@@ -62,6 +63,7 @@ final class SellShots {
 	private static final List<String> SELL_GOLD = List.of("§7Instantly sell everything in your", "§7sacks on the Bazaar.", "",
 			"§r §a45§7x §9Enchanted Gold Block §7for §63,150,000 coins", "§r §a63§7x §9\ue051 Fine Sapphire Gemstone §7for §62,013,726 coins", "",
 			"§7You earn: §65,105,611 coins", "", "§eClick to sell!");
+	private static final String AMBER = "§5\ue007 Flawless Amber Gemstone";
 	private static final int SELL_INVENTORY_SLOT = 47;
 	private static final int SELL_SACKS_SLOT = 48;
 	private static final int SELL_INSTANTLY_SLOT = 11;
@@ -244,8 +246,8 @@ final class SellShots {
 			context.waitTicks(5);
 			context.takeScreenshot("sell-offer-step-scale" + scale);
 		}
+		offerFlow(context, scales);
 		context.runOnClient(mc -> {
-			Surveyor.TRACKER.onGameMessage(Component.literal("§6[Bazaar] §eSell Offer Setup! §a8§7x §5\ue007 Flawless Amber Gemstone §7for §621,356,778 coins§7."), false);
 			Surveyor.TRACKER.onGameMessage(Component.literal("§6[Bazaar] §eSell Offer Setup! §a11§7x §5\ue053 Flawless Jade Gemstone §7for §627,660,523 coins§7."), false);
 			filled(8, "\ue007 Flawless Amber");
 		});
@@ -285,6 +287,83 @@ final class SellShots {
 		context.takeScreenshot("sell-per-item-npc-offer-scale2");
 		context.setScreen(() -> null);
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withSellTo(true, false))));
+	}
+
+	private static void offerFlow(ClientGameTestContext context, int[] scales) {
+		context.runOnClient(mc -> {
+			for (int i = 0; i < 8; i++) mc.player.getInventory().setItem(9 + i, gem(Items.EMERALD, AMBER));
+			mc.player.getInventory().setItem(17, gem(Items.AMETHYST_SHARD, "§5\ue053 Flawless Jade Gemstone"));
+		});
+		context.setScreen(SellShots::bazaar);
+		atScales(context, scales, "sell-offer-item");
+		scale(context, 2);
+		context.setScreen(() -> offerPage("\ue053 Flawless Jade Gemstone"));
+		atScales(context, new int[] {2}, "sell-offer-other-page");
+		context.setScreen(() -> offerPage("\ue007 Flawless Amber Gemstone"));
+		atScales(context, new int[] {2}, "sell-offer-page");
+		context.setScreen(SellShots::offerPrice);
+		atScales(context, scales, "sell-offer-price");
+		scale(context, 2);
+		context.setScreen(SellShots::offerConfirm);
+		atScales(context, new int[] {2}, "sell-offer-confirm");
+		context.runOnClient(mc -> {
+			Surveyor.TRACKER.onGameMessage(Component.literal("§6[Bazaar] §eSell Offer Setup! §a8§7x " + AMBER + " §7for §621,356,778 coins§7."), false);
+			for (int i = 0; i < 8; i++) mc.player.getInventory().setItem(9 + i, ItemStack.EMPTY);
+		});
+		context.waitTicks(3);
+		if (context.computeOnClient(mc -> mc.gui.screen() instanceof SellNextScreen)) throw new AssertionError("the plan came back over Hypixel's menu");
+		context.setScreen(() -> null);
+		context.waitTicks(3);
+		if (!context.computeOnClient(mc -> mc.gui.screen() instanceof SellNextScreen)) throw new AssertionError("the plan didn't come back after a sell offer");
+		for (int scale : scales) {
+			scale(context, scale);
+			context.waitTicks(5);
+			context.takeScreenshot("sell-next-scale" + scale);
+		}
+		scale(context, 2);
+		context.runOnClient(mc -> mc.gui.screen().onClose());
+		context.waitTicks(5);
+		if (context.computeOnClient(mc -> mc.gui.screen() != null)) throw new AssertionError("the plan came back twice");
+		context.setScreen(SellShots::bazaar);
+	}
+
+	private static Screen offerPage(String gem) {
+		SimpleContainer box = panes(36);
+		List<String> lore = List.of("§8" + gem, "", "§eClick to setup!");
+		box.setItem(10, lore(named(new ItemStack(Items.GOLDEN_HORSE_ARMOR), "§6Buy Instantly"), lore));
+		box.setItem(SELL_INSTANTLY_SLOT, lore(named(new ItemStack(Items.HOPPER), "§6Sell Instantly"), lore));
+		box.setItem(13, named(new ItemStack(Items.PAPER), "§5" + gem));
+		box.setItem(15, lore(named(new ItemStack(Items.FILLED_MAP), "§aCreate Buy Order"), lore));
+		box.setItem(16, lore(named(new ItemStack(Items.MAP), "§6Create Sell Offer"), lore));
+		box.setItem(31, named(new ItemStack(Items.ARROW), "§aGo Back"));
+		box.setItem(32, named(new ItemStack(Items.BOOK), "§aManage Orders"));
+		return chest(box, "Amber ➜ Flawless Amber Gemsto", 4);
+	}
+
+	private static Screen offerPrice() {
+		SimpleContainer box = panes(36);
+		List<String> lore = List.of("§8Sell Offer Setup", "", "§7Selling: §a8§7x");
+		box.setItem(10, lore(named(new ItemStack(Items.PAPER), "§6Same as Best Offer"), lore));
+		box.setItem(12, lore(named(new ItemStack(Items.GOLD_NUGGET), "§6Best Offer -0.1"), lore));
+		box.setItem(14, lore(named(new ItemStack(Items.GOLDEN_HORSE_ARMOR), "§610% of Spread"), lore));
+		box.setItem(16, lore(named(new ItemStack(Items.OAK_SIGN), "§6Custom Price"), lore));
+		box.setItem(30, lore(named(new ItemStack(Items.ARROW), "§aGo Back"), List.of("§7To \ue007 Flawless Amber Gemstone")));
+		box.setItem(31, named(new ItemStack(Items.BARRIER), "§cCancel Sell Offer"));
+		return chest(box, "At what price are you selling?", 4);
+	}
+
+	private static Screen offerConfirm() {
+		SimpleContainer box = panes(36);
+		box.setItem(13, lore(named(new ItemStack(Items.PAPER), "§6Sell Offer"), List.of("§8Bazaar", "", "§7Selling: §a8§7x " + AMBER)));
+		box.setItem(30, lore(named(new ItemStack(Items.ARROW), "§aGo Back"), List.of("§7To pricing selection.")));
+		box.setItem(31, named(new ItemStack(Items.BARRIER), "§cCancel Sell Offer"));
+		return chest(box, "Confirm Sell Offer", 4);
+	}
+
+	private static SimpleContainer panes(int slots) {
+		SimpleContainer box = new SimpleContainer(slots);
+		for (int i = 0; i < slots; i++) box.setItem(i, named(new ItemStack(Items.STAINED_GLASS_PANE.black()), " "));
+		return box;
 	}
 
 	private static void atScales(ClientGameTestContext context, int[] scales, String name) {
@@ -477,9 +556,7 @@ final class SellShots {
 	}
 
 	private static Screen product() {
-		SimpleContainer box = new SimpleContainer(36);
-		ItemStack pane = named(new ItemStack(Items.STAINED_GLASS_PANE.black()), " ");
-		for (int i = 0; i < 36; i++) box.setItem(i, pane.copy());
+		SimpleContainer box = panes(36);
 		box.setItem(10, named(new ItemStack(Items.GOLDEN_HORSE_ARMOR), "§aBuy Instantly"));
 		box.setItem(SELL_INSTANTLY_SLOT, lore(named(new ItemStack(Items.HOPPER), "§6Sell Instantly"), SELL_INSTANTLY));
 		box.setItem(13, new ItemStack(Items.AMETHYST_SHARD));

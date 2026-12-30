@@ -32,6 +32,10 @@ public final class HotmPlan {
 			return needs.entrySet().stream().allMatch(e -> have.getOrDefault(e.getKey(), 0L) >= e.getValue());
 		}
 
+		Changes without(Step step) {
+			return new Changes(order.stream().filter(s -> !s.equals(step)).toList(), takenOut, needs, have);
+		}
+
 		public boolean done() {
 			return order.isEmpty() && takenOut.isEmpty();
 		}
@@ -180,6 +184,16 @@ public final class HotmPlan {
 			if (best == null) best = s;
 		}
 		return best;
+	}
+
+	// the same plan once this step is bought
+	HotmPlan after(Step step) {
+		Map<String, Integer> bought = new LinkedHashMap<>(now.levels());
+		bought.put(step.perk().name(), step.to());
+		Map<String, Long> free = new LinkedHashMap<>(now.free());
+		String pays = step.unlock() ? HotmTree.TOKEN : step.perk().powder();
+		free.computeIfPresent(pays, (kind, n) -> Math.max(0, n - (step.unlock() ? 1 : step.cost())));
+		return new HotmPlan(table, new HotmNow(bought, free, now.refund(), now.whole(), now.off(), now.tier()), levels);
 	}
 
 	private boolean canBuy(Step s) {

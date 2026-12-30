@@ -50,7 +50,11 @@ public final class LiveHotmPlans {
 	private record Built(Valued.Player player, View view, HotmPlan best, HotmWorth.Gain bestAdds) {
 	}
 
+	private record Marked(String tree, HotmPlan plan, Changes changes, long at) {
+	}
+
 	private static final int MAX_UNDO = 100;
+	private static final long MARKS_MS = 2_000;
 	private static final Deque<Map<String, Integer>> NO_UNDO = new ArrayDeque<>();
 
 	private final TreeKind kind = TreeKind.HOTM;
@@ -85,6 +89,7 @@ public final class LiveHotmPlans {
 	private HotmWorth.Gain bestAdds;
 	private Inputs bestFrom;
 	private int version;
+	private Marked marked;
 
 	public LiveHotmPlans(Executor client, LiveSettings settings, LiveGuide guide, LiveMoney money, LiveProgression progression,
 			Supplier<AbilityTimer.View> ability) {
@@ -197,20 +202,25 @@ public final class LiveHotmPlans {
 			names.put(s.index, name);
 			if (patterns.matches(kind.pattern("slot"), name)) shown = GearText.tree(patterns, LiveProgression.slot(s.index, s.getItem(), true).lore());
 		}
-		if (shown == null || !trees.contains(shown)) return null;
+		if (shown == null) return null;
+		HotmMenu.Bought bought = (slot, perk) -> {
+			Slot s = screen.getMenu().slots.get(slot);
+			return s.hasItem() ? progression.bought(s, perk) : -1;
+		};
+		long at = System.currentTimeMillis();
+		// between two clicks the perks and the tokens don't always add up, the marks go on from the last time they did
+		if (!trees.contains(shown)) {
+			if (marked == null || !marked.tree().equals(shown) || at - marked.at() > MARKS_MS) return null;
+			return HotmMenu.of(patterns, marked.plan(), marked.changes(), started.get(shown), names, bought);
+		}
 		// the tree open in the menu is also the one the planner shows next
 		pick(shown);
 		if (plans.get(tree) == null) return null;
 		refresh();
 		if (view == null) return null;
 		Changes changes = view.plan() == plan ? view.changes() : View.of(tree, plan, view.worth()).changes();
-		HotmMenu.Shown next = HotmMenu.of(patterns, plan, changes, started.get(tree), names);
-		if (next == null || next.slot() == HotmMenu.NO_SLOT) return next;
-		HotmTree.Perk perk = table.perk(next.name());
-		Slot slot = screen.getMenu().slots.get(next.slot());
-		// the menu is read twice a second, the item itself already shows a level bought since
-		if (perk == null || !slot.hasItem() || progression.bought(slot, perk.name()) == plan.now().level(perk)) return next;
-		return new HotmMenu.Shown(HotmMenu.NO_SLOT, null, next.lines());
+		marked = new Marked(tree, plan, changes, at);
+		return HotmMenu.of(patterns, plan, changes, started.get(tree), names, bought);
 	}
 
 	public static String name(Slot slot) {

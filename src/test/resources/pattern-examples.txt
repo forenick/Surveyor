@@ -211,6 +211,13 @@ sell.ignore|Instasell Ignore
 sell.ignore_state|Bulk Instasell: Ignored!
 sell.product|Sell Instantly
 sell.bazaar|Manage Orders
+sell.offer_create|Create Sell Offer
+sell.offer_price|At what price are you selling?
+sell.offer_best|Best Offer -0.1
+sell.offer_confirm|Confirm Sell Offer
+sell.offer_submit|Sell Offer
+sell.offer_item|To Flawless Jade Gemstone
+sell.offer_item|Selling: 7x Flawless Jade Gemstone
 sell.orders_seen|Orders: 1
 sell.orders_seen|You don't have any ongoing orders.
 sell.orders_claim|You have 77.7 coins to claim!

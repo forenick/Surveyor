@@ -51,7 +51,8 @@ class PanelLayoutTest {
 		assertNull(layout.hit(box.x() + box.w(), box.y()));
 		assertEquals("toggle", layout.hit(box.x() + 1, box.y() + 1));
 		assertEquals("npc", layout.hit(layout.npc().x(), layout.npc().y()));
-		assertEquals("offer", layout.hit(layout.offer().x() + 33, layout.offer().y() + 13));
+		assertEquals("offer", layout.hit(layout.offer().x() + 33, layout.offer().y() + 15));
+		assertTrue(layout.npc().x() + layout.npc().w() < layout.offer().x());
 		assertEquals("", layout.hit(box.x() + 100, box.y() + 100));
 	}
 
@@ -61,14 +62,28 @@ class PanelLayoutTest {
 		PanelLayout layout = PanelLayout.of(392, 159, CHEST_W, CHEST_H, 960, false, 26, 34, true, false);
 		PanelLayout.Box go = layout.go();
 		assertNull(plain.go());
-		assertEquals(new PanelLayout.Box(571 + 5, 159 + 222 - 4 - 20, 216 - 10, 20), go);
-		assertTrue(layout.footY() + PanelLayout.FOOT <= go.y());
+		assertEquals(new PanelLayout.Box(571 + 6, 159 + 222 - 5 - 20, 216 - 12, 20), go);
+		assertTrue(layout.nextY() + PanelLayout.FOOT <= go.y());
 		assertEquals("go", layout.hit(go.x() + 1, go.y() + 1));
 		assertEquals(7, layout.rows());
 		assertEquals(0, layout.row(go.x(), layout.rowsY()));
 		assertEquals(6, layout.row(go.x(), layout.rowsY() + 7 * PanelLayout.ROW - 1));
 		assertEquals(-1, layout.row(go.x(), layout.rowsY() + 7 * PanelLayout.ROW));
 		assertEquals(-1, layout.row(go.x(), layout.rowsY() - 1));
+	}
+
+	@Test
+	void aloneOpenIsWhereTheMouseIs() {
+		for (int[] screen : new int[][] {{960, 540}, {640, 360}, {480, 270}, {320, 240}}) {
+			for (int rows = 1; rows < 12; rows++) {
+				PanelLayout layout = PanelLayout.alone(screen[0], screen[1], 26, 34, rows);
+				PanelLayout.Box box = layout.panel();
+				assertTrue(box.y() >= 0 && box.y() + box.h() <= screen[1], screen[1] + " " + rows);
+				assertTrue(layout.rows() >= Math.min(rows, 5), screen[1] + " " + rows + ": " + layout.rows());
+				assertEquals("go", layout.hit(screen[0] / 2.0, screen[1] / 2.0), screen[1] + " " + rows);
+				assertEquals(0, layout.row(screen[0] / 2.0, layout.rowsY()));
+			}
+		}
 	}
 
 	@Test

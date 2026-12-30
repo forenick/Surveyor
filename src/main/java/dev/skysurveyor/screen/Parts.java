@@ -17,6 +17,7 @@ import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
@@ -34,13 +35,15 @@ public final class Parts {
 	static final int SECTION_UNDER = 4;
 	static final int SQUARE = PackButton.HEIGHT;
 	private static final int BUTTON_PAD = 14;
-	private static final int LINE = 0x24FFFFFF;
+	static final int LINE = 0x24FFFFFF;
+	private static final int ROW_FILL = 0x17FFFFFF;
+	private static final int ROW_LINE = 0x48000000;
 	private static final int TEXT = 9;
 	private static final int PICKED_EDGE = 0x70FFFFFF;
 	public static final Surface PANEL = (graphics, c) -> panel(graphics, c, ScreenLook.panel());
 	// over the HUD boxes, their text would shine through a lighter one
-	public static final Surface PANEL_ON_HUD = (graphics, c) -> panel(graphics, c, Math.max(ScreenLook.panel() >>> 24, 0xF0) << 24 | ScreenLook.panel() & 0xFFFFFF);
-	public static final Surface ROW = Surface.flat(0x17FFFFFF).and((graphics, c) -> bottomLine(graphics, c, 0x48000000));
+	public static final Surface PANEL_ON_HUD = (graphics, c) -> panel(graphics, c, onHud());
+	public static final Surface ROW = Surface.flat(ROW_FILL).and((graphics, c) -> bottomLine(graphics, c, ROW_LINE));
 	static final Surface HEADING = (graphics, c) -> bottomLine(graphics, c, LINE);
 
 	private Parts() {
@@ -59,9 +62,26 @@ public final class Parts {
 	}
 
 	private static void panel(OwoUIGraphics graphics, ParentUIComponent c, int colour) {
-		graphics.drawRectOutline(c.x() - 1, c.y() - 1, c.width() + 2, c.height() + 2, 0x90000000);
-		graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), colour);
-		graphics.drawRectOutline(c.x(), c.y(), c.width(), c.height(), 0x38FFFFFF);
+		panel(graphics, c.x(), c.y(), c.width(), c.height(), colour);
+	}
+
+	private static void panel(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int colour) {
+		graphics.outline(x - 1, y - 1, width + 2, height + 2, 0x90000000);
+		graphics.fill(x, y, x + width, y + height, colour);
+		graphics.outline(x, y, width, height, 0x38FFFFFF);
+	}
+
+	static void panelOnHud(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
+		panel(graphics, x, y, width, height, onHud());
+	}
+
+	private static int onHud() {
+		return Math.max(ScreenLook.panel() >>> 24, 0xF0) << 24 | ScreenLook.panel() & 0xFFFFFF;
+	}
+
+	static void row(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
+		graphics.fill(x, y, x + width, y + height, ROW_FILL);
+		graphics.fill(x, y + height - 1, x + width, y + height, ROW_LINE);
 	}
 
 	private static void bottomLine(OwoUIGraphics graphics, ParentUIComponent c, int colour) {

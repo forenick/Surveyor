@@ -23,13 +23,11 @@ import dev.skysurveyor.util.Format;
 
 // draws the open Sell plan once, a new one every frame
 final class SellPaint {
-	private static final int BACKGROUND = 0xF0131313;
-	private static final int BORDER = 0xFF3B3B3B;
-	private static final int HOVER = 0x1CFFFFFF;
 	private static final int WHITE = 0xFFFFFFFF;
-	private static final int OFF = 0xFFA0A0A0;
-	private static final int FOCUS = 0x26FFFFFF;
+	private static final int GOLD = 0xFFFFAA00;
+	private static final int FOCUS = 0x30FFFFFF;
 	private static final int DIM = 0xA6131313;
+	private static final int SWITCH_GAP = 4;
 	private static final int GREEN = 0xFF55FF55;
 	private static ItemIcons icons;
 	private static ItemStack sacksIcon;
@@ -67,30 +65,26 @@ final class SellPaint {
 		ItemSprite.SPYGLASS.draw(g, b.x() + 2, b.y() + 2, 16);
 	}
 
-	static int buttonWidth(Font font, String text) {
-		return font.width(text) + 8;
+	static int switchWidth(Font font, String text) {
+		return font.width(text) + SWITCH_GAP + Switch.TRACK_WIDTH;
 	}
 
 	void paint(View view, MoneySettings money, Look look) {
 		PanelLayout.Box box = layout.panel();
 		int x = box.x();
 		int right = box.x() + box.w() - layout.pad();
-		g.fill(x, box.y(), x + box.w(), box.y() + box.h(), BACKGROUND);
-		g.outline(x, box.y(), box.w(), box.h(), BORDER);
+		Parts.panelOnHud(g, x, box.y(), box.w(), box.h());
 		PanelLayout.Box toggle = layout.toggle();
 		boolean buttonLeft = toggle.x() == x;
 		toggle(g, toggle, true, mouseX, mouseY);
 		int headY = box.y() + (toggle.h() - 8) / 2;
 		Plan plan = view.plan();
 		String total = Math.round(plan.total()) > 0 ? Coins.format(plan.total()) : "";
-		g.text(font, total, (buttonLeft ? right : toggle.x() - layout.pad()) - font.width(total), headY, 0xFFFFAA00, true);
-		g.text(font, layout.narrow() ? "Plan" : "Sell plan", buttonLeft ? x + toggle.w() + layout.pad() : x + layout.pad(), headY, WHITE, true);
-		if (Math.round(plan.gain()) > 0) {
-			String sub = "§a" + Coins.signed(plan.gain()) + (layout.narrow() ? "" : " §7over Sell Sacks Now");
-			g.text(font, sub, x + layout.pad(), layout.subY(), WHITE, true);
-		}
-		button(layout.npc(), "NPC", money.npcOn());
-		button(layout.offer(), "Offer", money.offerOn());
+		g.text(font, total, (buttonLeft ? right : toggle.x() - layout.pad()) - font.width(total), headY, GOLD, true);
+		g.text(font, "Sell plan", buttonLeft ? x + toggle.w() + layout.pad() : x + layout.pad(), headY, WHITE, true);
+		if (Math.round(plan.gain()) > 0) total(plan.gain());
+		onOff(layout.npc(), "NPC", money.npcOn());
+		onOff(layout.offer(), "Offer", money.offerOn());
 		if (!view.priced()) {
 			g.text(font, ScreenParts.clip(font, "§7No Bazaar prices yet", box.w() - 2 * layout.pad()), x + layout.pad(), layout.rowsY() + 5, WHITE, true);
 			return;
@@ -103,9 +97,26 @@ final class SellPaint {
 		foot(look);
 	}
 
-	private void button(PanelLayout.Box b, String text, boolean on) {
-		sprite(g, b, on, mouseX, mouseY);
-		g.text(font, text, b.x() + (b.w() - font.width(text) + 1) / 2, b.y() + (b.h() - 8) / 2, on ? WHITE : OFF, true);
+	private void total(double coins) {
+		int x = layout.panel().x() + layout.pad();
+		int room = layout.npc().x() - x - layout.pad();
+		BigText.draw(g, font, "§a" + Coins.signed(coins), x, layout.gainY(), room);
+		if (new PanelLayout.Box(x, layout.gainY(), room, PanelLayout.GAIN).contains(mouseX, mouseY)) tip = List.of(new SellAdvice.Tip("More than Sell Sacks Now", null));
+	}
+
+	private void onOff(PanelLayout.Box b, String text, boolean on) {
+		g.text(font, text, b.x(), b.y() + (b.h() - 8) / 2, WHITE, true);
+		Switch.track(g, b.x() + b.w() - Switch.TRACK_WIDTH, b.y() + (b.h() - Switch.TRACK_HEIGHT) / 2, on, b.contains(mouseX, mouseY));
+	}
+
+	private void strip(int y) {
+		PanelLayout.Box box = layout.panel();
+		Parts.row(g, box.x() + layout.pad() / 2, y, box.w() - layout.pad() / 2 * 2, PanelLayout.ROW);
+	}
+
+	private void light(int y, int colour) {
+		PanelLayout.Box box = layout.panel();
+		g.fill(box.x() + layout.pad() / 2, y, box.x() + box.w() - layout.pad() / 2, y + PanelLayout.ROW, colour);
 	}
 
 	private static void sprite(GuiGraphicsExtractor g, PanelLayout.Box b, boolean on, int mouseX, int mouseY) {
@@ -120,8 +131,8 @@ final class SellPaint {
 		int gems = rows.size() + 1 > room ? Math.max(0, room - 2) : rows.size();
 		int x = layout.panel().x();
 		int w = layout.panel().w();
-		int left = x + layout.pad() + 1;
-		int gainRight = x + w - layout.pad() - 1;
+		int left = x + layout.pad();
+		int gainRight = x + w - layout.pad();
 		double more = 0;
 		for (int i = gems; i < rows.size(); i++) more += rows.get(i).gain();
 		double biggest = more;
@@ -146,8 +157,9 @@ final class SellPaint {
 			row(columns, rows.get(i), y, look, link, pointed == i);
 		}
 		if (gems < rows.size() && room >= 2) {
+			strip(y);
 			if (pointed == gems) {
-				g.fill(x + 1, y, x + w - 1, y + PanelLayout.ROW, HOVER);
+				light(y, HoverFlow.ROW);
 				tip = SellAdvice.moreTip(rows.subList(gems, rows.size()));
 			}
 			g.text(font, "§7" + (rows.size() - gems) + " more", nameX, y + 5, WHITE, true);
@@ -155,6 +167,7 @@ final class SellPaint {
 			g.text(font, gain, gainRight - font.width(gain), y + 5, GREEN, true);
 			y += PanelLayout.ROW;
 		}
+		strip(y);
 		if (sacksIcon == null) sacksIcon = new ItemStack(Items.CAULDRON);
 		g.item(sacksIcon, left, y + 1);
 		g.text(font, "§7Left in sacks", left + 20, y + 5, WHITE, true);
@@ -166,9 +179,8 @@ final class SellPaint {
 	}
 
 	private void row(Columns at, Row row, int y, Look look, SellGo.Go link, boolean over) {
-		int x = layout.panel().x();
-		int right = x + layout.panel().w();
-		if (row == look.focus() || over) g.fill(x + 1, y, right - 1, y + PanelLayout.ROW, row == look.focus() ? FOCUS : HOVER);
+		strip(y);
+		if (row == look.focus() || over) light(y, row == look.focus() ? FOCUS : HoverFlow.ROW);
 		if (over) {
 			tip = new ArrayList<>(SellAdvice.rowTip(row));
 			if (link != null) {
@@ -180,31 +192,33 @@ final class SellPaint {
 		g.item(stack, at.icon(), y + 1);
 		g.itemDecorations(font, stack, at.icon(), y + 1, Coins.whole(row.best().count()));
 		String way = way(row.best().way());
-		g.text(font, way, at.wayRight() - font.width(way), y + 5, WHITE, true);
+		g.text(font, "§7" + way, at.wayRight() - font.width(way), y + 5, WHITE, true);
 		String gain = gain(row.gain(), at.millions());
 		g.text(font, gain, at.gainRight() - font.width(gain), y + 5, GREEN, true);
 		g.text(font, ScreenParts.clip(font, name(row, layout.narrow()), at.nameRoom()), at.name(), y + 5, WHITE, true);
-		if (look.shop() && row.best().way() != SellPlan.Way.NPC) g.fill(x + 1, y, right - 1, y + PanelLayout.ROW, DIM);
+		if (look.shop() && row.best().way() != SellPlan.Way.NPC) light(y, DIM);
 	}
 
 	private void foot(Look look) {
 		int x = layout.panel().x() + layout.pad();
 		int width = layout.panel().w() - 2 * layout.pad();
-		g.fill(x, layout.footY(), x + width, layout.footY() + 1, HOVER);
+		g.text(font, "§7Next", x, layout.nextY(), WHITE, true);
+		g.fill(x + font.width("Next") + 5, layout.nextY() + 4, x + width, layout.nextY() + 5, Parts.LINE);
 		PanelLayout.Box big = layout.go();
 		if (look.go() != null && big != null) {
-			button(big, label(look.go(), big.w() - 8), true);
+			sprite(g, big, true, mouseX, mouseY);
+			String text = label(look.go(), big.w() - 8);
+			g.text(font, text, big.x() + (big.w() - font.width(text) + 1) / 2, big.y() + (big.h() - 8) / 2, WHITE, true);
 			g.outline(big.x() - 1, big.y() - 1, big.w() + 2, big.h() + 2, GREEN);
 		}
 		SellAdvice.Step next = look.step();
-		String step = look.foot() != null ? "§e" + look.foot()
-				: next.kind() == SellAdvice.Kind.SELL_HERE ? "§eSell the §a" + next.count() + " green§e here" : "§e" + next.text();
-		String line = "§7Next: " + step;
-		if (font.width(line) > width) line = step;
-		if (font.width(line) > width) line = "§e" + (look.foot() == null ? next.shortText() : look.foot().split(", then ")[0]);
+		String on = ScreenLook.on();
+		String line = look.foot() != null ? on + look.foot()
+				: next.kind() == SellAdvice.Kind.SELL_HERE ? on + "Sell the §a" + next.count() + " green" + on + " here" : on + next.text();
+		if (font.width(line) > width) line = on + (look.foot() == null ? next.shortText() : look.foot().split(", then ")[0]);
 		if (font.width(line) > width) line = line.replace("Enchanted ", "Ench. ");
 		if (font.width(line) > width) line = line.replace("Ench. ", "");
-		g.text(font, ScreenParts.clip(font, line, width), x, layout.footY() + 4, WHITE, true);
+		g.text(font, ScreenParts.clip(font, line, width), x, layout.nextY() + PanelLayout.STEP, WHITE, true);
 	}
 
 	private String label(SellGo.Go go, int width) {

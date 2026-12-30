@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.40
+- Sell plan: a green edge on every click of a sell offer, from the gem in your inventory to Sell Offer.
+- Sell plan: comes back after each sell offer, with the button to the next menu under your mouse.
+- Sell plan: new look, like the rest of Surveyor.
+- HOTM menu: green edge on the next click, yellow on the one after, and both move on as soon as you click.
+
 ### 0.31.0-alpha.39
 - With All corpses, a shaft not worth mining says Loot only instead of Skip.
 - Fixed nearly every shaft turning green with All corpses and Key corpse loot on Pristine only.

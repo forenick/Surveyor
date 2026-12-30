@@ -33,6 +33,7 @@ public final class LiveSackBook {
 	private final BooleanSupplier onSkyblock;
 	private final Set<String> fromSack = new HashSet<>();
 	private int tick;
+	private long offeredAt;
 	private Path file;
 	private Consumer<Runnable> io;
 
@@ -68,6 +69,11 @@ public final class LiveSackBook {
 		return book;
 	}
 
+	// 0 = no sell offer made since the game started
+	public long offeredAt() {
+		return offeredAt;
+	}
+
 	public void onEvent(ShaftEvent event) {
 		if (event instanceof ShaftEvent.SacksChanged sacks) {
 			book.sacksMessage(sacks.windowSeconds(), sacks.added(), sacks.removed(), System.currentTimeMillis());
@@ -81,7 +87,10 @@ public final class LiveSackBook {
 			case SackText.NpcSold sold -> book.npcSold(sold.item(), sold.count());
 			case SackText.BazaarSold sold -> book.bazaarSold(sold.item(), sold.count(), now);
 			case SackText.Profile profile -> keeper.profile(profile.id());
-			case SackText.Offer offer -> book.offer(offer);
+			case SackText.Offer offer -> {
+				book.offer(offer);
+				if (offer.change() == SackText.OfferChange.SETUP) offeredAt = now;
+			}
 			case null -> {
 			}
 		}

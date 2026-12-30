@@ -10,6 +10,7 @@ import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.util.UISounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
 
 public final class Switch extends BaseUIComponent {
@@ -88,6 +89,11 @@ public final class Switch extends BaseUIComponent {
 		int trackX = x + width - TRACK_WIDTH;
 		int trackY = y + (height - TRACK_HEIGHT) / 2;
 		if (labelled) graphics.text(font, on ? "On" : "Off", x, y + (height - 8) / 2, on ? 0xFFFFFFFF : 0xFFAAAAAA, true);
+		track(graphics, trackX, trackY, on, hovered);
+		if (!active) graphics.fill(x, y, x + width, y + height, 0xA0141414);
+	}
+
+	static void track(GuiGraphicsExtractor graphics, int trackX, int trackY, boolean on, boolean hovered) {
 		graphics.fill(trackX, trackY, trackX + TRACK_WIDTH, trackY + TRACK_HEIGHT, hovered ? 0xFFFFFFFF : 0xFF000000);
 		graphics.fill(trackX + 1, trackY + 1, trackX + TRACK_WIDTH - 1, trackY + TRACK_HEIGHT - 1, on ? TRACK_ON : TRACK_OFF);
 		int knobX = on ? trackX + TRACK_WIDTH - 1 - KNOB : trackX + 1;
@@ -97,6 +103,5 @@ public final class Switch extends BaseUIComponent {
 		graphics.fill(knobX, knobY + 1, knobX + 1, knobY + KNOB, 0x45FFFFFF);
 		graphics.fill(knobX, knobY + KNOB - 1, knobX + KNOB, knobY + KNOB, 0x70000000);
 		graphics.fill(knobX + KNOB - 1, knobY, knobX + KNOB, knobY + KNOB - 1, 0x70000000);
-		if (!active) graphics.fill(x, y, x + width, y + height, 0xA0141414);
 	}
 }
