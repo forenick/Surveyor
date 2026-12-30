@@ -1,6 +1,7 @@
 package dev.skysurveyor.journal;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -80,6 +81,7 @@ public final class JournalRun {
 	private final Supplier<TrackingTimes> times;
 	private final List<JournalEntry> entries = new ArrayList<>();
 	private final List<MiningEntry> mining = new ArrayList<>();
+	private final List<MiningEntry> minedElsewhere = new ArrayList<>();
 	private final List<StashEntry> stashed = new ArrayList<>();
 	private final List<BreakEntry> paused = new ArrayList<>();
 	private long eventAt;
@@ -313,6 +315,10 @@ public final class JournalRun {
 		Guard.run("resume mining", () -> Resume.activity(journal, breaks, entries, mining, paused));
 	}
 
+	public void loadedElsewhere(List<MiningEntry> loaded) {
+		minedElsewhere.addAll(0, loaded);
+	}
+
 	public void loadedStash(List<StashEntry> loaded) {
 		stashed.addAll(0, loaded);
 	}
@@ -381,7 +387,9 @@ public final class JournalRun {
 	}
 
 	private void onElsewhere(MiningEntry found) {
-		output.onElsewhere(Guard.get("mining elsewhere prices", () -> pricer.withPrices(found), () -> found.withPrices(Map.of())));
+		MiningEntry entry = Guard.get("mining elsewhere prices", () -> pricer.withPrices(found), () -> found.withPrices(Map.of()));
+		minedElsewhere.add(entry);
+		output.onElsewhere(entry);
 	}
 
 	private void onStash(StashEntry entry) {
@@ -486,6 +494,11 @@ public final class JournalRun {
 
 	public List<MiningEntry> allMining() {
 		return List.copyOf(mining);
+	}
+
+	// on the islands without shafts, in no session of the journal
+	public List<MiningEntry> elsewhere() {
+		return Collections.unmodifiableList(minedElsewhere);
 	}
 
 	public List<BreakEntry> allBreaks() {

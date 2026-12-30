@@ -1,11 +1,8 @@
 package dev.skysurveyor.cosmetics;
 
-import java.io.IOException;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.UnaryOperator;
 
@@ -24,11 +21,12 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityAttachment;
-import net.minecraft.world.entity.player.ProfilePublicKey;
 
 import dev.skysurveyor.badges.LiveBadges;
 import dev.skysurveyor.badges.Plates;
 import dev.skysurveyor.cosmetics.art.Drawing;
+import dev.skysurveyor.server.LiveLoginKey;
+import dev.skysurveyor.server.OwnServer;
 import dev.skysurveyor.settings.CosmeticSettings;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.util.Guard;
@@ -36,8 +34,6 @@ import dev.skysurveyor.util.Net;
 import dev.skysurveyor.util.Threads;
 
 public final class LiveCosmetics {
-	private static final int KEY_SECONDS = 20;
-
 	private final LiveSettings settings;
 	private final LiveBadges badges;
 	private final Net net;
@@ -64,7 +60,7 @@ public final class LiveCosmetics {
 					throw new IllegalStateException(e);
 				}
 			}
-		}, new CosmeticsApi(net, LiveCosmetics::loginKey, this::isOnline), LiveCosmetics::self);
+		}, new CosmeticsApi(new OwnServer(net, LiveLoginKey::get, this::isOnline)), LiveLoginKey::self);
 		badges.plates(new NamePlates());
 	}
 
@@ -72,15 +68,11 @@ public final class LiveCosmetics {
 		return CosmeticSettings.NAMES && settings.get().cosmetics().isOnline();
 	}
 
-	private static UUID self() {
-		return Minecraft.getInstance().getUser().getProfileId();
-	}
-
 	public void start() {
 		settings.onChange("cosmetics settings", (before, after) -> {
 			sync.onSettings(before.cosmetics(), after.cosmetics(), System.currentTimeMillis());
 			CosmeticSettings now = after.cosmetics();
-			if (now.isUnsent() && now.player() == null) settings.change(s -> s.withCosmetics(s.cosmetics().pickedBy(self())));
+			if (now.isUnsent() && now.player() == null) settings.change(s -> s.withCosmetics(s.cosmetics().pickedBy(LiveLoginKey.self())));
 		});
 	}
 
@@ -125,20 +117,6 @@ public final class LiveCosmetics {
 		});
 	}
 
-	// the game's own copy of the key belongs to the client thread
-	private static LoginKey loginKey() throws IOException, InterruptedException {
-		Minecraft minecraft = Minecraft.getInstance();
-		try {
-			return minecraft.submit(() -> minecraft.getProfileKeyPairManager().prepareKeyPair()).thenCompose(pair -> pair)
-					.get(KEY_SECONDS, TimeUnit.SECONDS).map(pair -> {
-						ProfilePublicKey.Data key = pair.publicKey().data();
-						return new LoginKey(self(), pair.privateKey(), key.key(), key.expiresAt().toEpochMilli(), key.keySignature());
-					}).orElse(null);
-		} catch (ExecutionException | TimeoutException e) {
-			throw new IOException("no key from the game", e);
-		}
-	}
-
 	public void looks(LookList list) {
 		sync.looks(list);
 	}
@@ -172,7 +150,7 @@ public final class LiveCosmetics {
 	private Look shown(UUID player) {
 		if (!isOnline()) return Look.NONE;
 		// your own from the settings and not the list, so a new pick shows at once
-		return self().equals(player) ? settings.get().cosmetics().look() : sync.looks().look(player);
+		return LiveLoginKey.self().equals(player) ? settings.get().cosmetics().look() : sync.looks().look(player);
 	}
 
 	private record Version(LookList looks, Look own) {
@@ -187,7 +165,7 @@ public final class LiveCosmetics {
 		@Override
 		public Around behind(String name, Component drawn, Style style, boolean chat) {
 			boolean own = name.equalsIgnoreCase(Minecraft.getInstance().getUser().getName());
-			Plate plate = shown(own ? self() : badges.known().owner(name, sync.looks().named(name))).plate();
+			Plate plate = shown(own ? LiveLoginKey.self() : badges.known().owner(name, sync.looks().named(name))).plate();
 			if (plate == Plate.NONE) return null;
 			int width = Minecraft.getInstance().font.width(drawn);
 			// the game would break the line in the middle of the plate

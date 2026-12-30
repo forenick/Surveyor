@@ -95,6 +95,10 @@ public final class MiningXp {
 		return sums.allTime() + shaftXp + outsideXp;
 	}
 
+	public long since(long at) {
+		return sums.since(at) + shaftXp + outsideXp;
+	}
+
 	public Long shaft(long enteredAt) {
 		Long saved = sums.shaft(enteredAt);
 		if (saved != null) return saved;

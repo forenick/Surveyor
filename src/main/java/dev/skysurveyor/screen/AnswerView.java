@@ -14,6 +14,7 @@ import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.Component;
 
 import static dev.skysurveyor.screen.ScreenParts.clip;
 import static dev.skysurveyor.screen.ScreenParts.label;
@@ -54,7 +55,10 @@ final class AnswerView {
 	static void card(FlowLayout card, Page page, PageHost host, Metrics look, int height) {
 		Answer answer = page.answer();
 		int width = look.card() - 2 * PAD;
-		card.child(answer.icon() == null ? Parts.pair(answer.title(), answer.side()) : head(answer, width));
+		FlowLayout top = answer.icon() == null ? Parts.pair(answer.title(), answer.side()) : head(answer, width);
+		Component badge = page.titleBadge();
+		if (badge != null) top.child(0, new SafeLabel(badge).margins(Insets.right(ListTable.PART_GAP)));
+		card.child(top);
 		FlowLayout body = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		if (!answer.big().isEmpty()) {
 			UIComponent big = new BigText(answer.big(), width);

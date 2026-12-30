@@ -35,6 +35,7 @@ class HudPeriodsTest {
 			Map.entry(HudValue.COINS_PER_SHAFT, Arrays.asList(null, "Coins/shaft: ", null, "Coins/shaft all-time: ")),
 			Map.entry(HudValue.OUTSIDE_COINS, Arrays.asList(null, "Outside coins: ", "Outside coins/h: ", "Outside coins all-time: ")),
 			Map.entry(HudValue.MINING_XP, Arrays.asList(null, "Mining XP: ", "Mining XP/h: ", "Mining XP all-time: ")),
+			Map.entry(HudValue.COLEWEIGHT, Arrays.asList(null, "Coleweight: ", "Coleweight/h: ", null)),
 			Map.entry(HudValue.DROPS, Arrays.asList("", "", null, "")));
 
 	private static final Map<HudValue, String> NO_RANGE = Map.ofEntries(Map.entry(HudValue.SHAFTS_PER_HOUR, "Shafts/h: "),
@@ -51,7 +52,11 @@ class HudPeriodsTest {
 			Map.entry(HudValue.FOSSIL, ""), Map.entry(HudValue.VERDICT, ""), Map.entry(HudValue.PORTAL_LEFT, "Portal: "), Map.entry(HudValue.GOAL, "Goal: "),
 			Map.entry(HudValue.GOAL_LEFT, "Goal left: "), Map.entry(HudValue.GOAL_TIME, "Goal time left: "),
 			Map.entry(HudValue.SHAFT_COOLDOWN, "Cooldown: "), Map.entry(HudValue.MINING_LEVEL, "Mining level: "),
-			Map.entry(HudValue.NEXT_LEVEL, "Next level: "), Map.entry(HudValue.GEM_PRICE, "Gem price: "));
+			Map.entry(HudValue.NEXT_LEVEL, "Next level: "), Map.entry(HudValue.GEM_PRICE, "Gem price: "),
+			Map.entry(HudValue.COLEWEIGHT_TOTAL, "Total Coleweight: "), Map.entry(HudValue.COLEWEIGHT_PLACE, "Place: "),
+			Map.entry(HudValue.COLEWEIGHT_NEXT, "Next place: "), Map.entry(HudValue.COLEWEIGHT_TIME, "Next place in: "),
+			Map.entry(HudValue.COLEWEIGHT_GOAL, "Round place: "), Map.entry(HudValue.COLEWEIGHT_GOAL_PLACE, "Round place: #"),
+			Map.entry(HudValue.COLEWEIGHT_GOAL_TIME, "Round place in: "));
 
 	@Test
 	void defaultLabels() {
@@ -267,7 +272,7 @@ class HudPeriodsTest {
 		assertEquals(HudValue.SHAFTS_TODAY.periods(), HudValue.SESSION_SHAFTS.periods(), "same family both ways");
 		assertEquals("Today", HudValue.SHAFTS_TODAY.period(null).name());
 		assertEquals("Per hour", HudValue.SHAFTS_PER_HOUR.period(null).name());
-		assertEquals(58, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "58 rows in Add line");
+		assertEquals(66, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "66 rows in Add line");
 		assertEquals(HudValue.values().length, HudValue.listed().size(), "every value listed once");
 	}
 

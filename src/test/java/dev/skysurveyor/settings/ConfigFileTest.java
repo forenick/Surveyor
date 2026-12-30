@@ -647,7 +647,7 @@ class ConfigFileTest {
 		config.reloadIfChanged();
 		assertNull(config.get().skills().miningTotal());
 		assertEquals(622_721_426L, config.get().skills().total());
-		assertNull(new SkillSettings(50_000_000L, null).total(), "under 60 or maxed, cant tell");
+		assertNull(new SkillSettings(50_000_000L, null, null).total(), "under 60 or maxed, cant tell");
 		config.save(ConfigSection.SKILLS, config.get().skills(), config.get().skills().withMiningTotal(622_721_426L));
 		JsonObject skills = JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonObject("skills");
 		assertEquals(511_049_001L, skills.get("miningXp").getAsLong(), "old value kept");

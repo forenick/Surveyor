@@ -17,6 +17,7 @@ import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.card.CardClipboard;
 import dev.skysurveyor.card.LiveOwnRank;
 import dev.skysurveyor.changelog.ChangelogFeed;
+import dev.skysurveyor.coleweight.LiveColeweight;
 import dev.skysurveyor.corpse.LiveCorpses;
 import dev.skysurveyor.cosmetics.LiveCosmetics;
 import dev.skysurveyor.debug.CrashPickup;
@@ -105,6 +106,8 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveDeployables DEPLOYABLES = new LiveDeployables(TRACKER, () -> SETTINGS.get().mining().isDeployableAlert(),
 			ALERT_TITLE);
 	public static final LiveSkills SKILLS = new LiveSkills(SETTINGS, ALERT_TITLE);
+	public static final LiveColeweight COLEWEIGHT = new LiveColeweight(JOURNAL, SKILLS, SETTINGS, TRACKER::currentShaft,
+			() -> Minecraft.getInstance().getUser().getName());
 	public static final LiveEntryCooldown ENTRY_COOLDOWN = new LiveEntryCooldown(() -> SETTINGS.get().mining(), ALERT_TITLE, RECORDER);
 	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal(), ENTRY_COOLDOWN::left);
 	public static final LiveFar FAR = new LiveFar(() -> SETTINGS.get().performance(), TRACKER, PORTAL);
@@ -117,7 +120,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final MenuCommands MENU_COMMANDS = new MenuCommands(EFFECTS::onSkyblock);
 	public static final LiveSackBook SACKS = new LiveSackBook(EFFECTS::onSkyblock);
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing, ABILITY::view,
-			ABILITY::widgetMissing, DEPLOYABLES::view, GUIDE, SKILLS, PORTAL::ownLeft, ENTRY_COOLDOWN::left, SHAFT_EVENTS::current,
+			ABILITY::widgetMissing, DEPLOYABLES::view, GUIDE, SKILLS, COLEWEIGHT, PORTAL::ownLeft, ENTRY_COOLDOWN::left, SHAFT_EVENTS::current,
 			Surveyor::fiestaState, PROGRESSION, PROGRESSION_ROWS, Surveyor::meterView, VERSION);
 	public static final ChangelogFeed CHANGELOG = new ChangelogFeed(VERSION);
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());

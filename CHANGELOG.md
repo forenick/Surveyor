@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.36
+- Coleweight you gained this session and per hour, on the HUD and in an open session
+- Players page with the whole Coleweight leaderboard from ninjune.dev: who is around you and what you need for the next places
+- Search the leaderboard by name or by place, like `#2500`
+- Coleweight box in + New box, with your total, place, the next place and the next round one
+- Badges on the Players page
+
 ### 0.31.0-alpha.35
 - New Performance page in the settings: which video settings cost a lot of FPS in the mines, and how long Surveyor takes per frame.
 - Far decoration, Far players and Far armor leave those out of the picture past a distance you pick, only in the Dwarven Mines and Glacite Tunnels. Off by default.

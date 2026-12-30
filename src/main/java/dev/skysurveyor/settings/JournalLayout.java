@@ -13,7 +13,7 @@ public record JournalLayout(List<String> shafts, List<String> card, List<String>
 	public static final String RIGHT = "right";
 	public static final List<String> SHAFTS = List.of("number", "shaft", "time", "spawn", "inside", "corpses", "powder", "mined", "eff",
 			RIGHT, "coins");
-	public static final List<String> CARD = List.of("length", "shafts", "rate", "spawn", "corpses", "powder", "eff", "coins", "coinRate");
+	public static final List<String> CARD = List.of("length", "shafts", "rate", "spawn", "corpses", "powder", "eff", "coleweight", "coins", "coinRate");
 	public static final List<String> SESSIONS = List.of("date", "start", "length", "shafts", "spawn", "rate", "powder", "lapis", RIGHT,
 			"coins", "coinRate");
 	public static final JournalLayout DEFAULTS = new JournalLayout(null, null, null);

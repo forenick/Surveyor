@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
 
@@ -65,7 +66,7 @@ class HudDefaultsTest {
 	@Test
 	void presetsAddTheirLines() {
 		List<HudLayout.Preset> presets = HudLayout.presets();
-		assertEquals(List.of("Spawn", "Session", "Current shaft", "All-time", "Session profit", "Performance", "Consumables", "Pity", "RNG meter"),
+		assertEquals(List.of("Spawn", "Session", "Current shaft", "All-time", "Session profit", "Performance", "Consumables", "Coleweight", "Pity", "RNG meter"),
 				presets.stream().map(HudLayout.Preset::name).toList());
 		HudLayout defaults = HudLayout.defaults();
 		assertEquals(defaults.boxes.get(1).id, presets.get(0).box().get().id);
@@ -85,6 +86,12 @@ class HudDefaultsTest {
 		assertFalse(consumables.visible(false, false), "not elsewhere");
 		assertEquals(List.of("§7Pristine Potato: §542m", "§7Filet O' Fortune: §942m", "§7Cold Resistance: §b30m", "§7Fiesta Flask: §f11m",
 				"§7§f§6Will-o'-wisp§f: 4:12"), HudFixtures.lines(consumables, HudData.EXAMPLE, true));
+		Box coleweight = presets.get(7).box().get();
+		assertEquals(List.of("Coleweight", "Total: 3,316.9 #1,206", "Session: +2.4", "Per hour: 6.6", "To #1,205: 0.7 6m",
+				"To top 1,000: 267.3 41h"),
+				HudFixtures.lines(coleweight, HudData.EXAMPLE, true).stream().map(TextPatterns::strip).toList());
+		assertEquals(List.of("Coleweight", "Session: -", "Per hour: ..."), HudFixtures.lines(coleweight, HudFixtures.empty(), false).stream().map(TextPatterns::strip).toList(),
+				"not on the list");
 	}
 
 	private static String json(Box box) {

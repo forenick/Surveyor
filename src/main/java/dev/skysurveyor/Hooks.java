@@ -143,6 +143,7 @@ final class Hooks {
 		SETTINGS.tidyCalculator(calculator -> LIVE_JOURNAL.shaftsAllRead() ? calculator.withKnown(JOURNAL.allEntries()) : calculator);
 		MONEY.start(folder, version(), () -> ProgressionList.iconIds(Upgrades.current()));
 		SKILLS.start(folder, IO);
+		COLEWEIGHT.start(folder, version());
 		IO.execute(() -> AUTO_RECORD.deleteOld(DataFolder.logs(folder)));
 		PATTERNS.start(folder);
 		IO.execute(() -> Guard.run("crash pickup", () -> {
@@ -167,6 +168,7 @@ final class Hooks {
 		// quitting ends the shaft you are in, and the game log and journal have to be open to save it
 		Guard.run("quit", TRACKER::onQuit);
 		Guard.run("cosmetics close", COSMETICS::close);
+		Guard.run("coleweight close", COLEWEIGHT::close);
 		Guard.run("wear close", WEAR::close);
 		Guard.run("recorder stop", () -> RECORDER.stop(true));
 		Guard.run("journal close", LIVE_JOURNAL::close);

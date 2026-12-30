@@ -42,6 +42,8 @@ import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.calc.Verdict;
 import dev.skysurveyor.calc.YourNumbers;
+import dev.skysurveyor.coleweight.LiveColeweight;
+import dev.skysurveyor.coleweight.Standing;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.FossilSpots;
 import dev.skysurveyor.data.ItemNames;
@@ -107,6 +109,7 @@ public final class LiveHud {
 	private final Supplier<DeployableTimers.Shown> deployable;
 	private final LiveGuide liveGuide;
 	private final LiveSkills skills;
+	private final LiveColeweight coleweight;
 	private final Supplier<Long> portalLeft;
 	private final Supplier<Long> cooldownLeft;
 	private final Supplier<String> shaftEvent;
@@ -147,6 +150,7 @@ public final class LiveHud {
 	private JournalEntry spawnFirst;
 	private final HudSums sums;
 	private boolean pbsDrawn;
+	private boolean standingDrawn;
 	private long todayCount;
 	private LocalDate todayDate;
 	private int todayEntries = -1;
@@ -180,13 +184,14 @@ public final class LiveHud {
 
 	public LiveHud(LiveTracker tracker, JournalRun journal, LiveMoney money, LiveSettings settings,
 			Supplier<Map<Consumable, Long>> consumables, BooleanSupplier effectsMissing, Supplier<AbilityTimer.View> ability,
-			BooleanSupplier abilityMissing, Supplier<DeployableTimers.Shown> deployable, LiveGuide liveGuide, LiveSkills skills,
+			BooleanSupplier abilityMissing, Supplier<DeployableTimers.Shown> deployable, LiveGuide liveGuide, LiveSkills skills, LiveColeweight coleweight,
 			Supplier<Long> portalLeft, Supplier<Long> cooldownLeft, Supplier<String> shaftEvent, Supplier<Fiesta.State> fiesta,
 			LiveProgression progression, ProgressionRows progressionRows, BiFunction<Shaft, Long, MeterView> meter, String version) {
 		this.consumables = consumables;
 		this.deployable = deployable;
 		this.liveGuide = liveGuide;
 		this.skills = skills;
+		this.coleweight = coleweight;
 		this.portalLeft = portalLeft;
 		this.cooldownLeft = cooldownLeft;
 		this.shaftEvent = shaftEvent;
@@ -386,7 +391,7 @@ public final class LiveHud {
 		notes.get(WidgetNote.ABILITY).update(now, abilityMissing.getAsBoolean());
 		long breakAfter = settings.get().journal().tracking().breakMillis();
 		SessionTotals withBreaks = totals.withBreaks(breaks, breakAfter);
-		// gemPrices goes before lastShaft and money before miningXp, they use what the one before set
+		// gemPrices goes before lastShaft and money before miningXp and coleweight, they use what the one before set
 		data = HudData.live(withBreaks, allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(),
 				metalTier)
 				.gemPrices(money.rules())
@@ -394,9 +399,9 @@ public final class LiveHud {
 				.money(HudData.Money.live(money.sessionMoney(), session == null ? null : session.id(), sessionEntries, sessionMining, breaks,
 						breakAfter, now, shaft != null ? shaftCoins : null, live == null ? null : live.rare(), shaftCoins, coins.worth(), coins.withShaft()))
 				.miningXp(session == null ? null : skills.session(session.id()), skills.allTime(), skills.level())
+				.coleweight(sessionWeight(session), standing())
 				.extra(extra(session, shaft, now, changes, wantPbs, metalTier, breaks))
-				.paused(journal.paused(now))
-				.onBreak(journal.onBreak(now))
+				.paused(journal.paused(now)).onBreak(journal.onBreak(now))
 				.pity(pity)
 				.efficiency(journal.efficiency(now))
 				.freezeIn(liveGuide.freezeIn(shaft, now))
@@ -421,6 +426,17 @@ public final class LiveHud {
 		data.goal(goal);
 		rowLines(client, session, shaft, live, changes, miningCount);
 		prepared = null;
+	}
+
+	private Double sessionWeight(Journal.Session session) {
+		return session == null ? null : coleweight.session(session.id(), sessionEntries, sessionMining);
+	}
+
+	// data is still the last one here, like for the personal bests
+	private Standing standing() {
+		if (!standingDrawn && !data.standingRead()) return null;
+		coleweight.wanted();
+		return coleweight.standing();
 	}
 
 	public Goal.Status goal() {
@@ -646,7 +662,11 @@ public final class LiveHud {
 		boolean modScreen = modScreenOpen();
 		// before the return, or the time spent in the editor would count once it closes
 		if (toast != null) toastClock.tick(Util.getMillis(), modScreen);
-		if (client.gui.hud.isHidden() || client.gui.screen() instanceof EditHudScreen) return;
+		if (client.gui.hud.isHidden() || client.gui.screen() instanceof EditHudScreen) {
+			// else the list keeps being asked for with nothing showing it
+			standingDrawn = false;
+			return;
+		}
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
 		HudLook look = HudRenderer.look();
@@ -712,6 +732,7 @@ public final class LiveHud {
 			if (shown.test(box)) result.add(new Prepared(box, measure.apply(box), placed.get(box)));
 		}
 		pbsDrawn = data.pbRead();
+		standingDrawn = data.standingRead();
 		return result;
 	}
 }

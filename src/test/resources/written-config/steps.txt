@@ -142,6 +142,8 @@ Mining / RNG meter alert / When = Best timing
   mining.meterTiming: "best"
 Mining / Mining level up flipped
   mining.levelUpAlert: false
+Mining / Coleweight leaderboard flipped
+  skills.coleweightList: false
 Mining / Swap drill alert flipped
   mining.swapDrillAlert: true
 Mining / Swap drill alert / At Cold highest

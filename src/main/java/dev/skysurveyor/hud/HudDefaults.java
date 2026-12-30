@@ -77,6 +77,7 @@ public final class HudDefaults {
 				new Preset("Performance", "FPS, ping and TPS", HudDefaults::performanceBox),
 				new Preset("Consumables", "Time left on the Pristine Potato, Filet O' Fortune, Cold Resistance potion, Fiesta Flask and "
 						+ "your Will-o'-wisp or lantern. A line only shows while it's on", HudDefaults::consumablesBox),
+				new Preset("Coleweight", "Your total and place, this session, per hour and the next places", HudDefaults::coleweightBox),
 				new Preset("Pity", "Shaft pity from the tab list, with a bar", HudDefaults::pityBox),
 				new Preset("RNG meter", "How full your corpse RNG meter is and what fills the rest", HudDefaults::meterBox));
 	}
@@ -158,6 +159,29 @@ public final class HudDefaults {
 		box.lines.add(new Line(HudValue.SESSION_TIME, "Time: ", true, 0));
 		box.lines.add(rangeLine(HudValue.DROPS, "", Range.SESSION));
 		return box;
+	}
+
+	private static Box coleweightBox() {
+		Box box = box("coleweight", "Coleweight", true, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.MIDDLE, 0);
+		box.lines.add(textLine(HudValue.COLEWEIGHT_TOTAL, "Total: &v{coleweight_total} &7#{coleweight_place}"));
+		box.lines.add(gainLine("Session: ", Range.SESSION));
+		box.lines.add(gainLine("Per hour: ", Range.PER_HOUR));
+		box.lines.add(textLine(HudValue.COLEWEIGHT_NEXT, "To #{coleweight_place - 1}: &v{coleweight_next} &7{coleweight_time}"));
+		box.lines.add(textLine(HudValue.COLEWEIGHT_GOAL, "To top {coleweight_goal_place}: &v{coleweight_goal} &7{coleweight_goal_time}"));
+		return box;
+	}
+
+	private static Line gainLine(String prefix, Range range) {
+		Line line = rangeLine(HudValue.COLEWEIGHT, prefix, range);
+		line.valueColor = "a";
+		return line;
+	}
+
+	private static Line textLine(HudValue value, String text) {
+		Line line = new Line(value, null, true, 0);
+		line.advanced = true;
+		line.text = text;
+		return line;
 	}
 
 	private static Line rangeLine(HudValue value, String prefix, Range range) {

@@ -25,13 +25,13 @@ class HudSavedNamesTest {
 			"fossil_essence", "pristine_potato", "filet_o_fortune", "cold_resistance", "fiesta_flask", "freeze_in", "shaft_gain", "campfire_gain", "key_corpses", "shaft_name",
 			"close_call", "gap", "pickaxe_ability", "deployable", "corpses_left", "corpse_count", "corpse_list", "mayhem", "event", "fiesta",
 			"fossil", "verdict", "portal_left", "goal", "goal_left", "goal_time", "shaft_cooldown", "mining_xp", "mining_level", "next_level",
-			"ability_name", "ability_time", "gem_price", "rng_meter");
+			"ability_name", "ability_time", "gem_price", "rng_meter", "coleweight", "coleweight_total", "coleweight_place", "coleweight_next", "coleweight_time", "coleweight_goal", "coleweight_goal_place", "coleweight_goal_time");
 
 	private static final List<String> TAGS = List.of("shafts", "shafts_per_hour", "avg_spawn", "shaft_powder", "corpse_fine",
 			"mined_metal", "spawn", "dry", "pity", "since_shaft", "looted", "session_time", "shafts_today", "efficiency", "pb", "shaft_type",
 			"time_inside", "corpses", "cold", "campfires", "coins", "coins_per_shaft", "outside_coins", "fps", "ping", "tps", "clock",
 			"version", "mc_version", "fossil_essence", "pristine_potato", "filet_o_fortune", "cold_resistance", "fiesta_flask", "freeze_in", "shaft_gain", "campfire_gain", "key_corpses", "shaft_name",
-			"close_call", "pickaxe_ability", "deployable", "corpse_count", "corpse_list", "mayhem", "event", "fiesta", "fossil", "verdict", "portal_left", "goal", "goal_left", "goal_time", "shaft_cooldown", "mining_xp", "mining_level", "next_level", "ability_name", "ability_time", "gem_price");
+			"close_call", "pickaxe_ability", "deployable", "corpse_count", "corpse_list", "mayhem", "event", "fiesta", "fossil", "verdict", "portal_left", "goal", "goal_left", "goal_time", "shaft_cooldown", "mining_xp", "mining_level", "next_level", "ability_name", "ability_time", "gem_price", "coleweight", "coleweight_total", "coleweight_place", "coleweight_next", "coleweight_time", "coleweight_goal", "coleweight_goal_place", "coleweight_goal_time");
 
 	@Test
 	void valueIds() {

@@ -8,6 +8,7 @@ import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.skysurveyor.server.OwnServer;
 import dev.skysurveyor.settings.CosmeticSettings;
 import dev.skysurveyor.util.Net;
 
@@ -103,9 +104,9 @@ final class CosmeticsSync {
 			api.save(pick.player(), look, looks.unknown(pick.player()));
 			store.change(s -> s.look().equals(look) ? s.onServer(look, pick.player(), now) : s);
 			state = State.SAVED;
-		} catch (CosmeticsApi.NoLogin e) {
+		} catch (OwnServer.NoLogin e) {
 			failed(State.NO_LOGIN, e);
-		} catch (CosmeticsApi.TurnedOff e) {
+		} catch (OwnServer.TurnedOff e) {
 			state = State.NOTHING;
 		} catch (Net.BadStatus e) {
 			State answer = e.status() == 403 ? State.LOCKED : e.status() == 400 ? State.REFUSED : State.LATER;

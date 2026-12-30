@@ -12,6 +12,7 @@ import java.util.Set;
 
 import dev.skysurveyor.ability.AbilityTimer;
 import dev.skysurveyor.calc.GameData;
+import dev.skysurveyor.coleweight.Standing;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.FossilSpots;
 import dev.skysurveyor.data.ShaftNames;
@@ -68,6 +69,7 @@ public final class HudData {
 	private Double usualEfficiency;
 	private final Map<Range, DropList> drops = new EnumMap<>(Range.class);
 	private boolean pbRead;
+	private boolean standingRead;
 	private HudData readFor;
 	private Long rateMillis;
 	Map<String, Double> gemPrices = Map.of();
@@ -208,9 +210,17 @@ public final class HudData {
 	}
 
 	private void read(HudValue value) {
+		if (value.standing()) {
+			standingRead = true;
+			if (readFor != null) readFor.standingRead = true;
+		}
 		if (value != HudValue.PERSONAL_BEST) return;
 		pbRead = true;
 		if (readFor != null) readFor.pbRead = true;
+	}
+
+	public boolean standingRead() {
+		return standingRead;
 	}
 
 	public boolean pbRead() {
@@ -417,6 +427,19 @@ public final class HudData {
 		if (perHour != null) put(HudValue.MINING_XP, Range.PER_HOUR, Math.round(perHour));
 		put(HudValue.MINING_LEVEL, level);
 		return put(HudValue.NEXT_LEVEL, nextLevelMillis(level, perHour));
+	}
+
+	public HudData coleweight(Double session, Standing you) {
+		put(HudValue.COLEWEIGHT, Range.SESSION, session);
+		if (session != null && rateMillis != null) put(HudValue.COLEWEIGHT, Range.PER_HOUR, JournalStats.perHour(session, rateMillis));
+		if (you == null) return this;
+		put(HudValue.COLEWEIGHT_TOTAL, you.weight());
+		put(HudValue.COLEWEIGHT_PLACE, (long) you.place());
+		put(HudValue.COLEWEIGHT_NEXT, you.to(you.next()));
+		put(HudValue.COLEWEIGHT_TIME, you.millisTo(you.next()));
+		put(HudValue.COLEWEIGHT_GOAL, you.to(you.goal()));
+		put(HudValue.COLEWEIGHT_GOAL_PLACE, you.goal() == null ? null : (long) you.goal().place());
+		return put(HudValue.COLEWEIGHT_GOAL_TIME, you.millisTo(you.goal()));
 	}
 
 	static Long nextLevelMillis(SkillLevels.Level level, Double perHour) {

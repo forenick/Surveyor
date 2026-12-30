@@ -10,6 +10,7 @@ import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.util.FocusHandler;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 
 // one page of SurveyorScreen: a bar, a list and an answer
 interface Page {
@@ -33,6 +34,11 @@ interface Page {
 	}
 
 	Answer answer();
+
+	// in front of the answer's title on a wide screen, null = none
+	default Component titleBadge() {
+		return null;
+	}
 
 	default void bar(ViewBar bar) {
 	}

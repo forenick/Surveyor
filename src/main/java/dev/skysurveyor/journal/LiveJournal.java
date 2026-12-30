@@ -48,7 +48,6 @@ public final class LiveJournal {
 	private final ExecutorService io = Threads.single("Surveyor journal");
 	private final Saved<JournalEntry> saved = new Saved<>();
 	private final Saved<MiningEntry> savedMining = new Saved<>();
-	// only written so far: no screen reads the islands without shafts yet
 	private final Saved<MiningEntry> savedElsewhere = new Saved<>();
 	private final Saved<StashEntry> savedStash = new Saved<>();
 	private final Saved<BreakEntry> savedBreaks = new Saved<>();
@@ -222,7 +221,8 @@ public final class LiveJournal {
 			run.loadedMining(mining);
 			money.journalRead();
 		});
-		savedElsewhere.file = new JsonLinesFile<>(folder.resolve("elsewhere.jsonl"), MiningEntry.class, entry -> entry.items() != null, io);
+		savedElsewhere.load(client, new JsonLinesFile<>(folder.resolve("elsewhere.jsonl"), MiningEntry.class, entry -> entry.items() != null, io),
+				run::loadedElsewhere);
 		savedStash.load(client, new JsonLinesFile<>(folder.resolve("stash.jsonl"), StashEntry.class, entry -> entry.grew() > 0, io),
 				run::loadedStash);
 		savedBreaks.load(client, new JsonLinesFile<>(folder.resolve("breaks.jsonl"), BreakEntry.class, entry -> entry.to() > entry.from(), io),

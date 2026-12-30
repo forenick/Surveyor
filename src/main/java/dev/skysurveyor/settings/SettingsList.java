@@ -41,6 +41,7 @@ import dev.skysurveyor.settings.SummarySettings.Position;
 import dev.skysurveyor.settings.SummarySettings.Show;
 import dev.skysurveyor.settings.SummarySettings.Style;
 import dev.skysurveyor.settings.UpdateSettings.Notice;
+import dev.skysurveyor.util.Net;
 
 public final class SettingsList {
 	public record Section(String name, List<Setting> settings) {
@@ -117,6 +118,7 @@ public final class SettingsList {
 	public static final String LEVEL_UP_ALERT = "Mining level up";
 	public static final String METER_ALERT = "RNG meter alert";
 	public static final String COUNT_METER = "Count the RNG meter";
+	public static final String COLEWEIGHT_LIST = "Coleweight leaderboard";
 	public static final String ENTRY_TITLE = "Entry title";
 	public static final String ENTRY_TITLE_PANEL = "entryTitle";
 	public static final String CORPSE_WAYPOINTS = "Corpse waypoints";
@@ -364,6 +366,9 @@ public final class SettingsList {
 							new Toggle(LEVEL_UP_ALERT, "A title and sound for each Mining level past 60.",
 									"A title and sound for each Mining level past 60.",
 									s -> s.mining().isLevelUpAlert(), (s, v) -> s.withMining(s.mining().withLevelUpAlert(v))))),
+					new Section("Coleweight", List.of(
+							new Toggle(COLEWEIGHT_LIST, "The Players page and your place on the HUD.", "The Players page and your place on the HUD.",
+									s -> s.skills().isColeweightList(), (s, v) -> s.withSkills(s.skills().withColeweightList(v))))),
 					new Section("Cold", List.of(
 							new Toggle(SWAP_DRILL, "A title to swap drills when your Cold reaches this.",
 									"A title to swap drills when your Cold reaches this.",
@@ -599,6 +604,9 @@ public final class SettingsList {
 					+ "dropping before the meter is full resets it. Best timing works out from your corpses when that costs more, "
 					+ "about 51 to 55% full. The reset is the wiki's rule for RNG meters, not confirmed for corpses.";
 			case LEVEL_UP_ALERT -> "Levels past 60 follow SkyHanni's overflow rule. The game shows its own title up to 60.";
+			case COLEWEIGHT_LIST -> "Gets the list from api.surveyormod.com, only while something shows it. The list is from ninjune.dev. "
+					+ (Net.isLocal() ? "It sends nothing about you until you click Look up: then our server keeps your name and UUID, and asks Hypixel "
+							+ "about that player. Your Minecraft account proves it's you, Surveyor never sees your password." : "It sends nothing about you.");
 			case "Pause at Base Camp spawn" -> "/sv session pause pauses anywhere.";
 			case "Break after" -> "Counts for sessions from this version on.";
 			case "New session after" -> "Sessions you already have stay as they are.";

@@ -20,6 +20,8 @@ import java.util.zip.GZIPInputStream;
 public final class Net implements AutoCloseable {
 	public static final String OWN_SERVER = "api.surveyormod.com";
 	static final Set<String> HOSTS = Set.of("api.hypixel.net", "api.eliteskyblock.com", "hysky.de", "raw.githubusercontent.com", OWN_SERVER);
+	// to test with the server on this PC. only that, so nobody can be talked into sending a login elsewhere
+	private static final String LOCAL = local(System.getProperty("skysurveyor.server"));
 	static final int MAX_REDIRECTS = 3;
 	static final Duration WHOLE_DOWNLOAD = Duration.ofSeconds(60);
 	private static final Duration CONNECT = Duration.ofSeconds(10);
@@ -37,6 +39,22 @@ public final class Net implements AutoCloseable {
 	Net(String version, HttpClient http) {
 		this.userAgent = "Surveyor/" + version + " (+https://github.com/forenick/Surveyor)";
 		this.http = http;
+	}
+
+	static String local(String address) {
+		return address != null && address.matches("http://127\\.0\\.0\\.1:\\d{1,5}") ? address : null;
+	}
+
+	public static boolean isLocal() {
+		return LOCAL != null;
+	}
+
+	public static URI own(String path) {
+		return URI.create((LOCAL == null ? "https://" + OWN_SERVER : LOCAL) + "/v1/" + path);
+	}
+
+	private static boolean isLocal(URI uri) {
+		return LOCAL != null && uri.toString().startsWith(LOCAL + "/");
 	}
 
 	static HttpClient client() {
@@ -60,7 +78,7 @@ public final class Net implements AutoCloseable {
 
 	// the only way to send something. a redirect fails, so the token can't end up anywhere else
 	public byte[] toOwnServer(String method, URI uri, String json, String token, int maxBytes) throws IOException, InterruptedException {
-		if (!OWN_SERVER.equalsIgnoreCase(checked(uri).getHost())) throw new IOException("Not our server: " + uri.getHost());
+		if (!isLocal(uri) && !OWN_SERVER.equalsIgnoreCase(checked(uri).getHost())) throw new IOException("Not our server: " + uri.getHost());
 		HttpRequest.Builder request = request(uri).method(method, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json));
 		if (json != null) request.header("Content-Type", "application/json");
 		if (token != null) request.header("Authorization", "Bearer " + token);
@@ -89,6 +107,7 @@ public final class Net implements AutoCloseable {
 	}
 
 	static URI checked(URI uri) throws IOException {
+		if (isLocal(uri)) return uri;
 		String host = uri.getHost();
 		if (!"https".equalsIgnoreCase(uri.getScheme()) || host == null || !HOSTS.contains(host.toLowerCase(Locale.ROOT))
 				|| uri.getPort() != -1 && uri.getPort() != 443 || uri.getRawUserInfo() != null) {

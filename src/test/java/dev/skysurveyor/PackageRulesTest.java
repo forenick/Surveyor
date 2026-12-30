@@ -25,7 +25,7 @@ class PackageRulesTest {
 	private static final String OWO = "owo";
 	private static final Pattern OURS = Pattern.compile("\\bdev\\.skysurveyor\\.(?:([a-z]\\w*)\\.)?([A-Z]\\w*)");
 	private static final Pattern LIBRARY = Pattern.compile("\\b(?:net\\.minecraft|com\\.mojang|net\\.fabricmc|(io\\.wispforest))\\.");
-	private static final Set<String> LOGIC = Set.of("calc", "money", "journal", "progression", "mining", "review", "locker", "sell");
+	private static final Set<String> LOGIC = Set.of("calc", "money", "journal", "progression", "mining", "review", "locker", "coleweight", "sell");
 
 	private record Use(String from, String file, String to, String type) {
 		boolean live() {
@@ -197,6 +197,7 @@ class PackageRulesTest {
 				"screen/SessionsPage -> Surveyor",
 				"screen/SettingsPage -> Surveyor", "screen/SettingChecks -> Surveyor", "screen/SettingLinks -> Surveyor", "screen/SoundPopup -> Surveyor", "screen/PriceAges -> Surveyor",
 				"screen/PickedShafts -> Surveyor",
+				"screen/PlayersPage -> Surveyor",
 				"screen/SessionList -> Surveyor",
 				"screen/SessionPage -> Surveyor",
 				"screen/ShaftColumns -> Surveyor",

@@ -18,8 +18,8 @@ class CardNumberTest {
 	@Test
 	void defaultsAreKnown() {
 		for (String id : JournalLayout.CARD) assertNotNull(CardNumber.of(id), id);
-		assertEquals(15, CardNumber.ALL.size());
-		assertEquals(15, CardNumber.ids().stream().distinct().count());
+		assertEquals(16, CardNumber.ALL.size());
+		assertEquals(16, CardNumber.ids().stream().distinct().count());
 	}
 
 	@Test

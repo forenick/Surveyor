@@ -286,7 +286,11 @@ final class SessionPage implements Page, ShaftList.Host {
 		JournalText.Card card = JournalText.Card.of(session, sum.worth());
 		for (CardNumber number : CardNumber.picked(saved().cardList(), JournalLayout.CARD)) {
 			if (SHOWN_ELSEWHERE.contains(number.id())) continue;
-			String value = number.id().equals("spawn") ? sum.spawn(data.allTimeSpawn()) : JournalText.cardValue(number.id(), card);
+			String value = switch (number.id()) {
+				case "spawn" -> sum.spawn(data.allTimeSpawn());
+				case "coleweight" -> PlayersText.session(Surveyor.COLEWEIGHT.session(session), session.rateMillis());
+				default -> JournalText.cardValue(number.id(), card);
+			};
 			if (value != null) part.child(Parts.value(look, number.label(), value));
 		}
 		if (session.breakMillis() > 0) part.child(Parts.value(look, "Breaks", "§f" + Format.duration(session.breakMillis())));

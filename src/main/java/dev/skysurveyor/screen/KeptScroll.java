@@ -11,6 +11,7 @@ import io.wispforest.owo.ui.core.Sizing;
 public final class KeptScroll extends ScrollContainer<FlowLayout> {
 	static final int BAR = 2;
 	static final int GUTTER = BAR + 1;
+	private static final int SHORTEST_BAR = 12;
 	private String tag;
 	private int revealTop = -1;
 	private int revealBottom;
@@ -40,6 +41,11 @@ public final class KeptScroll extends ScrollContainer<FlowLayout> {
 
 	public double offset() {
 		return scrollOffset;
+	}
+
+	// where it is now, on its way to the offset
+	double position() {
+		return currentScrollPosition;
 	}
 
 	public void offset(double offset) {
@@ -76,6 +82,8 @@ public final class KeptScroll extends ScrollContainer<FlowLayout> {
 			child().padding(Insets.right(GUTTER + 1));
 			super.layout(space);
 		}
+		// in a list of thousands the bar would be too short to see or grab
+		fixedScrollbarLength((long) height * height < (long) SHORTEST_BAR * childSize ? SHORTEST_BAR : 0);
 		if (!laidOut) currentScrollPosition = scrollOffset;
 		laidOut = true;
 		if (revealTop >= 0) applyReveal();
