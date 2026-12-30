@@ -117,6 +117,12 @@ final class SurveyorShots {
 		clickLabel(context, "4 sessions");
 		shot(context, "ui-sessions-day-open" + end);
 		byDay(context, false);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withJournalLayout(s.journalLayout().withSessions(List.of("gems", "length", "coleweight", "coins")))));
+		context.waitTicks(3);
+		shown(context, label("Coleweight"), "the Coleweight column");
+		shot(context, "ui-sessions-coleweight" + end);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withJournalLayout(s.journalLayout().withSessions(null))));
+		context.waitTicks(3);
 	}
 
 	private static void manyGems(ClientGameTestContext context, int scale, String end) {

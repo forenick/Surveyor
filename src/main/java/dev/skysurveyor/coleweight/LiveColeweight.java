@@ -48,6 +48,7 @@ public final class LiveColeweight {
 	private WeightBoard ownFrom;
 	private WeightBoard.Row ownRow;
 	private int ownChanges;
+	private final SessionWeights sessionWeights = new SessionWeights();
 	private final Kept shaftKept = new Kept();
 	private final Kept sessionKept = new Kept();
 	private final Kept gainedKept = new Kept();
@@ -150,7 +151,7 @@ public final class LiveColeweight {
 	}
 
 	public double session(SessionSummary session) {
-		return weights().session(session.entries(), session.mining()) + xp(session.id());
+		return sessionWeights.of(session, weights()) + xp(session.id());
 	}
 
 	// the running one, with the shaft you're in

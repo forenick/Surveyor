@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import dev.skysurveyor.settings.JournalLayout;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ListColumnsTest {
@@ -33,6 +34,13 @@ class ListColumnsTest {
 		assertEquals(List.of("shaft", "fromLater", "spawn"), shafts.shaftList());
 		assertEquals(List.of("rate"), shafts.cardList());
 		assertEquals(sessions.sessions(), shafts.sessions());
+	}
+
+	@Test
+	void coleweightIsOnlyThereForWhoTurnsItOn() {
+		assertFalse(SessionColumns.shown(JournalLayout.DEFAULTS).contains("coleweight"));
+		JournalLayout on = SessionColumns.with(JournalLayout.DEFAULTS, List.of("gems", "coleweight", "coins"));
+		assertEquals(List.of("gems", "coleweight", "coins"), SessionColumns.shown(on));
 	}
 
 	@Test

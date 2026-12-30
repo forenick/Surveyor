@@ -12,6 +12,7 @@ import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 
+import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.TextPatterns;
@@ -64,6 +65,10 @@ record SessionSum(List<SessionSummary> sessions, Worth worth, SessionTotals tota
 		return better(rate, average) ? "§a" : "§f";
 	}
 
+	double coleweight() {
+		return sessions.stream().mapToDouble(Surveyor.COLEWEIGHT::session).sum();
+	}
+
 	LootSummary loot() {
 		List<CorpseLoot> loots = new ArrayList<>();
 		for (SessionSummary session : sessions) for (JournalEntry shaft : session.entries()) loots.addAll(shaft.loots());
@@ -76,11 +81,14 @@ record SessionSum(List<SessionSummary> sessions, Worth worth, SessionTotals tota
 		LootSummary loot = loot();
 		LabelComponent lapis = totals.lapis() == 0 ? null : Parts.lapis(totals.lapis() + " " + CorpseType.LAPIS.label());
 		if (LootSlots.any(loot)) parts.add(LootSlots.part(icons, loot, width, lapis));
-		parts.add(Parts.part(Parts.section(sessions.size() == 1 ? "Session" : "Together"),
+		FlowLayout numbers = Parts.part(Parts.section(sessions.size() == 1 ? "Session" : "Together"),
 				Parts.value(look, "Avg spawn", spawn(usualSpawn)),
 				Parts.value(look, "Shafts / h", JournalText.shaftRate(totals.shaftsPerHour())),
 				Parts.value(look, "Coins / shaft", coinText(worth.perShaft())),
-				Parts.value(look, "Powder", "§b" + Format.number(totals.powder()))));
+				Parts.value(look, "Powder", "§b" + Format.number(totals.powder())));
+		String coleweight = PlayersText.session(coleweight(), totals.rateMillis());
+		if (coleweight != null) numbers.child(Parts.value(look, "Coleweight", coleweight));
+		parts.add(numbers);
 		return parts;
 	}
 

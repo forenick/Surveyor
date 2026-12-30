@@ -168,7 +168,7 @@ final class JournalData {
 	private Stats stats(Object key, List<SessionSummary> range, boolean all) {
 		Stats cached = statsCache.get(key);
 		// ranges like the last 7 days move with the clock, so the same key can mean other sessions
-		if (cached != null && sameItems(cached.sessions(), range)) return cached;
+		if (cached != null && JournalStats.sameItems(cached.sessions(), range)) return cached;
 		List<JournalEntry> shafts = all && !showArchived ? entries : StatsRange.flat(range, SessionSummary::entries);
 		List<MiningEntry> outside = StatsRange.flat(range, SessionSummary::mining);
 		Stats stats = shafts.isEmpty() ? new Stats(range, shafts, outside, null, null, null, null)
@@ -202,13 +202,5 @@ final class JournalData {
 		List<JournalEntry> allEntries = showArchived ? StatsRange.flat(all, SessionSummary::entries) : entries;
 		Double perHour = money.perHour(all, allEntries, StatsRange.flat(all, SessionSummary::mining));
 		return ShareCard.of(session, money.of(session), money::withSales, new ShareCard.Journal(all.size(), perHour, allTimeSpawn, Surveyor.MONEY.settings().metalTierUsed().tier()));
-	}
-
-	private static <T> boolean sameItems(List<T> a, List<T> b) {
-		if (a.size() != b.size()) return false;
-		for (int i = 0; i < a.size(); i++) {
-			if (a.get(i) != b.get(i)) return false;
-		}
-		return true;
 	}
 }

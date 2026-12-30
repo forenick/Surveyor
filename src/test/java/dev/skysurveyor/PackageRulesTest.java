@@ -196,7 +196,7 @@ class PackageRulesTest {
 				"screen/SettingsPreviews -> Surveyor",
 				"screen/SessionsPage -> Surveyor",
 				"screen/SettingsPage -> Surveyor", "screen/SettingChecks -> Surveyor", "screen/SettingLinks -> Surveyor", "screen/SoundPopup -> Surveyor", "screen/PriceAges -> Surveyor",
-				"screen/PickedShafts -> Surveyor",
+				"screen/PickedShafts -> Surveyor", "screen/SessionSum -> Surveyor",
 				"screen/PlayersPage -> Surveyor",
 				"screen/SessionList -> Surveyor",
 				"screen/SessionPage -> Surveyor",

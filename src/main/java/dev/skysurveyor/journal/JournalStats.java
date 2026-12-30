@@ -216,6 +216,14 @@ public final class JournalStats {
 		return grouped;
 	}
 
+	public static <T> boolean sameItems(List<T> a, List<T> b) {
+		if (a.size() != b.size()) return false;
+		for (int i = 0; i < a.size(); i++) {
+			if (a.get(i) != b.get(i)) return false;
+		}
+		return true;
+	}
+
 	public record Campfires(int placed, List<Integer> colds) {
 		public Double averageCold() {
 			return colds.isEmpty() ? null : colds.stream().mapToInt(Integer::intValue).average().orElseThrow();
