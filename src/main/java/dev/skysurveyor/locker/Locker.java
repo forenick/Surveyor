@@ -10,6 +10,7 @@ import java.util.Map;
 import dev.skysurveyor.cosmetics.Look;
 import dev.skysurveyor.settings.CosmeticSettings;
 import dev.skysurveyor.settings.Settings;
+import dev.skysurveyor.util.Unreleased;
 import dev.skysurveyor.wear.Outfit;
 
 // what the Locker page is showing. a click only tries something on, it's yours to wear once you equip it
@@ -72,7 +73,7 @@ public final class Locker {
 	}
 
 	static boolean isOwned(LockerItem item, Month now) {
-		return !item.isSoon() && (item.isFree(now) || Boolean.getBoolean(UNLOCKED));
+		return !item.isSoon() && (item.isFree(now) || Unreleased.isOn("unlocked"));
 	}
 
 	public List<LockerItem> items(Settings settings) {

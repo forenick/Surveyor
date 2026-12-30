@@ -2,6 +2,7 @@ package dev.skysurveyor.settings;
 
 import java.util.Locale;
 
+import dev.skysurveyor.util.Unreleased;
 import dev.skysurveyor.wear.Gem;
 import dev.skysurveyor.wear.Outfit;
 import dev.skysurveyor.wear.Slot;
@@ -13,7 +14,7 @@ import static dev.skysurveyor.settings.Records.with;
 // ids and not the enum, so one from a newer version is kept
 public record WearSettings(String hat, String back, String pet, String around, String ground, Gem gem) {
 	// off until the 3D cosmetics come out: no Locker, nothing drawn, what was picked stays saved
-	public static final boolean ON = Boolean.getBoolean("skysurveyor.wear");
+	public static final boolean ON = Unreleased.isOn("wear");
 	public static final WearSettings DEFAULTS = new WearSettings(null, null, null, null, null, null);
 
 	public WearSettings {

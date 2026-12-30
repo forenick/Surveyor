@@ -102,8 +102,11 @@ test {
 	}
 }
 
+// a jar to try what isn't out yet, f.e. -Pon=wear,names,unlocked. in the jar only, tests run without it
+def turnedOn = providers.gradleProperty('on').orNull
 jar {
 	from('LICENSE', 'COPYING', 'NOTICE.md')
+	if (turnedOn) from(resources.text.fromString(turnedOn)) { rename { 'skysurveyor-on.txt' } }
 }
 
 [

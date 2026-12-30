@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.41
+- No changes in game.
+
 ## 0.31.0-beta.1 (2026-12-30)
 
 ### Features
