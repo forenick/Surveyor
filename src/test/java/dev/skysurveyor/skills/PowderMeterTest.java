@@ -163,9 +163,9 @@ class PowderMeterTest {
 		meter.onTab(tab(MINING), 61_000, SESSION, null, 0);
 		meter.onTab(tab(MINING.plus(glacite(5))), 70_000, SESSION, null, 0);
 		meter.onTab(tab(MINING.plus(glacite(9))), 80_000, SESSION, null, 0);
-		meter.onTick(70_000 + PowderMeter.FLUSH_MILLIS - 1);
+		meter.onTick(70_000 + MiningXp.FLUSH_MILLIS - 1);
 		assertEquals(List.of(), saved);
-		meter.onTick(70_000 + PowderMeter.FLUSH_MILLIS);
+		meter.onTick(70_000 + MiningXp.FLUSH_MILLIS);
 		assertEquals(List.of(new PowderGain(130_000, SESSION, 0, glacite(9), 0, 0, MINING)), saved);
 	}
 

@@ -1,7 +1,7 @@
 package dev.skysurveyor.skills;
 
 // one line in powder.jsonl, new fields go last. shaft and session work like in xp.jsonl
-// inChat = the Glacite Powder in it that the journal has from chat, owed: PowderMeter, tree: PowderTrees
+// inChat = its Glacite Powder the journal has from chat, owed = chat powder the tab list still has to show
 public record PowderGain(long at, long session, long shaft, Powder gained, long inChat, long owed, Powder tree) {
 	public static final String FILE = "powder.jsonl";
 

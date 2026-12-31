@@ -9,6 +9,7 @@ import java.util.List;
 final class PowderTrees {
 	// more at once is a tree not seen before or a reset. our own limit, not the game's
 	static final long MAX_GAIN = 250_000;
+	// our own pick too: a tree for mining and one for spawning, each before and after spending powder
 	private static final int KEEP = 4;
 
 	private final Deque<Powder> trees = new ArrayDeque<>();

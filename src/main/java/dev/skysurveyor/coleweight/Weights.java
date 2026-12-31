@@ -21,16 +21,17 @@ import dev.skysurveyor.util.Resources;
 public final class Weights {
 	private static final List<String> LINES = Resources.lines("/skysurveyor/coleweight.txt");
 	private static final String XP = "Mining Experience";
-	private static final String GLACITE_POWDER = "Glacite Powder";
 	private static final String GEMS = "Gemstone";
 
 	private final double perXp;
-	private final Map<String, Double> costs = new HashMap<>();
-	private final double perPowder;
+	private final double perMithrilPowder;
+	private final double perGemstonePowder;
+	private final double perGlacitePowder;
 	private final double perRough;
 	private final Map<String, Double> perItem = new HashMap<>();
 
 	Weights(Map<String, Double> newer) {
+		Map<String, Double> costs = new HashMap<>();
 		Map<String, String> items = new HashMap<>();
 		for (String line : LINES) {
 			int eq = line.indexOf('=');
@@ -43,7 +44,9 @@ public final class Weights {
 		costs.putAll(newer);
 		costs.forEach((name, cost) -> addItem(items.getOrDefault(name, name), 1 / cost));
 		perXp = 1 / costs.get(XP);
-		perPowder = 1 / costs.get(GLACITE_POWDER);
+		perMithrilPowder = 1 / costs.get("Mithril Powder");
+		perGemstonePowder = 1 / costs.get("Gemstone Powder");
+		perGlacitePowder = 1 / costs.get("Glacite Powder");
 		perRough = 1 / costs.get(GEMS);
 	}
 
@@ -57,7 +60,7 @@ public final class Weights {
 
 	// corpse loot goes to the collections like what you mine
 	public double shaft(JournalEntry entry) {
-		double weight = JournalStats.powder(entry) * perPowder;
+		double weight = JournalStats.powder(entry) * perGlacitePowder;
 		if (entry.gems() != null) weight += entry.gems().fineEquivalent() * GemYield.countPerFine("Rough") * perRough;
 		if (entry.metal() != null) weight += entry.metal().in(MetalYield.RAW) * each(entry.metal().metal());
 		if (entry.otherDrops() != null) weight += items(entry.otherDrops());
@@ -72,7 +75,7 @@ public final class Weights {
 	}
 
 	public double powder(Powder powder) {
-		return powder.mithril() / costs.get("Mithril Powder") + powder.gemstone() / costs.get("Gemstone Powder") + powder.glacite() * perPowder;
+		return powder.mithril() * perMithrilPowder + powder.gemstone() * perGemstonePowder + powder.glacite() * perGlacitePowder;
 	}
 
 	public double xp(long xp) {

@@ -8,8 +8,6 @@ import dev.skysurveyor.detection.TextPatterns;
 
 // locked: the file loads on the io thread while the tab list comes in
 public final class PowderMeter {
-	static final long FLUSH_MILLIS = 60_000;
-
 	private final TextPatterns patterns;
 	private final Consumer<PowderGain> append;
 	private final PowderTrees trees = new PowderTrees();
@@ -76,12 +74,13 @@ public final class PowderMeter {
 		}
 		long said = Math.min(owed, gain.glacite());
 		owed -= said;
+		long running = session == null ? 0 : session;
 		// the first reading after a warp has what came in before it, maybe from before the session too
-		if (shaftEntered == null || warped) addOutside(gain, said, now, session == null || readAt < session ? 0 : session);
+		if (shaftEntered == null || warped) addOutside(gain, said, now, readAt < running ? 0 : running);
 		if (shaftEntered != null) {
 			if (shaftKey != shaftEntered) unsavedShaft(now);
 			shaftKey = shaftEntered;
-			shaftSession = session == null ? 0 : session;
+			shaftSession = running;
 			shaftChat = inChat;
 			if (!warped) {
 				shaft = shaft.plus(gain);
@@ -114,7 +113,7 @@ public final class PowderMeter {
 	}
 
 	public synchronized void onTick(long now) {
-		if (now - outsideSince >= FLUSH_MILLIS) flushOutside(now);
+		if (now - outsideSince >= MiningXp.FLUSH_MILLIS) flushOutside(now);
 	}
 
 	// the journal never saved this shaft, so nothing of it is in there from chat either

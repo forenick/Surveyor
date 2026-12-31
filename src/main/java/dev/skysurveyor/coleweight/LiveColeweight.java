@@ -205,8 +205,8 @@ public final class LiveColeweight {
 		long from = Stream.of(shafts.stream().map(JournalEntry::enteredAt), journal.allMining().stream().map(MiningEntry::at),
 				journal.elsewhere().stream().map(MiningEntry::at)).flatMap(times -> times).min(Long::compare).orElse(0L);
 		if (from == 0) return null;
-		double rest = weights().xp(skills.allTime()) + weights().powder(skills.powderSince(Long.MIN_VALUE));
-		return new Counted(mined(Long.MIN_VALUE) + rest + inShaft(), from);
+		double xpAndPowder = weights().xp(skills.allTime()) + weights().powder(skills.powderSince(Long.MIN_VALUE));
+		return new Counted(mined(Long.MIN_VALUE) + xpAndPowder + inShaft(), from);
 	}
 
 	// null = no session going on
