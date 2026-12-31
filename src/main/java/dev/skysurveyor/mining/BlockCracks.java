@@ -13,7 +13,7 @@ public final class BlockCracks {
 
 	static final int LAST_STAGE = 9;
 	static final int MIN_BLOCKS = 5;
-	private static final int BLOCKS = 15;
+	private static final int TIMES_KEPT = 15;
 	// quicker is a block mined in one hit, slower is a break in between
 	private static final long SHORTEST = 100;
 	private static final long LONGEST = 3_000;
@@ -55,7 +55,9 @@ public final class BlockCracks {
 		if (mined != null && mined == current) return;
 		onRelease(now);
 		if (mined == null || !mined.kind.equals(kind)) {
+			boolean earlier = mined != null;
 			mined = new Mined(kind, usual(kind), now);
+			mined.again = earlier;
 			blocks.put(pos, mined);
 		} else {
 			mined.since = now;
@@ -80,7 +82,7 @@ public final class BlockCracks {
 		if (mined.again || took < SHORTEST || took > LONGEST || mined.left >= 0 && now - mined.left > GOES_WITHIN) return;
 		Deque<Long> last = times.computeIfAbsent(mined.kind, k -> new ArrayDeque<>());
 		last.addLast(took);
-		if (last.size() > BLOCKS) last.removeFirst();
+		if (last.size() > TIMES_KEPT) last.removeFirst();
 	}
 
 	public void onWorldChange() {

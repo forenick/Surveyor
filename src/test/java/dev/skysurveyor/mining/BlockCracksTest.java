@@ -83,6 +83,19 @@ class BlockCracksTest {
 	}
 
 	@Test
+	void theRestOfABlockDoesntCountWhenBoostStarted() {
+		for (int i = 0; i < BlockCracks.MIN_BLOCKS; i++) {
+			cracks.onHit(1, JADE, false, now);
+			cracks.onRelease(now + 200);
+			cracks.onHit(1, JADE, true, now + 300);
+			cracks.onBreak(1, now + 420);
+			now += 1_000;
+		}
+		cracks.onHit(1, JADE, true, now);
+		assertEquals(Map.of(), at(50));
+	}
+
+	@Test
 	void followsANewSpeed() {
 		for (int i = 0; i < 8; i++) mine(200 + i, 200);
 		cracks.onHit(1, JADE, false, now);

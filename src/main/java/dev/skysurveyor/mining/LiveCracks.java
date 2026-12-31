@@ -39,7 +39,7 @@ public final class LiveCracks {
 	}
 
 	public void draw(ClientLevel level, List<BlockBreakingRenderState> states) {
-		if (level == null || !setting.getAsBoolean() || !tracker.inMiningArea()) return;
+		if (!setting.getAsBoolean() || !tracker.inMiningArea()) return;
 		cracks.draw(System.currentTimeMillis(), (at, stage) -> {
 			BlockPos pos = BlockPos.of(at);
 			BlockState block = level.getBlockState(pos);
