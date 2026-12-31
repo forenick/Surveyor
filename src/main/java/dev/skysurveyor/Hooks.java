@@ -252,6 +252,7 @@ final class Hooks {
 		TRACKER.onWorldChange(LIVE_EVENT_LOG::onWorldChange);
 		TRACKER.onWorldChange(BLOCKS::reset);
 		TRACKER.onWorldChange("block cracks world", CRACKS::onWorldChange);
+		TRACKER.onWorldChange("calm chat world", CALM_CHAT::onWorldChange);
 		TRACKER.onWorldChange("sack book world", SACKS::onWorldChange);
 		TRACKER.onWorldChange("rng meter world", METER::onWorldChange);
 		TRACKER.onWorldChange(PITY_STALL::onWorldChange);

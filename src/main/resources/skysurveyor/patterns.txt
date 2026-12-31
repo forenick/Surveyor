@@ -90,6 +90,13 @@ crystal.item           ^(?<gem>Ruby|Amber|Sapphire|Jade|Amethyst|Topaz|Jasper|Op
 stash.count            ^ +You have (?<count>[\d,]+) materials stashed away!$
 stash.transfer         ^You have successfully transferred your items from this stash to your sacks!$
 
+# the only chat lines the mod may fold or hide (Calm chat)
+calm.pristine          ^PRISTINE! You found (?<item>(?:\p{Co} )?Flawed \w+ Gemstone) x(?<count>[\d,]+)!$
+calm.compact           ^COMPACT! You found an? Enchanted [\w ]+!$
+calm.stash_count       ^ {13}You have [\d,]+ materials? stashed away!$
+calm.stash_types       ^ {13}\(This totals [\d,]+ types? of materials? stashed!\)$
+calm.stash_click       ^ {16}>>> CLICK HERE to pick them up! <<<$
+
 sacks                  ^\[Sacks\] .*\(Last (?<seconds>\d+)s\.\)$
 sacks.item             ^  (?<sign>[+-])(?<count>[\d,]+) (?:\p{Co} )?(?<item>.+) \((?<sacks>.+)\)$
 sacks.other            ^  (?<sign>[+-])(?<count>[\d,]+) other items\.$

@@ -141,6 +141,8 @@ Mining / RNG meter alert / When = Best timing
   mining.meterTiming: "best"
 Mining / Smooth breaking animation flipped
   mining.smoothCracks: false
+Mining / Calm chat flipped
+  mining.calmChat: true
 Mining / Mining level up flipped
   mining.levelUpAlert: false
 Mining / Coleweight leaderboard flipped
