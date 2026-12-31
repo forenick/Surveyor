@@ -74,6 +74,7 @@ public final class ShaftRecorder {
 	private static final double ENTITY_SCAN_RADIUS = 48;
 	private static final double PARTICLE_RANGE = 4;
 	private static final int PARTICLES_PER_SECOND = 40;
+	private static final double CRACK_RANGE = 8;
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 
 	private static final long CLOSE_WAIT_MILLIS = 5_000;
@@ -249,6 +250,16 @@ public final class ShaftRecorder {
 			gone.forEach(array::add);
 			event.add("gone", array);
 		}
+		write(event);
+	}
+
+	public void onBlockCrack(LocalPlayer player, int id, BlockPos pos, int stage) {
+		if (writer == null || slim || !player.blockPosition().closerThan(pos, CRACK_RANGE)) return;
+		JsonObject event = event("block_crack");
+		writePos(event, pos);
+		event.addProperty("id", id);
+		if (id == player.getId()) event.addProperty("own", true);
+		event.addProperty("stage", stage);
 		write(event);
 	}
 

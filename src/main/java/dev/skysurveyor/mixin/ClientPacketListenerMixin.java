@@ -1,7 +1,9 @@
 package dev.skysurveyor.mixin;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockChangedAckPacket;
+import net.minecraft.network.protocol.game.ClientboundBlockDestructionPacket;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundLoginPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
@@ -84,5 +86,11 @@ public abstract class ClientPacketListenerMixin {
 	@Inject(method = "handleBlockChangedAck", require = 0, at = @At(value = "INVOKE", target = ENSURE_THREAD, shift = At.Shift.AFTER))
 	private void skysurveyor$onBlockAck(ClientboundBlockChangedAckPacket packet, CallbackInfo ci) {
 		Guard.run("block ack", () -> Surveyor.HUD.onBlockAck(packet.sequence()));
+	}
+
+	@Inject(method = "handleBlockDestruction", require = 0, at = @At(value = "INVOKE", target = ENSURE_THREAD, shift = At.Shift.AFTER))
+	private void skysurveyor$onBlockCrack(ClientboundBlockDestructionPacket packet, CallbackInfo ci) {
+		Guard.run("recorder block crack", () -> Surveyor.RECORDER.onBlockCrack(Minecraft.getInstance().player, packet.getId(),
+				packet.getPos(), packet.getProgress()));
 	}
 }

@@ -112,6 +112,9 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 		if (wants("controls")) ControlsShots.run(context);
 		context.setScreen(() -> null);
-		if (wants("guard")) GuardShots.run(context);
+		if (wants("guard")) {
+			GuardShots.run(context);
+			LogChecks.run(context, world);
+		}
 	}
 }

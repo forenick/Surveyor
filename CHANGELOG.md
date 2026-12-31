@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.42
+- The Developer log keeps the cracks on blocks near you.
+
 ### 0.31.0-alpha.41
 - No changes in game.
 

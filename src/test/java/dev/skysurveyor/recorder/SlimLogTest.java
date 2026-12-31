@@ -214,7 +214,7 @@ class SlimLogTest {
 	@Test
 	void neverThese() {
 		for (String type : List.of("position", "armor_stand", "armor_stand_gone", "held_item", "screen", "screen_close", "sound", "particle",
-				"bossbar", "something_new")) {
+				"bossbar", "block_crack", "something_new")) {
 			assertNull(slim.keep(json("{\"t\":1,\"type\":\"" + type + "\"}")), type);
 		}
 		for (String type : List.of("live", "live_entry", "mark", "settings", "gear_seen", "start", "stop")) {
