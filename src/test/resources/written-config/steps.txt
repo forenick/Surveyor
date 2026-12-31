@@ -140,6 +140,8 @@ Mining / RNG meter alert flipped
 Mining / RNG meter alert / When = Meter full
 Mining / RNG meter alert / When = Best timing
   mining.meterTiming: "best"
+Mining / Smooth cracks flipped
+  mining.smoothCracks: true
 Mining / Mining level up flipped
   mining.levelUpAlert: false
 Mining / Coleweight leaderboard flipped

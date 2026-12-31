@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.46
+- Smooth cracks: a block cracks from your first hit instead of a ping later, timed by your own last blocks. Off by default (Settings, Mining).
+
 ### 0.31.0-alpha.44
 - Coleweight counts the powder you get from mining, with the Powders widget in your tab list.
 - Fixed Coleweight and Mining XP missing the last Pickobulus before a portal.

@@ -359,6 +359,10 @@ public final class SettingsList {
 											new Option<>(MeterTiming.FULL, "Meter full", "In a Vanguard shaft with a full meter and no drop picked."),
 											new Option<>(MeterTiming.BEST, "Best timing", "Also when to take the drop off and put it back.")),
 											s -> s.mining().meterTiming(), (s, v) -> s.withMining(s.mining().withMeterTiming(v)))))),
+					new Section("Blocks", List.of(
+							new Toggle("Smooth cracks", "Cracks start when you hit a block, not a ping later.",
+									"Cracks start when you hit a block, not a ping later.",
+									s -> s.mining().isSmoothCracks(), (s, v) -> s.withMining(s.mining().withSmoothCracks(v))))),
 					new Section("Mining XP", List.of(
 							new Toggle(LEVEL_UP_ALERT, "A title and sound for each Mining level past 60.",
 									"A title and sound for each Mining level past 60.",

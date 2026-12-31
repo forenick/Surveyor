@@ -75,7 +75,8 @@
     "countdownAlert": false,
     "countdownSeconds": 5,
     "meterAlert": true,
-    "meterTiming": "full"
+    "meterTiming": "full",
+    "smoothCracks": false
   },
   "sounds": {
     "ready": "pling",

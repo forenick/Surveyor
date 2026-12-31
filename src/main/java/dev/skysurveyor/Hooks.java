@@ -86,6 +86,7 @@ final class Hooks {
 		Guard.run("block watch tick", () -> {
 			BLOCKS.onTick(client);
 			if (BLOCKS.holding()) LIVE_JOURNAL.onStillMining();
+			else CRACKS.onRelease();
 		});
 		Guard.run("open journal", () -> KEYS.onTick(client));
 		Guard.run("effects tick", () -> EFFECTS.onTick(client));
@@ -249,6 +250,7 @@ final class Hooks {
 		TRACKER.onWorldChangeAt(LIVE_JOURNAL::onWorldChange);
 		TRACKER.onWorldChange(LIVE_EVENT_LOG::onWorldChange);
 		TRACKER.onWorldChange(BLOCKS::reset);
+		TRACKER.onWorldChange("block cracks world", CRACKS::onWorldChange);
 		TRACKER.onWorldChange("sack book world", SACKS::onWorldChange);
 		TRACKER.onWorldChange(PITY_STALL::onWorldChange);
 		TRACKER.onWorldChange("mining xp world", SKILLS::onWorldChange);
@@ -336,6 +338,7 @@ final class Hooks {
 			Guard.run("recorder block hit", () -> RECORDER.onBlockHit(pos));
 			Guard.run("auto record hit", AUTO_RECORD::onBlockHit);
 			Guard.run("block watch hit", () -> BLOCKS.onAttack(level, pos));
+			Guard.run("block cracks hit", () -> CRACKS.onHit(level, pos, JOURNAL.boosting()));
 			Guard.run("gear hit", () -> GEAR.onBlockHit(player.getItemInHand(hand)));
 			Guard.run("progression hit", () -> PROGRESSION.onBlockHit(player));
 		}
@@ -356,6 +359,7 @@ final class Hooks {
 		Guard.run("journal block break", () -> LIVE_JOURNAL.onBlockBreak(block, ticks, clean, gone));
 		Guard.run("checks block break", CHECKS::onBlockBreak);
 		Guard.run("pity stall break", () -> PITY_STALL.onBreak(block));
+		Guard.run("block cracks break", () -> CRACKS.onBreak(pos));
 	}
 
 	private static void errorNotice(Minecraft client) {

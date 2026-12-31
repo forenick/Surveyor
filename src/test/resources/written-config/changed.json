@@ -93,7 +93,8 @@
     "countdownAlert": true,
     "countdownSeconds": 10,
     "meterAlert": false,
-    "meterTiming": "best"
+    "meterTiming": "best",
+    "smoothCracks": true
   },
   "sounds": {
     "ready": "bell",
