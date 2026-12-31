@@ -38,7 +38,7 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 		countdownSeconds = countdownSeconds == null || !COUNTDOWN_SECONDS.contains(countdownSeconds) ? 5 : countdownSeconds;
 		meterAlert = or(meterAlert, true);
 		meterTiming = or(meterTiming, MeterTiming.FULL);
-		smoothCracks = or(smoothCracks, false);
+		smoothCracks = or(smoothCracks, true);
 	}
 
 	public enum MeterTiming {

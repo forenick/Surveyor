@@ -357,7 +357,7 @@ public final class SettingsList {
 											new Option<>(MeterTiming.BEST, "Best timing", "Also when to take the drop off and put it back.")),
 											s -> s.mining().meterTiming(), (s, v) -> s.withMining(s.mining().withMeterTiming(v)))))),
 					new Section("Blocks", List.of(
-							new Toggle("Smooth cracks", "Cracks start when you hit a block, not a ping later.",
+							new Toggle("Smooth breaking animation", "Cracks start when you hit a block, not a ping later.",
 									"Cracks start when you hit a block, not a ping later.",
 									s -> s.mining().isSmoothCracks(), (s, v) -> s.withMining(s.mining().withSmoothCracks(v))))),
 					new Section("Mining XP", List.of(

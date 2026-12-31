@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.49
+- Smooth cracks is now called `Smooth breaking animation` and is on by default (Settings, Mining).
+
 ### 0.31.0-alpha.48
 - Coins / h is your coins over your time everywhere: rare corpse drops count when they drop, no longer at their average.
 - `With RNG meter`: Coins / h with your progress to the drop you picked, on its own line on the HUD, in a session and on Stats. If you edited your HUD before, add it with `Add line`.

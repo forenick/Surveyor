@@ -46,6 +46,7 @@ final class CrackShots {
 		});
 		context.waitFor(mc -> Surveyor.TRACKER.inMiningArea(), 100);
 		grabMouse(context, true);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMining(s.mining().withSmoothCracks(false))));
 		for (int i = 0; i < 5; i++) {
 			hold(context, server, MINE_TICKS);
 			if (!cracks(context).isEmpty()) throw new AssertionError("A crack with the setting off");
