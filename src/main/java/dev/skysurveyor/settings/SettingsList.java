@@ -369,7 +369,7 @@ public final class SettingsList {
 									new Option<>(BreakStyle.RING, "Ring", "A ring that closes."),
 									new Option<>(BreakStyle.RISING, "Rising", "Fills up from the bottom.")),
 									s -> s.mining().breakStyle(), (s, v) -> s.withMining(s.mining().withBreakStyle(v)), NO_SMOOTH),
-							new Number("Opacity", "How strong the fill is.", "How strong the fill is.", "%", MiningSettings.MIN_OPACITY, 100,
+							new Number("Fill opacity", "How strong the fill is.", "How strong the fill is.", "%", MiningSettings.MIN_OPACITY, 100,
 									s -> s.mining().breakOpacity(), (s, v) -> s.withMining(s.mining().withBreakOpacity((int) Math.round(v))), NO_FILL, 5))),
 					new Section("Mining XP", List.of(
 							new Toggle(LEVEL_UP_ALERT, "A title and sound for each Mining level past 60.",

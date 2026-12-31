@@ -148,9 +148,9 @@ Mining / Breaking style = Ring
   mining.breakStyle: "ring"
 Mining / Breaking style = Rising
   mining.breakStyle: "rising"
-Mining / Opacity highest
+Mining / Fill opacity highest
   mining.breakOpacity: 100
-Mining / Opacity lowest
+Mining / Fill opacity lowest
   mining.breakOpacity: 10
 Mining / Mining level up flipped
   mining.levelUpAlert: false
