@@ -248,4 +248,10 @@ class SlimLogTest {
 	private static JsonObject json(String line) {
 		return JsonParser.parseString(line).getAsJsonObject();
 	}
+
+	@Test
+	void aLandingKeepsNoPosition() {
+		JsonObject landing = JsonParser.parseString("{\"type\":\"leap_landing\",\"x\":1.5,\"y\":120.0,\"z\":-30.2,\"ring_off\":0.12}").getAsJsonObject();
+		assertEquals("{\"type\":\"leap_landing\",\"ring_off\":0.12}", slim.keep(landing).toString());
+	}
 }

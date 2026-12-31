@@ -219,6 +219,7 @@ final class Hooks {
 		TRACKER.addChatListener("deployables chat", DEPLOYABLES::onChat);
 		TRACKER.addChatListener("progression chat", PROGRESSION::onChat);
 		TRACKER.addChatListener("sack book chat", SACKS::onChat);
+		TRACKER.addChatListener("rng meter chat", METER::onChat);
 		TRACKER.addChatListener("party chat", FAR::onChat);
 		TRACKER.addChatListener(LIVE_EVENT_LOG::onChat);
 		TRACKER.addActionBarListener("mining xp", legacy -> {
@@ -252,6 +253,7 @@ final class Hooks {
 		TRACKER.onWorldChange(BLOCKS::reset);
 		TRACKER.onWorldChange("block cracks world", CRACKS::onWorldChange);
 		TRACKER.onWorldChange("sack book world", SACKS::onWorldChange);
+		TRACKER.onWorldChange("rng meter world", METER::onWorldChange);
 		TRACKER.onWorldChange(PITY_STALL::onWorldChange);
 		TRACKER.onWorldChange("mining xp world", SKILLS::onWorldChange);
 		TRACKER.onWorldChange("swap drill world", SWAP_DRILL::onWorldChange);

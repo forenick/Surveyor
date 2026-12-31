@@ -30,6 +30,7 @@ public record UpgradePrices(Map<String, Double> prices, Set<String> from) {
 				}
 			}
 		}
+		for (Part p : PowerGems.OTHER_GEMS) add(p, book, side, out, from);
 		for (Upgrades.Use u : all.uses()) {
 			for (Part p : u.buy()) add(p, book, side, out, from);
 		}

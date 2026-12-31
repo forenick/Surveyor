@@ -57,7 +57,7 @@ public final class LiveMoney {
 	private volatile Excluded excluded = Excluded.NONE;
 	// null = not loaded yet, or broken and couldn't be moved aside, then nothing may overwrite it
 	private volatile Path excludedFile;
-	private volatile RngMeter meter = RngMeter.NONE;
+	private final MeterBook meters = new MeterBook();
 	private volatile Path meterFile;
 	private final AtomicReference<List<ConsumableUse>> uses = new AtomicReference<>(List.of());
 	private final AtomicInteger usesChanges = new AtomicInteger();
@@ -122,9 +122,9 @@ public final class LiveMoney {
 		});
 		Path meterPath = folder.resolve(RngMeter.FILE);
 		io.execute(() -> {
-			RngMeter read = SmallFile.read(meterPath, RngMeter::fromJson, RngMeter::toJson, RngMeter.NONE, "RNG meter");
+			MeterBook read = SmallFile.read(meterPath, MeterBook::fromJson, MeterBook::toJson, new MeterBook(), "RNG meter");
 			if (read == null) return;
-			meter = read;
+			meters.load(read);
 			meterFile = meterPath;
 			kept.refresh();
 		});
@@ -132,16 +132,30 @@ public final class LiveMoney {
 
 	// null until the file is read, or a menu read before that would overwrite it
 	public RngMeter meter() {
-		return meterFile == null ? null : meter;
+		return meterFile == null ? null : meters.meter();
 	}
 
 	void meter(RngMeter read) {
 		Path file = meterFile;
-		if (file == null || read.equals(meter)) return;
-		boolean coins = !read.sameCoins(meter);
-		meter = read;
-		if (coins) kept.refresh();
-		io.execute(() -> SmallFile.write(file, read.toJson()));
+		RngMeter was = meters.meter();
+		if (file == null || read.equals(was)) return;
+		meters.meter(read);
+		meterChanged(file, was);
+	}
+
+	void meterProfile(String id, long now) {
+		RngMeter was = meters.meter();
+		if (meters.profile(id, now) && meterFile != null) meterChanged(meterFile, was);
+	}
+
+	void meterWorldChange(long now) {
+		meters.onWorldChange(now);
+	}
+
+	private void meterChanged(Path file, RngMeter was) {
+		if (!was.sameCoins(meters.meter())) kept.refresh();
+		String text = meters.toJson();
+		io.execute(() -> SmallFile.write(file, text));
 	}
 
 	public Excluded excluded() {
@@ -437,7 +451,7 @@ public final class LiveMoney {
 	}
 
 	private RngMeter counted() {
-		return settings().countsMeter() ? meter : RngMeter.NONE;
+		return settings().countsMeter() ? meters.meter() : RngMeter.NONE;
 	}
 
 	private ItemIds recordedIds(Map<String, String> names) {

@@ -129,4 +129,22 @@ class NameMaskTest {
 		mask.update(null, List.of("Jasper", "Umber", "Alex"));
 		assertEquals("Jasper Umber Player1", mask.apply("Jasper Umber Alex"));
 	}
+
+	@Test
+	void aPlayerNamedAfterAGemIsHiddenWhereTheLineSaysItsAPlayer() {
+		assertEquals("[MVP+] Player1: selling Jasper", chat("§b[MVP§9+§b] Jasper§f: selling Jasper"));
+		assertEquals(" ☠ Player1 was killed by Glacite Walker.", chat("§c ☠ §7Umber§7 was killed by Glacite Walker§7."));
+		assertEquals(" ☠ You were killed by Jasper.", chat("§c ☠ §7You were killed by Jasper."));
+		assertEquals("Trade completed with [MVP+] Player1!", chat("§6Trade completed with §b[MVP§c+§b] Jasper§f§6!"));
+		assertEquals("PRISTINE! You found Flawed Jasper Gemstone x32!", chat("§d§lPRISTINE! §fYou found §aFlawed Jasper Gemstone §8x32§f!"));
+		assertEquals("[312] Player1", NameMask.defaults().apply("[312] Jasper"));
+		assertEquals("Player1's Mineshaft Portal", NameMask.defaults().apply("Umber's Mineshaft Portal"));
+	}
+
+	@Test
+	void yourOwnGemNameIsYou() {
+		NameMask mask = NameMask.defaults();
+		mask.update("Jasper", List.of());
+		assertEquals("[VIP] You: Jasper", mask.apply("[VIP] Jasper: Jasper"));
+	}
 }

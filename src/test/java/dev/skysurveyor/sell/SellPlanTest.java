@@ -584,4 +584,16 @@ class SellPlanTest {
 		Plan p = holding(Map.of(), held, null, onyx(36_000, List.of(), 3_072_000.0), NO_NPC);
 		assertEquals(SellAdvice.Kind.SELL_SACKS, SellAdviceTest.next(p, held, 30, SackBook.Round.NONE).kind());
 	}
+
+	@Test
+	void anNpcGemInYourInventoryCountsAtTheNpc() {
+		ItemRules rules = ItemRules.NONE.withSell(ItemRules.gem("Jade"), Sell.NPC);
+		Map<String, Long> jade = Map.of("Flawless Jade Gemstone", 3L);
+		double npc = 3 * book.npc("FLAWLESS_JADE_GEM");
+		Plan bazaar = plan.plan(Map.of(), jade, Set.of(), null, Map.of(), false, market, SETTING_TAX, DEFAULT, ItemRules.NONE);
+		assertTrue(bazaar.total() > npc, "the Bazaar pays more");
+		Plan p = plan.plan(Map.of(), jade, Set.of(), null, Map.of(), false, market, SETTING_TAX, DEFAULT, rules);
+		assertEquals(SellAdvice.Kind.SELL_NPC, SellAdviceTest.next(p, jade, 33, SackBook.Round.NONE).kind());
+		assertEquals(npc, p.total(), 0.01);
+	}
 }

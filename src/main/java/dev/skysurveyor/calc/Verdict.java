@@ -92,9 +92,14 @@ public record Verdict(State state, double gain, MetalCorpses metal) {
 		return verdict != null && verdict.state() == State.SKIP && placed == 0 && !mining;
 	}
 
+	// a metal or Littlefoot shaft isn't in the Calculator, you only loot it
+	private static boolean noGems(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id) {
+		return guide != null && numbers != null && numbers.own() && id != null && id.type() != null && guide.row(id.type(), id.variant()) == null;
+	}
+
 	public static Double keyNow(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, String corpseType, long insideMillis,
 			int placed, boolean mining) {
-		if (leaving(guide, numbers, id, corpses, placed, mining)) return guide.keyGainSkipped(corpseType);
+		if (noGems(guide, numbers, id) || leaving(guide, numbers, id, corpses, placed, mining)) return guide.keyGainSkipped(corpseType);
 		return key(guide, numbers, id, corpses, corpseType, left(guide, numbers, id, insideMillis, placed));
 	}
 

@@ -35,7 +35,7 @@ class SetupCostTest {
 	private static Worth worth(Map<String, Double> prices, Plain... owned) {
 		List<Plain> list = List.of(owned);
 		return SetupCost.count(list, ALL, id -> list.stream().anyMatch(p -> p.id().equals(id)) ? Owned.State.HAS : Owned.State.NONE,
-				id -> Valued.Have.NONE, prices).worth();
+				id -> Valued.Have.NONE, prices, false).worth();
 	}
 
 	private static final Map<String, Double> HELMET = Map.of("DIVAN_HELMET", 10e6, "PERFECT_TOPAZ_GEM", 16e6, "FLAWLESS_TOPAZ_GEM", 3e6, "GEMSTONE_CHAMBER", 5e6);
@@ -60,7 +60,7 @@ class SetupCostTest {
 	@Test
 	void anUnseenGemIsNotCounted() {
 		List<Plain> list = List.of(owned("divan_helmet", 3));
-		Worth w = SetupCost.count(list, ALL, id -> id.equals("divan_helmet") ? Owned.State.HAS : Owned.State.NOT_SEEN, id -> Valued.Have.NONE, HELMET).worth();
+		Worth w = SetupCost.count(list, ALL, id -> id.equals("divan_helmet") ? Owned.State.HAS : Owned.State.NOT_SEEN, id -> Valued.Have.NONE, HELMET, false).worth();
 		assertEquals(10e6, w.coins());
 		assertEquals(1, w.uncounted());
 	}
@@ -148,8 +148,8 @@ class SetupCostTest {
 		java.util.function.Function<String, Owned.State> state = id -> list.stream().anyMatch(p -> p.id().equals(id)) ? Owned.State.HAS : Owned.State.NONE;
 		Map<String, Double> prices = new java.util.HashMap<>(MILLION);
 		prices.putAll(HELMET);
-		double sum = SetupCost.count(list, ALL, state, id -> Valued.Have.NONE, prices).each().values().stream().mapToDouble(x -> x).sum();
-		assertEquals(SetupCost.count(list, ALL, state, id -> Valued.Have.NONE, prices).worth().coins(), sum, 1);
+		double sum = SetupCost.count(list, ALL, state, id -> Valued.Have.NONE, prices, false).each().values().stream().mapToDouble(x -> x).sum();
+		assertEquals(SetupCost.count(list, ALL, state, id -> Valued.Have.NONE, prices, false).worth().coins(), sum, 1);
 	}
 
 	@Test
@@ -254,11 +254,11 @@ class SetupCostTest {
 		}, UpgradePrices.Side.INSTA_BUY).prices();
 		List<Plain> list = List.of(owned("scatha_pet", 3));
 		Valued.Have grown = new Valued.Have(3, -1, true, Map.of("mining_fortune", 1.0));
-		SetupCost.Count low = SetupCost.count(list, ALL, id -> Owned.State.HAS, id -> grown, prices);
+		SetupCost.Count low = SetupCost.count(list, ALL, id -> Owned.State.HAS, id -> grown, prices, false);
 		assertEquals(8_600_000.0, low.worth().coins());
 		assertEquals(1, low.worth().uncounted());
 		assertTrue(low.partial().contains("scatha_pet"));
-		SetupCost.Count top = SetupCost.count(list, ALL, id -> Owned.State.HAS, id -> new Valued.Have(3), prices);
+		SetupCost.Count top = SetupCost.count(list, ALL, id -> Owned.State.HAS, id -> new Valued.Have(3), prices, false);
 		assertEquals(400_000_000.0, top.worth().coins());
 		assertEquals(0, top.worth().uncounted());
 		assertTrue(top.partial().isEmpty());
@@ -268,7 +268,7 @@ class SetupCostTest {
 	void aPartlyPricedGemComesOffWithWhatItSitsOn() {
 		Map<String, Double> noTopaz = Map.of("DIVAN_HELMET", 10e6, "GEMSTONE_CHAMBER", 5e6);
 		List<Plain> list = List.of(owned("divan_helmet", 3), owned("divan_helmet_topaz", 4));
-		SetupCost.Count c = SetupCost.count(list, ALL, id -> Owned.State.HAS, id -> Valued.Have.NONE, noTopaz);
+		SetupCost.Count c = SetupCost.count(list, ALL, id -> Owned.State.HAS, id -> Valued.Have.NONE, noTopaz, false);
 		assertEquals(java.util.Set.of("divan_helmet_topaz"), c.partial());
 
 		ProgressionList.Result r = ProgressionListTest.build(OwnedTest.playerGear(NOW),
@@ -315,7 +315,7 @@ class SetupCostTest {
 		};
 		Map<String, Double> prices = UpgradePrices.of(ALL, book, UpgradePrices.Side.INSTA_BUY).prices();
 		Plain worn = new Plain(ALL.get("pendant_base"), 1, "Titanium Necklace", "", "AMBER_NECKLACE", "Amber Necklace", false);
-		assertEquals(2e6, SetupCost.count(List.of(worn), ALL, id -> Owned.State.HAS, id -> Valued.Have.NONE, prices).worth().coins());
+		assertEquals(2e6, SetupCost.count(List.of(worn), ALL, id -> Owned.State.HAS, id -> Valued.Have.NONE, prices, false).worth().coins());
 
 		JsonObject amber = new JsonObject();
 		amber.addProperty("id", "AMBER_NECKLACE");

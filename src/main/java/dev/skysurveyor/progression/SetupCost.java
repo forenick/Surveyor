@@ -88,8 +88,18 @@ public final class SetupCost {
 	private SetupCost() {
 	}
 
-	public static Count count(List<Plain> owned, Upgrades all, Function<String, Owned.State> state, Function<String, Have> have, Map<String, Double> prices) {
+	static Count count(List<Plain> owned, Upgrades all, Function<String, Owned.Answer> answers, Map<String, Double> prices) {
+		return count(owned, all, id -> answers.apply(id).state(), id -> answers.apply(id).have(), prices,
+				owned.stream().anyMatch(p -> answers.apply(p.id()).otherGems()));
+	}
+
+	// fullRelic = the Relic of Power's nine gems without mining stats are all Perfect
+	public static Count count(List<Plain> owned, Upgrades all, Function<String, Owned.State> state, Function<String, Have> have, Map<String, Double> prices,
+			boolean fullRelic) {
 		Tally tally = tally(owned, all, state, have, prices);
+		for (Plain p : owned) {
+			if (fullRelic && PowerGems.isRelic(p.upgrade(), p.tier())) tally.add(p.id(), PowerGems.OTHER_GEMS, false);
+		}
 		Set<String> partial = new HashSet<>(tally.unsure);
 		partial.retainAll(tally.each.keySet());
 		return new Count(new Worth(tally.coins, tally.uncounted), Map.copyOf(tally.each), Set.copyOf(partial));

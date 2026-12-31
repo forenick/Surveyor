@@ -1,0 +1,8 @@
+- Every profile has its own RNG meter.
+- Key corpses say if the key pays in Umber, Tungsten, Titanium and Littlefoot shafts too.
+- Setup cost counts all 12 gems of a full Relic of Power.
+- Fixed the Sell plan's total for gems you sell to the NPC.
+- Fixed sack gains going missing right after a profile switch.
+- Fixed Pristine coming out too low after selling Rough gems in a shaft.
+- Fixed settings of a newer version getting lost in an older one.
+- Game logs hide players named after a gem and keep no leap positions.

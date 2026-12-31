@@ -128,6 +128,7 @@ public final class JournalRun {
 		Guard.run("mining meter", () -> meter.onEvent(event, now));
 		Guard.run("journal", () -> journal.onEvent(event, now));
 		Guard.run("outside mining", () -> outside.onEvent(event, now));
+		if (event instanceof ShaftEvent.PickaxeAbility) minedHere(now);
 		Guard.run("mining elsewhere", () -> elsewhere.onEvent(event, now));
 		Guard.run("stash", () -> stash.onEvent(event, now));
 		Guard.run("breaks", () -> breaks.onEvent(event, now));
@@ -191,6 +192,7 @@ public final class JournalRun {
 	public void onBlockHit(long now) {
 		Guard.run("journal block hit", () -> journal.onBlockHit(now));
 		Guard.run("outside mining block hit", () -> outside.onBlockHit(now));
+		minedHere(now);
 		Guard.run("mining elsewhere block hit", () -> elsewhere.onBlockHit(now));
 		hitsKnown = true;
 		Guard.run("fiesta block hit", () -> dropClock.onBlockHit(now));
@@ -205,6 +207,11 @@ public final class JournalRun {
 		Guard.run("outside mining block break", () -> outside.onBlockBreak(block, spread));
 		Guard.run("mining elsewhere block break", () -> elsewhere.onBlockBreak(block, spread));
 		meter.onBreak(now, block, ticks, clean, spread);
+	}
+
+	// mining in the Dwarven Mines or a shaft in between makes two visits to another island two sessions
+	private void minedHere(long now) {
+		if (inMiningArea.getAsBoolean() || inShaft.getAsBoolean()) Guard.run("mining elsewhere left", () -> elsewhere.end(now));
 	}
 
 	public void onStillMining(long now) {

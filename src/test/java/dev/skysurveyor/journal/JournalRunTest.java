@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JournalRunTest {
 	private static final String MINES = "§b§lArea: §7Dwarven Mines";
+	private static final String HOLLOWS = "§b§lArea: §7Crystal Hollows";
 	private static final String MINESHAFT = "§b§lArea: §7Mineshaft";
 	private static final String FOUND = "§5§lWOW! §aYou found a §bGlacite Mineshaft §aportal!";
 	private static final String SCOREBOARD = "§8§712/07/26 §8m20§8§v§8§8DN JASP_1";
@@ -752,5 +753,50 @@ class JournalRunTest {
 		assertEquals(128, JournalRun.coldResistance(List.of("§e§lStats:", "§r Mining Speed: §6\uE01510069", "§r Cold Resistance: §b\uE006128")));
 		assertEquals(-1, JournalRun.coldResistance(List.of("§r Cold Resistance IV: §r§f13m")));
 		assertEquals(-1, JournalRun.coldResistance(List.of("§r Mining Fortune: §6\uE0532,340")));
+	}
+
+	@Test
+	void miningInTheMinesInBetweenMakesTwoHollowsSessions() {
+		long[] visits = {0, 40_000, 80_000};
+		for (long at : visits) {
+			line(at, "world_change");
+			tab(at + 500, at == 40_000 ? MINES : HOLLOWS);
+			mine(at + 1_000, ONYX);
+			sacks(at + 20_000);
+		}
+		Feed feed = new Feed(TextPatterns.defaults()).all(lines);
+		assertEquals(List.of(1_000L, 81_000L), feed.elsewhere().stream().map(MiningEntry::sessionId).toList());
+	}
+
+	@Test
+	void aVisitWithoutMiningKeepsTheHollowsSession() {
+		for (long at : new long[] {0, 40_000, 80_000}) {
+			line(at, "world_change");
+			tab(at + 500, at == 40_000 ? MINES : HOLLOWS);
+			if (at != 40_000) mine(at + 1_000, ONYX);
+			if (at != 40_000) sacks(at + 20_000);
+		}
+		Feed feed = new Feed(TextPatterns.defaults()).all(lines);
+		assertEquals(List.of(1_000L, 1_000L), feed.elsewhere().stream().map(MiningEntry::sessionId).toList());
+	}
+
+	@Test
+	void roughYouSoldIsNotCompacted() {
+		shaft();
+		gemSacks(40_000, "§a  +8,000 §fRough Jasper Gemstone§8 (Gemstones Sack)§a\n§a  +210 §aFlawed Jasper Gemstone§8 (Gemstones Sack)",
+				"§c  -800 §fRough Jasper Gemstone§8 (Gemstones Sack)");
+		gemSacks(60_000, "", "§c  -4,007 §fRough Jasper Gemstone§8 (Gemstones Sack)");
+		lines.sort(Comparator.comparingLong(line -> line.get("t").getAsLong()));
+		JournalEntry entry = new Feed(TextPatterns.defaults()).all(lines).entries().getFirst();
+		assertEquals(Map.of("Rough Jasper Gemstone", 800L), entry.sacksCompacted());
+		assertEquals(200.0 / 8_200, entry.flawedShare(), 1e-9);
+	}
+
+	private void gemSacks(long t, String added, String removed) {
+		JsonObject chat = line(t, "chat");
+		chat.addProperty("legacy", added.isEmpty() ? "§6[Sacks] §c-4,007§e items§e.§8 (Last 5s.)" : "§6[Sacks] §a+8,210§e items§e, §c-800§e items§e.§8 (Last 30s.)");
+		chat.add("hover", added.isEmpty() ? array("§cRemoved items:\n" + removed + "\n\n§8This message can be disabled in the settings.")
+				: array("§aAdded items:\n" + added + "\n\n§8This message can be disabled in the settings.",
+						"§cRemoved items:\n" + removed + "\n\n§8This message can be disabled in the settings."));
 	}
 }

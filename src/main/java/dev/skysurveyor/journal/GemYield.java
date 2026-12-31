@@ -28,25 +28,27 @@ public record GemYield(String gem, long rough, long flawed, long fine, long tail
 		return r + f <= 0 ? 0 : f / (r + f);
 	}
 
-	public Double compactedShare(Map<String, Long> added, Map<String, Long> removed) {
+	public Double compactedShare(Map<String, Long> added, Map<String, Long> removed, Map<String, Long> compacted) {
 		if (added == null || removed == null) return null;
 		Ladder ladder = Ladder.gem();
-		long per = Math.round(ladder.per(ROUGH, FLAWED));
-		// rough that left the sacks was compacted, so that flawed isn't pristine. under 80 it was sold or used
-		long made = removed.getOrDefault(ladder.name(ROUGH, gem), 0L) / per;
+		long made = flawedMade(removed, compacted);
 		if (made <= 0) return null;
 		double r = added.getOrDefault(ladder.name(ROUGH, gem), 0L) + tailRough;
 		double f = Math.max(0, added.getOrDefault(ladder.name(FLAWED, gem), 0L) - made) + tailFlawed;
 		return r + f <= 0 ? null : f / (r + f);
 	}
 
-	Double flawedKept(Map<String, Long> pristine, Map<String, Long> added, Map<String, Long> removed) {
+	// compacted flawed isn't pristine. older shafts only know what left the sacks: under 80 rough was sold or used
+	private long flawedMade(Map<String, Long> removed, Map<String, Long> compacted) {
+		return (compacted != null ? compacted : removed).getOrDefault(Ladder.gem().name(ROUGH, gem), 0L) / Math.round(Ladder.gem().per(ROUGH, FLAWED));
+	}
+
+	Double flawedKept(Map<String, Long> pristine, Map<String, Long> added, Map<String, Long> removed, Map<String, Long> compacted) {
 		if (pristine == null || added == null || removed == null) return null;
 		Ladder ladder = Ladder.gem();
 		long said = pristine.getOrDefault(ladder.name(FLAWED, gem), 0L);
 		if (said <= 0) return null;
-		long made = removed.getOrDefault(ladder.name(ROUGH, gem), 0L) / Math.round(ladder.per(ROUGH, FLAWED));
-		return (double) (added.getOrDefault(ladder.name(FLAWED, gem), 0L) - made + tailFlawed) / said;
+		return (double) (added.getOrDefault(ladder.name(FLAWED, gem), 0L) - flawedMade(removed, compacted) + tailFlawed) / said;
 	}
 
 	public double reportedFine() {

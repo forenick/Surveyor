@@ -1017,4 +1017,15 @@ class ProgressionListTest {
 		assertEquals(goalTier, pinned.tier());
 		assertEquals(ProgressionTest.price(lapidary.upgrade(), goalTier, Valued.Have.NONE, prices.prices()), pinned.valued().price());
 	}
+
+	@Test
+	void aFullRelicCostsItsOtherNineGemsToo() {
+		String[] all = PowerGems.SLOTS.stream().map(slot -> slot.substring(0, slot.indexOf('_'))).toArray(String[]::new);
+		Result three = build(bag(power("POWER_RELIC", false, "TOPAZ", "JADE", "AMBER")), MILLION);
+		Result full = build(bag(power("POWER_RELIC", false, all)), MILLION);
+		assertEquals(three.worth().coins() + 9e6, full.worth().coins(), 1e-3);
+		assertEquals(three.worth().uncounted(), full.worth().uncounted());
+		Result noOpal = build(bag(power("POWER_RELIC", false, all)), id -> id.equals("PERFECT_OPAL_GEM") ? null : MILLION.apply(id));
+		assertEquals(full.worth().uncounted() + 1, noOpal.worth().uncounted());
+	}
 }

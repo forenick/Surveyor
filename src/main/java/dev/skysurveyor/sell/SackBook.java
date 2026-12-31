@@ -53,6 +53,10 @@ public final class SackBook {
 	private record Sale(String item, long count, long at) {
 	}
 
+	// from = the earliest it can have happened, a [Sacks] message is about the seconds before it
+	private record Gain(String item, long delta, long from, long at) {
+	}
+
 	public record Saved(String profile, Map<String, Count> sacks, Set<String> gemSack, Map<String, Boolean> ignored, Map<String, Long> offers) {
 	}
 
@@ -69,6 +73,7 @@ public final class SackBook {
 	// changes to items without a count yet, for when the saved counts come in
 	private final List<Sale> sold = new ArrayList<>();
 	private final Map<String, Long> unseen = new HashMap<>();
+	private final List<Gain> gains = new ArrayList<>();
 	private final Map<String, Long> crafted = new HashMap<>();
 	private Map<String, Long> inventory = Map.of();
 	private Map<String, Long> offers = Map.of();
@@ -137,22 +142,24 @@ public final class SackBook {
 	public void sacksMessage(int windowSeconds, List<ItemCount> added, List<ItemCount> removed, long now) {
 		long since = now - windowSeconds * 1000L - WINDOW_SLACK;
 		pending.removeIf(p -> p.at() < since - PENDING_SLACK);
+		gains.removeIf(gain -> now - gain.at() > SackKeeper.UNSURE_MS);
 		for (ItemCount item : removed) settle(SackText.item(item.item()));
-		for (ItemCount item : added) change(item, item.count(), since);
+		for (ItemCount item : added) change(item, item.count(), since, now);
 		for (ItemCount item : removed) {
-			long left = change(item, -item.count(), since);
+			long left = change(item, -item.count(), since, now);
 			if (left < 0) told.add(new Sale(SackText.item(item.item()), -left, now));
 		}
 	}
 
 	// returns what nothing before the message explained
 	// 0 when a screen may have it already, or the inventory would not take it off either
-	private long change(ItemCount item, long delta, long since) {
+	private long change(ItemCount item, long delta, long since, long now) {
 		String key = SackText.item(item.item());
 		Count known = sacks.get(key);
 		long left = unexplained(key, delta);
 		// a screen read inside the message's window already has this change, it would count twice
 		if (known == null) unseen.merge(key, left, Long::sum);
+		if (left != 0 && (known == null || known.at() < since)) gains.add(new Gain(key, left, since, now));
 		if (known == null || left == 0) return left;
 		if (known.at() >= since) return 0;
 		sacks.put(key, known.plus(left));
@@ -313,7 +320,17 @@ public final class SackBook {
 		return out;
 	}
 
-	void seen(Map<String, Count> counts) {
+	// what came in after this moment. a message that's partly about the time before it can be another profile's
+	Map<String, Long> gainedSince(long at) {
+		Map<String, Long> out = new HashMap<>();
+		for (Gain gain : gains) if (gain.from() >= at) out.merge(gain.item(), gain.delta(), Long::sum);
+		return out;
+	}
+
+	void seen(Map<String, Count> counts, Map<String, Long> gained) {
+		gained.forEach((item, delta) -> {
+			if (!counts.containsKey(item)) unseen.merge(item, delta, Long::sum);
+		});
 		sacks.putAll(counts);
 		counts.forEach((item, count) -> {
 			if (count.source() == Source.GEM_SACK) gemSackItems.add(item);

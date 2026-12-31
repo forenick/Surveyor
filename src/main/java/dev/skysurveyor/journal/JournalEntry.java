@@ -48,7 +48,8 @@ public record JournalEntry(
 		Boolean fiesta, // null = unknown, or an older shaft
 		Long flaskMillis,
 		String spawnBlock,
-		Double perfection) {
+		Double perfection,
+		Map<String, Long> sacksCompacted) { // null = nothing left the sacks, or an older shaft
 	public static final int VERSION = 1;
 
 	public static JournalEntry of(Shaft shaft, long sessionId, Long searchMillis, TextPatterns patterns) {
@@ -63,7 +64,8 @@ public record JournalEntry(
 				GemYield.of(shaft, patterns), List.copyOf(shaft.crystals()), otherDrops(shaft, patterns), null,
 				// not List.copyOf, it throws on the nulls in here
 				Collections.unmodifiableList(new ArrayList<>(shaft.campfireColds())), MetalYield.of(shaft),
-				shaft.keysSaved().isEmpty() ? null : List.copyOf(shaft.keysSaved()), null, FossilYield.of(shaft), null, null, null, shaft.perfection());
+				shaft.keysSaved().isEmpty() ? null : List.copyOf(shaft.keysSaved()), null, FossilYield.of(shaft), null, null, null, shaft.perfection(),
+				shaft.sacksRemoved().isEmpty() ? null : new LinkedHashMap<>(shaft.compactedInSacks()));
 	}
 
 	public JournalEntry withPrices(Map<String, ItemPrice> prices) {
@@ -86,7 +88,7 @@ public record JournalEntry(
 		return new JournalEntry(version, sessionId, shaftId, enteredAt, durationMillis, exit, exitPowder, searchMillis,
 				corpses, extraCorpses, loots, mayhemBuffs, campfiresAt, coldAtExit, scrapFound, pristineProcs,
 				pristineItems, sacksAdded, sacksRemoved, gems, crystals, otherDrops, prices, campfireColds, metal, keysSaved, mining,
-				fossil, fiesta, flaskMillis, spawnBlock, perfection);
+				fossil, fiesta, flaskMillis, spawnBlock, perfection, sacksCompacted);
 	}
 
 	public boolean keySaved(int loot) {
@@ -119,13 +121,13 @@ public record JournalEntry(
 
 	public double flawedShare() {
 		if (gems == null) return 0;
-		Double compacted = gems.compactedShare(sacksAdded, sacksRemoved);
+		Double compacted = gems.compactedShare(sacksAdded, sacksRemoved, sacksCompacted);
 		return compacted != null ? compacted : gems.flawedShare();
 	}
 
 	// with a full sack gems go to the stash, so fewer arrive than the pristine messages said
 	public boolean sackFull() {
-		Double kept = gems == null ? null : gems.flawedKept(pristineItems, sacksAdded, sacksRemoved);
+		Double kept = gems == null ? null : gems.flawedKept(pristineItems, sacksAdded, sacksRemoved, sacksCompacted);
 		return kept != null && kept < 0.97;
 	}
 

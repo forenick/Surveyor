@@ -65,6 +65,10 @@ public final class SellPlan {
 			return new Ways(npc, offer, offerHours, 0, bazaar, insta);
 		}
 
+		boolean npcOnly() {
+			return bazaar && !insta;
+		}
+
 		public Ways with(Sell rule) {
 			if (rule == null || !bazaar) return this;
 			return new Ways(rule.npc(), rule.offer(), offerHours, second, true, rule != Sell.NPC);
@@ -248,7 +252,7 @@ public final class SellPlan {
 		for (int t = 0; t < counts.length; t++) {
 			if (sacks[t] + inventory[t] == 0) continue;
 			Double coins = tierBaseline(gem, t, sacks[t], prices, ways.bazaar());
-			Double after = inventoryBaseline(gem, t, sacks[t], inventory[t], prices, ways.bazaar());
+			Double after = inventoryBaseline(gem, t, sacks[t], inventory[t], prices, ways);
 			if (coins == null || after == null) {
 				// no price for this tier, the others can still be sold and an NPC still buys a Flawless
 				if (t != gem.group().top() || !ways.npc() || prices.market().npc().apply(gem.id(t)) == null) continue;
@@ -268,7 +272,7 @@ public final class SellPlan {
 		for (int t = high; t < counts.length; t++) options(options, gem, counts, t, t > low, prices, ways);
 		Option best = best(options, gem.group().top(), counts, ways.second());
 		return new Row(gem.name(), gem, Map.copyOf(held), baseline, best, List.copyOf(options), inInventory, inventoryGain(gem, sacks, inventory, best, baseline, prices, ways),
-				ways.bazaar() && !ways.insta());
+				ways.npcOnly());
 	}
 
 	// what the inventory still gains when the sacks are sold first
@@ -411,10 +415,11 @@ public final class SellPlan {
 		return baseline(id, count, prices.lines().get(gem.item(tier)), prices);
 	}
 
-	private static Double inventoryBaseline(Material gem, int tier, long inSacks, long count, Prices prices, boolean bazaar) {
+	private static Double inventoryBaseline(Material gem, int tier, long inSacks, long count, Prices prices, Ways ways) {
 		if (count <= 0) return 0.0;
 		String id = gem.id(tier);
-		if (!bazaar) return toNpc(id, count, prices.market());
+		Double npc = toNpc(id, count, prices.market());
+		if (!ways.bazaar() || ways.npcOnly() && npc != null) return npc;
 		OrderBook book = prices.market().orders().apply(id);
 		Double all = book == null ? null : book.walk(inSacks + count);
 		Double before = book == null ? null : book.walk(inSacks);
