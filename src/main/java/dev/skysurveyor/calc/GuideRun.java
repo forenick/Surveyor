@@ -155,10 +155,7 @@ public final class GuideRun {
 	}
 
 	static Valuer valuer(Function<JournalEntry, ShaftValue> value, Function<MiningEntry, Double> total) {
-		return Valuer.ofNets(entry -> MoneyStats.net(value.apply(entry)), entry -> {
-			ShaftValue worth = value.apply(entry);
-			return worth == null ? null : worth.rare();
-		}, total);
+		return Valuer.ofNets(entry -> MoneyStats.net(value.apply(entry)), total);
 	}
 
 	static ShaftModel.Guide guide(YourNumbers numbers, KeyLoot keyLoot, boolean openMetal, PriceRules rules) {

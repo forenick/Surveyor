@@ -42,7 +42,7 @@ final class JournalData {
 		}
 
 		Double perHour() {
-			return SessionMoney.perHour(money, moneyMillis());
+			return all.perHour();
 		}
 	}
 
@@ -202,8 +202,6 @@ final class JournalData {
 		Valuer prices = Surveyor.MONEY.freshValuer();
 		SessionMoney money = Surveyor.MONEY.sessionMoney(prices);
 		List<SessionSummary> all = StatsRange.ALL_TIME.sessions(notArchived(), System.currentTimeMillis());
-		List<JournalEntry> allEntries = showArchived ? StatsRange.flat(all, SessionSummary::entries) : entries;
-		Double perHour = money.perHour(all, allEntries, StatsRange.flat(all, SessionSummary::mining));
-		return ShareCard.of(session, money.of(session), money::withSales, new ShareCard.Journal(all.size(), perHour, allTimeSpawn, Surveyor.MONEY.settings().metalTierUsed().tier()));
+		return ShareCard.of(session, money.of(session), money::withSales, new ShareCard.Journal(all.size(), money.of(all).perHour(), allTimeSpawn, Surveyor.MONEY.settings().metalTierUsed().tier()));
 	}
 }

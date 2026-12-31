@@ -193,7 +193,7 @@ class ShareCardTest {
 	void allTimeIsTheStatsTabsRateFromFiveSessions() throws Exception {
 		Data data = data(DIR);
 		SessionSummary session = data.session(FIESTA_FLASK);
-		Double perHour = MONEY.perHour(data.sessions(), data.entries(), inSessions(data.sessions()));
+		Double perHour = MONEY.of(data.sessions()).perHour();
 		String range = Files.readAllLines(DIR.resolve("expected-money.txt")).stream().filter(l -> l.startsWith("range ")).findFirst().orElseThrow();
 		Matcher m = Pattern.compile("perHour=(\\S+)").matcher(range);
 		assertTrue(m.find());
@@ -217,12 +217,6 @@ class ShareCardTest {
 		List<MiningEntry> mining = OldSaves.mining(dir);
 		List<BreakEntry> breaks = OldSaves.breaks(dir);
 		return new Data(entries, mining, JournalStats.sessions(entries, mining, breaks));
-	}
-
-	private static List<MiningEntry> inSessions(List<SessionSummary> sessions) {
-		List<MiningEntry> mining = new ArrayList<>();
-		for (SessionSummary session : sessions) mining.addAll(session.mining());
-		return mining;
 	}
 
 	private static ShareCard card(SessionSummary session, Data data) {

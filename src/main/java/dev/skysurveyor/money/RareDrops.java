@@ -33,12 +33,14 @@ public record RareDrops(double dropped, double avg, double meter, double rolled,
 	}
 
 	static boolean rare(String corpseType, ItemCount item, ItemIds ids) {
-		CorpseLootTable.Table table = CorpseLootTable.defaults().of(corpseType);
-		String id = ids.id(item.item());
-		return DYE.equals(id) || table != null && id != null && table.rareDrop(id, item.count());
+		return rare(CorpseLootTable.defaults().of(corpseType), ids.id(item.item()), item.count());
 	}
 
-	static RareDrops of(CorpseLoot corpse, List<Line> items, PriceRules today, boolean countRare, ItemIds ids) {
+	private static boolean rare(CorpseLootTable.Table table, String id, long count) {
+		return DYE.equals(id) || table != null && id != null && table.rareDrop(id, count);
+	}
+
+	static RareDrops of(CorpseLoot corpse, List<Line> items, PriceRules today) {
 		CorpseLootTable.Table table = CorpseLootTable.defaults().of(corpse.type());
 		if (table == null) return null;
 		RngMeter meter = today.prices().meter();
@@ -48,18 +50,18 @@ public record RareDrops(double dropped, double avg, double meter, double rolled,
 		for (int i = 0; i < corpse.items().size(); i++) {
 			ItemCount item = corpse.items().get(i);
 			Line line = items.get(i);
-			String id = ids.id(item.item());
+			String id = today.ids().id(item.item());
 			if (id == null || line.coins() == null) continue;
 			boolean picked = meter.picked(id);
 			if (picked) pickedDropped += line.coins();
-			boolean rare = rare(corpse.type(), item, ids);
+			boolean rare = rare(table, id, item.count());
 			if (rare) rareDropped += line.coins();
 			if (picked || rare) dropped += line.coins();
 		}
 		double rarePerRoll = perRoll(table, today, table::rare);
 		double pickedPerRoll = perRoll(table, today, row -> !table.rare(row) && meter.picked(row.id()));
 		// loot the player leaves out can't come back as an average. the calculator counts all loot, it uses rolled
-		double rareCounted = countRare ? rarePerRoll : 0;
+		double rareCounted = today.settings().countsRareLoot() ? rarePerRoll : 0;
 		int bonus = corpse.bonusDrop() ? 1 : 0;
 		double rolls = table.averageRolls() + bonus;
 		return new RareDrops(dropped, (rareCounted + pickedPerRoll) * (table.wikiRolls() + bonus), today.meterCoins(corpse.type()),

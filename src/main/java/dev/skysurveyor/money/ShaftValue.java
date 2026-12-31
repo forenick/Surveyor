@@ -145,21 +145,21 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 
 	public static ShaftValue of(JournalEntry entry, Prices prices, MoneySettings settings, ItemIds ids, TextPatterns patterns) {
 		// today's prices, because the saved ones only have what this shaft dropped
-		return of(entry, prices, settings, ids, patterns, new PriceRules(Prices.of(prices::today, prices.meter()), settings, ids, patterns));
+		PriceRules averages = new PriceRules(Prices.of(prices::today, prices.meter()), settings, ids, patterns);
+		return of(entry, new PriceRules(prices, settings, ids, patterns), averages);
 	}
 
-	private static ShaftValue of(JournalEntry entry, Prices prices, MoneySettings settings, ItemIds ids, TextPatterns patterns, PriceRules averages) {
-		PriceRules v = new PriceRules(prices, settings, ids, patterns);
+	private static ShaftValue of(JournalEntry entry, PriceRules v, PriceRules averages) {
 		List<Line> lines = new ArrayList<>();
 
 		if (entry.gems() != null && entry.gems().fineEquivalent() > 0) {
-			lines.add(minedGem(v, settings, entry.gems().gem(), entry.gems().fineEquivalent()));
+			lines.add(minedGem(v, v.settings(), entry.gems().gem(), entry.gems().fineEquivalent()));
 		}
 
 		MetalYield metal = entry.metal();
 		Ladder ladder = metal == null ? null : metal.ladder();
 		if (ladder != null) {
-			int tier = settings.metalTierUsed().tier();
+			int tier = v.settings().metalTierUsed().tier();
 			String name = ladder.name(tier, null);
 			Double perRaw = v.metalPerRaw(ladder);
 			lines.add(!v.counts(Part.MINED_METAL, ItemRules.metal(metal.metal())) ? Line.notCounted(Part.MINED_METAL, name, metal.in(tier))
@@ -168,9 +168,9 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 			metal.items().forEach((item, count) -> lines.add(line(v, Part.MINED_METAL, item, count)));
 		}
 
-		otherDrops(entry, patterns).forEach((item, count) -> lines.add(drop(v, item, count)));
+		otherDrops(entry, v.patterns()).forEach((item, count) -> lines.add(drop(v, item, count)));
 
-		LootedCorpses looted = LootedCorpses.of(entry, v, averages, settings.countsRareLoot(), ids);
+		LootedCorpses looted = LootedCorpses.of(entry, v, averages);
 		looted.loot().forEach((item, count) -> lines.add(line(v, Part.CORPSES, item, count)));
 		looted.notCounted().forEach((item, count) -> lines.add(Line.notCounted(Part.CORPSES, item, count)));
 
@@ -209,8 +209,9 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 			// every tier and key choice, so the saved prices still fit after a settings change
 			for (GemTier tier : GemTier.values()) {
 				for (OwnMetal own : OwnMetal.values()) {
-					of(entry, recording, settings.withGemTier(tier).withCrystals(Crystals.PERFECT_MINUS_FLAWLESS).withIronman(false)
-							.withOwnMetal(own).withCampfires(own), ids, patterns, null);
+					MoneySettings one = settings.withGemTier(tier).withCrystals(Crystals.PERFECT_MINUS_FLAWLESS).withIronman(false)
+							.withOwnMetal(own).withCampfires(own);
+					of(entry, new PriceRules(recording, one, ids, patterns), null);
 				}
 			}
 			Ladder ladder = entry.metal() == null ? null : entry.metal().ladder();

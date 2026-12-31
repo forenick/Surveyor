@@ -170,22 +170,19 @@ class OldMoneyTest {
 			assertNull(worth.withMeterPerHour(), "nothing picked " + session.id());
 			JsonObject view = SessionView.of(session, valuer, excluded, ZoneOffset.UTC).view().getAsJsonObject("session");
 			same(worth.perHour(), number(view, "coinsPerHour"), "report / h " + session.id());
-			same(averagePerHour(worth), number(view, "averagePerHour"), "report avg / h " + session.id());
+			same(worth.averagePerHour(), number(view, "averagePerHour"), "report avg / h " + session.id());
 			RareDrops rare = worth.rare();
 			out.append(String.format(Locale.ROOT, "session %d coins=%s rareAvg=%s rareDropped=%s perHour=%s droppedPerHour=%s\n", session.id(),
-					n(worth.coins()), rare == null ? "-" : n(rare.avg()), rare == null ? "-" : n(rare.dropped()), n(averagePerHour(worth)), n(worth.perHour())));
+					n(worth.coins()), rare == null ? "-" : n(rare.avg()), rare == null ? "-" : n(rare.dropped()), n(worth.averagePerHour()), n(worth.perHour())));
 			String day = Instant.ofEpochMilli(session.start()).atZone(ZoneOffset.UTC).toLocalDate().toString();
 			days.computeIfAbsent(day, d -> new ArrayList<>()).add(session);
 		}
-		days.forEach((day, list) -> out.append(String.format(Locale.ROOT, "day %s perHour=%s\n", day, n(averagePerHour(money.of(list))))));
+		days.forEach((day, list) -> out.append(String.format(Locale.ROOT, "day %s perHour=%s\n", day, n(money.of(list).averagePerHour()))));
 		Worth all = money.of(sessions);
-		same(all.perHour(), money.perHour(sessions, entries, sessions.stream().flatMap(session -> session.mining().stream()).toList()), "Stats' own sum");
+		List<MiningEntry> inSessions = sessions.stream().flatMap(session -> session.mining().stream()).toList();
+		same(all.coins(), money.breakdown(sessions, entries, inSessions).total(), "Stats' total");
 		out.append(String.format(Locale.ROOT, "range coins=%s rareAvg=%s rareDropped=%s perHour=%s\n", n(all.coins()),
-				all.rare() == null ? "-" : n(all.rare().avg()), all.rare() == null ? "-" : n(all.rare().dropped()), n(averagePerHour(all))));
-	}
-
-	private static Double averagePerHour(Worth worth) {
-		return worth.averageCoins() == null ? null : JournalStats.perHour(worth.averageCoins(), worth.moneyMillis());
+				all.rare() == null ? "-" : n(all.rare().avg()), all.rare() == null ? "-" : n(all.rare().dropped()), n(all.averagePerHour())));
 	}
 
 	private static Valuer cached(Valuation valuation) {

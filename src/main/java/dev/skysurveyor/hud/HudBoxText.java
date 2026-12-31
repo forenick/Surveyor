@@ -257,8 +257,8 @@ public final class HudBoxText {
 	static String paused(Line line, HudData data, boolean example) {
 		if (example) return "";
 		HudValue value = line.hudValue();
-		if (data.paused()) return value == HudValue.SESSION_TIME || rate(value, line.range()) ? PAUSED : "";
-		return data.onBreak() && (value == HudValue.SESSION_TIME || rate(value, line.range())) ? BREAK : "";
+		if (value != HudValue.SESSION_TIME && !rate(value, line.range())) return "";
+		return data.paused() ? PAUSED : data.onBreak() ? BREAK : "";
 	}
 
 	static HudExpr.Values values(HudData data, boolean example) {

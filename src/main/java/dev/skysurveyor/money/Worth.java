@@ -39,6 +39,11 @@ public record Worth(Double shafts, Double outside, Double inside, int counted, i
 		return coins + rare.shift();
 	}
 
+	public Double averagePerHour() {
+		Double coins = averageCoins();
+		return coins == null ? null : JournalStats.perHour(coins, moneyMillis);
+	}
+
 	public Double perHour() {
 		Double coins = coins();
 		return coins == null ? null : JournalStats.perHour(coins, moneyMillis);

@@ -15,7 +15,6 @@ import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.CorpseCount;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.mining.Efficiency;
@@ -74,7 +73,7 @@ public final class SessionView {
 		sums.addProperty("outsideCoins", outsideCoins);
 		sums.addProperty("coins", coins);
 		sums.addProperty("coinsPerHour", perHour);
-		sums.addProperty(AVERAGE_PER_HOUR, worth.averageCoins() == null ? null : JournalStats.perHour(worth.averageCoins(), worth.moneyMillis()));
+		sums.addProperty(AVERAGE_PER_HOUR, worth.averagePerHour());
 		if (out > 0) {
 			sums.addProperty("excluded", out);
 			sums.addProperty("moneyMillis", worth.moneyMillis());

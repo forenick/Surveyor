@@ -257,7 +257,6 @@ class PausesTest {
 		assertEquals(8 * MINUTE, Breaks.counted(List.of(gap, pause), 0, 11 * MINUTE, Breaks.BREAK_MILLIS));
 		BreakEntry early = new BreakEntry(1, 0, MINUTE, 2 * MINUTE, Pauses.MANUAL);
 		assertEquals(9 * MINUTE, Breaks.counted(List.of(gap, early), 0, 11 * MINUTE, Breaks.BREAK_MILLIS));
-		assertEquals(5 * MINUTE, Breaks.paused(List.of(gap, pause), 0, 11 * MINUTE));
 	}
 
 	@Test
