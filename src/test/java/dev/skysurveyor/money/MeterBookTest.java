@@ -52,10 +52,10 @@ class MeterBookTest {
 	void everyProfileHasItsOwn() {
 		MeterBook book = loaded(new MeterBook());
 		book.profile("a1", START);
-		book.meter(meter("Shattered Locket", 1_000));
+		book.change(was -> meter("Shattered Locket", 1_000), START);
 		assertTrue(book.profile("b2", START + 60_000));
 		assertEquals(RngMeter.NONE, book.meter());
-		book.meter(meter("Skeleton Key", 20));
+		book.change(was -> meter("Skeleton Key", 20), START + 61_000);
 		MeterBook restarted = loaded(MeterBook.fromJson(book.toJson()));
 		assertEquals(meter("Skeleton Key", 20), restarted.meter());
 		assertFalse(restarted.profile("b2", START + 90_000));
@@ -66,13 +66,16 @@ class MeterBookTest {
 	}
 
 	@Test
-	void aMenuReadBeforeTheNewProfileIsNamedStaysOutOfTheOldOne() {
+	void aMenuReadBeforeTheNewProfileIsNamedGoesToThatOne() {
 		MeterBook book = loaded(new MeterBook());
 		book.profile("a1", START);
-		book.meter(meter("Shattered Locket", 1_000));
+		book.change(was -> meter("Shattered Locket", 1_000), START);
 		book.onWorldChange(START + 60_000);
-		book.meter(meter("Skeleton Key", 20));
+		book.change(was -> meter("Skeleton Key", 20), START + 62_000);
+		assertTrue(book.unsure(START + 62_000), "not saved yet");
 		book.profile("b2", START + 65_000);
+		assertFalse(book.unsure(START + 65_000));
+		assertEquals(meter("Skeleton Key", 20), book.meter());
 		book.profile("a1", START + 120_000);
 		assertEquals(meter("Shattered Locket", 1_000), book.meter());
 	}
@@ -81,11 +84,11 @@ class MeterBookTest {
 	void theSameProfileKeepsItsLoot() {
 		MeterBook book = loaded(new MeterBook());
 		book.profile("a1", START);
-		book.meter(meter("Shattered Locket", 1_000));
+		book.change(was -> meter("Shattered Locket", 1_000), START);
 		book.onWorldChange(START + 60_000);
-		book.meter(meter("Shattered Locket", 1_500));
+		book.change(was -> meter("Shattered Locket", 1_500), START + 62_000);
 		assertFalse(book.profile("a1", START + 65_000));
-		book.meter(meter("Shattered Locket", 2_000));
+		book.change(was -> meter("Shattered Locket", 2_000), START + 66_000);
 		book.profile("b2", START + 600_000);
 		book.profile("a1", START + 700_000);
 		assertEquals(meter("Shattered Locket", 2_000), book.meter());
@@ -95,7 +98,7 @@ class MeterBookTest {
 	void aProfileNamedBeforeTheFileIsRead() {
 		MeterBook saved = loaded(new MeterBook());
 		saved.profile("a1", START);
-		saved.meter(meter("Shattered Locket", 1_000));
+		saved.change(was -> meter("Shattered Locket", 1_000), START);
 		MeterBook book = new MeterBook();
 		book.onWorldChange(START - 1_000);
 		assertFalse(book.profile("b2", START));
@@ -108,5 +111,15 @@ class MeterBookTest {
 	@Test
 	void anEmptyFileIsNoMeter() {
 		assertEquals(RngMeter.NONE, MeterBook.fromJson("").meter());
+	}
+
+	@Test
+	void whatChangedCountsOnceNoProfileIsNamed() {
+		MeterBook book = loaded(new MeterBook());
+		book.profile("a1", START);
+		book.onWorldChange(START + 60_000);
+		book.change(was -> meter("Shattered Locket", 1_500), START + 62_000);
+		assertFalse(book.unsure(START + 60_000 + MeterBook.UNSURE_MS));
+		assertEquals(meter("Shattered Locket", 1_500), loaded(MeterBook.fromJson(book.toJson())).meter());
 	}
 }

@@ -928,16 +928,22 @@ class ConfigFileTest {
 	@Test
 	void aSectionThatCantBeReadIsCopiedFirst(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
-		String broken = "{\"skills\": [\"what\"]}";
+		String broken = "{\"skills\": 5, \"calculator\": [\"what\"]}";
 		Files.writeString(file, broken);
 		ConfigFile config = new ConfigFile(tmp);
 		config.reloadIfChanged();
-		config.save(ConfigSection.SKILLS, config.get().skills(), config.get().skills().withMiningTotal(622_721_426L));
-		assertEquals(622_721_426L, section(file, "skills").get("miningTotal").getAsLong());
+		for (long total : new long[] {622_721_426L, 622_721_427L}) config.save(ConfigSection.SKILLS, config.get().skills(), config.get().skills().withMiningTotal(total));
+		assertEquals(622_721_427L, section(file, "skills").get("miningTotal").getAsLong());
 		try (var files = Files.list(tmp)) {
 			List<Path> copies = files.filter(p -> p.toString().endsWith(".bad")).toList();
 			assertEquals(1, copies.size());
 			assertEquals(broken, Files.readString(copies.getFirst()));
+		}
+		CalculatorSettings calculator = config.get().calculator();
+		config.save(ConfigSection.CALCULATOR, calculator, calculator.withFractionalTicks(false));
+		assertTrue(section(file, "calculator").size() > 0);
+		try (var files = Files.list(tmp)) {
+			assertEquals(2, files.filter(p -> p.toString().endsWith(".bad")).count());
 		}
 	}
 

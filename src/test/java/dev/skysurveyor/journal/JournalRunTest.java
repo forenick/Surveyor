@@ -773,30 +773,48 @@ class JournalRunTest {
 		for (long at : new long[] {0, 40_000, 80_000}) {
 			line(at, "world_change");
 			tab(at + 500, at == 40_000 ? MINES : HOLLOWS);
-			if (at != 40_000) mine(at + 1_000, ONYX);
-			if (at != 40_000) sacks(at + 20_000);
+			if (at == 40_000) continue;
+			mine(at + 1_000, ONYX);
+			sacks(at + 20_000);
 		}
 		Feed feed = new Feed(TextPatterns.defaults()).all(lines);
 		assertEquals(List.of(1_000L, 1_000L), feed.elsewhere().stream().map(MiningEntry::sessionId).toList());
 	}
 
+	private static final String ROUGH = " §fRough Jasper Gemstone§8 (Gemstones Sack)";
+	private static final String FLAWED = " §aFlawed Jasper Gemstone§8 (Gemstones Sack)";
+
 	@Test
 	void roughYouSoldIsNotCompacted() {
 		shaft();
-		gemSacks(40_000, "§a  +8,000 §fRough Jasper Gemstone§8 (Gemstones Sack)§a\n§a  +210 §aFlawed Jasper Gemstone§8 (Gemstones Sack)",
-				"§c  -800 §fRough Jasper Gemstone§8 (Gemstones Sack)");
-		gemSacks(60_000, "", "§c  -4,007 §fRough Jasper Gemstone§8 (Gemstones Sack)");
-		lines.sort(Comparator.comparingLong(line -> line.get("t").getAsLong()));
-		JournalEntry entry = new Feed(TextPatterns.defaults()).all(lines).entries().getFirst();
-		assertEquals(Map.of("Rough Jasper Gemstone", 800L), entry.sacksCompacted());
+		gemSacks(40_000, "§a+8,210§e items§e, §c-800§e items", "§aAdded items:\n§a  +8,000" + ROUGH + "§a\n§a  +210" + FLAWED, "§cRemoved items:\n§c  -800" + ROUGH);
+		gemSacks(60_000, "§c-4,007§e items", "§cRemoved items:\n§c  -4,007" + ROUGH);
+		JournalEntry entry = replayed();
+		assertEquals(Map.of("Rough Jasper Gemstone", 800L), entry.sacksCombined());
 		assertEquals(200.0 / 8_200, entry.flawedShare(), 1e-9);
 	}
 
-	private void gemSacks(long t, String added, String removed) {
-		JsonObject chat = line(t, "chat");
-		chat.addProperty("legacy", added.isEmpty() ? "§6[Sacks] §c-4,007§e items§e.§8 (Last 5s.)" : "§6[Sacks] §a+8,210§e items§e, §c-800§e items§e.§8 (Last 30s.)");
-		chat.add("hover", added.isEmpty() ? array("§cRemoved items:\n" + removed + "\n\n§8This message can be disabled in the settings.")
-				: array("§aAdded items:\n" + added + "\n\n§8This message can be disabled in the settings.",
-						"§cRemoved items:\n" + removed + "\n\n§8This message can be disabled in the settings."));
+	@Test
+	void flawedYouSupercraftedIsNotPristine() {
+		shaft();
+		chat(38_000, "§eYou Supercrafted §r§aFlawed Jasper Gemstone §r§8x50§r§e!");
+		gemSacks(40_000, "§a+8,160§e items§e, §c-4,800§e items", "§aAdded items:\n§a  +8,000" + ROUGH + "§a\n§a  +160" + FLAWED, "§cRemoved items:\n§c  -4,800" + ROUGH);
+		JournalEntry entry = replayed();
+		assertEquals(Map.of("Rough Jasper Gemstone", 4_800L), entry.sacksCombined(), "10 by the compactor, 50 by the Supercraft");
+		assertEquals(100.0 / 8_100, entry.flawedShare(), 1e-9);
 	}
+
+	private JournalEntry replayed() {
+		lines.sort(Comparator.comparingLong(line -> line.get("t").getAsLong()));
+		return new Feed(TextPatterns.defaults()).all(lines).entries().getFirst();
+	}
+
+	private void gemSacks(long t, String changed, String... lists) {
+		JsonObject chat = line(t, "chat");
+		chat.addProperty("legacy", "§6[Sacks] " + changed + "§e.§8 (Last 30s.)");
+		JsonArray hover = new JsonArray();
+		for (String list : lists) hover.add(list + "\n\n§8This message can be disabled in the settings.");
+		chat.add("hover", hover);
+	}
+
 }

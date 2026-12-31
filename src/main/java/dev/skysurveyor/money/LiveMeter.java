@@ -95,16 +95,17 @@ public final class LiveMeter {
 	private void looted(CorpseLoot loot) {
 		RngMeter before = money.meter();
 		if (before == null) return;
-		RngMeter after = before.looted(loot);
-		money.meter(after);
+		money.changeMeter(meter -> meter.looted(loot), System.currentTimeMillis());
+		RngMeter after = money.meter();
 		changes.incrementAndGet();
 		gained = after.each(loot.type());
 		gainedAt = System.currentTimeMillis();
 		reminder.looted(loot.type(), before, after, best());
 	}
 
-	// the entry title sits in the same spot, so this one comes after it
 	public void onTick() {
+		money.saveMeter(System.currentTimeMillis());
+		// the entry title sits in the same spot, so this one comes after it
 		if (!reminder.due() || titleBusy.getAsBoolean()) return;
 		RngMeter meter = money.meter();
 		if (meter == null || !settings.get().isMeterAlert()) return;

@@ -39,6 +39,16 @@ public final class Compaction {
 		return compacted;
 	}
 
+	static Map<String, Long> combined(SacksChanged sacks, Map<String, Long> crafted, Map<String, Long> compacted) {
+		Map<String, Long> combined = new LinkedHashMap<>(compacted);
+		for (ItemCount item : sacks.removed()) {
+			Ladder.Step step = Ladder.compactsInto(item.item());
+			long used = step == null ? 0 : Math.min(item.count(), crafted.getOrDefault(step.into(), 0L) * step.per());
+			if (used > 0) combined.merge(item.item(), used, Long::sum);
+		}
+		return combined;
+	}
+
 	public static Map<String, Long> beforeCompacting(Map<String, Long> added, Map<String, Long> compacted) {
 		Map<String, Long> made = new LinkedHashMap<>(added);
 		compacted.forEach((item, count) -> {

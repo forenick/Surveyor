@@ -1,7 +1,10 @@
 package dev.skysurveyor.money;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.UnaryOperator;
 
 import com.google.gson.Gson;
 
@@ -22,6 +25,7 @@ final class MeterBook {
 	private String named;
 	// the meter from before a world change: what's read after it can be another profile's
 	private RngMeter before;
+	private final List<UnaryOperator<RngMeter>> since = new ArrayList<>();
 	private long unsureUntil;
 
 	static MeterBook fromJson(String text) {
@@ -52,13 +56,25 @@ final class MeterBook {
 		return meter;
 	}
 
-	synchronized void meter(RngMeter now) {
-		meter = now;
+	// true = the meter is another one now
+	synchronized boolean change(UnaryOperator<RngMeter> change, long now) {
+		RngMeter was = meter;
+		meter = change.apply(meter);
+		if (unsure(now)) since.add(change);
+		return !meter.equals(was);
+	}
+
+	// nothing is saved in this time, it could end up under the wrong profile
+	synchronized boolean unsure(long now) {
+		return before != null && now < unsureUntil;
 	}
 
 	synchronized void onWorldChange(long now) {
 		if (!loaded) return;
-		if (before == null || now >= unsureUntil) before = meter;
+		if (!unsure(now)) {
+			before = meter;
+			since.clear();
+		}
 		unsureUntil = now + UNSURE_MS;
 	}
 
@@ -66,13 +82,17 @@ final class MeterBook {
 	synchronized boolean profile(String id, long now) {
 		named = id;
 		if (!loaded) return false;
-		RngMeter own = before != null && now < unsureUntil ? before : meter;
+		boolean unsure = unsure(now);
+		RngMeter own = unsure ? before : meter;
+		List<UnaryOperator<RngMeter>> changes = unsure ? List.copyOf(since) : List.of();
 		before = null;
+		since.clear();
 		if (id.equals(profile)) return false;
 		if (profile != null) {
 			others.put(profile, own);
 			RngMeter mine = others.remove(id);
 			meter = mine == null ? RngMeter.NONE : mine;
+			for (UnaryOperator<RngMeter> change : changes) meter = change.apply(meter);
 		}
 		profile = id;
 		return true;

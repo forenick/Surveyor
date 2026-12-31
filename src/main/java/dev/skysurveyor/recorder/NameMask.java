@@ -90,11 +90,15 @@ public final class NameMask {
 	}
 
 	private boolean usable(String name) {
-		return NAME.matcher(name).matches() && !vocabulary.contains(name.toLowerCase(Locale.ROOT)) && !OWN_MASK.matcher(name).matches();
+		return canBeAName(name) && !vocabulary.contains(name.toLowerCase(Locale.ROOT));
 	}
 
 	private boolean gameWord(String name) {
-		return NAME.matcher(name).matches() && vocabulary.contains(name.toLowerCase(Locale.ROOT)) && !OWN_MASK.matcher(name).matches();
+		return canBeAName(name) && vocabulary.contains(name.toLowerCase(Locale.ROOT));
+	}
+
+	private static boolean canBeAName(String name) {
+		return NAME.matcher(name).matches() && !OWN_MASK.matcher(name).matches();
 	}
 
 	public String apply(String text) {
@@ -102,9 +106,7 @@ public final class NameMask {
 	}
 
 	private String apply(String text, List<Spot> spots) {
-		if (text == null) return null;
-		if (text.indexOf('\n') < 0) return applyLine(text, spots);
-		return Arrays.stream(text.split("\n", -1)).map(line -> applyLine(line, spots)).collect(Collectors.joining("\n"));
+		return text == null ? null : Arrays.stream(text.split("\n", -1)).map(line -> applyLine(line, spots)).collect(Collectors.joining("\n"));
 	}
 
 	// colour codes move the letters, so a spot is kept as how often the word came before it

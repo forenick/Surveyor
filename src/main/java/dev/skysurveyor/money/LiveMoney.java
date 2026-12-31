@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 import com.google.gson.JsonObject;
 
@@ -58,6 +59,7 @@ public final class LiveMoney {
 	// null = not loaded yet, or broken and couldn't be moved aside, then nothing may overwrite it
 	private volatile Path excludedFile;
 	private final MeterBook meters = new MeterBook();
+	private boolean meterUnsaved;
 	private volatile Path meterFile;
 	private final AtomicReference<List<ConsumableUse>> uses = new AtomicReference<>(List.of());
 	private final AtomicInteger usesChanges = new AtomicInteger();
@@ -135,25 +137,29 @@ public final class LiveMoney {
 		return meterFile == null ? null : meters.meter();
 	}
 
-	void meter(RngMeter read) {
-		Path file = meterFile;
+	void changeMeter(UnaryOperator<RngMeter> change, long now) {
 		RngMeter was = meters.meter();
-		if (file == null || read.equals(was)) return;
-		meters.meter(read);
-		meterChanged(file, was);
+		if (meterFile != null && meters.change(change, now)) meterChanged(was);
 	}
 
 	void meterProfile(String id, long now) {
 		RngMeter was = meters.meter();
-		if (meters.profile(id, now) && meterFile != null) meterChanged(meterFile, was);
+		if (meters.profile(id, now) && meterFile != null) meterChanged(was);
 	}
 
 	void meterWorldChange(long now) {
 		meters.onWorldChange(now);
 	}
 
-	private void meterChanged(Path file, RngMeter was) {
+	private void meterChanged(RngMeter was) {
 		if (!was.sameCoins(meters.meter())) kept.refresh();
+		meterUnsaved = true;
+	}
+
+	void saveMeter(long now) {
+		if (!meterUnsaved || meters.unsure(now)) return;
+		meterUnsaved = false;
+		Path file = meterFile;
 		String text = meters.toJson();
 		io.execute(() -> SmallFile.write(file, text));
 	}

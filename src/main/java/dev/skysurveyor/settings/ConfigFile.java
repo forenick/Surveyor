@@ -84,7 +84,7 @@ final class ConfigFile {
 		JsonObject old = GSON.toJsonTree(before).getAsJsonObject();
 		save(json -> {
 			JsonObject now = GSON.toJsonTree(after).getAsJsonObject();
-			if (unread.contains(key)) copyAside();
+			if (!readable(section, json)) copyAside();
 			if (section.whole()) {
 				if (json.get(key) instanceof JsonObject had) keepOtherKeys(section, had, now);
 				if (defaults && now.equals(GSON.toJsonTree(after))) json.remove(key);
@@ -100,6 +100,18 @@ final class ConfigFile {
 			});
 			json.add(key, part);
 		});
+	}
+
+	private static boolean readable(ConfigSection<?> section, JsonObject json) {
+		JsonElement part = json.get(section.key());
+		// some sections read a list or a text as their defaults
+		if (part != null && !part.isJsonNull() && !part.isJsonObject()) return false;
+		try {
+			read(section, json);
+			return true;
+		} catch (RuntimeException e) {
+			return false;
+		}
 	}
 
 	private static void keepOtherKeys(ConfigSection<?> section, JsonObject had, JsonObject now) {

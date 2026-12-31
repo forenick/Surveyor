@@ -63,7 +63,7 @@ public final class Shaft {
 	private final Map<String, Long> pristineItems = new LinkedHashMap<>();
 	private final Map<String, Long> sacksAdded = new LinkedHashMap<>();
 	private final Map<String, Long> sacksRemoved = new LinkedHashMap<>();
-	private final Map<String, Long> compactedInSacks = new LinkedHashMap<>();
+	private final Map<String, Long> sacksCombined = new LinkedHashMap<>();
 	private final Map<String, Long> countedAdded = new LinkedHashMap<>();
 	private final Map<String, Long> sacksCompacted = new LinkedHashMap<>();
 	private final Map<String, Long> uncounted = new LinkedHashMap<>();
@@ -183,7 +183,7 @@ public final class Shaft {
 				sacks.added().forEach(item -> add(sacksAdded, item));
 				sacks.removed().forEach(item -> add(sacksRemoved, item));
 				Map<String, Long> compacted = Compaction.of(sacks, craftedSinceSacks);
-				compacted.forEach((item, count) -> compactedInSacks.merge(item, count, Long::sum));
+				Compaction.combined(sacks, craftedSinceSacks, compacted).forEach((item, count) -> sacksCombined.merge(item, count, Long::sum));
 				if (counts(sacks, now)) {
 					sacks.added().forEach(item -> add(countedAdded, item));
 					compacted.forEach((item, count) -> sacksCompacted.merge(item, count, Long::sum));
@@ -369,8 +369,9 @@ public final class Shaft {
 		return Collections.unmodifiableMap(sacksRemoved);
 	}
 
-	public Map<String, Long> compactedInSacks() {
-		return Collections.unmodifiableMap(compactedInSacks);
+	// what the compactor and your Supercrafts used up, the rest of what left the sacks was sold or taken out
+	public Map<String, Long> sacksCombined() {
+		return Collections.unmodifiableMap(sacksCombined);
 	}
 
 	public Map<String, Long> sacksNet() {
