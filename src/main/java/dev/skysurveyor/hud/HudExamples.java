@@ -95,6 +95,7 @@ final class HudExamples {
 				.put(HudValue.COINS, 14_820_000.0)
 				.put(HudValue.COINS, Range.PER_HOUR, 46_800_000.0)
 				.put(HudValue.COINS, Range.ALL_TIME, 612_300_000.0)
+				.put(HudValue.COINS_WITH_METER, 52_300_000.0)
 				.put(HudValue.COINS_PER_SHAFT, 2_470_000.0)
 				.put(HudValue.COINS_PER_SHAFT, Range.ALL_TIME, 1_486_000.0)
 				.put(HudValue.OUTSIDE_COINS, 4_210_000.0)

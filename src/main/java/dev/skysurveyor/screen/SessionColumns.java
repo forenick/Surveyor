@@ -16,7 +16,7 @@ final class SessionColumns {
 	private static final String COLEWEIGHT = "coleweight";
 	static final ListTable.Column SESSION = new ListTable.Column("session", "Session", false, 13, 0);
 	private static final List<ListTable.Column> ALL = List.of(new ListTable.Column(GEMS, "Mined (Fine)", false, 13, 0),
-			new ListTable.Column("length", "Length", true, 10, 3), new ListTable.Column("shafts", "Shafts", true, 9, 4),
+			new ListTable.Column("length", "Time", true, 10, 3), new ListTable.Column("shafts", "Shafts", true, 9, 4),
 			new ListTable.Column("coins", "Coins", true, 10, 0), new ListTable.Column(RATE, "Coins / h", true, 11, 2),
 			new ListTable.Column("spawn", "Avg spawn", true, 10, 10), new ListTable.Column("rate", "Shafts / h", true, 10, 11),
 			new ListTable.Column("powder", "Powder", true, 10, 8), new ListTable.Column(LAPIS, "Lapis", true, 8, 7),
@@ -38,7 +38,7 @@ final class SessionColumns {
 
 	static String text(String id, SessionSum sum, Double average, Long usualSpawn) {
 		return switch (id) {
-			case "length" -> "§7" + Format.duration(sum.totals().millis());
+			case "length" -> "§7" + Format.duration(sum.worth().moneyMillis());
 			case "shafts" -> "§7" + sum.totals().shafts();
 			case "coins" -> coinText(sum.worth().coins());
 			case RATE -> sum.worth().perHour() == null ? "§7-" : SessionSum.rateColour(sum.worth().perHour(), average) + Coins.format(sum.worth().perHour());

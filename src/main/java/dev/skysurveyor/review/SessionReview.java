@@ -86,6 +86,7 @@ public sealed interface SessionReview {
 		gains.put(Line.SPAWN_TIME, shaftGain * (session.shafts().size() - tunnel / secondsPerShaft));
 		gains.put(Line.SPENT, session.spent() - usual.spent * session.seconds());
 		gains.put(Line.SOLD, session.sold() - usual.sold * session.seconds());
+		gains.put(Line.RARE_DROPS, session.rareLuck());
 		gains.put(Line.DROPS, session.tunnelGlossy() - usual.glossyLuck * tunnel);
 		return gains;
 	}

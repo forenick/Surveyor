@@ -22,6 +22,7 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.LootSummary;
 import dev.skysurveyor.journal.SessionTotals;
 import dev.skysurveyor.journal.StatsRange;
+import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.util.Format;
@@ -43,7 +44,7 @@ record SessionSum(List<SessionSummary> sessions, Worth worth, SessionTotals tota
 		boolean better = better(rate, average);
 		String line = rate == null ? "" : rateColour(rate, average) + Coins.format(rate) + " coins / h";
 		String against = average == null ? "" : "§7average " + Coins.format(average);
-		String length = "§7" + Format.duration(totals.millis()) + ", " + totals.shafts() + (totals.shafts() == 1 ? " shaft" : " shafts");
+		String length = "§7" + Format.duration(worth.moneyMillis()) + ", " + totals.shafts() + (totals.shafts() == 1 ? " shaft" : " shafts");
 		return new Answer(title, side, coinText(worth.coins()), line, length).better(better)
 				.strip(line.isEmpty() ? against : line + "  " + against, "§7" + when);
 	}
@@ -63,6 +64,10 @@ record SessionSum(List<SessionSummary> sessions, Worth worth, SessionTotals tota
 
 	static String rateColour(Double rate, Double average) {
 		return better(rate, average) ? "§a" : "§f";
+	}
+
+	FlowLayout withMeter(Metrics look) {
+		return Parts.value(look, CoinBreakdown.WITH_METER, CoinBreakdown.coins(worth.withMeterPerHour()) + " §7/ h");
 	}
 
 	double coleweight() {

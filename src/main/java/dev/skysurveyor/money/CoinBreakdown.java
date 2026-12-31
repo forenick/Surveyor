@@ -31,6 +31,7 @@ public final class CoinBreakdown {
 	private static final int MOST_ITEMS = 5;
 
 	public static final String SALES = "Vanguard sales";
+	public static final String WITH_METER = "With RNG meter";
 
 	private CoinBreakdown() {
 	}
@@ -39,14 +40,10 @@ public final class CoinBreakdown {
 		return money.sold() != null && Math.round(money.sold()) != 0;
 	}
 
-	public static List<String> rare(RareDrops rare) {
-		List<String> lines = new ArrayList<>();
-		if (rare == null) return lines;
-		if (Math.round(rare.avg()) != 0 || Math.round(rare.dropped()) != 0) {
-			lines.add("§7Rare drops at avg §6+" + Coins.format(rare.avg()) + " §8(dropped " + Coins.format(rare.dropped()) + ")");
-		}
-		if (Math.round(rare.meter()) != 0) lines.add("§7RNG meter §6+" + Coins.format(rare.meter()));
-		return lines;
+	// empty without meter progress
+	public static List<String> withMeter(Worth worth) {
+		Double rate = worth.withMeterPerHour();
+		return rate == null ? List.of() : List.of("§7" + WITH_METER + " " + coins(rate) + " §7/ h");
 	}
 
 	public static List<String> detailed(MoneyStats money, Double perHour, long timeMillis, boolean beforeOutside, Double tax,

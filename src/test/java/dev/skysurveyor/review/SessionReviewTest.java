@@ -64,9 +64,9 @@ class SessionReviewTest {
 	void noReviewOfAShortSession() {
 		ReviewData data = reviewed();
 		Session s = data.session();
-		Session tooShort = new Session(s.id(), SessionReview.SHORTEST_SECONDS - 1, s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), 0, s.shafts());
+		Session tooShort = new Session(s.id(), SessionReview.SHORTEST_SECONDS - 1, s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), 0, 0, s.shafts());
 		assertInstanceOf(TooShort.class, review(new ReviewData(tooShort, data.before(), data.gemPrices())));
-		Session twoShafts = new Session(s.id(), s.seconds(), s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), 0, s.shafts().subList(0, 2));
+		Session twoShafts = new Session(s.id(), s.seconds(), s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), 0, 0, s.shafts().subList(0, 2));
 		assertInstanceOf(TooShort.class, review(new ReviewData(twoShafts, data.before(), data.gemPrices())));
 	}
 
@@ -83,7 +83,7 @@ class SessionReviewTest {
 	void theUsualDoesNotLeanOnTheSession() {
 		ReviewData data = reviewed();
 		Session s = data.session();
-		Session slower = new Session(s.id(), s.seconds(), s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), 0, s.shafts().subList(0, 3));
+		Session slower = new Session(s.id(), s.seconds(), s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), 0, 0, s.shafts().subList(0, 3));
 		Reviewed whole = (Reviewed) review(data);
 		Reviewed fewer = (Reviewed) review(new ReviewData(slower, data.before(), data.gemPrices()));
 		assertEquals(whole.usual(), fewer.usual(), 0.01);
@@ -100,10 +100,24 @@ class SessionReviewTest {
 		assertEquals(0, worthless.lines().getOrDefault(Line.EARLY, 0.0));
 	}
 
+	@Test
+	void aRareDropIsLuckOfItsOwn() {
+		ReviewData data = reviewed();
+		Session s = data.session();
+		Session lucky = new Session(s.id(), s.seconds(), s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), s.sold(), 30_000_000, s.shafts());
+		Reviewed plain = (Reviewed) review(data);
+		Reviewed with = (Reviewed) review(new ReviewData(lucky, data.before(), data.gemPrices()));
+		double hourly = 30_000_000.0 * 3600 / s.seconds();
+		assertEquals(hourly, with.lines().get(Line.RARE_DROPS), 1);
+		assertEquals(plain.total(Line.Kind.LUCK) + hourly, with.total(Line.Kind.LUCK), 1);
+		assertEquals(plain.total(Line.Kind.PLAY), with.total(Line.Kind.PLAY), 1);
+		assertEquals(plain.usual(), with.usual(), 0.01);
+	}
+
 	private static Session withPet(Session s, double flawedPerCorpse) {
 		List<Shaft> shafts = s.shafts().stream().map(x -> new Shaft(x.type(), x.layout(), x.state(), x.stay(), x.seconds(), x.spawnGem(), x.corpses(),
 				x.opened(), flawedPerCorpse, x.gems(), x.drops(), x.campfires(), x.mined())).toList();
-		return new Session(s.id(), s.seconds(), s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), s.sold(), shafts);
+		return new Session(s.id(), s.seconds(), s.tunnelCoins(), s.tunnelGlossy(), s.idle(), s.spent(), s.sold(), s.rareLuck(), shafts);
 	}
 
 	private static Shaft notMined(Shaft s, Stay stay) {
@@ -166,7 +180,7 @@ class SessionReviewTest {
 	void sessionsWithoutTunnelsAreNoUsual() {
 		ReviewData data = reviewed();
 		List<Session> onlyInside = data.before().stream().map(s -> new Session(s.id(), s.shafts().stream().mapToDouble(Shaft::seconds).sum(),
-				0, 0, 0, s.spent(), 0, s.shafts())).toList();
+				0, 0, 0, s.spent(), 0, 0, s.shafts())).toList();
 		assertInstanceOf(NotEnough.class, review(new ReviewData(data.session(), onlyInside, data.gemPrices())));
 	}
 
@@ -186,7 +200,7 @@ class SessionReviewTest {
 	@Test
 	void whatDoublesLeaveIsNoTunnelTime() {
 		Session session = reviewed().session();
-		Session noTunnels = new Session(1, 1111.005, 0, 0, 31.005, 0, 0, session.shafts().subList(0, 2).stream().map(s -> lasting(s, 540)).toList());
+		Session noTunnels = new Session(1, 1111.005, 0, 0, 31.005, 0, 0, 0, session.shafts().subList(0, 2).stream().map(s -> lasting(s, 540)).toList());
 		assertEquals(0, noTunnels.tunnelSeconds(), 1e-9);
 		assertTrue(noTunnels.tunnelSeconds() > 0);
 		assertEquals(List.of(), Usual.Pool.of(session, List.of(noTunnels)).sessions());
@@ -197,7 +211,7 @@ class SessionReviewTest {
 		ReviewData data = reviewed();
 		Session s = data.session();
 		Session shorter = new Session(s.id(), s.shafts().stream().mapToDouble(Shaft::seconds).sum() - 180, s.tunnelCoins(), s.tunnelGlossy(), 0,
-				s.spent(), 0, s.shafts());
+				s.spent(), 0, 0, s.shafts());
 		Reviewed review = (Reviewed) review(new ReviewData(shorter, data.before(), data.gemPrices()));
 		assertEquals(review.difference(), review.lines().values().stream().mapToDouble(Double::doubleValue).sum(), 1);
 	}

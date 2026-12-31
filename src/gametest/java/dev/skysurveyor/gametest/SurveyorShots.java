@@ -136,7 +136,7 @@ final class SurveyorShots {
 		context.runOnClient(mc -> TestJournal.showShafts(shafts));
 		context.waitTicks(10);
 		shown(context, label("+3"), "the count of the other gems");
-		if (scale == 2) for (String column : List.of("Length", "Shafts", "Coins", "Coins / h")) shown(context, label(column), column);
+		if (scale == 2) for (String column : List.of("Time", "Shafts", "Coins", "Coins / h")) shown(context, label(column), column);
 		shot(context, "ui-sessions-gems" + end);
 		context.runOnClient(mc -> TestJournal.showShafts(before));
 		context.waitTicks(10);

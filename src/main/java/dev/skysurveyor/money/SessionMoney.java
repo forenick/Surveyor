@@ -199,14 +199,12 @@ public final class SessionMoney {
 	}
 
 	public Double perHour(List<SessionSummary> sessions, List<JournalEntry> entries, List<MiningEntry> mining) {
-		Worth range = of(sessions);
-		return perHour(breakdown(sessions, entries, mining), range.rare(), range.moneyMillis());
+		return perHour(breakdown(sessions, entries, mining), of(sessions).moneyMillis());
 	}
 
-	public static Double perHour(MoneyStats money, RareDrops rare, long moneyMillis) {
+	public static Double perHour(MoneyStats money, long moneyMillis) {
 		Double total = money.total();
-		if (total == null) return null;
-		return JournalStats.perHour(rare == null ? total : total + rare.shift(), moneyMillis);
+		return total == null ? null : JournalStats.perHour(total, moneyMillis);
 	}
 
 	public PristineCoins pristine(List<JournalEntry> mined, ToDoubleFunction<JournalEntry> perCorpse) {

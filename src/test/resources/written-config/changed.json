@@ -9,7 +9,7 @@
     "metalTier": "plate",
     "ownMetal": "dont_count",
     "upgradePrices": "buy_order",
-    "rareDrops": "as_dropped",
+    "rareDrops": "left_out",
     "vanguardSales": true,
     "vanguardMinutes": 1,
     "rngMeter": false,

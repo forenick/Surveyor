@@ -66,7 +66,7 @@ final class CardShots {
 		ShareCard.Row first = rows.getFirst();
 		rows.set(0, new ShareCard.Row("§bAquamarine crystal", first.spawnMillis(), first.spawn(), first.faster(), first.bar(), first.inside(), first.corpses(),
 				first.mined(), first.efficiency(), first.coins(), first.cold(), true, "§74m 7s", first.fiesta()));
-		return new ShareCard(card.start(), card.end(), card.lengthMillis(), card.shafts(), card.fiesta(), card.coins(), card.perHour(), card.allTime(), card.cells(),
+		return new ShareCard(card.start(), card.end(), card.timeMillis(), card.breakMillis(), card.shafts(), card.fiesta(), card.coins(), card.perHour(), card.allTime(), card.cells(),
 				rows, card.more());
 	}
 

@@ -87,11 +87,11 @@ final class SettingsPageShots {
 		context.waitTicks(3);
 		scrollIn(context, label("Ironman"), -60);
 		shot(context, NAME + "coins-end" + end);
-		pick(context, "Rare corpse drops in Coins / h");
+		pick(context, "Upgrade prices");
 		shot(context, NAME + "choice" + end);
-		click(context, label("As dropped"), "option");
+		click(context, label("Buy order"), "option");
 		context.waitTicks(3);
-		check(context, s -> s.money().rareDrops().name().equals("AS_DROPPED"), "A click on an option didn't pick it");
+		check(context, s -> s.money().upgradePrices().name().equals("BUY_ORDER"), "A click on an option didn't pick it");
 		shot(context, NAME + "choice-picked" + end);
 		if (narrow) escape(context);
 	}

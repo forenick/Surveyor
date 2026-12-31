@@ -38,7 +38,6 @@ import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.settings.LiveSettings;
-import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.Settings;
 
 public final class ReportAgain {
@@ -61,11 +60,8 @@ public final class ReportAgain {
 			if (!report.parts().containsKey(part)) missing.add(part);
 		}
 		if (!missing.isEmpty()) return new Result(null, null, null, List.of(), List.of(), missing);
-		Settings read = LiveSettings.fromJson(JsonParser.parseString(report.parts().get("config")).getAsJsonObject());
+		Settings settings = LiveSettings.fromJson(JsonParser.parseString(report.parts().get("config")).getAsJsonObject());
 		JsonObject shown = JsonParser.parseString(report.parts().get("view")).getAsJsonObject();
-		// no rareAvg = rare drops counted as dropped, or a report from before that setting
-		Settings settings = shown.getAsJsonObject("session").has("rareAvg") ? read
-				: read.withMoney(read.money().withRareDrops(MoneySettings.RareDrops.AS_DROPPED));
 		List<JournalEntry> entries = lines(report.parts().get("session"), JournalEntry.class);
 		List<MiningEntry> mining = lines(report.parts().getOrDefault("mining", ""), MiningEntry.class);
 		List<BreakEntry> breaks = lines(report.parts().getOrDefault("breaks", ""), BreakEntry.class);
@@ -88,7 +84,19 @@ public final class ReportAgain {
 			if (value == null) continue;
 			for (ShaftValue.Line line : value.unpriced()) unpriced.add(entry.shaftId() + " " + line.item() + " x" + Math.round(line.count()));
 		}
-		return new Result(settings, session, again, SessionView.diff(shown, again.view()), unpriced, missing);
+		return new Result(settings, session, again, SessionView.diff(shown, asShown(again.view(), shown)), unpriced, missing);
+	}
+
+	// a report with rareAvg but no averagePerHour had rare drops at their average in coinsPerHour
+	private static JsonObject asShown(JsonObject again, JsonObject shown) {
+		JsonObject was = shown.getAsJsonObject("session");
+		if (was.has(SessionView.AVERAGE_PER_HOUR)) return again;
+		JsonObject view = again.deepCopy();
+		JsonObject session = view.getAsJsonObject("session");
+		JsonElement average = session.remove(SessionView.AVERAGE_PER_HOUR);
+		if (was.has("rareAvg")) session.add("coinsPerHour", average);
+		else for (String key : List.of("rareAvg", "rareDropped", "rngMeter")) session.remove(key);
+		return view;
 	}
 
 	public record Files(String journal, String mining, String breaks) {

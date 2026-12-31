@@ -62,6 +62,7 @@ public record ReviewText(long difference, List<Part> parts, List<Reason> reasons
 		names.put(Line.TYPES, new Name("Good shaft types", "Poor shaft types", "shaft types"));
 		names.put(Line.CORPSES, new Name("More corpses", "Fewer corpses", "corpses"));
 		names.put(Line.LOOT, new Name("Corpse loot", "corpse loot"));
+		names.put(Line.RARE_DROPS, new Name("Rare drops", "rare drops"));
 		names.put(Line.DROPS, new Name("More Glossy drops", "Fewer Glossy drops", "Glossy drops"));
 		names.put(Line.PRISTINE, new Name("Pristine", "Pristine"));
 		names.put(Line.CHOICE, new Name("Mine or skip", "mine or skip"));

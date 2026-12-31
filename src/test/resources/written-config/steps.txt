@@ -51,10 +51,9 @@ Coins / Upgrade prices = Buy order
   money.upgradePrices: "buy_order"
 Coins / Goal reached alert flipped
   mining.goalAlert: false
-Coins / Rare corpse drops in Coins / h = At their avg
-Coins / Rare corpse drops in Coins / h = As dropped
-  money.rareDrops: "as_dropped"
-Coins / RNG meter in Coins / h flipped
+Coins / Count rare corpse drops flipped
+  money.rareDrops: "left_out"
+Coins / Count the RNG meter flipped
   money.rngMeter: false
 Coins / Vanguard sales flipped
   money.vanguardSales: true

@@ -48,6 +48,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class HudDataTest {
+	private static final long MINUTE = 60_000;
+
 	@Test
 	void liveShaftCountsALootBeforeTheTabListFlips() throws Exception {
 		Path recording = RecordingReplay.RECORDINGS.resolve("2026-11-17_19-16-17.jsonl");
@@ -159,7 +161,7 @@ class HudDataTest {
 		long lastUmber = CorpseCounts.looted(entries.getLast(), "Umber");
 		assertEquals(lastUmber, data.get(HudValue.CORPSES_LOOTED, Range.SHAFT, "umber"), "the last shaft outside one");
 
-		data.extra(new HudData.Extra(Map.of("jasper", 3L, "umber", 0L), 60_000L, 5_000L, 4L, Map.of()));
+		data.extra(new HudData.Extra(Map.of("jasper", 3L, "umber", 0L), 5_000L, 4L, Map.of()));
 		Box box = new Box();
 		Line dry = new Line(HudValue.DRYSTREAK);
 		box.lines.add(dry);
@@ -173,7 +175,6 @@ class HudDataTest {
 		dry.setTarget("jasper");
 		assertNull(dry.target, "the default type isnt saved");
 		assertEquals(5_000L, data.get(HudValue.SINCE_LAST_SHAFT, null));
-		assertEquals(60_000L, data.get(HudValue.SESSION_TIME, null));
 		assertEquals(4L, data.get(HudValue.SHAFTS_TODAY, null));
 	}
 
@@ -207,7 +208,7 @@ class HudDataTest {
 		TextPatterns patterns = TextPatterns.defaults();
 		HudData data = HudFixtures.live(SessionTotals.of(entries, patterns).withBreaks(breaks, Breaks.BREAK_MILLIS), Totals.of(entries, patterns), null, null, null, now,
 				ShaftNames.defaults()).money(new HudData.Money(null, session(entries, 12_000_000.0, 3_000_000.0, start, breaks, now, null, Excluded.NONE),
-						Worth.NONE));
+						Worth.NONE, null));
 		long counted = now - start - breakMillis;
 		assertEquals(15_000_000.0 * 3_600_000 / counted, (double) data.get(HudValue.COINS, Range.PER_HOUR), 1e-6);
 		assertEquals(entries.size() * 3_600_000.0 / counted, (double) data.get(HudValue.SHAFTS_PER_HOUR, null), 1e-9);
@@ -215,8 +216,26 @@ class HudDataTest {
 		List<BreakEntry> pause = List.of(new BreakEntry(BreakEntry.VERSION, start, start + 10 * 60_000, start + 20 * 60_000, "manual"));
 		HudData noShafts = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, start + 30 * 60_000, ShaftNames.defaults())
 				.money(new HudData.Money(null, session(List.of(), null, 3_000_000.0, start, pause, start + 30 * 60_000, null, Excluded.NONE),
-						allTime(null, 3_000_000.0, 0)));
+						allTime(null, 3_000_000.0, 0), null));
 		assertEquals(9_000_000.0, (double) noShafts.get(HudValue.COINS, Range.PER_HOUR), 1e-6);
+	}
+
+	@Test
+	void timeAddsUpWithABreakInAPause() throws Exception {
+		List<JournalEntry> entries = OldSaves.sampleJournal();
+		JournalEntry last = entries.getLast();
+		long start = entries.getFirst().sessionId();
+		long end = last.endedAt();
+		long now = end + 40 * MINUTE;
+		// 10 min of doing nothing, then 20 min paused. the break runs on through half of the pause
+		List<BreakEntry> breaks = List.of(new BreakEntry(BreakEntry.VERSION, start, end, end + 20 * MINUTE),
+				new BreakEntry(BreakEntry.VERSION, start, end + 10 * MINUTE, end + 30 * MINUTE, "manual"));
+		Excluded without = Excluded.of(Set.of(entries.getFirst().enteredAt()));
+		HudData data = live(entries, now).money(HudData.Money.live(new SessionMoney(Valuer.ofNets(e -> 1_000_000.0, m -> null), without), start, entries,
+				List.of(), breaks, Breaks.BREAK_MILLIS, now, null, null, null, Worth.NONE, Set.of()));
+		long time = (long) data.get(HudValue.SESSION_TIME, null);
+		assertEquals(now - start - 28 * MINUTE - entries.getFirst().durationMillis(), time);
+		assertEquals((double) data.get(HudValue.COINS, Range.SESSION) * 3_600_000 / time, (double) data.get(HudValue.COINS, Range.PER_HOUR), 1e-6);
 	}
 
 	@Test
@@ -228,7 +247,7 @@ class HudDataTest {
 		TextPatterns patterns = TextPatterns.defaults();
 		HudData data = HudFixtures.live(SessionTotals.of(entries, patterns), Totals.of(entries, patterns), null, null, null, end, ShaftNames.defaults())
 				.money(new HudData.Money(null, session(entries, 12_000_000.0, 3_000_000.0, start, List.of(), end, null,
-						Excluded.of(Set.of(entries.getFirst().enteredAt()))), Worth.NONE));
+						Excluded.of(Set.of(entries.getFirst().enteredAt()))), Worth.NONE, null));
 		long rate = end - start;
 		assertEquals(15_000_000.0 * 3_600_000 / (rate - inside), (double) data.get(HudValue.COINS, Range.PER_HOUR), 1e-6);
 		assertEquals(3_000_000.0 * 3_600_000 / rate, (double) data.get(HudValue.OUTSIDE_COINS, Range.PER_HOUR), 1e-6);
@@ -267,7 +286,7 @@ class HudDataTest {
 		long end = entries.getLast().enteredAt() + entries.getLast().durationMillis();
 		long start = entries.getFirst().sessionId();
 		HudData data = live(entries, end).money(new HudData.Money(-250_000.0,
-				session(entries, 12_000_000.0, 3_000_000.0, start, List.of(), end, null, Excluded.NONE), allTime(40_000_000.0, 9_000_000.0, 20)));
+				session(entries, 12_000_000.0, 3_000_000.0, start, List.of(), end, null, Excluded.NONE), allTime(40_000_000.0, 9_000_000.0, 20), null));
 		SessionSummary session = new SessionSummary(start, entries);
 		assertEquals(-250_000.0, data.get(HudValue.COINS, Range.SHAFT));
 		assertEquals(15_000_000.0, data.get(HudValue.COINS, Range.SESSION));
@@ -290,7 +309,7 @@ class HudDataTest {
 
 		HudData noShafts = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, start + 30 * 60_000, ShaftNames.defaults())
 				.money(new HudData.Money(null, session(List.of(), null, 3_000_000.0, start, List.of(), start + 30 * 60_000, null, Excluded.NONE),
-						allTime(null, 3_000_000.0, 0)));
+						allTime(null, 3_000_000.0, 0), null));
 		assertEquals(3_000_000.0, noShafts.get(HudValue.COINS, Range.SESSION));
 		assertEquals(6_000_000.0, noShafts.get(HudValue.COINS, Range.PER_HOUR));
 		assertEquals(3_000_000.0, noShafts.getOrExample(HudValue.COINS, Range.SESSION, null), "real value, not the editor example");
@@ -305,7 +324,7 @@ class HudDataTest {
 		long end = entries.getLast().enteredAt() + entries.getLast().durationMillis();
 		long start = entries.getFirst().sessionId();
 		HudData data = live(entries, end).money(new HudData.Money(-250_000.0,
-				session(entries, 12_000_000.0, null, start, List.of(), end, null, Excluded.NONE), allTime(40_000_000.0, null, 20)));
+				session(entries, 12_000_000.0, null, start, List.of(), end, null, Excluded.NONE), allTime(40_000_000.0, null, 20), null));
 		SessionSummary session = new SessionSummary(entries.getFirst().sessionId(), entries);
 		assertEquals(-250_000.0, data.get(HudValue.COINS, Range.SHAFT));
 		assertEquals(12_000_000.0, data.get(HudValue.COINS, HudValue.COINS.defaultRange()));
@@ -314,7 +333,7 @@ class HudDataTest {
 		assertEquals(2_000_000.0, data.get(HudValue.COINS_PER_SHAFT, Range.ALL_TIME));
 
 		HudData noPrices = live(entries, end).money(new HudData.Money(null,
-				session(entries, null, null, start, List.of(), end, null, Excluded.NONE), allTime(null, null, 20)));
+				session(entries, null, null, start, List.of(), end, null, Excluded.NONE), allTime(null, null, 20), null));
 		assertNull(noPrices.get(HudValue.COINS, HudValue.COINS.defaultRange()));
 		assertNull(noPrices.get(HudValue.COINS_PER_SHAFT, HudValue.COINS_PER_SHAFT.defaultRange()));
 		Box box = new Box();

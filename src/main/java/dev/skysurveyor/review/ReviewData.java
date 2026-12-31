@@ -11,8 +11,9 @@ import dev.skysurveyor.mining.MiningMeter;
 
 // before = every earlier session, oldest first. gemPrices = coins per Fine by gem name
 public record ReviewData(Session session, List<Session> before, Map<String, Double> gemPrices) {
+	// rareLuck = what rare corpse drops gave above their average. the shafts have them at the average
 	public record Session(long id, double seconds, double tunnelCoins, double tunnelGlossy, double idle, double spent, double sold,
-			List<Shaft> shafts) {
+			double rareLuck, List<Shaft> shafts) {
 		double tunnelSeconds() {
 			return outside(seconds, shafts) - idle;
 		}
@@ -26,7 +27,7 @@ public record ReviewData(Session session, List<Session> before, Map<String, Doub
 		}
 
 		double perHour() {
-			return (made() + spent + sold) / seconds * 3600;
+			return (made() + rareLuck + spent + sold) / seconds * 3600;
 		}
 
 		int mined() {

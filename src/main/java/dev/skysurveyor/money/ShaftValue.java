@@ -10,7 +10,6 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
-import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ItemCount;
@@ -67,11 +66,11 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 	}
 
 	public record CorpseValue(String type, double loot, double key, int unpriced, List<Line> items, RareDrops rare) {
-		// one lucky drop would set the average of the first few corpses
 		public double averageLoot() {
-			return rare == null ? loot : loot + rare.shift();
+			return rare == null ? loot : loot - rare.luck();
 		}
 
+		// one lucky drop would set the average of the first few corpses
 		public double rolledLoot() {
 			return rare == null ? loot : loot + rare.rolledShift();
 		}
@@ -145,10 +144,12 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 	}
 
 	public static ShaftValue of(JournalEntry entry, Prices prices, MoneySettings settings, ItemIds ids, TextPatterns patterns) {
-		PriceRules v = new PriceRules(prices, settings, ids, patterns);
 		// today's prices, because the saved ones only have what this shaft dropped
-		PriceRules today = settings.rareAtAvg() ? new PriceRules(Prices.of(prices::today, prices.meter()), settings, ids, patterns) : null;
-		RareDrops rare = null;
+		return of(entry, prices, settings, ids, patterns, new PriceRules(Prices.of(prices::today, prices.meter()), settings, ids, patterns));
+	}
+
+	private static ShaftValue of(JournalEntry entry, Prices prices, MoneySettings settings, ItemIds ids, TextPatterns patterns, PriceRules averages) {
+		PriceRules v = new PriceRules(prices, settings, ids, patterns);
 		List<Line> lines = new ArrayList<>();
 
 		if (entry.gems() != null && entry.gems().fineEquivalent() > 0) {
@@ -169,33 +170,9 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 
 		otherDrops(entry, patterns).forEach((item, count) -> lines.add(drop(v, item, count)));
 
-		Map<String, Long> loot = new LinkedHashMap<>();
-		Map<String, Long> keys = new LinkedHashMap<>();
-		List<CorpseValue> corpses = new ArrayList<>();
-		for (int i = 0; i < entry.loots().size(); i++) {
-			CorpseLoot corpse = entry.loots().get(i);
-			double lootCoins = 0;
-			int unpriced = 0;
-			List<Line> items = new ArrayList<>();
-			for (ItemCount item : corpse.items()) {
-				loot.merge(item.item(), item.count(), Long::sum);
-				Line line = line(v, Part.CORPSES, item.item(), item.count());
-				items.add(line);
-				if (line.coins() == null) unpriced++;
-				else lootCoins += line.coins();
-			}
-			String key = entry.keySaved(i) ? null : CorpseType.key(corpse.type());
-			Double keyCost = null;
-			if (key != null) {
-				keys.merge(key, 1L, Long::sum);
-				keyCost = v.key(key);
-				if (keyCost == null) unpriced++;
-			}
-			RareDrops one = today == null ? null : RareDrops.of(corpse, items, today, ids);
-			corpses.add(new CorpseValue(corpse.type(), lootCoins, keyCost == null ? 0 : -keyCost, unpriced, List.copyOf(items), one));
-			if (one != null) rare = one.plus(rare);
-		}
-		loot.forEach((item, count) -> lines.add(line(v, Part.CORPSES, item, count)));
+		LootedCorpses looted = LootedCorpses.of(entry, v, averages, settings.countsRareLoot(), ids);
+		looted.loot().forEach((item, count) -> lines.add(line(v, Part.CORPSES, item, count)));
+		looted.notCounted().forEach((item, count) -> lines.add(Line.notCounted(Part.CORPSES, item, count)));
 
 		if (entry.scrapFound() > 0) lines.add(line(v, Part.SCRAP, "Suspicious Scrap", entry.scrapFound()));
 
@@ -212,7 +189,7 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 			crystals.forEach((item, count) -> lines.add(line(v, Part.CRYSTALS, item, count)));
 		}
 
-		keys.forEach((key, count) -> {
+		looted.keys().forEach((key, count) -> {
 			Double each = v.key(key);
 			lines.add(new Line(Part.KEYS, key, count, each == null ? null : -each * count));
 		});
@@ -222,18 +199,18 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 			Double each = v.campfireCost();
 			lines.add(new Line(Part.CAMPFIRES, "Portable Campfire", campfires, each == null ? null : -each * campfires));
 		}
-		return new ShaftValue(List.copyOf(lines), List.copyOf(corpses), rare);
+		return new ShaftValue(List.copyOf(lines), looted.corpses(), looted.rare());
 	}
 
 	public static Map<String, ItemPrice> snapshot(JournalEntry entry, Prices prices, MoneySettings money, ItemIds ids,
 			TextPatterns patterns) {
-		MoneySettings settings = money.withItemRules(null).withRareDrops(MoneySettings.RareDrops.AS_DROPPED);
+		MoneySettings settings = money.withItemRules(null).withRareLoot(true);
 		return snapshot(prices, (recording, used) -> {
 			// every tier and key choice, so the saved prices still fit after a settings change
 			for (GemTier tier : GemTier.values()) {
 				for (OwnMetal own : OwnMetal.values()) {
 					of(entry, recording, settings.withGemTier(tier).withCrystals(Crystals.PERFECT_MINUS_FLAWLESS).withIronman(false)
-							.withOwnMetal(own).withCampfires(own), ids, patterns);
+							.withOwnMetal(own).withCampfires(own), ids, patterns, null);
 				}
 			}
 			Ladder ladder = entry.metal() == null ? null : entry.metal().ladder();
@@ -298,7 +275,7 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops 
 		return line(v, item.equals(GLOSSY) ? Part.GLOSSY : Part.OTHER, item, count);
 	}
 
-	private static Line line(PriceRules v, Part part, String item, long count) {
+	static Line line(PriceRules v, Part part, String item, long count) {
 		if (!v.counts(part, v.ruleKey(item))) return Line.notCounted(part, item, count);
 		Double each = v.each(part, item);
 		return new Line(part, item, count, each == null ? null : each * count);

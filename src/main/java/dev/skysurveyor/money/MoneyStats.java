@@ -38,7 +38,7 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 
 	public record ItemCoins(double count, Double coins, boolean counted) {
 		ItemCoins plus(ShaftValue.Line line) {
-			return new ItemCoins(count + line.count(), MoneyStats.plus(coins, line.coins()), counted);
+			return new ItemCoins(count + line.count(), MoneyStats.plus(coins, line.coins()), counted || line.counted());
 		}
 	}
 

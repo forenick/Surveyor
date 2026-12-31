@@ -4,6 +4,7 @@ public enum Line {
 	TYPES(Kind.LUCK),
 	CORPSES(Kind.LUCK),
 	LOOT(Kind.LUCK),
+	RARE_DROPS(Kind.LUCK),
 	DROPS(Kind.LUCK),
 	PRISTINE(Kind.LUCK),
 	CHOICE(Kind.PLAY),

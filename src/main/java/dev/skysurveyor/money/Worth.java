@@ -32,15 +32,23 @@ public record Worth(Double shafts, Double outside, Double inside, int counted, i
 						sold);
 	}
 
-	public Double rateCoins() {
+	// for forecasts: what the same corpses give on average, with their share of the RNG meter
+	public Double averageCoins() {
 		Double coins = coins();
 		if (coins == null || rare == null) return coins;
 		return coins + rare.shift();
 	}
 
 	public Double perHour() {
-		Double coins = rateCoins();
+		Double coins = coins();
 		return coins == null ? null : JournalStats.perHour(coins, moneyMillis);
+	}
+
+	// null without meter progress
+	public Double withMeterPerHour() {
+		Double coins = coins();
+		if (coins == null || rare == null || rare.meter() <= 0) return null;
+		return JournalStats.perHour(coins + rare.meterShift(), moneyMillis);
 	}
 
 	public Double outsidePerHour() {

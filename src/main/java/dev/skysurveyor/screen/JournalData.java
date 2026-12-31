@@ -21,7 +21,6 @@ import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.mining.EfficiencyStats;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.PristineCoins;
-import dev.skysurveyor.money.RareDrops;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.money.Worth;
@@ -37,9 +36,9 @@ final class JournalData {
 	}
 
 	record Money(int changes, MoneyStats money, double tax, List<Worth> sessionWorths, MoneyStats mined,
-			long moneyMillis, PristineCoins pristine, RareDrops rare) {
+			long moneyMillis, PristineCoins pristine, Worth all) {
 		Double perHour() {
-			return SessionMoney.perHour(money, rare, moneyMillis);
+			return SessionMoney.perHour(money, moneyMillis);
 		}
 	}
 
@@ -190,7 +189,7 @@ final class JournalData {
 		MoneyStats mined = sessionMoney.breakdown(minedEntries, List.of());
 		Worth range = sessionMoney.of(stats.sessions());
 		Money fresh = new Money(changes, money, sessionMoney.tax(stats.entries(), stats.mining(), money), worths, mined,
-				range.moneyMillis(), sessionMoney.pristine(minedEntries, entry -> GameData.defaults().sharePerCorpse(entry.perfection())), range.rare());
+				range.moneyMillis(), sessionMoney.pristine(minedEntries, entry -> GameData.defaults().sharePerCorpse(entry.perfection())), range);
 		moneyCache.put(stats, fresh);
 		return fresh;
 	}

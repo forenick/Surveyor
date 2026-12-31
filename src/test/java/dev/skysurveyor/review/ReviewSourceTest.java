@@ -30,9 +30,11 @@ import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.PriceBook;
+import dev.skysurveyor.money.RngMeter;
 import dev.skysurveyor.money.Sale;
 import dev.skysurveyor.money.Sales;
 import dev.skysurveyor.money.SessionMoney;
+import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.money.Worth;
@@ -62,8 +64,12 @@ class ReviewSourceTest {
 	}
 
 	private static ReviewSource source(Path dir, Excluded excluded, List<Sale> sales) {
+		return source(dir, excluded, sales, PRICES::get, MoneySettings.DEFAULTS.withVanguardSales(true));
+	}
+
+	private static ReviewSource source(Path dir, Excluded excluded, List<Sale> sales, ShaftValue.Prices prices, MoneySettings settings) {
 		Path uses = dir.resolve(ConsumableUse.FILE);
-		return new ReviewSource(PRICES::get, MoneySettings.DEFAULTS.withVanguardSales(true), ItemIds.bundled(Map.of()), excluded,
+		return new ReviewSource(prices, settings, ItemIds.bundled(Map.of()), excluded,
 				Files.exists(uses) ? OldSaves.lines(uses, ConsumableUse.class, ConsumableUse::complete) : List.of(), sales, YELLOW_UP_TO);
 	}
 
@@ -75,7 +81,7 @@ class ReviewSourceTest {
 	private static void assertSameMoney(ReviewSource source, SessionSummary session, List<SessionSummary> journal) {
 		Session read = source.data(session, journal).session();
 		Worth worth = shown(source, session);
-		assertEquals(worth.rateCoins() == null ? 0 : worth.rateCoins(), read.perHour() * read.seconds() / 3600, 0.01, "coins " + session.id());
+		assertEquals(worth.coins() == null ? 0 : worth.coins(), read.perHour() * read.seconds() / 3600, 0.01, "coins " + session.id());
 		assertEquals(worth.moneyMillis(), read.seconds() * 1000, 0.01, "time " + session.id());
 	}
 
@@ -94,6 +100,16 @@ class ReviewSourceTest {
 				assertSameMoney(source(dir, everyThirdShaft(journal), List.of()), session, List.of());
 			}
 		}));
+	}
+
+	@Test
+	void aPickedDropOrLeftOutLootKeepsTheReviewOnTheShownRate() {
+		RngMeter meter = new RngMeter("Skeleton Key", 1_250_000, Map.of("Lapis", 500.0, "Umber", 2_500.0, "Tungsten", 2_500.0), 0, null, null);
+		List<SessionSummary> journal = journal(NEWEST);
+		for (boolean rare : List.of(true, false)) {
+			ReviewSource source = source(NEWEST, Excluded.NONE, List.of(), ShaftValue.Prices.of(PRICES::get, meter), MoneySettings.DEFAULTS.withRareLoot(rare));
+			for (SessionSummary session : journal) assertSameMoney(source, session, List.of());
+		}
 	}
 
 	@Test

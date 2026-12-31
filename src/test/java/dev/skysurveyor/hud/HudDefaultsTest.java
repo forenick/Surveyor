@@ -24,8 +24,8 @@ class HudDefaultsTest {
 		assertEquals(List.of("§a§aJade 1§a", "§7Time inside: §f2:14", "§7Freeze in: §b5:08",
 				"§7Shaft gain: §f§a+1.5M§f", "§7Campfire: §f§c-2.0M§f", "§7Keys: §f§7Tungsten §a+400.0k", "§7", "§7Coins: §62.4M",
 				"§7Efficiency: §f69%"), HudFixtures.lines(boxes.get(2), example, false), "title in the shafts colour");
-		assertEquals(List.of("§eSession profit", "§7Total: §614.8M", "§7Per hour: §646.8M",
-				"§7Time: §f19:02", "§9Fine Jasper Gemstone §8x202", "§fGlossy Gemstone §8x2", "§9Fine Jade Gemstone §8x78",
+		assertEquals(List.of("§eSession profit", "§7Total: §614.8M", "§7Time: §f19:02", "§7Per hour: §646.8M",
+				"§7With RNG meter: §652.3M", "§9Fine Jasper Gemstone §8x202", "§fGlossy Gemstone §8x2", "§9Fine Jade Gemstone §8x78",
 				"§fRefined Mineral §8x7", "§fSuspicious Scrap §8x5", "§77 more", "§fTungsten Key", "§fChilled Pristine Potato"), HudFixtures.lines(boxes.get(3), example, false), "/h once, drops last");
 		HudData noShaft = HudFixtures.empty();
 		assertEquals("§7Time inside: §f-", HudFixtures.lines(boxes.get(2), noShaft, false).getFirst(), "no title w/o a shaft");

@@ -9,7 +9,7 @@
     "metalTier": "enchanted",
     "ownMetal": "insta_buy",
     "upgradePrices": "insta_buy",
-    "rareDrops": "at_avg",
+    "rareDrops": "as_dropped",
     "vanguardSales": false,
     "vanguardMinutes": 3,
     "rngMeter": true,

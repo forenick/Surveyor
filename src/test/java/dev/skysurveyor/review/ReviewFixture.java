@@ -63,7 +63,7 @@ record ReviewFixture(List<Session> sessions, Map<String, Double> gemPrices, List
 	private static Session session(JsonObject o) {
 		List<Shaft> shafts = new ArrayList<>();
 		for (JsonElement e : o.getAsJsonArray("shafts")) shafts.add(shaft(e.getAsJsonObject()));
-		return new Session(o.get("id").getAsLong(), number(o, "T"), number(o, "Cout"), number(o, "Gout"), number(o, "idle"), number(o, "spent"), 0, shafts);
+		return new Session(o.get("id").getAsLong(), number(o, "T"), number(o, "Cout"), number(o, "Gout"), number(o, "idle"), number(o, "spent"), 0, 0, shafts);
 	}
 
 	private static Shaft shaft(JsonObject o) {

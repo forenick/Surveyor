@@ -16,7 +16,7 @@ import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.screen.JournalText;
 import dev.skysurveyor.util.Format;
 
-public record ShareCard(long start, long end, long lengthMillis, int shafts, FiestaUse fiesta, String coins, String perHour, String allTime,
+public record ShareCard(long start, long end, long timeMillis, long breakMillis, int shafts, FiestaUse fiesta, String coins, String perHour, String allTime,
 		List<Cell> cells, List<Row> rows, int more) {
 	public static final int ROWS = 9;
 	public static final int ALL_TIME_SESSIONS = 5;
@@ -50,7 +50,7 @@ public record ShareCard(long start, long end, long lengthMillis, int shafts, Fie
 		for (JournalEntry entry : shown) rows.add(row(entry, journal, slowest, shaftCoins.apply(entry)));
 
 		String allTime = journal.sessions() >= ALL_TIME_SESSIONS && journal.coinsPerHour() != null ? JournalText.rate(journal.coinsPerHour()) : null;
-		return new ShareCard(session.start(), session.end(), session.lengthMillis(), session.shafts(), FiestaUse.of(session.entries()),
+		return new ShareCard(session.start(), session.end(), worth.moneyMillis(), session.breakMillis(), session.shafts(), FiestaUse.of(session.entries()),
 				JournalText.cardValue("coins", card), JournalText.rate(worth.perHour()), allTime, List.copyOf(cells), List.copyOf(rows),
 				session.entries().size() - shown.size());
 	}

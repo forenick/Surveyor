@@ -258,7 +258,7 @@ public final class HudBoxText {
 		if (example) return "";
 		HudValue value = line.hudValue();
 		if (data.paused()) return value == HudValue.SESSION_TIME || rate(value, line.range()) ? PAUSED : "";
-		return data.onBreak() && rate(value, line.range()) ? BREAK : "";
+		return data.onBreak() && (value == HudValue.SESSION_TIME || rate(value, line.range())) ? BREAK : "";
 	}
 
 	static HudExpr.Values values(HudData data, boolean example) {
@@ -523,7 +523,7 @@ public final class HudBoxText {
 	}
 
 	static boolean rate(HudValue value, Range range) {
-		return value == HudValue.SHAFTS_PER_HOUR || (range == Range.PER_HOUR && value.hasRange(range));
+		return value == HudValue.SHAFTS_PER_HOUR || value == HudValue.COINS_WITH_METER || (range == Range.PER_HOUR && value.hasRange(range));
 	}
 
 	static String waiting(long now) {

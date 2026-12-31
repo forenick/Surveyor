@@ -165,7 +165,7 @@ final class StatsBests {
 		Result result = results.of(def);
 		if (result.session() != null) {
 			SessionSummary session = result.session();
-			return List.of(Parts.part(Parts.section("That session"), Parts.value(look, "Length", "§f" + Format.duration(session.lengthMillis())),
+			return List.of(Parts.part(Parts.section("That session"), Parts.value(look, "Time", "§f" + Format.duration(Surveyor.MONEY.sessionMoney().of(session).moneyMillis())),
 					Parts.value(look, "Shafts", "§f" + session.shafts())));
 		}
 		if (result.entry() == null) return look.wide() ? List.of() : List.of(Parts.part(label("§7Nothing yet")));

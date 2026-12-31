@@ -396,11 +396,12 @@ public final class HudData {
 		return data;
 	}
 
-	public record Money(Double shaft, Worth session, Worth allTime) {
+	// time null = no session
+	public record Money(Double shaft, Worth session, Worth allTime, Long time) {
 		public static Money live(SessionMoney money, Long start, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks,
 				long breakAfter, long now, Double inside, RareDrops insideRare, Double shaft, Worth allTime, Set<Long> withShaft) {
 			Worth session = money.live(start == null ? now : start, saved, mining, breaks, breakAfter, now, inside, insideRare);
-			return new Money(shaft, session, money.allTime(allTime, withShaft, start, saved, mining, inside));
+			return new Money(shaft, session, money.allTime(allTime, withShaft, start, saved, mining, inside), start == null ? null : session.moneyMillis());
 		}
 	}
 
@@ -414,6 +415,8 @@ public final class HudData {
 		real(HudValue.OUTSIDE_COINS, Range.SESSION, session.outside());
 		real(HudValue.OUTSIDE_COINS, Range.ALL_TIME, allTime.outside());
 		real(HudValue.COINS, Range.PER_HOUR, session.perHour());
+		put(HudValue.COINS_WITH_METER, session.withMeterPerHour());
+		put(HudValue.SESSION_TIME, money.time());
 		real(HudValue.OUTSIDE_COINS, Range.PER_HOUR, session.outsidePerHour());
 		put(HudValue.COINS_PER_SHAFT, Range.SESSION, session.perShaft());
 		put(HudValue.COINS_PER_SHAFT, Range.ALL_TIME, allTime.perShaft());
@@ -464,13 +467,12 @@ public final class HudData {
 		return put(HudValue.AVERAGE_SPAWN, Range.SHAFT, last.searchMillis());
 	}
 
-	public record Extra(Map<String, Long> dry, Long sessionMillis, Long sinceShaft, Long shaftsToday, Map<String, String> pbs) {
+	public record Extra(Map<String, Long> dry, Long sinceShaft, Long shaftsToday, Map<String, String> pbs) {
 	}
 
 	public HudData extra(Extra extra) {
 		extra.pbs().forEach((key, text) -> put(HudValue.PERSONAL_BEST, null, key, text));
 		extra.dry().forEach((target, count) -> put(HudValue.DRYSTREAK, null, target, count));
-		put(HudValue.SESSION_TIME, extra.sessionMillis());
 		put(HudValue.SINCE_LAST_SHAFT, extra.sinceShaft());
 		return put(HudValue.SHAFTS_TODAY, extra.shaftsToday());
 	}
