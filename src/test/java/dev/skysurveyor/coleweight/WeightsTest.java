@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.skills.Powder;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -37,6 +38,11 @@ class WeightsTest {
 		assertEquals(1, WEIGHTS.outside(mined("Lapis Lazuli", 1_000_000)), 1e-9);
 		assertEquals(1, WEIGHTS.outside(mined("Copper Ingot", 850_000)), 1e-9);
 		assertEquals(1, WEIGHTS.outside(mined("Nether Quartz", 600_000)), 1e-9);
+	}
+
+	@Test
+	void powder() {
+		assertEquals(6, WEIGHTS.powder(new Powder(700_000, 1_400_000, 2_100_000)), 1e-9);
 	}
 
 	@Test

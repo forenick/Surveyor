@@ -17,7 +17,8 @@ public final class SkillXp {
 	}
 
 	// lower for the first bar after a world change, that's where a profile switch shows up
-	static final long MAX_WARP_JUMP = 10_000;
+	// a Pickobulus blast that opens a portal is already 33k in one bar
+	static final long MAX_WARP_JUMP = 100_000;
 
 	private final TextPatterns patterns;
 	private volatile Long total;

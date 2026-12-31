@@ -238,6 +238,7 @@ final class Hooks {
 		// EFFECTS reads this tab list first, else breaks are saved with the effects of the poll before
 		TRACKER.addPollListener("journal effects", poll -> LIVE_JOURNAL.onEffects(EFFECTS.running()));
 		TRACKER.addPollListener("pity stall tab", PITY_STALL::onPoll);
+		TRACKER.addPollListener("powder tab", poll -> SKILLS.onTab(poll.tab(), poll.at(), runningSession(poll.at()), TRACKER.currentShaft()));
 		TRACKER.addPollListener("deployables scoreboard", DEPLOYABLES::onPoll);
 	}
 

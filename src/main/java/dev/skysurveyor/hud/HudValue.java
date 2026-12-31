@@ -606,7 +606,7 @@ public enum HudValue {
 			case MINING_XP -> "Mining XP from your action bar, only what Surveyor saw.";
 			case MINING_LEVEL -> "Your Mining level from the action bar. Past 60 by SkyHanni's overflow rule.";
 			case NEXT_LEVEL -> "Time to your next Mining level at this session's XP per hour.";
-			case COLEWEIGHT -> "Coleweight from what you mined, Mining XP and shaft powder. Powder from mining isn't counted.";
+			case COLEWEIGHT -> "Coleweight you gained. Powder from mining only counts with the Powders widget in your tab list.";
 			case COLEWEIGHT_TOTAL -> "Your Coleweight on ninjune.dev plus what you mined since. Hidden while you're not on its list.";
 			case COLEWEIGHT_PLACE -> "Your place on ninjune.dev's leaderboard with what you mined since.";
 			case COLEWEIGHT_NEXT -> "Coleweight you need for the next place.";
