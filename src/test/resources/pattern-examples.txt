@@ -57,6 +57,8 @@ ability.expired|Your Mining Speed Boost has expired!
 ability.available|Pickobulus is now available!
 ability.on_cooldown|Your Pickaxe ability is on cooldown for 1s.
 leap.on_cooldown|This ability is on cooldown for 5s.
+tab.powder_header|Powders:
+tab.powder| Glacite: 58,284,554
 tab.ability_header|Pickaxe Ability:
 tab.ability| Pickobulus: 30s
 tab.ability_none| None selected!

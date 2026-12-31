@@ -100,6 +100,14 @@ class SkillXpTest {
 	}
 
 	@Test
+	void theBlastThatOpenedThePortal() {
+		SkillXp xp = new SkillXp(PATTERNS);
+		xp.onReading(new SkillXp.Reading(194.1, 632_100_000L, null, null, null));
+		xp.reset();
+		assertEquals(32_634, xp.onReading(new SkillXp.Reading(194.1, 632_132_634L, null, null, null)).xp());
+	}
+
+	@Test
 	void levelUpOnlyWhenSeenLive() {
 		SkillXp xp = new SkillXp(PATTERNS);
 		long at84 = SkillLevels.total(84);

@@ -1,0 +1,2 @@
+- Coleweight counts the powder you get from mining, with the Powders widget in your tab list.
+- Fixed Coleweight and Mining XP missing the last Pickobulus before a portal.
