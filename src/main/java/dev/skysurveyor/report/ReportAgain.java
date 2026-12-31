@@ -88,9 +88,9 @@ public final class ReportAgain {
 		return new Result(settings, session, again, SessionView.diff(shown, asShown(again.view(), shown)), unpriced, missing);
 	}
 
-	private static boolean fromBeforeAverages(ReportText.Parsed report) {
-		String view = report.parts().get("view");
-		return view != null && !JsonParser.parseString(view).getAsJsonObject().getAsJsonObject("session").has(SessionView.AVERAGE_PER_HOUR);
+	// a session without a rate has neither key, so that says nothing about how old the report is
+	private static boolean fromBeforeAverages(JsonObject session) {
+		return session.has("coinsPerHour") && !session.has(SessionView.AVERAGE_PER_HOUR);
 	}
 
 	// a report with rareAvg but no averagePerHour had rare drops at their average in coinsPerHour
@@ -159,7 +159,8 @@ public final class ReportAgain {
 		JsonObject again = CalcView.data(run.numbers(), run.guide());
 		List<String> diff = new ArrayList<>();
 		if (theirs != null) diff.add(theirs);
-		if (settings.money().rareDrops() == MoneySettings.RareDrops.AS_DROPPED && fromBeforeAverages(report)) {
+		if (settings.money().rareDrops() == MoneySettings.RareDrops.AS_DROPPED && report.parts().containsKey("view")
+				&& fromBeforeAverages(JsonParser.parseString(report.parts().get("view")).getAsJsonObject().getAsJsonObject("session"))) {
 			diff.add("rare drops counted as dropped back then, so corpse loot learned from them differs");
 		}
 		if (shown == null) diff.add("not shown: the calculator wasn't worked out yet when the report was made");

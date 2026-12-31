@@ -172,6 +172,32 @@ class ReportTest {
 	}
 
 	@Test
+	void onlyAnOldReportCountedRareDropsAsDropped() throws IOException {
+		Settings settings = Settings.DEFAULTS;
+		List<JournalEntry> entries = read("journal.jsonl", JournalEntry.class);
+		SessionSummary whole = JournalStats.sessions(entries, List.of(), List.of()).stream().filter(s -> s.shafts() > 3).findFirst().orElseThrow();
+		Valuation live = new Valuation(TODAY::get, settings.money(), ItemIds.bundled(FETCHED));
+		PriceRules rules = new PriceRules(TODAY::get, settings.money(), ItemIds.bundled(FETCHED), TextPatterns.defaults());
+		GuideRun.Setup setup = lastFive(entries.getLast().enteredAt() + 3_600_000);
+		GuideRun.Result result = GuideRun.run(entries, List.of(), List.of(), setup, live::value, live::value, rules);
+		Part calc = ReportParts.calc(setup, CalcView.data(result.numbers(), result.guide()), entries, List.of(), List.of(),
+				new ReportParts.CalcSource((p, n) -> recording(settings, p, n), (p, n) -> recordingRules(settings, p, n), false), new Scrub(NameMask.defaults()));
+
+		SessionSummary noRate = new SessionSummary(whole.id(), List.of(), List.of(), List.of(), whole.breakAfter());
+		assertEquals(List.of(), calcDiff(settings, ReportParts.shown(noRate, live).view(), calc), "too short for a rate");
+		JsonObject view = ReportParts.shown(whole, live).view();
+		assertEquals(List.of(), calcDiff(settings, view, calc));
+		view.getAsJsonObject("session").remove(SessionView.AVERAGE_PER_HOUR);
+		assertEquals(1, calcDiff(settings, view, calc).size(), "from before the averages");
+	}
+
+	private static List<String> calcDiff(Settings settings, JsonObject view, Part calc) throws IOException {
+		List<Part> parts = List.of(new Part("config", ReportParts.GSON.toJson(LiveSettings.toJson(settings))), new Part("view", ReportParts.GSON.toJson(view)), calc);
+		ReportText.Parsed parsed = ReportText.parse(ReportText.text(new Report("AB12", List.of(), List.of(), parts, List.of())));
+		return ReportAgain.calc(parsed, new ReportAgain.Files(Files.readString(SAVES.resolve("journal.jsonl")), null, null)).diff();
+	}
+
+	@Test
 	void againWithAnExcludedShaft() throws IOException {
 		Settings settings = Settings.DEFAULTS;
 		List<SessionSummary> sessions = JournalStats.sessions(read("journal.jsonl", JournalEntry.class), read("mining.jsonl", MiningEntry.class),

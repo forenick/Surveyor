@@ -48,6 +48,13 @@ class HudDefaultsTest {
 	}
 
 	@Test
+	void anAddedCoinLineIsGold() {
+		for (HudValue value : List.of(HudValue.COINS, HudValue.COINS_WITH_METER)) {
+			assertEquals("6", new Line(value).valueColor, value.id());
+		}
+	}
+
+	@Test
 	void titleColourAndNoRulesOnNewLines() {
 		Box box = HudLayout.defaults().boxes.get(0);
 		assertEquals("§eSession", HudFixtures.lines(box, HudData.EXAMPLE, false).getFirst());

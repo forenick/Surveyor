@@ -157,9 +157,7 @@ public final class HudDefaults {
 		box.lines.add(rangeLine(HudValue.COINS, "Total: ", Range.SESSION));
 		box.lines.add(new Line(HudValue.SESSION_TIME, "Time: ", true, 0));
 		box.lines.add(rangeLine(HudValue.COINS, "Per hour: ", Range.PER_HOUR));
-		Line withMeter = new Line(HudValue.COINS_WITH_METER);
-		withMeter.valueColor = "6";
-		box.lines.add(withMeter);
+		box.lines.add(new Line(HudValue.COINS_WITH_METER));
 		box.lines.add(rangeLine(HudValue.DROPS, "", Range.SESSION));
 		return box;
 	}
