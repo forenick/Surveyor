@@ -13,7 +13,6 @@
 	<suppress checks="CyclomaticComplexity" files="detection[\\/]ChatParser\.java$" message="Complexity is 34\b"/>
 	<suppress checks="CyclomaticComplexity" files="hud[\\/]HudBoxText\.java$" message="Complexity is 24\b"/>
 	<suppress checks="CyclomaticComplexity" files="hud[\\/]HudBoxText\.java$" message="Complexity is 31\b"/>
-	<suppress checks="MethodLength" files="hud[\\/]HudExamples\.java$" message="data length is 90 lines\b"/>
 	<suppress checks="CyclomaticComplexity" files="hud[\\/]HudExpr\.java$" message="Complexity is 23\b"/>
 	<suppress checks="CyclomaticComplexity" files="hud[\\/]HudRepair\.java$" message="Complexity is 29\b"/>
 	<suppress checks="CyclomaticComplexity" files="hud[\\/]HudRules\.java$" message="Complexity is 22\b"/>
