@@ -221,7 +221,7 @@ final class BadgeShots {
 	}
 
 	@SuppressWarnings("unchecked")
-	private static <T> T tabEntries(Minecraft mc, String name, Class<T> type) {
+	static <T> T tabEntries(Minecraft mc, String name, Class<T> type) {
 		try {
 			Field field = ClientPacketListener.class.getDeclaredField(name);
 			field.setAccessible(true);

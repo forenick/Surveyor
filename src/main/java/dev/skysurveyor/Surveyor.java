@@ -47,6 +47,7 @@ import dev.skysurveyor.leap.LiveLeap;
 import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.looks.LiveSnowrider;
 import dev.skysurveyor.mining.BlockWatch;
+import dev.skysurveyor.mining.LiveCracks;
 import dev.skysurveyor.mining.LiveEntryCooldown;
 import dev.skysurveyor.mining.LivePityStall;
 import dev.skysurveyor.mining.LiveSwapDrill;
@@ -163,6 +164,7 @@ public class Surveyor implements ClientModInitializer {
 	static final LivePatterns PATTERNS = new LivePatterns(IO, RECORDER::onPatterns);
 	static final Keys KEYS = new Keys();
 	static final BlockWatch BLOCKS = new BlockWatch(Hooks::blockBroken);
+	public static final LiveCracks CRACKS = new LiveCracks(() -> SETTINGS.get().mining().isSmoothCracks(), TRACKER);
 
 	public static void archive(Archived now) {
 		LIVE_JOURNAL.archive(now);

@@ -1,0 +1,1 @@
+- Smooth cracks: a block cracks from your first hit instead of a ping later, timed by your own last blocks. Off by default (Settings, Mining).
