@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
+import dev.skysurveyor.progression.Upgrades.Part;
 import dev.skysurveyor.progression.Upgrades.Upgrade;
 import dev.skysurveyor.progression.Valued.Have;
 
@@ -19,7 +20,15 @@ final class PowerGems {
 	static final List<String> SLOTS = Stream.concat(Stream.of("JADE_0", "AMBER_0", "TOPAZ_0"), OTHER_SLOTS.stream()).toList();
 	static final List<String> QUALITIES = List.of("ROUGH", "FLAWED", "FINE", "FLAWLESS", PERFECT);
 
+	// no upgrade has these gems, so the price list and the setup cost take them from here
+	static final List<Part> OTHER_GEMS = OTHER_SLOTS.stream()
+			.map(slot -> new Part(Part.Kind.BAZAAR, PERFECT + "_" + slot.substring(0, slot.indexOf('_')) + "_GEM", 1, null, null)).toList();
+
 	private PowerGems() {
+	}
+
+	static boolean isRelic(Upgrade u, int tier) {
+		return tier >= 0 && tier < u.tiers().size() && u.tiers().get(tier).items().contains(RELIC);
 	}
 
 	static boolean is(Upgrade u) {
@@ -91,7 +100,7 @@ final class PowerGems {
 	// all 12 gems Perfect, with skip as if it already is
 	private static boolean full(Upgrades all, Map<String, Owned.Answer> answers, Upgrade accessory, Function<String, Have> mine, Upgrade skip) {
 		int piece = mine.apply(accessory.id()).tier();
-		if (piece < 0 || !accessory.tiers().get(piece).items().contains(RELIC)) return false;
+		if (!isRelic(accessory, piece)) return false;
 		List<Upgrade> gems = in(all, accessory);
 		return gems.stream().anyMatch(gem -> ProgressionList.answer(answers, gem.id()).otherGems())
 				&& gems.stream().allMatch(gem -> gem == skip || perfect(gem, mine.apply(gem.id()).tier()));

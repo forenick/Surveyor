@@ -908,4 +908,46 @@ class ConfigFileTest {
 			assertEquals(section.of(Settings.DEFAULTS), section.read(new JsonObject()), section.key());
 		}
 	}
+
+	@Test
+	void aSectionWrittenAsAWholeKeepsKeysOfAnotherVersion(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\"skills\": {\"later\": 5}, \"calculator\": {\"later\": [1]}}");
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		SkillSettings before = config.get().skills();
+		config.save(ConfigSection.SKILLS, before, before.withMiningTotal(622_721_426L));
+		assertEquals(5, section(file, "skills").get("later").getAsInt());
+		assertEquals(622_721_426L, section(file, "skills").get("miningTotal").getAsLong());
+		config.save(ConfigSection.SKILLS, before.withMiningTotal(622_721_426L), SkillSettings.DEFAULTS);
+		assertEquals(5, section(file, "skills").get("later").getAsInt(), "back to the defaults");
+		assertFalse(section(file, "skills").has("miningTotal"));
+		assertEquals("{\"later\":[1]}", section(file, "calculator").toString());
+	}
+
+	@Test
+	void aSectionThatCantBeReadIsCopiedFirst(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		String broken = "{\"skills\": 5, \"calculator\": [\"what\"]}";
+		Files.writeString(file, broken);
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		for (long total : new long[] {622_721_426L, 622_721_427L}) config.save(ConfigSection.SKILLS, config.get().skills(), config.get().skills().withMiningTotal(total));
+		assertEquals(622_721_427L, section(file, "skills").get("miningTotal").getAsLong());
+		try (var files = Files.list(tmp)) {
+			List<Path> copies = files.filter(p -> p.toString().endsWith(".bad")).toList();
+			assertEquals(1, copies.size());
+			assertEquals(broken, Files.readString(copies.getFirst()));
+		}
+		CalculatorSettings calculator = config.get().calculator();
+		config.save(ConfigSection.CALCULATOR, calculator, calculator.withFractionalTicks(false));
+		assertTrue(section(file, "calculator").size() > 0);
+		try (var files = Files.list(tmp)) {
+			assertEquals(2, files.filter(p -> p.toString().endsWith(".bad")).count());
+		}
+	}
+
+	private static JsonObject section(Path file, String key) throws Exception {
+		return JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonObject(key);
+	}
 }

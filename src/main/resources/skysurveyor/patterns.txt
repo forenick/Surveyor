@@ -124,6 +124,7 @@ recorder.unranked      (?<![A-Za-z0-9_])(?<name>[A-Za-z0-9_]{3,16}) ●
 recorder.unranked      ^(?:Guild|Friend) > (?<name>[A-Za-z0-9_]{3,16}) (?:joined|left)\.
 recorder.unranked      ^(?:(?:Party|Guild|Officer|Co-op) >|From|To) (?<name>[A-Za-z0-9_]{3,16})(?: \[[^\]]+\])?: 
 recorder.unranked      ^(?<name>[A-Za-z0-9_]{3,16}) (?:has left|has been removed from|joined|left) the (?:party|guild)
+recorder.unranked      ^ ☠ (?<name>[A-Za-z0-9_]{3,16}) (?:was killed|froze|fell|burned|suffocated)
 recorder.unranked      ^(?<name>[A-Za-z0-9_]{3,16}) is (?:in |currently )(?:SkyBlock|offline|Busy)
 
 consumable.pristine_potato  ^Chilled Pristine Potato$

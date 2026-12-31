@@ -1,17 +1,19 @@
 package dev.skysurveyor.settings;
 
 import java.io.IOException;
+import java.lang.reflect.RecordComponent;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -75,21 +77,21 @@ final class ConfigFile {
 	}
 
 	// leaves memory alone: this runs later on the io thread and would undo a newer change
-	// unless a section is whole, only changed keys are written, so hand edits and keys of other versions stay
+	// keys of other versions stay. unless a section is whole, only changed keys are written, so hand edits stay too
 	<T> void save(ConfigSection<T> section, T before, T after) {
 		String key = section.key();
-		if (section.whole()) {
-			boolean defaults = after.equals(section.of(Settings.DEFAULTS));
-			save(json -> {
-				if (defaults) json.remove(key);
-				else json.add(key, GSON.toJsonTree(after));
-			});
-			return;
-		}
+		boolean defaults = section.whole() && after.equals(section.of(Settings.DEFAULTS));
 		JsonObject old = GSON.toJsonTree(before).getAsJsonObject();
 		save(json -> {
-			JsonObject part = json.has(key) && json.get(key).isJsonObject() ? json.getAsJsonObject(key) : new JsonObject();
 			JsonObject now = GSON.toJsonTree(after).getAsJsonObject();
+			if (!readable(section, json)) copyAside();
+			if (section.whole()) {
+				if (json.get(key) instanceof JsonObject had) keepOtherKeys(section, had, now);
+				if (defaults && now.equals(GSON.toJsonTree(after))) json.remove(key);
+				else json.add(key, now);
+				return;
+			}
+			JsonObject part = json.has(key) && json.get(key).isJsonObject() ? json.getAsJsonObject(key) : new JsonObject();
 			now.entrySet().forEach(e -> {
 				if (!Objects.equals(old.get(e.getKey()), e.getValue())) part.add(e.getKey(), e.getValue());
 			});
@@ -100,13 +102,36 @@ final class ConfigFile {
 		});
 	}
 
-	private void save(Consumer<JsonObject> edit) {
+	private static boolean readable(ConfigSection<?> section, JsonObject json) {
+		JsonElement part = json.get(section.key());
+		// some sections read a list or a text as their defaults
+		if (part != null && !part.isJsonNull() && !part.isJsonObject()) return false;
+		try {
+			read(section, json);
+			return true;
+		} catch (RuntimeException e) {
+			return false;
+		}
+	}
+
+	private static void keepOtherKeys(ConfigSection<?> section, JsonObject had, JsonObject now) {
+		Set<String> known = Arrays.stream(section.type().getRecordComponents()).map(RecordComponent::getName).collect(Collectors.toSet());
+		had.entrySet().forEach(e -> {
+			if (!known.contains(e.getKey())) now.add(e.getKey(), e.getValue());
+		});
+	}
+
+	private interface Edit {
+		void on(JsonObject json) throws IOException;
+	}
+
+	private void save(Edit edit) {
 		try {
 			// a file with a typo throws here, so a broken hand edit is never written over
 			JsonObject json = Files.exists(file) && !copyLostAside()
 					? JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject()
 					: json(memory.get());
-			edit.accept(json);
+			edit.on(json);
 			// loadedMtime stays as it is, so the next reload picks up hand edits made before this save
 			SafeWrite.write(file, GSON.toJson(json));
 			saveError = null;
@@ -150,10 +175,14 @@ final class ConfigFile {
 	// a copy: if writing the new file fails too, the next start still has to see that settings were lost
 	private boolean copyLostAside() throws IOException {
 		if (!Files.exists(file) || !Files.readString(file, StandardCharsets.UTF_8).chars().allMatch(c -> c == 0 || Character.isWhitespace(c))) return false;
+		copyAside();
+		return true;
+	}
+
+	private void copyAside() throws IOException {
 		Path aside = file.resolveSibling(file.getFileName() + "." + Files.getLastModifiedTime(file).toMillis() + ".bad");
 		Files.copy(file, aside, StandardCopyOption.REPLACE_EXISTING);
-		LOGGER.warn("{} was empty, copied it to {}", file, aside);
-		return true;
+		LOGGER.warn("Could not read all of {}, copied it to {}", file, aside);
 	}
 
 	void reloadIfChanged() {

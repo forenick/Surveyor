@@ -9,8 +9,6 @@ import java.util.Objects;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 
-import com.google.gson.Gson;
-
 import dev.skysurveyor.data.CorpseLootTable;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.SkyblockItems;
@@ -22,7 +20,6 @@ import dev.skysurveyor.detection.TextPatterns;
 public record RngMeter(String item, double need, Map<String, Double> xp, double boost, Double stored, Boolean selected) {
 	public static final String FILE = "rng-meter.json";
 	public static final RngMeter NONE = new RngMeter(null, 0, Map.of(), 0);
-	private static final Gson GSON = new Gson();
 
 	public RngMeter(String item, double need, Map<String, Double> xp, double boost) {
 		this(item, need, xp, boost, null, null);
@@ -170,14 +167,5 @@ public record RngMeter(String item, double need, Map<String, Double> xp, double 
 	// null = not in a loot table, like the Frostbitten Dye
 	private String rowId() {
 		return CorpseLootTable.defaults().id(item);
-	}
-
-	static RngMeter fromJson(String text) {
-		RngMeter read = GSON.fromJson(text, RngMeter.class);
-		return read == null ? NONE : read;
-	}
-
-	String toJson() {
-		return GSON.toJson(this);
 	}
 }

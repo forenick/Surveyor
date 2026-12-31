@@ -1,14 +1,17 @@
 package dev.skysurveyor.money;
 
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
 
 import net.minecraft.client.Minecraft;
 
@@ -19,6 +22,7 @@ import dev.skysurveyor.detection.ShaftEvent.CorpseLooted;
 import dev.skysurveyor.detection.ShaftEvent.CorpsesChanged;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
+import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.AlertTitle;
 import dev.skysurveyor.journal.JournalEntry;
@@ -61,6 +65,19 @@ public final class LiveMeter {
 		this.background = background;
 	}
 
+	public void onChat(String legacy) {
+		Matcher line = TextPatterns.defaults().match("sell.profile", TextPatterns.clean(legacy));
+		if (line == null) return;
+		// a co-op has one profile ID and every member an own meter. hashed: the file goes along with a bug report
+		String own = Minecraft.getInstance().getUser().getProfileId() + line.group("id");
+		money.meterProfile(UUID.nameUUIDFromBytes(own.getBytes(StandardCharsets.UTF_8)).toString(), System.currentTimeMillis());
+		changes.incrementAndGet();
+	}
+
+	public void onWorldChange() {
+		money.meterWorldChange(System.currentTimeMillis());
+	}
+
 	public void onEvent(ShaftEvent event) {
 		switch (event) {
 			case ShaftEntered entered -> {
@@ -78,16 +95,17 @@ public final class LiveMeter {
 	private void looted(CorpseLoot loot) {
 		RngMeter before = money.meter();
 		if (before == null) return;
-		RngMeter after = before.looted(loot);
-		money.meter(after);
+		money.changeMeter(meter -> meter.looted(loot), System.currentTimeMillis());
+		RngMeter after = money.meter();
 		changes.incrementAndGet();
 		gained = after.each(loot.type());
 		gainedAt = System.currentTimeMillis();
 		reminder.looted(loot.type(), before, after, best());
 	}
 
-	// the entry title sits in the same spot, so this one comes after it
 	public void onTick() {
+		money.saveMeter(System.currentTimeMillis());
+		// the entry title sits in the same spot, so this one comes after it
 		if (!reminder.due() || titleBusy.getAsBoolean()) return;
 		RngMeter meter = money.meter();
 		if (meter == null || !settings.get().isMeterAlert()) return;

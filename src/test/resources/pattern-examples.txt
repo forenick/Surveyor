@@ -106,6 +106,7 @@ recorder.unranked|[MVP+] Steve_1 ●  Steve_2 ●
 recorder.unranked|Friend > Steve_1 joined.
 recorder.unranked|From Steve_1: hi
 recorder.unranked|Steve_1 joined the party.
+recorder.unranked| ☠ Steve_1 was killed by Glacite Walker.
 recorder.unranked|Steve_1 is currently offline
 consumable.pristine_potato|Chilled Pristine Potato
 consumable.filet_o_fortune|Filet O' Fortune

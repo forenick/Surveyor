@@ -192,4 +192,14 @@ class VerdictTest {
 		YourNumbers rest = with(with(PLAYER, NumberId.NOT_MINING, Source.START), NumberId.BACK_MINED, Source.START);
 		assertEquals(true, rest.own());
 	}
+
+	@Test
+	void aShaftWithoutGemsStillSaysIfTheKeyPays() {
+		ShaftModel.Guide keyed = ShaftModel.run(PLAYER, ShaftModelTest.PRICES, 2_810_000.0, java.util.Map.of("Tungsten", 3_213_703.1), MetalCorpses.NONE,
+				GameData.defaults());
+		for (String type : List.of("UMBE", "TUNG", "TITA", "LITT")) {
+			assertEquals(2_989_000 - 3_213_703.1, Verdict.keyNow(keyed, PLAYER, id(type), corpses("Tungsten"), "Tungsten", 100_000, 0, true), 0.5, type);
+			assertNull(Verdict.keyNow(keyed, PLAYER, id(type), corpses("Umber"), "Umber", 100_000, 0, true), "no key price");
+		}
+	}
 }

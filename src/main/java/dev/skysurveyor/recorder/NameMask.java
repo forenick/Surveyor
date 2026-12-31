@@ -1,5 +1,6 @@
 package dev.skysurveyor.recorder;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -10,6 +11,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -29,9 +31,19 @@ public final class NameMask {
 	private static final List<String> VOCABULARY_FILES = List.of("/skysurveyor/patterns.txt", "/skysurveyor/skyblock_items.txt",
 			"/skysurveyor/shaft_types.txt", "/skysurveyor/item_names.txt", "/skysurveyor/dev_watch.txt");
 
+	// a name that is also a game word is only hidden where the line says it is a player, never in Jasper Gemstone
+	private record Spot(String key, String group) {
+	}
+
+	private static final List<Spot> SPOTS = List.of(new Spot("recorder.ranked", "name"), new Spot("badge.tab", "name"), new Spot("portal.stand", "owner"),
+			new Spot("trade.done", "name"), new Spot("trade.menu", "name"));
+	private static final List<Spot> CHAT_SPOTS = Stream.concat(SPOTS.stream(),
+			Stream.of(new Spot("recorder.unranked", "name"), new Spot("badge.chat", "name"))).toList();
+
 	private final Set<String> vocabulary;
 	private final TextPatterns patterns;
 	private final Map<String, String> masks = new HashMap<>();
+	private final Map<String, String> gameWordMasks = new HashMap<>();
 	private final Set<String> rejected = new HashSet<>();
 	private int next = 1;
 
@@ -60,12 +72,14 @@ public final class NameMask {
 
 	public void reset() {
 		masks.clear();
+		gameWordMasks.clear();
 		rejected.clear();
 		next = 1;
 	}
 
 	public void update(String own, Collection<String> names) {
 		if (own != null && !masks.containsKey(own) && usable(own)) masks.put(own, "You");
+		if (own != null && gameWord(own)) gameWordMasks.put(own, "You");
 		for (String name : names) add(name);
 	}
 
@@ -76,11 +90,51 @@ public final class NameMask {
 	}
 
 	private boolean usable(String name) {
-		return NAME.matcher(name).matches() && !vocabulary.contains(name.toLowerCase(Locale.ROOT)) && !OWN_MASK.matcher(name).matches();
+		return canBeAName(name) && !vocabulary.contains(name.toLowerCase(Locale.ROOT));
+	}
+
+	private boolean gameWord(String name) {
+		return canBeAName(name) && vocabulary.contains(name.toLowerCase(Locale.ROOT));
+	}
+
+	private static boolean canBeAName(String name) {
+		return NAME.matcher(name).matches() && !OWN_MASK.matcher(name).matches();
 	}
 
 	public String apply(String text) {
-		if (masks.isEmpty() || text == null) return text;
+		return apply(text, SPOTS);
+	}
+
+	private String apply(String text, List<Spot> spots) {
+		return text == null ? null : Arrays.stream(text.split("\n", -1)).map(line -> applyLine(line, spots)).collect(Collectors.joining("\n"));
+	}
+
+	// colour codes move the letters, so a spot is kept as how often the word came before it
+	private Map<String, Set<Integer>> gameWordNames(String line, List<Spot> spots) {
+		Map<String, Set<Integer>> found = new HashMap<>();
+		String plain = TextPatterns.strip(line);
+		for (Spot spot : spots) {
+			Matcher matcher = patterns.match(spot.key(), plain);
+			if (matcher == null) continue;
+			do {
+				String name = matcher.group(spot.group());
+				if (gameWord(name)) found.computeIfAbsent(name, n -> new HashSet<>()).add(timesBefore(plain, name, matcher.start(spot.group())));
+			} while (matcher.find());
+		}
+		return found;
+	}
+
+	private static int timesBefore(String plain, String name, int end) {
+		int times = 0;
+		Matcher token = TOKEN.matcher(plain);
+		while (token.find() && token.start() < end) if (token.group().equals(name)) times++;
+		return times;
+	}
+
+	private String applyLine(String text, List<Spot> spots) {
+		Map<String, Set<Integer>> gameWords = gameWordNames(text, spots);
+		if (masks.isEmpty() && gameWords.isEmpty()) return text;
+		Map<String, Integer> times = new HashMap<>();
 		Matcher matcher = TOKEN.matcher(text);
 		StringBuilder out = null;
 		int last = 0;
@@ -88,8 +142,12 @@ public final class NameMask {
 			int start = matcher.start();
 			String mask = masks.get(matcher.group());
 			int code = codeLength(text, start);
-			if (mask == null && code > 0 && code < matcher.end() - start) {
-				mask = masks.get(text.substring(start + code, matcher.end()));
+			if (mask == null && code < matcher.end() - start) {
+				String word = text.substring(start + code, matcher.end());
+				mask = masks.get(word);
+				if (mask == null && gameWords.containsKey(word) && gameWords.get(word).contains(times.merge(word, 1, Integer::sum) - 1)) {
+					mask = gameWordMasks.computeIfAbsent(word, w -> "Player" + next++);
+				}
 				if (mask != null) start += code;
 			}
 			if (mask == null) continue;
@@ -112,11 +170,9 @@ public final class NameMask {
 	public void apply(JsonObject json) {
 		learn(json);
 		// only in chat: a menu says "To Auctions: ..." too
-		if (json.get("text") instanceof JsonPrimitive text && json.get("type") instanceof JsonPrimitive type && type.getAsString().equals("chat")) {
-			learn("recorder.unranked", text.getAsString());
-		}
-		if (masks.isEmpty()) return;
-		mask(json);
+		boolean chat = json.get("type") instanceof JsonPrimitive type && type.getAsString().equals("chat");
+		if (chat && json.get("text") instanceof JsonPrimitive text) learn("recorder.unranked", text.getAsString());
+		mask(json, chat ? CHAT_SPOTS : SPOTS);
 	}
 
 	public void learn(String text) {
@@ -144,22 +200,22 @@ public final class NameMask {
 		}
 	}
 
-	private void mask(JsonObject json) {
+	private void mask(JsonObject json, List<Spot> spots) {
 		for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
 			if (STRUCTURE.contains(entry.getKey()) && entry.getValue().isJsonPrimitive()) continue;
-			entry.setValue(applyTo(entry.getValue()));
+			entry.setValue(applyTo(entry.getValue(), spots));
 		}
 	}
 
-	private JsonElement applyTo(JsonElement element) {
+	private JsonElement applyTo(JsonElement element, List<Spot> spots) {
 		if (element.isJsonObject()) {
-			mask(element.getAsJsonObject());
+			mask(element.getAsJsonObject(), spots);
 		} else if (element.isJsonArray()) {
 			JsonArray array = element.getAsJsonArray();
-			for (int i = 0; i < array.size(); i++) array.set(i, applyTo(array.get(i)));
+			for (int i = 0; i < array.size(); i++) array.set(i, applyTo(array.get(i), spots));
 		} else if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
 			String text = element.getAsString();
-			String masked = apply(text);
+			String masked = apply(text, spots);
 			if (!masked.equals(text)) return new JsonPrimitive(masked);
 		}
 		return element;

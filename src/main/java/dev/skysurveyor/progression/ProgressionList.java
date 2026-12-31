@@ -297,8 +297,7 @@ public final class ProgressionList {
 		notWorth.sort(Comparator.comparingDouble((Row r) -> r.valued().gain()).reversed());
 		if (list.size() >= 2) list.set(0, same(list.get(0), list.get(1)));
 		List<PlanStep> ahead = in.prices().isEmpty() ? List.of() : plan(in, eligible, start, cands);
-		Function<String, Owned.State> state = id -> answer(in.shaft(), id).state();
-		SetupCost.Count count = SetupCost.count(owned, in.all(), state, id -> answer(in.shaft(), id).have(), in.prices().prices());
+		SetupCost.Count count = SetupCost.count(owned, in.all(), id -> answer(in.shaft(), id), in.prices().prices());
 		Map<String, Double> each = count.each();
 		SetupCost.Worth worth = new SetupCost.Worth(count.worth().coins(), count.worth().uncounted() + replaced(in));
 		return new Result(in.player().leaving(), List.copyOf(list), List.copyOf(notWorth), List.copyOf(noPrice), List.copyOf(notSeen),

@@ -253,15 +253,4 @@ class RngMeterTest {
 		assertEquals(0, GuideRun.meterInKeyLoot(Source.CALCULATED, with, KeyLoot.PRISTINE_ONLY));
 		assertEquals(0, GuideRun.meterInKeyLoot(Source.SET, with, KeyLoot.WIKI));
 	}
-
-	@Test
-	void theFileKeepsEverything() {
-		assertEquals(LOCKET, RngMeter.fromJson(LOCKET.toJson()));
-		assertEquals("{\"item\":\"Shattered Locket\",\"need\":2500000.0,\"xp\":{\"Lapis\":500.0,\"Tungsten\":2500.0,\"Umber\":2500.0,\"Vanguard\":25000.0},\"boost\":10.0,\"stored\":1282450.0,\"selected\":true}",
-				LOCKET.toJson());
-		assertEquals(RngMeter.NONE, RngMeter.fromJson(RngMeter.NONE.toJson()));
-		String before = "{\"item\":\"Shattered Locket\",\"need\":2500000.0,\"xp\":{\"Lapis\":500.0},\"boost\":10.0}";
-		assertEquals(before, RngMeter.fromJson(before).toJson(), "a file from before the stored XP");
-		assertEquals(RngMeter.NONE, RngMeter.fromJson(""));
-	}
 }

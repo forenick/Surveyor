@@ -39,10 +39,11 @@ public final class SackKeeper {
 	public void profile(String id) {
 		SackBook.Saved own = before != null ? before : book.saved();
 		Map<String, SackBook.Count> read = before != null ? book.readSince(changedAt) : Map.of();
+		Map<String, Long> gained = before != null ? book.gainedSince(changedAt) : Map.of();
 		before = null;
 		String old = book.profile();
 		boolean switched = book.profile(id);
-		if (switched) book.seen(read);
+		if (switched) book.seen(read, gained);
 		if (switched && loaded) saved = saved.with(own);
 		if (switched || old == null) restore(id);
 	}

@@ -44,6 +44,7 @@ public final class SlimLog {
 				barKept = false;
 			}
 			if (type.equals("patterns")) seen.clear();
+			if (type.equals("leap_landing")) dropPosition(line);
 			if (type.equals("start") && line.has("pet")) checkPet(line.getAsJsonObject("pet"));
 			return line;
 		}
@@ -59,7 +60,7 @@ public final class SlimLog {
 				yield line;
 			}
 			case "block_hit", "block_break" -> {
-				for (String axis : List.of("x", "y", "z")) line.remove(axis);
+				dropPosition(line);
 				yield line;
 			}
 			case "scoreboard", "tablist" -> {
@@ -85,6 +86,10 @@ public final class SlimLog {
 			}
 			default -> null;
 		};
+	}
+
+	private static void dropPosition(JsonObject line) {
+		for (String axis : List.of("x", "y", "z")) line.remove(axis);
 	}
 
 	private JsonObject bar(JsonObject line) {

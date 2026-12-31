@@ -223,4 +223,22 @@ class SackFileTest {
 		keeper.profile("a1");
 		assertEquals(208, book.held("Fine Jade Gemstone"));
 	}
+
+	@Test
+	void whatCameInBeforeTheNewProfileIsNamedGoesToThatOne() {
+		SackBook two = new SackBook();
+		two.profile("b2");
+		two.gemSack(List.of(new SackText.Tier("Fine Jade Gemstone", 10), new SackText.Tier("Fine Ruby Gemstone", 5)), 50);
+		SackBook book = new SackBook();
+		SackKeeper keeper = new SackKeeper(book);
+		keeper.load(SackFile.NONE.with(two.saved()));
+		keeper.profile("a1");
+		book.gemSack(List.of(new SackText.Tier("Fine Jade Gemstone", 1_000)), 100);
+		keeper.onWorldChange(1_000_000);
+		book.sacksMessage(5, List.of(new ItemCount("Fine Jade Gemstone", 7)), List.of(), 1_003_000);
+		book.sacksMessage(3, List.of(new ItemCount("Fine Jade Gemstone", 20)), List.of(new ItemCount("Fine Ruby Gemstone", 1)), 1_008_000);
+		keeper.profile("b2");
+		assertEquals(Map.of("Fine Jade Gemstone", 30L, "Fine Ruby Gemstone", 4L), book.sackCounts(), "the first message is partly from before the switch");
+		assertEquals(1_000, keeper.toSave(1_100_000, true).get("a1").sacks().get("Fine Jade Gemstone").count());
+	}
 }
