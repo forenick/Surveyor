@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.44
+- Coleweight counts the powder you get from mining, with the Powders widget in your tab list.
+- Fixed Coleweight and Mining XP missing the last Pickobulus before a portal.
+
 ### 0.31.0-alpha.43
 - Fixed Coleweight leaving out corpse loot and gems of another colour than the shaft's.
 

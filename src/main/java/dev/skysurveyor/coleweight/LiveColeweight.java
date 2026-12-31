@@ -151,18 +151,19 @@ public final class LiveColeweight {
 	}
 
 	public double session(SessionSummary session) {
-		return sessionWeights.of(session, weights()) + xp(session.id());
+		return sessionWeights.of(session, weights()) + xpAndPowder(session.id());
 	}
 
 	// the running one, with the shaft you're in
 	public double session(long id, List<JournalEntry> shafts, List<MiningEntry> mined) {
 		Weights by = weights();
-		return sessionKept.get(() -> by.session(shafts, mined), by, shafts, mined) + xp(id) + inShaft();
+		return sessionKept.get(() -> by.session(shafts, mined), by, shafts, mined) + xpAndPowder(id) + inShaft();
 	}
 
-	private double xp(long session) {
+	private double xpAndPowder(long session) {
+		Weights by = weights();
 		Long xp = skills.session(session);
-		return xp == null ? 0 : weights().xp(xp);
+		return (xp == null ? 0 : by.xp(xp)) + by.powder(skills.sessionPowder(session));
 	}
 
 	private double inShaft() {
@@ -188,7 +189,7 @@ public final class LiveColeweight {
 		double mined = gainedKept.get(() -> mined(since), by, since, journal.entryCount(), journal.miningCount(), journal.elsewhere().size(), journal.views());
 		Shaft now = shaft.get();
 		double running = now == null ? 0 : inShaft() * Weights.after(since, now.enteredAt(), System.currentTimeMillis());
-		return Standing.of(board, row, mined + by.xp(skills.since(since)) + running, pace());
+		return Standing.of(board, row, mined + by.xp(skills.since(since)) + by.powder(skills.powderSince(since)) + running, pace());
 	}
 
 	private double mined(long since) {
@@ -203,7 +204,9 @@ public final class LiveColeweight {
 		List<JournalEntry> shafts = journal.allEntries();
 		long from = Stream.of(shafts.stream().map(JournalEntry::enteredAt), journal.allMining().stream().map(MiningEntry::at),
 				journal.elsewhere().stream().map(MiningEntry::at)).flatMap(times -> times).min(Long::compare).orElse(0L);
-		return from == 0 ? null : new Counted(mined(Long.MIN_VALUE) + weights().xp(skills.allTime()) + inShaft(), from);
+		if (from == 0) return null;
+		double xpAndPowder = weights().xp(skills.allTime()) + weights().powder(skills.powderSince(Long.MIN_VALUE));
+		return new Counted(mined(Long.MIN_VALUE) + xpAndPowder + inShaft(), from);
 	}
 
 	// null = no session going on

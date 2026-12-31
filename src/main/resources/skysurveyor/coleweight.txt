@@ -1,6 +1,8 @@
 # name = amount for 1 Coleweight, the item it counts when that has another name
 # from ninjune.dev/api/cwinfo, used until the server sends newer ones
 Mining Experience = 2400000
+Mithril Powder = 700000
+Gemstone Powder = 700000
 Glacite Powder = 700000
 Gemstone = 1450000
 Mithril = 350000

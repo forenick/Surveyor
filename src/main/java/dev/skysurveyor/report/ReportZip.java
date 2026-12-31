@@ -22,7 +22,7 @@ public final class ReportZip {
 	static final int KEEP = 20;
 	static final int LOG_TAIL = 256 * 1024;
 	private static final List<String> JSON_LINES = List.of("journal.jsonl", "mining.jsonl", "breaks.jsonl", "stash.jsonl", "consumables.jsonl", "sales.jsonl",
-			"xp.jsonl", "events.jsonl", "events.old.jsonl");
+			"xp.jsonl", "powder.jsonl", "events.jsonl", "events.old.jsonl");
 	private static final List<String> JSON = List.of("config.json", "hud.json", "effects.json", "excluded.json", "archived.json",
 			"rng-meter.json");
 

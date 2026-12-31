@@ -68,6 +68,8 @@ ability.expired        ^Your (?<ability>Mining Speed Boost) has expired!$
 ability.available      ^(?<ability>.+) is now available!$
 ability.on_cooldown    ^Your Pickaxe ability is on cooldown for (?<seconds>\d+)s\.$
 leap.on_cooldown       ^This ability is on cooldown for (?<seconds>\d+)s\.$
+tab.powder_header      ^Powders:$
+tab.powder             ^ (?<kind>Mithril|Gemstone|Glacite): (?<left>[\d,]+)$
 tab.ability_header     ^Pickaxe Ability:$
 tab.ability            ^ (?<ability>.+?): (?:(?<seconds>\d+)s|(?<ready>Available))$
 tab.ability_none       ^ None selected!$
