@@ -8,7 +8,9 @@ import org.junit.jupiter.api.Test;
 import dev.skysurveyor.detection.TextPatterns;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PowderMeterTest {
 	private static final long SESSION = 1_000;
@@ -49,7 +51,7 @@ class PowderMeterTest {
 		assertEquals(new Powder(2, 300, 2_000), meter.session(SESSION), "the shaft going on");
 		meter.onShaftSaved(SHAFT, 10_000, 90_000);
 		assertEquals(new Powder(2, 300, 2_000), meter.session(SESSION));
-		assertEquals(List.of(new PowderGain(90_000, SESSION, SHAFT, new Powder(2, 300, 12_000), 10_000, MINING)), saved);
+		assertEquals(List.of(new PowderGain(90_000, SESSION, SHAFT, new Powder(2, 300, 12_000), 10_000, 0, MINING)), saved);
 	}
 
 	@Test
@@ -59,6 +61,53 @@ class PowderMeterTest {
 		meter.onWorldChange(90_100);
 		meter.onTab(tab(MINING.plus(glacite(12_500))), 200_000, SESSION, 199_000L, 0);
 		assertEquals(glacite(2_500), meter.session(SESSION));
+	}
+
+	@Test
+	void aShaftWhereTheWidgetNeverShowed() {
+		meter.onTab(tab(MINING), 61_000, SESSION, null, 0);
+		meter.onWorldChange(62_000);
+		meter.onShaftSaved(SHAFT, 20_000, 90_000);
+		meter.onWorldChange(90_100);
+		meter.onTab(tab(MINING.plus(glacite(24_000))), 100_000, SESSION, null, 0);
+		assertEquals(glacite(4_000), meter.session(SESSION));
+	}
+
+	@Test
+	void closingTheGameRightAfterACorpse() {
+		meter.onTab(tab(MINING), 61_000, SESSION, SHAFT, 0);
+		meter.onShaftSaved(SHAFT, 10_000, 90_000);
+		meter.onWorldChange(90_100);
+		PowderMeter next = started(List.copyOf(saved));
+		next.onTab(tab(MINING.plus(glacite(12_500))), 9_000_000, null, null, 0);
+		assertEquals(glacite(2_500), next.since(0));
+	}
+
+	@Test
+	void withoutTheWidgetNothingIsSaved() {
+		meter.onTab(List.of("§9§lPickaxe Ability:"), 61_000, SESSION, SHAFT, 5_000);
+		meter.onShaftSaved(SHAFT, 10_000, 90_000);
+		meter.onWorldChange(90_100);
+		assertEquals(List.of(), saved);
+	}
+
+	@Test
+	void aTabListThatIsLateInTheNextShaft() {
+		meter.onTab(tab(MINING), 61_000, SESSION, SHAFT, 0);
+		meter.onShaftSaved(SHAFT, 10_000, 90_000);
+		meter.onWorldChange(90_100);
+		meter.onTab(tab(MINING), 200_000, SESSION, 199_000L, 0);
+		meter.onTab(tab(MINING.plus(glacite(10_000))), 201_000, SESSION, 199_000L, 0);
+		assertEquals(Powder.NONE, meter.session(SESSION));
+		meter.onShaftSaved(199_000L, 0, 300_000);
+		assertEquals(Powder.NONE, meter.session(SESSION));
+	}
+
+	@Test
+	void aBrokenLineIsLeftOut() {
+		assertTrue(new PowderGain(1, SESSION, 0, glacite(1_000), 1_000, 0, MINING).complete());
+		assertFalse(new PowderGain(1, SESSION, 0, glacite(1_000), 10_000, 0, MINING).complete());
+		assertFalse(new PowderGain(1, SESSION, 0, glacite(-5), 0, 0, MINING).complete());
 	}
 
 	@Test
@@ -72,6 +121,17 @@ class PowderMeterTest {
 		assertEquals(glacite(800), meter.session(SESSION), "300 came in while the widget didn't show");
 		meter.onTab(tab(MINING.plus(glacite(850))), 66_000, SESSION, null, 0);
 		assertEquals(glacite(850), meter.session(SESSION));
+	}
+
+	@Test
+	void swappingTreesNearlyTheSameCountsNothingAgain() {
+		Powder other = MINING.plus(glacite(50_000));
+		meter.onTab(tab(MINING), 61_000, SESSION, SHAFT, 0);
+		for (int i = 0; i < 5; i++) {
+			meter.onTab(tab(other), 62_000, SESSION, SHAFT, 0);
+			meter.onTab(tab(MINING), 63_000, SESSION, SHAFT, 0);
+		}
+		assertEquals(glacite(50_000), meter.session(SESSION), "only the first swap, nothing tells it from mining");
 	}
 
 	@Test
@@ -106,7 +166,7 @@ class PowderMeterTest {
 		meter.onTick(70_000 + PowderMeter.FLUSH_MILLIS - 1);
 		assertEquals(List.of(), saved);
 		meter.onTick(70_000 + PowderMeter.FLUSH_MILLIS);
-		assertEquals(List.of(new PowderGain(130_000, SESSION, 0, glacite(9), 0, MINING)), saved);
+		assertEquals(List.of(new PowderGain(130_000, SESSION, 0, glacite(9), 0, 0, MINING)), saved);
 	}
 
 	@Test

@@ -21,11 +21,12 @@ public final class PowderMeter {
 	private long shaftSession;
 	private Powder shaft = Powder.NONE;
 	private long shaftChat;
+	private long shaftOwed;
 	private long outsideSession;
 	private long outsideSince;
 	private Powder outside = Powder.NONE;
 	private long outsideChat;
-	// in chat but not in the tab list yet when the shaft ended, so the next gain has it
+	// said in chat but not in the tab list yet when a shaft ended, so the next gains have it
 	private long owed;
 
 	public PowderMeter(TextPatterns patterns, Consumer<PowderGain> append) {
@@ -60,6 +61,7 @@ public final class PowderMeter {
 	public synchronized void loaded(List<PowderGain> read) {
 		trees.loaded(read);
 		read.forEach(sums::add);
+		if (!read.isEmpty()) owed = read.getLast().owed();
 		loaded = true;
 	}
 
@@ -68,32 +70,39 @@ public final class PowderMeter {
 		Powder left = parse(patterns, tab);
 		if (left == null || !loaded) return;
 		Powder gain = trees.gain(left);
+		if (gain == null) {
+			gain = Powder.NONE;
+			owed = 0;
+		}
+		long said = Math.min(owed, gain.glacite());
+		owed -= said;
 		// the first reading after a warp has what came in before it, maybe from before the session too
-		if (shaftEntered == null || warped) addOutside(gain, now, session == null || readAt < session ? 0 : session);
+		if (shaftEntered == null || warped) addOutside(gain, said, now, session == null || readAt < session ? 0 : session);
 		if (shaftEntered != null) {
 			if (shaftKey != shaftEntered) unsavedShaft(now);
 			shaftKey = shaftEntered;
 			shaftSession = session == null ? 0 : session;
 			shaftChat = inChat;
-			if (!warped) shaft = shaft.plus(gain);
+			if (!warped) {
+				shaft = shaft.plus(gain);
+				shaftOwed += said;
+			}
 		}
 		warped = false;
 		readAt = now;
 	}
 
-	private void addOutside(Powder gain, long now, long session) {
+	private void addOutside(Powder gain, long said, long now, long session) {
 		if (gain.equals(Powder.NONE)) return;
 		if (outsideSession != session) flushOutside(now);
 		if (outside.equals(Powder.NONE)) outsideSince = now;
-		long said = Math.min(owed, gain.glacite());
-		owed -= said;
 		outsideChat += said;
 		outsideSession = session;
 		outside = outside.plus(gain);
 	}
 
 	public synchronized void onShaftSaved(long enteredAt, long inChat, long now) {
-		if (enteredAt != shaftKey) return;
+		if (enteredAt != shaftKey) unsavedShaft(now);
 		shaftChat = inChat;
 		saveShaft(now, enteredAt);
 	}
@@ -105,7 +114,7 @@ public final class PowderMeter {
 	}
 
 	public synchronized void onTick(long now) {
-		if (!outside.equals(Powder.NONE) && now - outsideSince >= FLUSH_MILLIS) flushOutside(now);
+		if (now - outsideSince >= FLUSH_MILLIS) flushOutside(now);
 	}
 
 	// the journal never saved this shaft, so nothing of it is in there from chat either
@@ -116,22 +125,29 @@ public final class PowderMeter {
 	}
 
 	private void saveShaft(long now, long enteredAt) {
-		long said = Math.min(shaftChat, shaft.glacite());
-		owed = shaftChat - said;
-		save(new PowderGain(now, shaftSession, enteredAt, shaft, said, trees.inUse()));
+		long said = shaftSaid();
+		owed += shaftChat + shaftOwed - said;
+		if (owed > 0 || !shaft.equals(Powder.NONE)) save(new PowderGain(now, shaftSession, enteredAt, shaft, said, owed, trees.inUse()));
 		shaft = Powder.NONE;
 		shaftKey = 0;
 		shaftChat = 0;
+		shaftOwed = 0;
+	}
+
+	private long shaftSaid() {
+		return Math.min(shaftChat + shaftOwed, shaft.glacite());
 	}
 
 	private void flushOutside(long now) {
-		save(new PowderGain(now, outsideSession, 0, outside, outsideChat, trees.inUse()));
+		if (outside.equals(Powder.NONE)) return;
+		save(new PowderGain(now, outsideSession, 0, outside, outsideChat, owed, trees.inUse()));
 		outside = Powder.NONE;
 		outsideChat = 0;
 	}
 
 	private void save(PowderGain line) {
-		if (line.gained().equals(Powder.NONE)) return;
+		// without a tree the widget was never there
+		if (line.tree() == null) return;
 		sums.add(line);
 		append.accept(line);
 	}
@@ -151,6 +167,6 @@ public final class PowderMeter {
 	}
 
 	private Powder shaftPending() {
-		return shaft.minus(new Powder(0, 0, Math.min(shaftChat, shaft.glacite())));
+		return shaft.minus(new Powder(0, 0, shaftSaid()));
 	}
 }

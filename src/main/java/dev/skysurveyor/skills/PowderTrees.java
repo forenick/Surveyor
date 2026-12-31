@@ -21,16 +21,20 @@ final class PowderTrees {
 		}
 	}
 
+	// null = a tree not seen before, so nobody knows what came in
 	Powder gain(Powder left) {
+		Powder least = null;
+		Powder from = null;
 		for (Powder tree : trees) {
 			Powder gain = left.minus(tree).minus(counted);
-			if (!gain.isGain(MAX_GAIN)) continue;
-			use(tree);
-			counted = counted.plus(gain);
-			return gain;
+			// the least of them: two trees nearly the same would else count the difference on every swap
+			if (!gain.isGain(least == null ? MAX_GAIN : least.most())) continue;
+			least = gain;
+			from = tree;
 		}
-		use(left.minus(counted));
-		return Powder.NONE;
+		use(least == null ? left.minus(counted) : from);
+		if (least != null) counted = counted.plus(least);
+		return least;
 	}
 
 	Powder inUse() {

@@ -1,12 +1,12 @@
 package dev.skysurveyor.skills;
 
 // one line in powder.jsonl, new fields go last. shaft and session work like in xp.jsonl
-// inChat = the Glacite Powder in it that the journal has from chat, tree = see PowderTrees
-public record PowderGain(long at, long session, long shaft, Powder gained, long inChat, Powder tree) {
+// inChat = the Glacite Powder in it that the journal has from chat, owed: PowderMeter, tree: PowderTrees
+public record PowderGain(long at, long session, long shaft, Powder gained, long inChat, long owed, Powder tree) {
 	public static final String FILE = "powder.jsonl";
 
 	public boolean complete() {
-		return at > 0 && gained != null && tree != null;
+		return at > 0 && owed >= 0 && tree != null && gained != null && gained.isGain(Long.MAX_VALUE) && inChat >= 0 && inChat <= gained.glacite();
 	}
 
 	Powder extra() {
