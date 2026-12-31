@@ -94,7 +94,9 @@
     "countdownSeconds": 10,
     "meterAlert": false,
     "meterTiming": "best",
-    "smoothCracks": false
+    "smoothCracks": false,
+    "breakStyle": "rising",
+    "breakOpacity": 10
   },
   "sounds": {
     "ready": "bell",

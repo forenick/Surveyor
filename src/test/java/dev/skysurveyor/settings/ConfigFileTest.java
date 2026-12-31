@@ -358,7 +358,9 @@ class ConfigFileTest {
 				    "countdownSeconds": 5,
 				    "meterAlert": true,
 				    "meterTiming": "full",
-				    "smoothCracks": true
+				    "smoothCracks": true,
+				    "breakStyle": "cracks",
+				    "breakOpacity": 45
 				  },
 				  "sounds": {
 				    "ready": "pling",
@@ -684,6 +686,7 @@ class ConfigFileTest {
 		assertTrue(reloaded.get().mining().isSwapDrillAlert());
 		assertEquals(35, reloaded.get().mining().swapDrillCold());
 		assertEquals(50, MiningSettings.DEFAULTS.withSwapDrillCold(500).swapDrillCold(), "out of range = default");
+		assertEquals(MiningSettings.BreakStyle.CRACKS, mining.breakStyle(), "the game's cracks for a config from before the styles");
 	}
 
 	@Test

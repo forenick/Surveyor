@@ -110,7 +110,7 @@ class BlockCracksTest {
 
 	private Map<Long, Integer> at(long after) {
 		Map<Long, Integer> out = new HashMap<>();
-		cracks.draw(now + after, out::put);
+		cracks.draw(now + after, (pos, share) -> out.put(pos, BlockCracks.stage(share)));
 		return out;
 	}
 }

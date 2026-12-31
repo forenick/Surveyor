@@ -20,6 +20,7 @@ import dev.skysurveyor.settings.LooksSettings.Accent;
 import dev.skysurveyor.settings.LooksSettings.Highlight;
 import dev.skysurveyor.settings.LooksSettings.Look;
 import dev.skysurveyor.settings.LooksSettings.Snow;
+import dev.skysurveyor.settings.MiningSettings.BreakStyle;
 import dev.skysurveyor.settings.MiningSettings.MeterTiming;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
@@ -163,6 +164,8 @@ public final class SettingsList {
 	private static final Unused NO_COSMETICS = new Unused(s -> !s.cosmetics().isOnline(), "Not used while " + SHOW_COSMETICS + " is off", true);
 	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off", true);
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
+	private static final Unused NO_SMOOTH = new Unused(s -> !s.mining().isSmoothCracks(), null, true);
+	private static final Unused NO_FILL = new Unused(s -> !s.mining().isSmoothCracks() || s.mining().breakStyle() == BreakStyle.CRACKS, null, true);
 	private static final Unused NO_LEAP = new Unused(s -> !s.waypoints().isLeap(), "Not used while Leap landing is off", true);
 	private static final Unused NO_LOOK = new Unused(s -> s.looks().look() == Look.OFF, null, true);
 	private static final Unused CHRISTMAS = new Unused(s -> s.looks().isHud() && s.looks().on(LocalDate.now()), "Not used while the Christmas look is on");
@@ -357,9 +360,17 @@ public final class SettingsList {
 											new Option<>(MeterTiming.BEST, "Best timing", "Also when to take the drop off and put it back.")),
 											s -> s.mining().meterTiming(), (s, v) -> s.withMining(s.mining().withMeterTiming(v)))))),
 					new Section("Blocks", List.of(
-							new Toggle("Smooth breaking animation", "Cracks start when you hit a block, not a ping later.",
-									"Cracks start when you hit a block, not a ping later.",
-									s -> s.mining().isSmoothCracks(), (s, v) -> s.withMining(s.mining().withSmoothCracks(v))))),
+							new Toggle("Smooth breaking animation", "Starts when you hit a block, not a ping later.",
+									"Starts when you hit a block, not a ping later.",
+									s -> s.mining().isSmoothCracks(), (s, v) -> s.withMining(s.mining().withSmoothCracks(v))),
+							new Choice<>("Breaking style", "What fills up on the block you mine.", List.of(
+									new Option<>(BreakStyle.CRACKS, "Cracks", "The game's own cracks."),
+									new Option<>(BreakStyle.MIDDLE, "From the middle", "Grows from the middle to the edges."),
+									new Option<>(BreakStyle.RING, "Ring", "A ring that closes."),
+									new Option<>(BreakStyle.RISING, "Rising", "Fills up from the bottom.")),
+									s -> s.mining().breakStyle(), (s, v) -> s.withMining(s.mining().withBreakStyle(v)), NO_SMOOTH),
+							new Number("Opacity", "How strong the fill is.", "How strong the fill is.", "%", MiningSettings.MIN_OPACITY, 100,
+									s -> s.mining().breakOpacity(), (s, v) -> s.withMining(s.mining().withBreakOpacity((int) Math.round(v))), NO_FILL, 5))),
 					new Section("Mining XP", List.of(
 							new Toggle(LEVEL_UP_ALERT, "A title and sound for each Mining level past 60.",
 									"A title and sound for each Mining level past 60.",

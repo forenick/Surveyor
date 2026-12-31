@@ -164,7 +164,7 @@ public class Surveyor implements ClientModInitializer {
 	static final LivePatterns PATTERNS = new LivePatterns(IO, RECORDER::onPatterns);
 	static final Keys KEYS = new Keys();
 	static final BlockWatch BLOCKS = new BlockWatch(Hooks::blockBroken);
-	public static final LiveCracks CRACKS = new LiveCracks(() -> SETTINGS.get().mining().isSmoothCracks(), TRACKER);
+	public static final LiveCracks CRACKS = new LiveCracks(() -> SETTINGS.get().mining(), Surveyor::inMines);
 
 	public static void archive(Archived now) {
 		LIVE_JOURNAL.archive(now);

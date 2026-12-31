@@ -56,8 +56,8 @@ class RecordedCracksTest {
 			long t = event.get("t").getAsLong();
 			for (; now < t; now += STEP) {
 				long at = now;
-				cracks.draw(at, (pos, stage) -> {
-					if (seen.containsKey(pos)) seen.get(pos).ours.add(new Shown(at, stage));
+				cracks.draw(at, (pos, share) -> {
+					if (seen.containsKey(pos)) seen.get(pos).ours.add(new Shown(at, BlockCracks.stage(share)));
 				});
 			}
 			long pos = pos(event);

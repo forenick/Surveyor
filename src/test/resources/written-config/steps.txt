@@ -141,6 +141,17 @@ Mining / RNG meter alert / When = Best timing
   mining.meterTiming: "best"
 Mining / Smooth breaking animation flipped
   mining.smoothCracks: false
+Mining / Breaking style = Cracks
+Mining / Breaking style = From the middle
+  mining.breakStyle: "middle"
+Mining / Breaking style = Ring
+  mining.breakStyle: "ring"
+Mining / Breaking style = Rising
+  mining.breakStyle: "rising"
+Mining / Opacity highest
+  mining.breakOpacity: 100
+Mining / Opacity lowest
+  mining.breakOpacity: 10
 Mining / Mining level up flipped
   mining.levelUpAlert: false
 Mining / Coleweight leaderboard flipped
