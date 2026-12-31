@@ -3,8 +3,11 @@ package dev.skysurveyor.coleweight;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
 
 import dev.skysurveyor.data.Ladder;
+import dev.skysurveyor.detection.CorpseLoot;
+import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
@@ -22,7 +25,7 @@ public final class Weights {
 
 	private final double perXp;
 	private final double perPowder;
-	private final double perFine;
+	private final double perRough;
 	private final Map<String, Double> perItem = new HashMap<>();
 
 	Weights(Map<String, Double> newer) {
@@ -40,29 +43,31 @@ public final class Weights {
 		costs.forEach((name, cost) -> addItem(items.getOrDefault(name, name), 1 / cost));
 		perXp = 1 / costs.get(XP);
 		perPowder = 1 / costs.get(POWDER);
-		// unconfirmed: that the Gemstone collection counts a Flawed as 80 Rough and a Fine as 6,400
-		perFine = GemYield.countPerFine("Rough") / costs.get(GEMS);
+		perRough = 1 / costs.get(GEMS);
 	}
 
 	// an enchanted one without a step on the ladder counts for nothing: its raw ones are in the entry too
+	// a Refined one neither, Hypixel's collections leave out those from corpses
 	private void addItem(String item, double weight) {
 		perItem.put(item, weight);
 		Ladder.Step step = Ladder.compactsInto(item);
-		if (step != null && !step.keepsInput()) addItem(step.into(), weight * step.per());
+		if (step != null) perItem.put(step.into(), weight * step.per());
 	}
 
-	// only what was mined: unconfirmed whether gems from corpses count for the collection
+	// corpse loot goes to the collections like what you mine
 	public double shaft(JournalEntry entry) {
 		double weight = JournalStats.powder(entry) * perPowder;
-		if (entry.gems() != null) weight += entry.gems().fineEquivalent() * perFine;
-		if (entry.metal() != null) weight += entry.metal().in(MetalYield.RAW) * perItem.getOrDefault(entry.metal().metal(), 0.0);
-		return entry.otherDrops() == null ? weight : weight + items(entry.otherDrops());
+		if (entry.gems() != null) weight += entry.gems().fineEquivalent() * GemYield.countPerFine("Rough") * perRough;
+		if (entry.metal() != null) weight += entry.metal().in(MetalYield.RAW) * each(entry.metal().metal());
+		if (entry.otherDrops() != null) weight += items(entry.otherDrops());
+		for (CorpseLoot loot : entry.loots()) {
+			for (ItemCount item : loot.items()) weight += each(item.item()) * item.count();
+		}
+		return weight;
 	}
 
 	public double outside(MiningEntry entry) {
-		double fine = 0;
-		for (double count : GemYield.fineByGem(entry.items(), TextPatterns.defaults()).values()) fine += count;
-		return fine * perFine + items(entry.items());
+		return items(entry.items());
 	}
 
 	public double xp(long xp) {
@@ -71,8 +76,16 @@ public final class Weights {
 
 	private double items(Map<String, Long> items) {
 		double weight = 0;
-		for (Map.Entry<String, Long> item : items.entrySet()) weight += perItem.getOrDefault(item.getKey(), 0.0) * item.getValue();
+		for (Map.Entry<String, Long> item : items.entrySet()) weight += each(item.getKey()) * item.getValue();
 		return weight;
+	}
+
+	private double each(String item) {
+		Double weight = perItem.get(item);
+		if (weight != null) return weight;
+		Matcher gem = TextPatterns.defaults().match("gem.any_tier", item);
+		Integer tier = gem == null ? null : Ladder.gem().tier(item, gem.group("gem"));
+		return tier == null ? 0 : Ladder.gem().base(tier) * perRough;
 	}
 
 	public double session(List<JournalEntry> shafts, List<MiningEntry> outside) {
@@ -81,7 +94,10 @@ public final class Weights {
 
 	public double since(long at, List<JournalEntry> shafts, List<MiningEntry> outside) {
 		double weight = 0;
-		for (JournalEntry shaft : shafts) weight += shaft(shaft) * after(at, shaft.enteredAt(), shaft.endedAt());
+		for (JournalEntry shaft : shafts) {
+			double share = after(at, shaft.enteredAt(), shaft.endedAt());
+			if (share > 0) weight += shaft(shaft) * share;
+		}
 		for (MiningEntry mined : outside) weight += mined.at() >= at ? outside(mined) : 0;
 		return weight;
 	}

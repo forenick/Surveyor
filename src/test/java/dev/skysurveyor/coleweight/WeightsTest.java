@@ -18,6 +18,10 @@ class WeightsTest {
 		return new Gson().fromJson("{\"loots\":[]," + json + "}", JournalEntry.class);
 	}
 
+	private static JournalEntry looted(String items) {
+		return new Gson().fromJson("{\"loots\":[{\"type\":\"Lapis\",\"items\":[" + items + "]}]}", JournalEntry.class);
+	}
+
 	private static MiningEntry mined(String item, long count) {
 		return new MiningEntry(1, 1, 1, Map.of(item, count), false, null);
 	}
@@ -46,8 +50,24 @@ class WeightsTest {
 	void aShaft() {
 		assertEquals(1 + 0.5, WEIGHTS.shaft(shaft("\"gems\":{\"gem\":\"Jade\",\"rough\":1449920,\"tailFlawed\":1},\"exitPowder\":350000")), 1e-9);
 		assertEquals(160 / 67_000.0, WEIGHTS.shaft(shaft("\"metal\":{\"metal\":\"Tungsten\",\"enchanted\":1}")), 1e-9);
-		assertEquals(0.5, WEIGHTS.shaft(shaft("\"otherDrops\":{\"Hard Stone\":1000000,\"Fine Onyx Gemstone\":10}")), 1e-9, "corpse gems aren't mined");
+		assertEquals(0.5, WEIGHTS.shaft(shaft("\"otherDrops\":{\"Hard Stone\":1000000}")), 1e-9);
 		assertEquals(0, WEIGHTS.shaft(shaft("\"exitPowder\":0")), "an old shaft without gems, metal or drops");
+	}
+
+	@Test
+	void gemsOfAnotherColourInAShaft() {
+		assertEquals((320 + 40 * 80 + 2 * 6_400) / 1.45e6,
+				WEIGHTS.shaft(shaft("\"otherDrops\":{\"Rough Sapphire Gemstone\":320,\"Flawed Amber Gemstone\":40,\"Fine Peridot Gemstone\":2}")), 1e-9);
+	}
+
+	@Test
+	void corpseLoot() {
+		assertEquals((60 * 80 + 8 * 6_400 + 512_000) / 1.45e6, WEIGHTS.shaft(looted("""
+				{"item":"Flawed Citrine Gemstone","count":60},{"item":"Fine Onyx Gemstone","count":8},{"item":"Flawless Peridot Gemstone","count":1}""")), 1e-9);
+		assertEquals(2 * 160 / 65_000.0 + 3 * 160 / 67_000.0, WEIGHTS.shaft(looted("""
+				{"item":"Enchanted Umber","count":2},{"item":"Enchanted Tungsten","count":3}""")), 1e-9);
+		assertEquals(0, WEIGHTS.shaft(looted("""
+				{"item":"Refined Tungsten","count":1},{"item":"Glacite Jewel","count":2},{"item":"Umber Key","count":1}""")));
 	}
 
 	@Test

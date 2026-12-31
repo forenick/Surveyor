@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.31.0-alpha.43
+- Fixed Coleweight leaving out corpse loot and gems of another colour than the shaft's.
+
 ### 0.31.0-alpha.42
 - The Developer log keeps the cracks on blocks near you.
 
