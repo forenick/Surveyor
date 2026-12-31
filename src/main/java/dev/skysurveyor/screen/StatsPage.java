@@ -99,11 +99,11 @@ final class StatsPage implements Page {
 		Double total = money.money().total();
 		String coins = total == null ? "§7No prices yet" : "§f" + Coins.signed(total) + " coins";
 		AllTime stats = range.stats();
-		String length = "§7" + Format.duration(money.moneyMillis());
-		String full = length + ", " + stats.shafts() + (stats.shafts() == 1 ? " shaft" : " shafts");
+		String time = "§7" + Format.duration(money.moneyMillis());
+		String full = time + ", " + stats.shafts() + (stats.shafts() == 1 ? " shaft" : " shafts");
 		boolean fits = !host.wide() || font.width(coins) + SIDE_GAP + font.width(full) <= host.look().card() - 2 * AnswerView.PAD;
 		String big = money.perHour() == null ? "§7-" : JournalText.rate(money.perHour()) + " / h";
-		Answer answer = new Answer("§f" + name, "§7" + count, big, coins, fits ? full : length)
+		Answer answer = new Answer("§f" + name, "§7" + count, big, coins, fits ? full : time)
 				.tips(StatsText.perHour(money.moneyMillis(), data.breakAfter(), !Surveyor.MONEY.excluded().isEmpty()), List.of());
 		if (total == null) return answer;
 		int most = host.screen().height - 10;

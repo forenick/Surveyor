@@ -59,8 +59,7 @@ record StatsBars(List<BarChart.Bar> bars, BarChart.Look look) {
 		List<Component> tip = new ArrayList<>();
 		tip.add(when(session));
 		tip.add(Component.literal("§7Coins / h " + CoinBreakdown.coins(worth.perHour())));
-		String withMeter = CoinBreakdown.withMeter(worth);
-		if (withMeter != null) tip.add(Component.literal("§7" + CoinBreakdown.WITH_METER + " " + withMeter));
+		for (String line : CoinBreakdown.withMeterLine(worth)) tip.add(Component.literal(line));
 		tip.add(Component.literal("§7Coins " + coinText(worth.coins()) + " §7in " + Format.duration(worth.moneyMillis())));
 		if (session.breakMillis() > 0) tip.add(Component.literal("§8Breaks left out: " + Format.duration(session.breakMillis())));
 		tip.add(Component.literal("§7Shafts §f" + session.shafts()));

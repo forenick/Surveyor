@@ -46,6 +46,11 @@ public final class CoinBreakdown {
 		return rate == null ? null : (rate < 0 ? "§c" : "§6") + Coins.format(rate) + " §7/ h";
 	}
 
+	public static List<String> withMeterLine(Worth worth) {
+		String rate = withMeter(worth);
+		return rate == null ? List.of() : List.of("§7" + WITH_METER + " " + rate);
+	}
+
 	public static List<String> detailed(MoneyStats money, Double perHour, long timeMillis, boolean beforeOutside, Double tax,
 			int maxHeight) {
 		return fit(MOST_ITEMS, maxHeight, items -> detailedWith(money, perHour, timeMillis, beforeOutside, tax, items));

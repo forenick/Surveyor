@@ -1,5 +1,5 @@
 - Coins / h is your coins over your time everywhere: rare corpse drops count when they drop, no longer at their average.
-- `With RNG meter`: Coins / h with your progress to the drop you picked, on its own line on the HUD, in a session and on Stats. If you changed your Session profit box, add it with `Add line`.
+- `With RNG meter`: Coins / h with your progress to the drop you picked, on its own line on the HUD, in a session and on Stats. If you edited your HUD before, add it with `Add line`.
 - Time on the HUD and in the journal stops during a break. Hover a session for its start to end.
 - `Count rare corpse drops` leaves Skeleton Keys and other rare loot out of your coins and Coins / h (Settings, Coins, suggested by bugz0 on Discord).
 - The session review says what rare drops did.

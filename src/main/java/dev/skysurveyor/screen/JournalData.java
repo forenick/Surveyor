@@ -36,9 +36,13 @@ final class JournalData {
 	}
 
 	record Money(int changes, MoneyStats money, double tax, List<Worth> sessionWorths, MoneyStats mined,
-			long moneyMillis, PristineCoins pristine, Worth all) {
+			PristineCoins pristine, Worth all) {
+		long moneyMillis() {
+			return all.moneyMillis();
+		}
+
 		Double perHour() {
-			return SessionMoney.perHour(money, moneyMillis);
+			return SessionMoney.perHour(money, moneyMillis());
 		}
 	}
 
@@ -189,7 +193,7 @@ final class JournalData {
 		MoneyStats mined = sessionMoney.breakdown(minedEntries, List.of());
 		Worth range = sessionMoney.of(stats.sessions());
 		Money fresh = new Money(changes, money, sessionMoney.tax(stats.entries(), stats.mining(), money), worths, mined,
-				range.moneyMillis(), sessionMoney.pristine(minedEntries, entry -> GameData.defaults().sharePerCorpse(entry.perfection())), range);
+				sessionMoney.pristine(minedEntries, entry -> GameData.defaults().sharePerCorpse(entry.perfection())), range);
 		moneyCache.put(stats, fresh);
 		return fresh;
 	}

@@ -9,7 +9,7 @@ import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.money.ShaftValue.Line;
 
 // what a corpse's rare drops really gave, next to what they give on average
-// Coins / h counts what dropped, only forecasts use the average
+// Coins / h counts what dropped, forecasts and the session review use the average
 public record RareDrops(double dropped, double avg, double meter, double rolled, double pickedDropped, double luck) {
 	// in no loot table, corpses do drop it
 	private static final String DYE = "DYE_FROSTBITTEN";

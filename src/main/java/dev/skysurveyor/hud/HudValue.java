@@ -533,7 +533,7 @@ public enum HudValue {
 			case SHAFT_COOLDOWN -> "Time until you can enter a shaft again, from your last entry. Hidden when it's over.";
 			case MINING_XP, MINING_LEVEL, NEXT_LEVEL, COLEWEIGHT, COLEWEIGHT_TOTAL, COLEWEIGHT_PLACE, COLEWEIGHT_NEXT, COLEWEIGHT_TIME, COLEWEIGHT_GOAL, COLEWEIGHT_GOAL_PLACE, COLEWEIGHT_GOAL_TIME -> skillDescription();
 			case CORPSES_LOOTED -> "Corpses you looted of one type, like Lapis.";
-			case SESSION_TIME -> "The time per hour counts for this session: breaks and paused time left out.";
+			case SESSION_TIME -> "How long you played this session, without breaks and pauses.";
 			case SHAFTS_TODAY -> "Shafts you finished today.";
 			case EFFICIENCY -> "Blocks you broke against the blocks nonstop mining at your speed would break. In a shaft from "
 					+ "your first gem block, in the tunnels since you left the last shaft. Starts over after 2 min without mining. "
@@ -557,7 +557,7 @@ public enum HudValue {
 			case COINS -> "Net coins from shafts: everything they gave, minus keys and campfires, at your price settings. "
 					+ "Session, per hour and all-time also count what you mine outside shafts. Coins this shaft are "
 					+ "live while you're inside.";
-			case COINS_WITH_METER -> "Coins per hour plus your progress to the drop picked on your corpse RNG meter. Hidden without one.";
+			case COINS_WITH_METER -> "Coins / h with your progress to the drop picked on your corpse RNG meter. Hidden without one.";
 			case COINS_PER_SHAFT -> "Average net coins per shaft. Shafts only.";
 			case OUTSIDE_COINS -> "Coins from what you mine in the Dwarven Mines outside shafts, from the Sacks messages, at "
 					+ "your price settings. Items that go to your material stash aren't counted.";

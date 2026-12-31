@@ -134,9 +134,9 @@ final class SessionPage implements Page, ShaftList.Host {
 		SessionSummary session = session();
 		String shafts = session.shafts() + (session.shafts() == 1 ? " shaft" : " shafts");
 		Worth worth = worth();
-		String length = Format.duration(worth.moneyMillis());
+		String time = Format.duration(worth.moneyMillis());
 		Reviewed review = data.review(session, worth.perHour()) instanceof Reviewed reviewed ? reviewed : null;
-		return SessionSum.rated("§f" + shafts, "§7" + length, length + ", " + shafts, worth, review == null ? "average" : "usual",
+		return SessionSum.rated("§f" + shafts, "§7" + time, time + ", " + shafts, worth, review == null ? "average" : "usual",
 				review == null ? sessions.average() : Double.valueOf(review.usual()));
 	}
 
