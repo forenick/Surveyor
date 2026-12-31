@@ -22,7 +22,6 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.LootSummary;
 import dev.skysurveyor.journal.SessionTotals;
 import dev.skysurveyor.journal.StatsRange;
-import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.util.Format;
@@ -64,10 +63,6 @@ record SessionSum(List<SessionSummary> sessions, Worth worth, SessionTotals tota
 
 	static String rateColour(Double rate, Double average) {
 		return better(rate, average) ? "§a" : "§f";
-	}
-
-	FlowLayout withMeter(Metrics look) {
-		return Parts.value(look, CoinBreakdown.WITH_METER, CoinBreakdown.coins(worth.withMeterPerHour()) + " §7/ h");
 	}
 
 	double coleweight() {

@@ -36,9 +36,18 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 		}
 	}
 
-	public record ItemCoins(double count, Double coins, boolean counted) {
-		ItemCoins plus(ShaftValue.Line line) {
-			return new ItemCoins(count + line.count(), MoneyStats.plus(coins, line.coins()), counted || line.counted());
+	// one item can have both: with rare loot left out, a second Bejeweled Handle is rare and one isn't
+	public record ItemCoins(double count, double notCounted, Double coins) {
+		private static ItemCoins of(ShaftValue.Line line) {
+			return new ItemCoins(line.counted() ? line.count() : 0, line.counted() ? 0 : line.count(), line.coins());
+		}
+
+		private ItemCoins plus(ItemCoins other) {
+			return new ItemCoins(count + other.count, notCounted + other.notCounted, MoneyStats.plus(coins, other.coins));
+		}
+
+		public boolean counted() {
+			return count > 0;
 		}
 	}
 
@@ -152,6 +161,6 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 	}
 
 	private static void add(Map<String, ItemCoins> items, ShaftValue.Line line) {
-		items.merge(line.item(), new ItemCoins(line.count(), line.coins(), line.counted()), (had, one) -> had.plus(line));
+		items.merge(line.item(), ItemCoins.of(line), ItemCoins::plus);
 	}
 }

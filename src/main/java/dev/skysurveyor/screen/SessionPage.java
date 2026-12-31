@@ -221,7 +221,8 @@ final class SessionPage implements Page, ShaftList.Host {
 		SessionSummary session = session();
 		SessionSum sum = SessionSum.of(List.of(session), worth());
 		List<FlowLayout> parts = new ArrayList<>();
-		if (sum.worth().withMeterPerHour() != null) parts.add(Parts.part(sum.withMeter(look)));
+		String withMeter = CoinBreakdown.withMeter(sum.worth());
+		if (withMeter != null) parts.add(Parts.part(Parts.value(look, CoinBreakdown.WITH_METER, withMeter)));
 		FlowLayout review = review(look, session, sum.worth(), width);
 		if (review != null) parts.add(review);
 		if (!sum.mined().isEmpty()) parts.add(SessionSum.minedPart(sum.mined(), icons, width));

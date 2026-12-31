@@ -328,7 +328,8 @@ final class SessionList {
 			tip.add(Component.literal("§7Start to end §f" + Format.duration(session.lengthMillis())));
 			tip.add(Component.literal("§7Breaks left out §f" + Format.duration(session.breakMillis())));
 		}
-		for (String line : CoinBreakdown.withMeter(row.sum().worth())) tip.add(Component.literal(line));
+		String withMeter = CoinBreakdown.withMeter(row.sum().worth());
+		if (withMeter != null) tip.add(Component.literal("§7" + CoinBreakdown.WITH_METER + " " + withMeter));
 		if (archived) tip.add(Component.literal("§7Archived. Right-click it to restore it"));
 		return tip;
 	}

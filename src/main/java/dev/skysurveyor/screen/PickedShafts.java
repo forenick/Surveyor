@@ -58,7 +58,7 @@ record PickedShafts(SessionSummary session, Picked<Long> picked) {
 		Worth a = worth(false);
 		Worth b = worth(true);
 		parts.add(versus(look, List.of(new String[] {"Shafts", "§f" + in.size(), "" + rest.size()},
-				new String[] {"Time", "§f" + Format.duration(a.rateMillis()), Format.duration(b.rateMillis())},
+				new String[] {"Time", "§f" + Format.duration(a.moneyMillis()), Format.duration(b.moneyMillis())},
 				new String[] {"Coins / shaft", coinText(a.perShaft()), coinText(b.perShaft())},
 				new String[] {"Avg spawn", JournalText.spawnCell(JournalStats.averageSearch(in)), JournalText.spawnCell(JournalStats.averageSearch(rest))},
 				new String[] {"Powder", "§b" + powder(in), powder(rest)})));

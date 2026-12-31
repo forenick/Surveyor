@@ -110,8 +110,9 @@ final class StatsText {
 		return tip;
 	}
 
-	static List<String> meter(RngMeter meter, double coins, Double xpPerHour, Double best) {
+	static List<String> meter(RngMeter meter, double coins, boolean dropped, Double xpPerHour, Double best) {
 		List<String> tip = new ArrayList<>(List.of("§fRNG meter", "§7" + meter.item() + (meter.off() ? ", not picked now" : ""), "§7Adds " + CoinBreakdown.coins(coins) + " §7/ h"));
+		if (dropped) tip.add("§7The one that dropped isn't counted on top");
 		Double share = meter.share();
 		if (share != null) {
 			tip.add("§7Filled §f" + Format.number(Math.round(meter.stored())) + " §7of " + brief(meter.need()) + ", §f" + RngMeter.percent(share));

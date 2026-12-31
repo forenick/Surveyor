@@ -57,7 +57,7 @@ record StatsParts(Metrics look, JournalData data, JournalData.Stats range, boole
 		List<String> split = new ArrayList<>(StatsText.time(spawning, inMined));
 		split.addAll(StatsText.breaks(range.sessions().stream().mapToLong(SessionSummary::breakMillis).sum(), data.breakAfter()));
 		// a wide screen's answer already says it
-		if (!look.wide()) tip(value(part, "Time shafting", "§f" + Format.duration(stats().timeMillis())), split);
+		if (!look.wide()) tip(value(part, "Time shafting", "§f" + Format.duration(data.money(range).moneyMillis())), split);
 		tip(value(part, "Spawning", "§f" + Format.duration(spawning)), split);
 		tip(value(part, "In mined shafts", "§f" + Format.duration(inMined)), split);
 		Long average = stats().averageSearchMillis();
@@ -107,13 +107,13 @@ record StatsParts(Metrics look, JournalData data, JournalData.Stats range, boole
 	// null without meter progress
 	FlowLayout withMeter() {
 		Worth all = data.money(range).all();
-		Double rate = all.withMeterPerHour();
+		String rate = CoinBreakdown.withMeter(all);
 		RngMeter meter = Surveyor.MONEY.meter();
 		if (rate == null || meter == null) return null;
 		double adds = JournalStats.perHour(all.rare().meter(), all.moneyMillis());
 		FlowLayout part = Parts.part();
-		FlowLayout row = value(part, CoinBreakdown.WITH_METER, CoinBreakdown.coins(rate) + " §7/ h");
-		tip(row, StatsText.meter(meter, adds, meter.xpOf(adds, Surveyor.MONEY.rules()), Surveyor.METER.best()));
+		FlowLayout row = value(part, CoinBreakdown.WITH_METER, rate);
+		tip(row, StatsText.meter(meter, adds, all.rare().pickedDropped() > 0, meter.xpOf(adds, Surveyor.MONEY.rules()), Surveyor.METER.best()));
 		return part;
 	}
 

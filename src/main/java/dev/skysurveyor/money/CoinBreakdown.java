@@ -40,10 +40,10 @@ public final class CoinBreakdown {
 		return money.sold() != null && Math.round(money.sold()) != 0;
 	}
 
-	// empty without meter progress
-	public static List<String> withMeter(Worth worth) {
+	// no plus: under Coins / h it would read as coins on top of that. null without meter progress
+	public static String withMeter(Worth worth) {
 		Double rate = worth.withMeterPerHour();
-		return rate == null ? List.of() : List.of("§7" + WITH_METER + " " + coins(rate) + " §7/ h");
+		return rate == null ? null : (rate < 0 ? "§c" : "§6") + Coins.format(rate) + " §7/ h";
 	}
 
 	public static List<String> detailed(MoneyStats money, Double perHour, long timeMillis, boolean beforeOutside, Double tax,
@@ -402,8 +402,8 @@ public final class CoinBreakdown {
 		Map<String, Part> parts = new LinkedHashMap<>();
 		for (Map<Part, Map<String, ItemCoins>> byPart : from) {
 			byPart.forEach((part, partItems) -> partItems.forEach((item, coins) -> {
-				if (coins.counted()) return;
-				counts.merge(item, coins.count(), Double::sum);
+				if (coins.notCounted() == 0) return;
+				counts.merge(item, coins.notCounted(), Double::sum);
 				parts.putIfAbsent(item, part);
 			}));
 		}

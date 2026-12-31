@@ -79,7 +79,26 @@ class RareDropsTest {
 		CorpseLoot two = new CorpseLoot("Lapis", false, List.of(new ItemCount("Bejeweled Handle", 2)), 500);
 		Map<String, ItemPrice> prices = Map.of("BEJEWELED_HANDLE", new ItemPrice(null, null, 50_000.0));
 		assertEquals(50_000, new Valuation(prices::get, LEFT_OUT, IDS).value(shaft(two, one)).net(), 1e-6);
+		SessionMoney money = new SessionMoney(new Valuation(prices::get, LEFT_OUT, IDS), Excluded.NONE);
+		MoneyStats.ItemCoins handles = money.breakdown(JournalStats.sessions(List.of(shaft(two, one))).getFirst()).items().get(ShaftValue.Part.CORPSES)
+				.get("Bejeweled Handle");
+		assertEquals(new MoneyStats.ItemCoins(1, 2, 50_000.0), handles);
 		assertEquals(150_000, new Valuation(prices::get, COUNTED, IDS).value(shaft(two, one)).net(), 1e-6);
+	}
+
+	@Test
+	void theDyeIsRareToo() {
+		Map<String, ItemPrice> prices = Map.of("DYE_FROSTBITTEN", new ItemPrice(null, null, 245_000_000.0));
+		JournalEntry entry = shaft(new CorpseLoot("Umber", false, List.of(new ItemCount("Frostbitten Dye", 1)), 9_000));
+		assertEquals(245_000_000, new Valuation(prices::get, COUNTED, IDS).value(entry).net(), 1e-6);
+		assertEquals(0, new Valuation(prices::get, LEFT_OUT, IDS).value(entry).net(), 1e-6);
+	}
+
+	@Test
+	void luckUsesWhatCorpsesReallyRoll() {
+		assertEquals(40_000_000 - TUNGSTEN_AVG / 5.5 * 5, value(shaft(tungsten(false, new ItemCount("Skeleton Key", 1))), COUNTED).rare().luck(), 1e-6);
+		assertEquals(-TUNGSTEN_AVG / 5.5 * 5, value(shaft(tungsten(false)), COUNTED).rare().luck(), 1e-6);
+		assertEquals(0, value(shaft(tungsten(false, new ItemCount("Skeleton Key", 1))), LEFT_OUT).rare().luck(), 1e-6);
 	}
 
 	@Test

@@ -237,6 +237,7 @@ class RngMeterTest {
 		Worth without = worth(shaft(corpse("Umber", "Blue Goblin Egg")), RngMeter.NONE, MoneySettings.DEFAULTS);
 		assertEquals(each, with.coins(), 1e-6);
 		assertEquals(0, without.rare().dropped());
+		assertEquals(without.rare().luck(), with.rare().luck(), 1e-6, "a common pick is no rare drop");
 		assertEquals(without.averageCoins() - each + 5.5 * 80 / 6_640 * each + 2_750 / 60_000.0 * each, with.averageCoins(), 1e-6);
 	}
 

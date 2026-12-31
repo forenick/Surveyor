@@ -38,6 +38,7 @@ import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.settings.LiveSettings;
+import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.Settings;
 
 public final class ReportAgain {
@@ -85,6 +86,11 @@ public final class ReportAgain {
 			for (ShaftValue.Line line : value.unpriced()) unpriced.add(entry.shaftId() + " " + line.item() + " x" + Math.round(line.count()));
 		}
 		return new Result(settings, session, again, SessionView.diff(shown, asShown(again.view(), shown)), unpriced, missing);
+	}
+
+	private static boolean fromBeforeAverages(ReportText.Parsed report) {
+		String view = report.parts().get("view");
+		return view != null && !JsonParser.parseString(view).getAsJsonObject().getAsJsonObject("session").has(SessionView.AVERAGE_PER_HOUR);
 	}
 
 	// a report with rareAvg but no averagePerHour had rare drops at their average in coinsPerHour
@@ -153,6 +159,9 @@ public final class ReportAgain {
 		JsonObject again = CalcView.data(run.numbers(), run.guide());
 		List<String> diff = new ArrayList<>();
 		if (theirs != null) diff.add(theirs);
+		if (settings.money().rareDrops() == MoneySettings.RareDrops.AS_DROPPED && fromBeforeAverages(report)) {
+			diff.add("rare drops counted as dropped back then, so corpse loot learned from them differs");
+		}
 		if (shown == null) diff.add("not shown: the calculator wasn't worked out yet when the report was made");
 		else diff.addAll(SessionView.diff(shown, again, 1e-9));
 		CheckText text = new CheckText(DayText.Sessions.of(entries, ZoneId.systemDefault(), setup.millis()));
