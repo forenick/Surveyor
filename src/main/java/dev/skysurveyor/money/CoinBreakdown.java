@@ -31,6 +31,7 @@ public final class CoinBreakdown {
 	private static final int MOST_ITEMS = 5;
 
 	public static final String SALES = "Vanguard sales";
+	public static final String WITH_METER = "With RNG meter";
 
 	private CoinBreakdown() {
 	}
@@ -39,14 +40,15 @@ public final class CoinBreakdown {
 		return money.sold() != null && Math.round(money.sold()) != 0;
 	}
 
-	public static List<String> rare(RareDrops rare) {
-		List<String> lines = new ArrayList<>();
-		if (rare == null) return lines;
-		if (Math.round(rare.avg()) != 0 || Math.round(rare.dropped()) != 0) {
-			lines.add("§7Rare drops at avg §6+" + Coins.format(rare.avg()) + " §8(dropped " + Coins.format(rare.dropped()) + ")");
-		}
-		if (Math.round(rare.meter()) != 0) lines.add("§7RNG meter §6+" + Coins.format(rare.meter()));
-		return lines;
+	// no plus: under Coins / h it would read as coins on top of that. null without meter progress
+	public static String withMeter(Worth worth) {
+		Double rate = worth.withMeterPerHour();
+		return rate == null ? null : (rate < 0 ? "§c" : "§6") + Coins.format(rate) + " §7/ h";
+	}
+
+	public static List<String> withMeterLine(Worth worth) {
+		String rate = withMeter(worth);
+		return rate == null ? List.of() : List.of("§7" + WITH_METER + " " + rate);
 	}
 
 	public static List<String> detailed(MoneyStats money, Double perHour, long timeMillis, boolean beforeOutside, Double tax,
@@ -405,8 +407,8 @@ public final class CoinBreakdown {
 		Map<String, Part> parts = new LinkedHashMap<>();
 		for (Map<Part, Map<String, ItemCoins>> byPart : from) {
 			byPart.forEach((part, partItems) -> partItems.forEach((item, coins) -> {
-				if (coins.counted()) return;
-				counts.merge(item, coins.count(), Double::sum);
+				if (coins.notCounted() == 0) return;
+				counts.merge(item, coins.notCounted(), Double::sum);
 				parts.putIfAbsent(item, part);
 			}));
 		}

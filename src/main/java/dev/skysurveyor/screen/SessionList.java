@@ -35,6 +35,7 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.Picked;
 import dev.skysurveyor.journal.SessionBook;
+import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.util.Format;
 
@@ -324,9 +325,10 @@ final class SessionList {
 		SessionSummary session = row.sum().sessions().getFirst();
 		if (Surveyor.JOURNAL.sessionBook().name(session.id()) != null) tip.add(Component.literal("§f" + row.day() + " " + clock(session.start())));
 		if (session.breakMillis() > 0) {
-			tip.add(Component.literal("§7Breaks: §f" + Format.duration(session.breakMillis())));
-			tip.add(Component.literal("§7Without breaks: §f" + Format.duration(session.rateMillis())));
+			tip.add(Component.literal("§7Start to end §f" + Format.duration(session.lengthMillis())));
+			tip.add(Component.literal("§7Breaks left out §f" + Format.duration(session.breakMillis())));
 		}
+		for (String line : CoinBreakdown.withMeterLine(row.sum().worth())) tip.add(Component.literal(line));
 		if (archived) tip.add(Component.literal("§7Archived. Right-click it to restore it"));
 		return tip;
 	}

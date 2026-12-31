@@ -13,8 +13,6 @@ day 2026-11-11 perHour=964929.5
 day 2026-11-12 perHour=35126970.6
 day 2026-11-13 perHour=64764480.6
 range coins=30542609.0 rareAvg=2789160.4 rareDropped=560103.9 perHour=11445486.9
-pb session_coin_rate value=1198140.6 session=1794413789542
-pb session_coin_rate_jasp value=94494.4 session=1794430980131
 # every 3rd shaft excluded
 session 1794413789542 coins=0.0 rareAvg=271168.4 rareDropped=0.0 perHour=902615.9 droppedPerHour=0.0
 session 1794428607183 coins=0.0 rareAvg=110681.0 rareDropped=0.0 perHour=1315877.0 droppedPerHour=0.0
@@ -30,5 +28,3 @@ day 2026-11-11 perHour=770998.9
 day 2026-11-12 perHour=35427865.5
 day 2026-11-13 perHour=64764480.6
 range coins=30434446.2 rareAvg=1887110.5 rareDropped=560103.9 perHour=13051687.9
-pb session_coin_rate value=686145.4 session=1794430980131
-pb session_coin_rate_jasp value=- session=-

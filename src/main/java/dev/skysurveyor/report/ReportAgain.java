@@ -61,11 +61,8 @@ public final class ReportAgain {
 			if (!report.parts().containsKey(part)) missing.add(part);
 		}
 		if (!missing.isEmpty()) return new Result(null, null, null, List.of(), List.of(), missing);
-		Settings read = LiveSettings.fromJson(JsonParser.parseString(report.parts().get("config")).getAsJsonObject());
+		Settings settings = LiveSettings.fromJson(JsonParser.parseString(report.parts().get("config")).getAsJsonObject());
 		JsonObject shown = JsonParser.parseString(report.parts().get("view")).getAsJsonObject();
-		// no rareAvg = rare drops counted as dropped, or a report from before that setting
-		Settings settings = shown.getAsJsonObject("session").has("rareAvg") ? read
-				: read.withMoney(read.money().withRareDrops(MoneySettings.RareDrops.AS_DROPPED));
 		List<JournalEntry> entries = lines(report.parts().get("session"), JournalEntry.class);
 		List<MiningEntry> mining = lines(report.parts().getOrDefault("mining", ""), MiningEntry.class);
 		List<BreakEntry> breaks = lines(report.parts().getOrDefault("breaks", ""), BreakEntry.class);
@@ -88,7 +85,24 @@ public final class ReportAgain {
 			if (value == null) continue;
 			for (ShaftValue.Line line : value.unpriced()) unpriced.add(entry.shaftId() + " " + line.item() + " x" + Math.round(line.count()));
 		}
-		return new Result(settings, session, again, SessionView.diff(shown, again.view()), unpriced, missing);
+		return new Result(settings, session, again, SessionView.diff(shown, asShown(again.view(), shown)), unpriced, missing);
+	}
+
+	// a session without a rate has neither key, so that says nothing about how old the report is
+	private static boolean fromBeforeAverages(JsonObject session) {
+		return session.has("coinsPerHour") && !session.has(SessionView.AVERAGE_PER_HOUR);
+	}
+
+	// a report with rareAvg but no averagePerHour had rare drops at their average in coinsPerHour
+	private static JsonObject asShown(JsonObject again, JsonObject shown) {
+		JsonObject was = shown.getAsJsonObject("session");
+		if (was.has(SessionView.AVERAGE_PER_HOUR)) return again;
+		JsonObject view = again.deepCopy();
+		JsonObject session = view.getAsJsonObject("session");
+		JsonElement average = session.remove(SessionView.AVERAGE_PER_HOUR);
+		if (was.has("rareAvg")) session.add("coinsPerHour", average);
+		else for (String key : List.of("rareAvg", "rareDropped", "rngMeter")) session.remove(key);
+		return view;
 	}
 
 	public record Files(String journal, String mining, String breaks) {
@@ -145,6 +159,10 @@ public final class ReportAgain {
 		JsonObject again = CalcView.data(run.numbers(), run.guide());
 		List<String> diff = new ArrayList<>();
 		if (theirs != null) diff.add(theirs);
+		if (settings.money().rareDrops() == MoneySettings.RareDrops.AS_DROPPED && report.parts().containsKey("view")
+				&& fromBeforeAverages(JsonParser.parseString(report.parts().get("view")).getAsJsonObject().getAsJsonObject("session"))) {
+			diff.add("rare drops counted as dropped back then, so corpse loot learned from them differs");
+		}
 		if (shown == null) diff.add("not shown: the calculator wasn't worked out yet when the report was made");
 		else diff.addAll(SessionView.diff(shown, again, 1e-9));
 		CheckText text = new CheckText(DayText.Sessions.of(entries, ZoneId.systemDefault(), setup.millis()));

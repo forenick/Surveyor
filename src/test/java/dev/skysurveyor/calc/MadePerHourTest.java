@@ -56,10 +56,9 @@ class MadePerHourTest {
 						assertTrue(!in.isEmpty(), what);
 						MoneyStats shown = stats.breakdown(in, StatsRange.flat(in, SessionSummary::entries), StatsRange.flat(in, SessionSummary::mining));
 						Worth worth = stats.of(in);
-						double total = shown.total() + (worth.rare() == null ? 0 : worth.rare().shift());
 						Double made = GuideRun.made(entries, mining, breaks, breakAfter, ends, range, now, guide);
 						assertNotNull(made, what);
-						assertEquals(JournalStats.perHour(total, worth.moneyMillis()), made, 1e-3, what);
+						assertEquals(JournalStats.perHour(shown.total(), worth.moneyMillis()), made, 1e-3, what);
 					}
 				}
 			}

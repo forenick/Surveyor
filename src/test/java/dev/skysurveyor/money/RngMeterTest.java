@@ -15,7 +15,6 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.MoneySettings;
-import dev.skysurveyor.settings.MoneySettings.RareDrops;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -189,17 +188,33 @@ class RngMeterTest {
 		assertEquals(0, rules(picked("No Such Item", 60_000), MoneySettings.DEFAULTS).meterCoins("Umber"));
 	}
 
+	private static double hourly(Worth worth, double coins) {
+		return coins * 3_600_000 / worth.moneyMillis();
+	}
+
 	@Test
-	void theRateGetsItTheTotalDoesnt() {
+	void itsLineIsTheRatePlusTheMeter() {
 		JournalEntry entry = shaft(corpse("Lapis", "Suspicious Scrap"), corpse("Umber", "Suspicious Scrap"));
 		Worth with = worth(entry, LOCKET, MoneySettings.DEFAULTS);
 		Worth without = worth(entry, RngMeter.NONE, MoneySettings.DEFAULTS);
 		assertEquals(without.coins(), with.coins(), 1e-6);
-		assertEquals(without.rateCoins() + 642_400 + 128_480, with.rateCoins(), 1e-6);
-		assertEquals(770_880, with.rare().meter(), 1e-6);
+		assertEquals(without.perHour(), with.perHour(), 1e-6);
+		assertNull(without.withMeterPerHour());
+		assertEquals(hourly(with, 642_400 + 128_480), with.withMeterPerHour() - with.perHour(), 1e-3);
+		assertEquals(without.averageCoins() + 642_400 + 128_480, with.averageCoins(), 1e-6);
+	}
 
-		MoneySettings asDropped = MoneySettings.DEFAULTS.withRareDrops(RareDrops.AS_DROPPED);
-		assertEquals(worth(entry, RngMeter.NONE, asDropped).rateCoins(), worth(entry, LOCKET, asDropped).rateCoins(), 1e-6);
+	@Test
+	void anotherRareDropStaysInIt() {
+		RngMeter key = picked("Skeleton Key", 1_250_000);
+		JournalEntry entry = shaft(corpse("Umber", "Skeleton Key"));
+		Worth locket = worth(entry, LOCKET, MoneySettings.DEFAULTS);
+		assertEquals(hourly(locket, 40_000_000 + 642_400), locket.withMeterPerHour(), 1e-3);
+		Worth picked = worth(entry, key, MoneySettings.DEFAULTS);
+		assertEquals(hourly(picked, 40_000_000), picked.perHour(), 1e-3);
+		assertEquals(hourly(picked, 88_000), picked.withMeterPerHour(), 1e-3, "its share only");
+		Worth leftOut = worth(entry, key, MoneySettings.DEFAULTS.withRareLoot(false));
+		assertEquals(hourly(leftOut, 88_000), leftOut.withMeterPerHour(), 1e-3);
 	}
 
 	@Test
@@ -213,7 +228,7 @@ class RngMeterTest {
 		RngMeter key = picked("Skeleton Key", 1_250_000);
 		Worth dropped = worth(shaft(corpse("Umber", "Skeleton Key")), key, MoneySettings.DEFAULTS);
 		assertEquals(40_000_000, dropped.coins(), 1e-6);
-		assertEquals(dropped.rare().avg() + 88_000, dropped.rateCoins(), 1e-6);
+		assertEquals(dropped.rare().avg() + 88_000, dropped.averageCoins(), 1e-6);
 
 		// common in the Umber table, so without the meter it counts as it drops
 		RngMeter egg = picked("Blue Goblin Egg", 60_000);
@@ -222,7 +237,8 @@ class RngMeterTest {
 		Worth without = worth(shaft(corpse("Umber", "Blue Goblin Egg")), RngMeter.NONE, MoneySettings.DEFAULTS);
 		assertEquals(each, with.coins(), 1e-6);
 		assertEquals(0, without.rare().dropped());
-		assertEquals(without.rateCoins() - each + 5.5 * 80 / 6_640 * each + 2_750 / 60_000.0 * each, with.rateCoins(), 1e-6);
+		assertEquals(without.rare().luck(), with.rare().luck(), 1e-6, "a common pick is no rare drop");
+		assertEquals(without.averageCoins() - each + 5.5 * 80 / 6_640 * each + 2_750 / 60_000.0 * each, with.averageCoins(), 1e-6);
 	}
 
 	@Test

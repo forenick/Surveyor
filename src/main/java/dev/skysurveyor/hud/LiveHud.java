@@ -58,7 +58,6 @@ import dev.skysurveyor.hud.HudData.SessionTotals;
 import dev.skysurveyor.hud.HudData.Totals;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.journal.BreakEntry;
-import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
@@ -400,7 +399,7 @@ public final class LiveHud {
 						breakAfter, now, shaft != null ? shaftCoins : null, live == null ? null : live.rare(), shaftCoins, coins.worth(), coins.withShaft()))
 				.miningXp(session == null ? null : skills.session(session.id()), skills.allTime(), skills.level())
 				.coleweight(sessionWeight(session), standing())
-				.extra(extra(session, shaft, now, changes, wantPbs, metalTier, breaks))
+				.extra(extra(shaft, now, changes, wantPbs, metalTier))
 				.paused(journal.paused(now)).onBreak(journal.onBreak(now))
 				.pity(pity)
 				.efficiency(journal.efficiency(now))
@@ -600,8 +599,7 @@ public final class LiveHud {
 		return recentSpawns;
 	}
 
-	private HudData.Extra extra(Journal.Session session, Shaft shaft, long now, int changes, boolean wantPbs, int metalTier,
-			List<BreakEntry> breaks) {
+	private HudData.Extra extra(Shaft shaft, long now, int changes, boolean wantPbs, int metalTier) {
 		ShaftNames names = ShaftNames.defaults();
 		JournalEntry first = journal.firstEntry();
 		if (journal.entryCount() != dryEntries || first != dryFirst) {
@@ -612,7 +610,6 @@ public final class LiveHud {
 		String inType = shaft == null || shaft.id() == null ? null : shaft.id().type();
 		Map<String, Long> dry = new HashMap<>();
 		savedDry.forEach((type, count) -> dry.put(HudValue.targetTag(names.name(type)), PersonalBests.liveDry(count, type, shaft != null, inType)));
-		Long sessionMillis = session == null ? null : Math.max(0, now - session.id() - Breaks.paused(breaks, session.id(), now));
 		Long since = shaft != null || lastEntry == null ? null : Math.max(0, now - lastEntry.endedAt());
 		LocalDate today = LocalDate.now();
 		if (!today.equals(todayDate) || todayEntries != journal.entryCount()) {
@@ -623,7 +620,7 @@ public final class LiveHud {
 		List<PersonalBests.Def> pbs = settings.get().personalBests().list();
 		HudValue.personalBests(pbs);
 		sums.updatePbs(pbs, changes, wantPbs);
-		return new HudData.Extra(dry, sessionMillis, since, todayCount, sums.pbTexts(pbs, inType, metalTier));
+		return new HudData.Extra(dry, since, todayCount, sums.pbTexts(pbs, inType, metalTier));
 	}
 
 	private HudData.Game game(Minecraft client, long now) {

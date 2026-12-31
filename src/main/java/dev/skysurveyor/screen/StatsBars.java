@@ -43,7 +43,7 @@ record StatsBars(List<BarChart.Bar> bars, BarChart.Look look) {
 			SessionSummary session = oldestFirst.get(i);
 			Worth worth = money.sessionWorths().get(i);
 			Double rate = worth.perHour();
-			sessionCoins.add(new ChartTips.SessionCoins(worth.coins(), rate, worth.rateCoins()));
+			sessionCoins.add(new ChartTips.SessionCoins(worth.coins(), rate));
 			if (rate != null) bars.add(new BarChart.Bar(session, rate, Math.round(rate) < 0 ? LOSS : style.bar(), coinTip(session, worth)));
 		}
 		String empty = money.money().total() == null ? "§8No prices yet" : "§8Needs a session of " + JournalStats.MIN_RATE_MILLIS / 60_000 + "+ minutes";
@@ -59,8 +59,8 @@ record StatsBars(List<BarChart.Bar> bars, BarChart.Look look) {
 		List<Component> tip = new ArrayList<>();
 		tip.add(when(session));
 		tip.add(Component.literal("§7Coins / h " + CoinBreakdown.coins(worth.perHour())));
+		for (String line : CoinBreakdown.withMeterLine(worth)) tip.add(Component.literal(line));
 		tip.add(Component.literal("§7Coins " + coinText(worth.coins()) + " §7in " + Format.duration(worth.moneyMillis())));
-		for (String rare : CoinBreakdown.rare(worth.rare())) tip.add(Component.literal(rare));
 		if (session.breakMillis() > 0) tip.add(Component.literal("§8Breaks left out: " + Format.duration(session.breakMillis())));
 		tip.add(Component.literal("§7Shafts §f" + session.shafts()));
 		return tip;

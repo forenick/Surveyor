@@ -137,7 +137,7 @@ public record ReviewSource(ShaftValue.Prices today, MoneySettings settings, Item
 			}
 			return new Session(session.id(), seconds, (worth.outside() == null ? 0 : worth.outside()) - glossy, glossy,
 					Math.min(idle(session, off), Session.outside(seconds, shafts)), worth.spent() == null ? 0 : worth.spent(),
-					worth.sold() == null ? 0 : worth.sold(), shafts);
+					worth.sold() == null ? 0 : worth.sold(), worth.rare() == null ? 0 : worth.rare().luck(), shafts);
 		}
 
 		private double idle(SessionSummary session, List<long[]> off) {

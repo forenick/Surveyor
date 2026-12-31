@@ -147,7 +147,8 @@ final class StatsBests {
 	}
 
 	private static Answer session(Def def, Result result, Double average) {
-		Worth worth = Surveyor.MONEY.sessionMoney().of(result.session());
+		boolean coinRecord = def.type() == Stat.SESSION_COINS || def.type() == Stat.SESSION_COIN_RATE;
+		Worth worth = Surveyor.MONEY.sessionMoney().of(result.session(), coinRecord ? def.shaft() : null);
 		String coins = worth.coins() == null ? "" : "§f" + Coins.signed(worth.coins()) + " coins";
 		String rate = worth.perHour() == null ? "" : Coins.format(worth.perHour());
 		String usual = average == null ? "" : "§7average " + Coins.format(average);
@@ -165,7 +166,7 @@ final class StatsBests {
 		Result result = results.of(def);
 		if (result.session() != null) {
 			SessionSummary session = result.session();
-			return List.of(Parts.part(Parts.section("That session"), Parts.value(look, "Length", "§f" + Format.duration(session.lengthMillis())),
+			return List.of(Parts.part(Parts.section("That session"), Parts.value(look, "Time", "§f" + Format.duration(Surveyor.MONEY.sessionMoney().of(session).moneyMillis())),
 					Parts.value(look, "Shafts", "§f" + session.shafts())));
 		}
 		if (result.entry() == null) return look.wide() ? List.of() : List.of(Parts.part(label("§7Nothing yet")));

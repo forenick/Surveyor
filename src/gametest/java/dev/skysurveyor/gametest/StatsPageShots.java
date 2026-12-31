@@ -263,7 +263,7 @@ final class StatsPageShots {
 		context.runOnClient(mc -> Surveyor.METER.best());
 		context.waitTicks(10);
 		open(context);
-		tip(context, label("RNG meter"), "rng-meter" + end);
+		tip(context, label("With RNG meter"), "rng-meter" + end);
 		MeterShots.timing(context, MeterTiming.FULL);
 		view(context, "Coins", "Shafts");
 		tip(context, label("Spawn time per session"), "average-spawn" + end);

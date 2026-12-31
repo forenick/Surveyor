@@ -155,10 +155,7 @@ public final class GuideRun {
 	}
 
 	static Valuer valuer(Function<JournalEntry, ShaftValue> value, Function<MiningEntry, Double> total) {
-		return Valuer.ofNets(entry -> MoneyStats.net(value.apply(entry)), entry -> {
-			ShaftValue worth = value.apply(entry);
-			return worth == null ? null : worth.rare();
-		}, total);
+		return Valuer.ofNets(entry -> MoneyStats.net(value.apply(entry)), total);
 	}
 
 	static ShaftModel.Guide guide(YourNumbers numbers, KeyLoot keyLoot, boolean openMetal, PriceRules rules) {
@@ -198,7 +195,7 @@ public final class GuideRun {
 		if (rules == null) return 0;
 		return switch (source) {
 			case CALCULATED -> choice == KeyLoot.PRISTINE_ONLY ? 0 : rules.meterCoins(CorpseType.UMBER.label());
-			case TRACKED -> rules.settings().rareAtAvg() ? rules.meterCoins(CorpseType.UMBER.label()) : 0;
+			case TRACKED -> rules.meterCoins(CorpseType.UMBER.label());
 			default -> 0;
 		};
 	}

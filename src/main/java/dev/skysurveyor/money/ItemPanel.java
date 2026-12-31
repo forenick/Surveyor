@@ -109,7 +109,7 @@ public final class ItemPanel {
 		private boolean counted;
 
 		void add(String name, ItemCoins item) {
-			drops.merge(name, item.count(), Double::sum);
+			drops.merge(name, item.count() + item.notCounted(), Double::sum);
 			if (item.coins() != null) worth.merge(name, item.coins(), Double::sum);
 			counted |= item.counted();
 			coins = MoneyStats.plus(coins, item.coins());

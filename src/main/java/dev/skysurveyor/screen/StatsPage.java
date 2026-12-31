@@ -1,5 +1,6 @@
 package dev.skysurveyor.screen;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -98,12 +99,12 @@ final class StatsPage implements Page {
 		Double total = money.money().total();
 		String coins = total == null ? "§7No prices yet" : "§f" + Coins.signed(total) + " coins";
 		AllTime stats = range.stats();
-		String length = "§7" + Format.duration(stats.timeMillis());
-		String full = length + ", " + stats.shafts() + (stats.shafts() == 1 ? " shaft" : " shafts");
+		String time = "§7" + Format.duration(money.moneyMillis());
+		String full = time + ", " + stats.shafts() + (stats.shafts() == 1 ? " shaft" : " shafts");
 		boolean fits = !host.wide() || font.width(coins) + SIDE_GAP + font.width(full) <= host.look().card() - 2 * AnswerView.PAD;
 		String big = money.perHour() == null ? "§7-" : JournalText.rate(money.perHour()) + " / h";
-		Answer answer = new Answer("§f" + name, "§7" + count, big, coins, fits ? full : length)
-				.tips(StatsText.perHour(money.moneyMillis(), data.breakAfter(), money.rare(), !Surveyor.MONEY.excluded().isEmpty()), List.of());
+		Answer answer = new Answer("§f" + name, "§7" + count, big, coins, fits ? full : time)
+				.tips(StatsText.perHour(money.moneyMillis(), data.breakAfter(), !Surveyor.MONEY.excluded().isEmpty()), List.of());
 		if (total == null) return answer;
 		int most = host.screen().height - 10;
 		return answer.tips(answer.bigTip(), CoinBreakdown.detailed(money.money(), money.perHour(), money.moneyMillis(), beforeOutside(range), money.tax(), most))
@@ -165,7 +166,10 @@ final class StatsPage implements Page {
 		if (range.stats() == null) return look.wide() ? List.of() : List.of(Parts.part(label(NOTHING)));
 		if (view == View.BESTS) return bests.details(look);
 		StatsParts parts = new StatsParts(look, data, range, rangeOn() == StatsRange.ALL_TIME, host.screen().height - 10);
-		return view == View.COINS ? List.of(parts.time(), parts.corpses(), parts.mining()) : parts.shafts();
+		List<FlowLayout> shown = new ArrayList<>(view == View.COINS ? List.of(parts.time(), parts.corpses(), parts.mining()) : parts.shafts());
+		FlowLayout meter = parts.withMeter();
+		if (meter != null) shown.addFirst(meter);
+		return shown;
 	}
 
 	@Override

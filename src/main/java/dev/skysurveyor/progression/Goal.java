@@ -62,7 +62,7 @@ public record Goal(String id, int tier, long setAt, double saved, boolean reache
 			if (millis >= RATE_MILLIS) break;
 			Worth w = money.of(s);
 			millis += w.moneyMillis();
-			Double rate = w.rateCoins();
+			Double rate = w.averageCoins();
 			if (rate == null) continue;
 			coins += rate;
 			any = true;

@@ -25,7 +25,7 @@ public enum HudValue {
 	PITY("pity", "Shaft pity", Group.SPAWN, Kind.INTEGER, "Pity: "),
 	SINCE_LAST_SHAFT("since_last_shaft", "Time since last shaft", Group.SPAWN, Kind.TIME, "Since last shaft: "),
 	CORPSES_LOOTED("corpses_looted", "Corpses looted", Group.SESSION, Kind.INTEGER, "Lapis corpses: ", Range.values()),
-	SESSION_TIME("session_time", "Session length", Group.OTHER, Kind.TIME, "Session: "),
+	SESSION_TIME("session_time", "Session time", Group.OTHER, Kind.TIME, "Session: "),
 	SHAFTS_TODAY("shafts_today", "Shafts today", Group.SESSION, Kind.INTEGER, "Shafts today: "),
 	EFFICIENCY("efficiency", "Efficiency", Group.OTHER, Kind.INTEGER, "Efficiency: ", "%"),
 	PERSONAL_BEST("personal_best", "Personal best", Group.OTHER, Kind.TEXT, "PB: "),
@@ -79,6 +79,7 @@ public enum HudValue {
 	ABILITY_TIME("ability_time", "Ability time", Group.OTHER, Kind.TEXT, ""),
 	GEM_PRICE("gem_price", "Gem price", Group.SHAFT, Kind.COINS, "Gem price: "),
 	RNG_METER("rng_meter", "RNG meter", Group.SESSION, Kind.TEXT, ""),
+	COINS_WITH_METER("coins_with_meter", "Coins / h with RNG meter", Group.MONEY, Kind.COINS, "With RNG meter: "),
 	COLEWEIGHT("coleweight", "Coleweight", Group.SKILLS, Kind.DECIMAL, "Coleweight: ", Range.SESSION, Range.PER_HOUR),
 	COLEWEIGHT_TOTAL("coleweight_total", "Coleweight total", Group.SKILLS, Kind.DECIMAL, "Total Coleweight: "),
 	COLEWEIGHT_PLACE("coleweight_place", "Coleweight place", Group.SKILLS, Kind.INTEGER, "Place: "),
@@ -194,7 +195,7 @@ public enum HudValue {
 		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, PICKAXE_ABILITY, ABILITY_NAME, ABILITY_TIME, SINCE_LAST_SHAFT, DRYSTREAK, PITY, PORTAL_LEFT, SHAFT_COOLDOWN, SESSION_SHAFTS,
 				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, RNG_METER, SHAFT_NAME, SHAFT_TYPE,
 				SHAFT_TIME, SHAFT_CORPSES, CORPSES_LEFT, CORPSE_COUNT, CORPSE_LIST, MAYHEM, SHAFT_EVENT, FIESTA, FOSSIL, GEM_PRICE, SHAFT_COLD, SHAFT_CAMPFIRES,
-				FREEZE_IN, SHAFT_GAIN, VERDICT, CAMPFIRE_GAIN, KEY_CORPSES, CLOSE_CALL, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, GOAL, GOAL_LEFT, GOAL_TIME, PRISTINE_POTATO, FILET_O_FORTUNE,
+				FREEZE_IN, SHAFT_GAIN, VERDICT, CAMPFIRE_GAIN, KEY_CORPSES, CLOSE_CALL, COINS, COINS_WITH_METER, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, GOAL, GOAL_LEFT, GOAL_TIME, PRISTINE_POTATO, FILET_O_FORTUNE,
 				COLD_RESISTANCE, FIESTA_FLASK, DEPLOYABLE, MINING_XP, MINING_LEVEL, NEXT_LEVEL, COLEWEIGHT, COLEWEIGHT_TOTAL, COLEWEIGHT_PLACE, COLEWEIGHT_NEXT, COLEWEIGHT_TIME, COLEWEIGHT_GOAL, COLEWEIGHT_GOAL_PLACE,
 				COLEWEIGHT_GOAL_TIME, SESSION_TIME,
 				PERSONAL_BEST, FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION, GAP);
@@ -384,7 +385,7 @@ public enum HudValue {
 			}
 		}
 		return switch (this) {
-			case COINS, COINS_PER_SHAFT, OUTSIDE_COINS, SHAFT_CAMPFIRES, GOAL, GOAL_LEFT, GEM_PRICE -> "6";
+			case COINS, COINS_WITH_METER, COINS_PER_SHAFT, OUTSIDE_COINS, SHAFT_CAMPFIRES, GOAL, GOAL_LEFT, GEM_PRICE -> "6";
 			case SESSION_POWDER, SHAFT_COLD, FREEZE_IN -> "b";
 			case SESSION_CORPSE_FINE -> "9";
 			case FOSSIL_ESSENCE -> "d";
@@ -413,7 +414,7 @@ public enum HudValue {
 	}
 
 	public boolean hidesWhenOff() {
-		return consumable() != null || ability() || this == DEPLOYABLE || this == PORTAL_LEFT || this == SHAFT_COOLDOWN || standing();
+		return consumable() != null || ability() || this == DEPLOYABLE || this == PORTAL_LEFT || this == SHAFT_COOLDOWN || this == COINS_WITH_METER || standing();
 	}
 
 	public boolean followsShaft(Range range) {
@@ -532,7 +533,7 @@ public enum HudValue {
 			case SHAFT_COOLDOWN -> "Time until you can enter a shaft again, from your last entry. Hidden when it's over.";
 			case MINING_XP, MINING_LEVEL, NEXT_LEVEL, COLEWEIGHT, COLEWEIGHT_TOTAL, COLEWEIGHT_PLACE, COLEWEIGHT_NEXT, COLEWEIGHT_TIME, COLEWEIGHT_GOAL, COLEWEIGHT_GOAL_PLACE, COLEWEIGHT_GOAL_TIME -> skillDescription();
 			case CORPSES_LOOTED -> "Corpses you looted of one type, like Lapis.";
-			case SESSION_TIME -> "How long this session has been going, paused time left out.";
+			case SESSION_TIME -> "How long you played this session, without breaks and pauses.";
 			case SHAFTS_TODAY -> "Shafts you finished today.";
 			case EFFICIENCY -> "Blocks you broke against the blocks nonstop mining at your speed would break. In a shaft from "
 					+ "your first gem block, in the tunnels since you left the last shaft. Starts over after 2 min without mining. "
@@ -556,6 +557,7 @@ public enum HudValue {
 			case COINS -> "Net coins from shafts: everything they gave, minus keys and campfires, at your price settings. "
 					+ "Session, per hour and all-time also count what you mine outside shafts. Coins this shaft are "
 					+ "live while you're inside.";
+			case COINS_WITH_METER -> "Coins / h with your progress to the drop picked on your corpse RNG meter. Hidden without one.";
 			case COINS_PER_SHAFT -> "Average net coins per shaft. Shafts only.";
 			case OUTSIDE_COINS -> "Coins from what you mine in the Dwarven Mines outside shafts, from the Sacks messages, at "
 					+ "your price settings. Items that go to your material stash aren't counted.";

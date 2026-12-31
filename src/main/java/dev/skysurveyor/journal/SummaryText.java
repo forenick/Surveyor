@@ -68,11 +68,11 @@ public final class SummaryText {
 				RULE);
 	}
 
-	public static List<String> sessionEnded(long lengthMillis, Double coins, Double perHour, List<String> review) {
+	public static List<String> sessionEnded(long timeMillis, long breakMillis, Double coins, Double perHour, List<String> review) {
 		List<String> lines = new ArrayList<>();
 		lines.add(RULE);
 		lines.add(" §b§lSession ended");
-		lines.add(" §7Length §f" + Format.duration(lengthMillis));
+		lines.add(" §7Time §f" + Format.duration(timeMillis) + (breakMillis > 0 ? " §8(" + Format.duration(breakMillis) + " of breaks left out)" : ""));
 		if (coins != null) lines.add(" §7Coins " + CoinBreakdown.coins(coins));
 		if (perHour != null) lines.add(" §7Coins / h " + color(perHour) + Coins.format(perHour));
 		for (String line : review) lines.add(" " + line);

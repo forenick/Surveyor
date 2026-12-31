@@ -133,10 +133,10 @@ final class SessionPage implements Page, ShaftList.Host {
 		if (!picked.isEmpty()) return new PickedShafts(session(), picked).answer();
 		SessionSummary session = session();
 		String shafts = session.shafts() + (session.shafts() == 1 ? " shaft" : " shafts");
-		String length = Format.duration(session.lengthMillis());
 		Worth worth = worth();
+		String time = Format.duration(worth.moneyMillis());
 		Reviewed review = data.review(session, worth.perHour()) instanceof Reviewed reviewed ? reviewed : null;
-		return SessionSum.rated("§f" + shafts, "§7" + length, length + ", " + shafts, worth, review == null ? "average" : "usual",
+		return SessionSum.rated("§f" + shafts, "§7" + time, time + ", " + shafts, worth, review == null ? "average" : "usual",
 				review == null ? sessions.average() : Double.valueOf(review.usual()));
 	}
 
@@ -221,6 +221,8 @@ final class SessionPage implements Page, ShaftList.Host {
 		SessionSummary session = session();
 		SessionSum sum = SessionSum.of(List.of(session), worth());
 		List<FlowLayout> parts = new ArrayList<>();
+		String withMeter = CoinBreakdown.withMeter(sum.worth());
+		if (withMeter != null) parts.add(Parts.part(Parts.value(look, CoinBreakdown.WITH_METER, withMeter)));
 		FlowLayout review = review(look, session, sum.worth(), width);
 		if (review != null) parts.add(review);
 		if (!sum.mined().isEmpty()) parts.add(SessionSum.minedPart(sum.mined(), icons, width));
@@ -252,7 +254,7 @@ final class SessionPage implements Page, ShaftList.Host {
 		MoneySettings settings = Surveyor.MONEY.settings();
 		List<String> full = new ArrayList<>(CoinBreakdown.session(stats, worth.perHour(), session.breakMillis(), tax, settings, most));
 		List<String> brief = new ArrayList<>(CoinBreakdown.sessionShort(stats, worth.perHour(), session.breakMillis(), tax, settings));
-		List<String> notes = new ArrayList<>(CoinBreakdown.rare(worth.rare()));
+		List<String> notes = new ArrayList<>();
 		int out = worth.excluded();
 		if (out > 0) notes.add("§7" + out + (out == 1 ? " shaft" : " shafts") + " left out, with " + (out == 1 ? "its" : "their") + " time");
 		notes.add("§7" + prices(session));

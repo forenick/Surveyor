@@ -26,6 +26,7 @@ import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.RngMeter;
+import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.skills.XpRoad;
 import dev.skysurveyor.util.Format;
 
@@ -56,7 +57,7 @@ record StatsParts(Metrics look, JournalData data, JournalData.Stats range, boole
 		List<String> split = new ArrayList<>(StatsText.time(spawning, inMined));
 		split.addAll(StatsText.breaks(range.sessions().stream().mapToLong(SessionSummary::breakMillis).sum(), data.breakAfter()));
 		// a wide screen's answer already says it
-		if (!look.wide()) tip(value(part, "Time shafting", "§f" + Format.duration(stats().timeMillis())), split);
+		if (!look.wide()) tip(value(part, "Time shafting", "§f" + Format.duration(data.money(range).moneyMillis())), split);
 		tip(value(part, "Spawning", "§f" + Format.duration(spawning)), split);
 		tip(value(part, "In mined shafts", "§f" + Format.duration(inMined)), split);
 		Long average = stats().averageSearchMillis();
@@ -100,18 +101,20 @@ record StatsParts(Metrics look, JournalData data, JournalData.Stats range, boole
 			}
 			part.child(row);
 		}
-		meter(part);
 		return part;
 	}
 
-	private void meter(FlowLayout part) {
-		JournalData.Money money = data.money(range);
-		Double perHour = money.rare() == null || money.rare().meter() <= 0 ? null : JournalStats.perHour(money.rare().meter(), money.moneyMillis());
+	// null without meter progress
+	FlowLayout withMeter() {
+		Worth all = data.money(range).all();
+		String rate = CoinBreakdown.withMeter(all);
 		RngMeter meter = Surveyor.MONEY.meter();
-		if (perHour == null || meter == null) return;
-		Double best = Surveyor.METER.best();
-		FlowLayout row = value(part, "RNG meter", CoinBreakdown.coins(perHour) + " §7/ h");
-		tip(row, StatsText.meter(meter, meter.xpOf(perHour, Surveyor.MONEY.rules()), best));
+		if (rate == null || meter == null) return null;
+		double adds = JournalStats.perHour(all.rare().meter(), all.moneyMillis());
+		FlowLayout part = Parts.part();
+		FlowLayout row = value(part, CoinBreakdown.WITH_METER, rate);
+		tip(row, StatsText.meter(meter, adds, all.rare().pickedDropped() > 0, meter.xpOf(adds, Surveyor.MONEY.rules()), Surveyor.METER.best()));
+		return part;
 	}
 
 	List<FlowLayout> shafts() {

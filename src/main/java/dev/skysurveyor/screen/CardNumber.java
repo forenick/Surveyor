@@ -5,7 +5,7 @@ import java.util.List;
 // ids are saved in the card layout, renaming one drops it from players' cards
 record CardNumber(String id, String label, int group) {
 	static final List<CardNumber> ALL = List.of(
-			new CardNumber("length", "Length", 1), new CardNumber("shafts", "Shafts", 1), new CardNumber("mined", "Shafts mined", 1),
+			new CardNumber("length", "Time", 1), new CardNumber("shafts", "Shafts", 1), new CardNumber("mined", "Shafts mined", 1),
 			new CardNumber("rate", "Shafts / h", 1), new CardNumber("spawn", "Avg spawn", 1), new CardNumber("fastest", "Fastest spawn", 1),
 			new CardNumber("inside", "Time inside", 1),
 			new CardNumber("corpses", "Corpses", 2), new CardNumber("lapis", "Lapis looted", 2), new CardNumber("powder", "Powder", 2),

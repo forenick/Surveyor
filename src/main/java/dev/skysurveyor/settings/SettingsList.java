@@ -27,7 +27,6 @@ import dev.skysurveyor.settings.MoneySettings.MetalTier;
 import dev.skysurveyor.settings.MoneySettings.OfferWait;
 import dev.skysurveyor.settings.MoneySettings.OldShafts;
 import dev.skysurveyor.settings.MoneySettings.OwnMetal;
-import dev.skysurveyor.settings.MoneySettings.RareDrops;
 import dev.skysurveyor.settings.MoneySettings.UpgradePrice;
 import dev.skysurveyor.settings.Setting.Action;
 import dev.skysurveyor.settings.Setting.Choice;
@@ -117,7 +116,7 @@ public final class SettingsList {
 	public static final String BLOCK_EARLY_ENTRY = "Block early entry";
 	public static final String LEVEL_UP_ALERT = "Mining level up";
 	public static final String METER_ALERT = "RNG meter alert";
-	public static final String COUNT_METER = "RNG meter in Coins / h";
+	public static final String COUNT_METER = "Count the RNG meter";
 	public static final String COLEWEIGHT_LIST = "Coleweight leaderboard";
 	public static final String ENTRY_TITLE = "Entry title";
 	public static final String ENTRY_TITLE_PANEL = "entryTitle";
@@ -249,12 +248,10 @@ public final class SettingsList {
 									"A title when you've made the coins for your goal.",
 									s -> s.mining().isGoalAlert(), (s, v) -> s.withMining(s.mining().withGoalAlert(v))))),
 					new Section("Corpses", List.of(
-							new Choice<>("Rare corpse drops in Coins / h", "Skeleton Keys and other rare loot.", List.of(
-									new Option<>(RareDrops.AT_AVG, "At their avg", "Each corpse counts its average rare loot."),
-									new Option<>(RareDrops.AS_DROPPED, "As dropped", "What each corpse really dropped.")),
-									s -> s.money().rareDrops(), (s, v) -> s.withMoney(s.money().withRareDrops(v))),
-							new Toggle(COUNT_METER, "Each corpse counts its share of your picked drop.",
-									"Each corpse counts its share of your picked drop.",
+							new Toggle("Count rare corpse drops", "Skeleton Keys and other rare loot.", "Skeleton Keys and other rare loot.",
+									s -> s.money().countsRareLoot(), (s, v) -> s.withMoney(s.money().withRareLoot(v))),
+							new Toggle(COUNT_METER, "Shows Coins / h with your progress to the drop you picked.",
+									"Shows Coins / h with your progress to the drop you picked.",
 									s -> s.money().countsMeter(), (s, v) -> s.withMoney(s.money().withRngMeter(v))),
 							new Toggle("Vanguard sales", "Coins from trades after a Vanguard shaft count.",
 									"Coins from trades after a Vanguard shaft count.",
@@ -398,8 +395,8 @@ public final class SettingsList {
 									s -> s.journal().pauseAtSpawn(), (s, v) -> s.withJournal(s.journal().withPauseAtSpawn(v)), null, null,
 									new Number("After", "How long you stand there first.", "", "s", JournalSettings.MIN_PAUSE, JournalSettings.MAX_PAUSE,
 											s -> s.journal().pauseSeconds(), (s, v) -> s.withJournal(s.journal().withPauseSeconds((int) Math.round(v))))),
-							new Number("Break after", "Time without mining past this is left out of per hour numbers.",
-									"Time without mining past this is left out of per hour numbers.", " min", JournalSettings.MIN_BREAK / 60.0,
+							new Number("Break after", "Time without mining past this doesn't count.",
+									"Time without mining past this doesn't count.", " min", JournalSettings.MIN_BREAK / 60.0,
 									JournalSettings.MAX_BREAK / 60.0, s -> Math.round(s.journal().breakSeconds() / 0.6) / 100.0,
 									(s, v) -> s.withJournal(s.journal().withBreakSeconds((int) Math.round(v * 60)))),
 							new Number("New session after", "A new session starts after this long without mining or shafts.", "A new session starts after this long without mining or shafts.", " min",
@@ -599,8 +596,8 @@ public final class SettingsList {
 			case COOLDOWN_ALERT -> "An early Enter click wastes your portal. The game doesn't say how long it is, 30s is a guess. "
 					+ "Titles only come with your portal up.";
 			case BLOCK_EARLY_ENTRY -> "Only that button in the Glacite Mineshaft menu. Close and Esc still work.";
-			case COUNT_METER -> "In Coins / h, the Calculator and Upgrades, never in totals. Open the Frozen Corpses RNG Meter menu once "
-					+ "with a drop picked, and the Attribute Menu page with Pity X for its extra XP. Coins / h needs rare drops at their avg.";
+			case COUNT_METER -> "Never in totals or Coins / h itself. The Calculator and Upgrades count it too. Open the Frozen Corpses RNG Meter "
+					+ "menu once with a drop picked, and the Attribute Menu page with Pity X for its extra XP.";
 			case METER_ALERT -> "Only for a drop just Vanguards have, like the Shattered Locket. A picked drop has better odds, but "
 					+ "dropping before the meter is full resets it. Best timing works out from your corpses when that costs more, "
 					+ "about 51 to 55% full. The reset is the wiki's rule for RNG meters, not confirmed for corpses.";

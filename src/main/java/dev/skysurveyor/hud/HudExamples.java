@@ -28,7 +28,7 @@ final class HudExamples {
 		HudData example = new HudData();
 		example.inShaft = true;
 		example.gemPrices = Map.of("JADE", 160_000.0, "ONYX", 168_000.0);
-		return skills(example)
+		return coins(skills(example))
 				.put(HudValue.SESSION_SHAFTS, 6L)
 				.put(HudValue.PICKAXE_ABILITY, "Mining Speed Boost: 23s")
 				.put(HudValue.ABILITY_NAME, "Mining Speed Boost")
@@ -91,17 +91,7 @@ final class HudExamples {
 				.cold(-12)
 				.put(HudValue.SHAFT_CAMPFIRES, 1L)
 				.shaft(EntryShaft.examples().getFirst(), ShaftNames.defaults())
-				.put(HudValue.COINS, Range.SHAFT, 2_431_000.0)
-				.put(HudValue.COINS, 14_820_000.0)
-				.put(HudValue.COINS, Range.PER_HOUR, 46_800_000.0)
-				.put(HudValue.COINS, Range.ALL_TIME, 612_300_000.0)
-				.put(HudValue.COINS_PER_SHAFT, 2_470_000.0)
-				.put(HudValue.COINS_PER_SHAFT, Range.ALL_TIME, 1_486_000.0)
-				.put(HudValue.OUTSIDE_COINS, 4_210_000.0)
-				.put(HudValue.OUTSIDE_COINS, Range.PER_HOUR, 13_300_000.0)
-				.put(HudValue.OUTSIDE_COINS, Range.ALL_TIME, 96_400_000.0)
 				.meter(meter())
-				.goal(goal())
 				.drops(Range.SESSION, session(1))
 				.drops(Range.ALL_TIME, session(612.3 / 14.82))
 				.drops(Range.SHAFT, drops(List.of(gem("Jasper", 45, 2.091), gem("Citrine", 6, 0.2), item("Suspicious Scrap", 1, 0.14)), List.of(),
@@ -113,6 +103,21 @@ final class HudExamples {
 				.put(HudValue.FPS, 144L)
 				.put(HudValue.PING, 42L)
 				.put(HudValue.TPS, 19.9);
+	}
+
+	private static HudData coins(HudData example) {
+		return example
+				.put(HudValue.COINS, Range.SHAFT, 2_431_000.0)
+				.put(HudValue.COINS, 14_820_000.0)
+				.put(HudValue.COINS, Range.PER_HOUR, 46_800_000.0)
+				.put(HudValue.COINS, Range.ALL_TIME, 612_300_000.0)
+				.put(HudValue.COINS_WITH_METER, 52_300_000.0)
+				.put(HudValue.COINS_PER_SHAFT, 2_470_000.0)
+				.put(HudValue.COINS_PER_SHAFT, Range.ALL_TIME, 1_486_000.0)
+				.put(HudValue.OUTSIDE_COINS, 4_210_000.0)
+				.put(HudValue.OUTSIDE_COINS, Range.PER_HOUR, 13_300_000.0)
+				.put(HudValue.OUTSIDE_COINS, Range.ALL_TIME, 96_400_000.0)
+				.goal(goal());
 	}
 
 	private static HudData skills(HudData example) {

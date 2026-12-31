@@ -43,8 +43,8 @@ record SessionSum(List<SessionSummary> sessions, Worth worth, SessionTotals tota
 		boolean better = better(rate, average);
 		String line = rate == null ? "" : rateColour(rate, average) + Coins.format(rate) + " coins / h";
 		String against = average == null ? "" : "§7average " + Coins.format(average);
-		String length = "§7" + Format.duration(totals.millis()) + ", " + totals.shafts() + (totals.shafts() == 1 ? " shaft" : " shafts");
-		return new Answer(title, side, coinText(worth.coins()), line, length).better(better)
+		String time = "§7" + Format.duration(worth.moneyMillis()) + ", " + totals.shafts() + (totals.shafts() == 1 ? " shaft" : " shafts");
+		return new Answer(title, side, coinText(worth.coins()), line, time).better(better)
 				.strip(line.isEmpty() ? against : line + "  " + against, "§7" + when);
 	}
 

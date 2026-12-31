@@ -15,6 +15,7 @@ import dev.skysurveyor.hud.HudValue.Range;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HudPeriodsTest {
@@ -40,7 +41,7 @@ class HudPeriodsTest {
 
 	private static final Map<HudValue, String> NO_RANGE = Map.ofEntries(Map.entry(HudValue.SHAFTS_PER_HOUR, "Shafts/h: "),
 			Map.entry(HudValue.SHAFTS_TODAY, "Shafts today: "), Map.entry(HudValue.SPAWN_TIMER, "Spawn: "), Map.entry(HudValue.PITY, "Pity: "),
-			Map.entry(HudValue.SINCE_LAST_SHAFT, "Since last shaft: "), Map.entry(HudValue.SESSION_TIME, "Session: "),
+			Map.entry(HudValue.SINCE_LAST_SHAFT, "Since last shaft: "), Map.entry(HudValue.SESSION_TIME, "Session: "), Map.entry(HudValue.COINS_WITH_METER, "With RNG meter: "),
 			Map.entry(HudValue.SHAFT_TYPE, "Shaft: "), Map.entry(HudValue.SHAFT_NAME, "Shaft: "), Map.entry(HudValue.SHAFT_TIME, "Time inside: "),
 			Map.entry(HudValue.SHAFT_CORPSES, "Corpses: "), Map.entry(HudValue.SHAFT_COLD, "Cold: "),
 			Map.entry(HudValue.SHAFT_CAMPFIRES, "Campfires: "), Map.entry(HudValue.FREEZE_IN, "Freeze in: "), Map.entry(HudValue.SHAFT_GAIN, "Shaft gain: "), Map.entry(HudValue.CAMPFIRE_GAIN, "Campfire: "), Map.entry(HudValue.KEY_CORPSES, "Keys: "), Map.entry(HudValue.CLOSE_CALL, "Yellow up to: "), Map.entry(HudValue.GAP, ""), Map.entry(HudValue.RNG_METER, ""), Map.entry(HudValue.PICKAXE_ABILITY, ""), Map.entry(HudValue.ABILITY_NAME, ""), Map.entry(HudValue.ABILITY_TIME, ""), Map.entry(HudValue.DEPLOYABLE, ""), Map.entry(HudValue.FPS, "FPS: "), Map.entry(HudValue.PING, "Ping: "), Map.entry(HudValue.EFFICIENCY, "Efficiency: "),
@@ -171,6 +172,16 @@ class HudPeriodsTest {
 	}
 
 	@Test
+	void timeAndRatesSayTheyStandStillInABreak() {
+		Box box = new Box();
+		HudData onBreak = HudFixtures.empty().put(HudValue.COINS_WITH_METER, 92_400_000.0).onBreak(true);
+		assertTrue(strip(HudBoxText.line(box, new Line(HudValue.SESSION_TIME, "Time: ", true, 0), onBreak, false)).endsWith("(break)"));
+		assertEquals("With RNG meter: 92.4M (break)", strip(HudBoxText.line(box, new Line(HudValue.COINS_WITH_METER), onBreak, false)));
+		assertNull(HudBoxText.line(box, new Line(HudValue.COINS_WITH_METER), HudFixtures.empty(), false), "nothing picked");
+		assertFalse(strip(HudBoxText.line(box, new Line(HudValue.SESSION_SHAFTS, "Shafts: ", true, 0), onBreak, false)).contains("break"));
+	}
+
+	@Test
 	void pausedLinesSaySo() {
 		Box box = new Box();
 		HudData paused = HudFixtures.empty().paused(true);
@@ -272,7 +283,7 @@ class HudPeriodsTest {
 		assertEquals(HudValue.SHAFTS_TODAY.periods(), HudValue.SESSION_SHAFTS.periods(), "same family both ways");
 		assertEquals("Today", HudValue.SHAFTS_TODAY.period(null).name());
 		assertEquals("Per hour", HudValue.SHAFTS_PER_HOUR.period(null).name());
-		assertEquals(66, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "66 rows in Add line");
+		assertEquals(67, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "67 rows in Add line");
 		assertEquals(HudValue.values().length, HudValue.listed().size(), "every value listed once");
 	}
 

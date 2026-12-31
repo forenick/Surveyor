@@ -64,10 +64,6 @@ public final class Breaks {
 		return total;
 	}
 
-	public static long paused(List<BreakEntry> breaks, long from, long until) {
-		return counted(breaks.stream().filter(BreakEntry::paused).toList(), from, until, 0);
-	}
-
 	// also counts a pause that goes on past the end, up to there
 	public static long pausedWithin(List<BreakEntry> breaks, long from, long to) {
 		return within(spans(breaks.stream().filter(BreakEntry::paused).toList(), from, Long.MAX_VALUE, 0), from, to);

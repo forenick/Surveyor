@@ -33,6 +33,7 @@ public final class SessionView {
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
 	private static final double SAME = 0.005;
 	static final String ENDED_AT = "endedAt";
+	static final String AVERAGE_PER_HOUR = "averagePerHour";
 
 	private SessionView() {
 	}
@@ -72,6 +73,7 @@ public final class SessionView {
 		sums.addProperty("outsideCoins", outsideCoins);
 		sums.addProperty("coins", coins);
 		sums.addProperty("coinsPerHour", perHour);
+		sums.addProperty(AVERAGE_PER_HOUR, worth.averagePerHour());
 		if (out > 0) {
 			sums.addProperty("excluded", out);
 			sums.addProperty("moneyMillis", worth.moneyMillis());
@@ -90,8 +92,8 @@ public final class SessionView {
 		lines.add("Shafts: " + session.shafts() + ", mined " + mined + ", skipped " + (session.shafts() - mined));
 		lines.add("Coins: " + coins(coins) + " (shafts " + coins(shaftCoins) + ", outside " + coins(outsideCoins) + ")");
 		lines.add("Coins / h: " + coins(perHour) + ", shafts / h: " + (session.shaftsPerHour() == null ? "-" : Format.decimal(session.shaftsPerHour())));
-		if (rare != null) lines.add("Rare corpse drops at avg: " + coins(rare.avg()) + " (dropped " + coins(rare.dropped()) + ")");
-		if (rare != null && rare.meter() > 0) lines.add("RNG meter in Coins / h: " + coins(rare.meter()));
+		if (rare != null) lines.add("Rare corpse drops: " + coins(rare.dropped()) + " (avg " + coins(rare.avg()) + ")");
+		if (rare != null && rare.meter() > 0) lines.add("Coins / h with RNG meter: " + coins(worth.withMeterPerHour()));
 		if (out > 0) {
 			lines.add("Excluded from the money: " + out + (out == 1 ? " shaft, " : " shafts, ") + Format.duration(worth.excludedMillis()) + " inside taken off Coins / h");
 		}

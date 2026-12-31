@@ -73,7 +73,7 @@ public final class HudDefaults {
 				new Preset("Current shaft", "Time inside, freeze timer, shaft gain, campfire gain, key corpses, coins and efficiency",
 						HudDefaults::shaftBox),
 				new Preset("All-time", "Shafts, powder and corpse Fine, all-time", HudDefaults::allTimeBox),
-				new Preset("Session profit", "Coins this session, per hour, session length and drops", HudDefaults::moneyBox),
+				new Preset("Session profit", "Coins this session, its time, per hour and drops", HudDefaults::moneyBox),
 				new Preset("Performance", "FPS, ping and TPS", HudDefaults::performanceBox),
 				new Preset("Consumables", "Time left on the Pristine Potato, Filet O' Fortune, Cold Resistance potion, Fiesta Flask and "
 						+ "your Will-o'-wisp or lantern. A line only shows while it's on", HudDefaults::consumablesBox),
@@ -155,8 +155,9 @@ public final class HudDefaults {
 	private static Box moneyBox() {
 		Box box = box("money", "Session profit", true, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.START, 148);
 		box.lines.add(rangeLine(HudValue.COINS, "Total: ", Range.SESSION));
-		box.lines.add(rangeLine(HudValue.COINS, "Per hour: ", Range.PER_HOUR));
 		box.lines.add(new Line(HudValue.SESSION_TIME, "Time: ", true, 0));
+		box.lines.add(rangeLine(HudValue.COINS, "Per hour: ", Range.PER_HOUR));
+		box.lines.add(new Line(HudValue.COINS_WITH_METER));
 		box.lines.add(rangeLine(HudValue.DROPS, "", Range.SESSION));
 		return box;
 	}

@@ -12,7 +12,7 @@ public final class ChartTips {
 	private ChartTips() {
 	}
 
-	public record SessionCoins(Double coins, Double perHour, Double rateCoins) {
+	public record SessionCoins(Double coins, Double perHour) {
 	}
 
 	public static List<String> spawn(List<SessionSummary> oldestFirst) {
@@ -53,15 +53,13 @@ public final class ChartTips {
 	public static List<String> coins(List<SessionCoins> oldestFirst, long totalMillis) {
 		List<String> lines = new ArrayList<>();
 		double total = 0;
-		double rateTotal = 0;
 		boolean priced = false;
 		for (SessionCoins session : oldestFirst) {
 			if (session.coins() == null) continue;
 			total += session.coins();
-			rateTotal += session.rateCoins() == null ? session.coins() : session.rateCoins();
 			priced = true;
 		}
-		Double average = priced ? JournalStats.perHour(rateTotal, totalMillis) : null;
+		Double average = priced ? JournalStats.perHour(total, totalMillis) : null;
 		List<SessionCoins> rated = oldestFirst.stream().filter(s -> s.perHour() != null).toList();
 		if (average == null || rated.isEmpty()) return lines;
 		lines.add("§fAvg coins / h " + CoinBreakdown.coins(average));

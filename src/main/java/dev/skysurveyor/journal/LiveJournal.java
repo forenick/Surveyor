@@ -170,7 +170,7 @@ public final class LiveJournal {
 	private static void printEnded(SessionSummary summary, Worth worth, SessionReview review) {
 		List<String> reviewed = Guard.get("session end review text", () -> ReviewText.chat(worth.perHour(), review), List::of);
 		var chat = Minecraft.getInstance().gui.hud.getChat();
-		for (String line : SummaryText.sessionEnded(summary.lengthMillis(), worth.coins(), worth.perHour(), reviewed)) {
+		for (String line : SummaryText.sessionEnded(worth.moneyMillis(), summary.breakMillis(), worth.coins(), worth.perHour(), reviewed)) {
 			chat.addClientSystemMessage(Component.literal(line));
 		}
 	}

@@ -358,7 +358,7 @@ public final class CardScreen extends Screen implements ModScreen {
 		int x = RX + 2;
 		int y = M + 2;
 		String line = "§7" + DAY.format(Instant.ofEpochMilli(card.start()).atZone(zone)) + ", " + clock(card.start()) + " to " + clock(card.end()) + ", §f"
-				+ Format.duration(card.lengthMillis()) + "§7, §f" + card.shafts() + (card.shafts() == 1 ? " shaft" : " shafts");
+				+ Format.duration(card.timeMillis()) + (card.breakMillis() > 0 ? "§7 played, §f" : "§7, §f") + card.shafts() + (card.shafts() == 1 ? " shaft" : " shafts");
 		text(g, line, x + 24, y + 22, 16);
 		if (card.fiesta().any()) {
 			int fx = x + 24 + textWidth(line, 16) + 18;

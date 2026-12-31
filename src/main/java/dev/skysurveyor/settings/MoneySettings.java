@@ -31,7 +31,7 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		upgradePrices = or(upgradePrices, UpgradePrice.INSTA_BUY);
 		// no rules is null, the same as a file from before there were rules
 		if (itemRules != null && itemRules.isEmpty()) itemRules = null;
-		rareDrops = or(rareDrops, RareDrops.AT_AVG);
+		rareDrops = or(rareDrops, RareDrops.AS_DROPPED);
 		vanguardSales = or(vanguardSales, false);
 		vanguardMinutes = clamp(vanguardMinutes, 3, MIN_VANGUARD_MINUTES, MAX_VANGUARD_MINUTES);
 		rngMeter = or(rngMeter, true);
@@ -121,10 +121,13 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 	}
 
 	public enum RareDrops {
+		// saved by versions where Coins / h could count averages, the same as as_dropped now
 		@SerializedName("at_avg")
 		AT_AVG,
 		@SerializedName("as_dropped")
-		AS_DROPPED
+		AS_DROPPED,
+		@SerializedName("left_out")
+		LEFT_OUT
 	}
 
 	public enum OwnMetal {
@@ -202,8 +205,8 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		return with(this, "itemRules", value);
 	}
 
-	public MoneySettings withRareDrops(RareDrops value) {
-		return with(this, "rareDrops", value);
+	public MoneySettings withRareLoot(boolean value) {
+		return with(this, "rareDrops", value ? RareDrops.AS_DROPPED : RareDrops.LEFT_OUT);
 	}
 
 	public MoneySettings withVanguardSales(boolean value) {
@@ -246,8 +249,8 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		return vanguardSales;
 	}
 
-	public boolean rareAtAvg() {
-		return rareDrops == RareDrops.AT_AVG;
+	public boolean countsRareLoot() {
+		return rareDrops != RareDrops.LEFT_OUT;
 	}
 
 	public ItemRules rules() {

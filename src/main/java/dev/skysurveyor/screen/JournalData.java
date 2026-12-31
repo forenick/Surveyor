@@ -21,7 +21,6 @@ import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.mining.EfficiencyStats;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.PristineCoins;
-import dev.skysurveyor.money.RareDrops;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.money.Worth;
@@ -37,9 +36,13 @@ final class JournalData {
 	}
 
 	record Money(int changes, MoneyStats money, double tax, List<Worth> sessionWorths, MoneyStats mined,
-			long moneyMillis, PristineCoins pristine, RareDrops rare) {
+			PristineCoins pristine, Worth all) {
+		long moneyMillis() {
+			return all.moneyMillis();
+		}
+
 		Double perHour() {
-			return SessionMoney.perHour(money, rare, moneyMillis);
+			return all.perHour();
 		}
 	}
 
@@ -190,7 +193,7 @@ final class JournalData {
 		MoneyStats mined = sessionMoney.breakdown(minedEntries, List.of());
 		Worth range = sessionMoney.of(stats.sessions());
 		Money fresh = new Money(changes, money, sessionMoney.tax(stats.entries(), stats.mining(), money), worths, mined,
-				range.moneyMillis(), sessionMoney.pristine(minedEntries, entry -> GameData.defaults().sharePerCorpse(entry.perfection())), range.rare());
+				sessionMoney.pristine(minedEntries, entry -> GameData.defaults().sharePerCorpse(entry.perfection())), range);
 		moneyCache.put(stats, fresh);
 		return fresh;
 	}
@@ -199,8 +202,6 @@ final class JournalData {
 		Valuer prices = Surveyor.MONEY.freshValuer();
 		SessionMoney money = Surveyor.MONEY.sessionMoney(prices);
 		List<SessionSummary> all = StatsRange.ALL_TIME.sessions(notArchived(), System.currentTimeMillis());
-		List<JournalEntry> allEntries = showArchived ? StatsRange.flat(all, SessionSummary::entries) : entries;
-		Double perHour = money.perHour(all, allEntries, StatsRange.flat(all, SessionSummary::mining));
-		return ShareCard.of(session, money.of(session), money::withSales, new ShareCard.Journal(all.size(), perHour, allTimeSpawn, Surveyor.MONEY.settings().metalTierUsed().tier()));
+		return ShareCard.of(session, money.of(session), money::withSales, new ShareCard.Journal(all.size(), money.of(all).perHour(), allTimeSpawn, Surveyor.MONEY.settings().metalTierUsed().tier()));
 	}
 }

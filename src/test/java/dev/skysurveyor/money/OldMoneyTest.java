@@ -25,13 +25,13 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.report.SessionView;
-import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class OldMoneyTest {
 	private static final ItemIds IDS = ItemIds.bundled(Map.of());
-	private static final Valuation TAXED = new Valuation(id -> null, PricedShafts.INSTA_SELL.withRareDrops(MoneySettings.RareDrops.AS_DROPPED), IDS);
+	private static final Valuation TAXED = new Valuation(id -> null, PricedShafts.INSTA_SELL, IDS);
 	private static final Map<String, ItemPrice> RARE_TODAY = Map.ofEntries(Map.entry("SKELETON_KEY", new ItemPrice(null, null, 40_000_000.0)),
 			Map.entry("CAGED_WISP", new ItemPrice(null, null, 30_000_000.0)), Map.entry("FROZEN_SCUTE", new ItemPrice(null, null, 20_000_000.0)),
 			Map.entry("SHATTERED_PENDANT", new ItemPrice(null, null, 50_000_000.0)),
@@ -53,8 +53,7 @@ class OldMoneyTest {
 			return RARE_TODAY.get(id);
 		}
 	};
-	private static final Valuation RARE_AS_DROPPED = new Valuation(RARE_PRICES, TAXED.settings(), IDS);
-	private static final Valuation RARE_AT_AVG = new Valuation(RARE_PRICES, PricedShafts.INSTA_SELL, IDS);
+	private static final Valuation RARE = new Valuation(RARE_PRICES, PricedShafts.INSTA_SELL, IDS);
 	private static final List<PersonalBests.Def> PBS = List.of(new PersonalBests.Def("shaft_coins", null, null, null),
 			new PersonalBests.Def("session_coins", null, null, null), new PersonalBests.Def("session_coin_rate", null, null, null),
 			new PersonalBests.Def("shaft_coins", "JASP", null, null), new PersonalBests.Def("session_coins", "JASP", null, null),
@@ -160,37 +159,30 @@ class OldMoneyTest {
 	}
 
 	private static void rates(StringBuilder out, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, Excluded excluded) {
-		SessionMoney dropped = new SessionMoney(cached(RARE_AS_DROPPED), excluded);
-		Valuer valuer = cached(RARE_AT_AVG);
+		Valuer valuer = cached(RARE);
 		SessionMoney money = new SessionMoney(valuer, excluded);
 		List<SessionSummary> sessions = new ArrayList<>(JournalStats.sessions(entries, mining, breaks));
 		sessions.sort((a, b) -> Long.compare(a.start(), b.start()));
 		Map<String, List<SessionSummary>> days = new LinkedHashMap<>();
 		for (SessionSummary session : sessions) {
-			Worth was = dropped.of(session);
 			Worth worth = money.of(session);
-			same(was.coins(), worth.coins(), "coins " + session.id());
-			assertEquals(null, was.rare(), "as dropped " + session.id());
+			if (worth.perHour() != null) assertEquals(worth.coins() * 3_600_000 / worth.moneyMillis(), worth.perHour(), 1e-3, "total / time " + session.id());
+			assertNull(worth.withMeterPerHour(), "nothing picked " + session.id());
 			JsonObject view = SessionView.of(session, valuer, excluded, ZoneOffset.UTC).view().getAsJsonObject("session");
 			same(worth.perHour(), number(view, "coinsPerHour"), "report / h " + session.id());
+			same(worth.averagePerHour(), number(view, "averagePerHour"), "report avg / h " + session.id());
 			RareDrops rare = worth.rare();
 			out.append(String.format(Locale.ROOT, "session %d coins=%s rareAvg=%s rareDropped=%s perHour=%s droppedPerHour=%s\n", session.id(),
-					n(worth.coins()), rare == null ? "-" : n(rare.avg()), rare == null ? "-" : n(rare.dropped()), n(worth.perHour()), n(was.perHour())));
+					n(worth.coins()), rare == null ? "-" : n(rare.avg()), rare == null ? "-" : n(rare.dropped()), n(worth.averagePerHour()), n(worth.perHour())));
 			String day = Instant.ofEpochMilli(session.start()).atZone(ZoneOffset.UTC).toLocalDate().toString();
 			days.computeIfAbsent(day, d -> new ArrayList<>()).add(session);
 		}
-		days.forEach((day, list) -> out.append(String.format(Locale.ROOT, "day %s perHour=%s\n", day, n(money.of(list).perHour()))));
+		days.forEach((day, list) -> out.append(String.format(Locale.ROOT, "day %s perHour=%s\n", day, n(money.of(list).averagePerHour()))));
 		Worth all = money.of(sessions);
-		same(dropped.of(sessions).coins(), all.coins(), "range coins");
+		List<MiningEntry> inSessions = sessions.stream().flatMap(session -> session.mining().stream()).toList();
+		same(all.coins(), money.breakdown(sessions, entries, inSessions).total(), "Stats' total");
 		out.append(String.format(Locale.ROOT, "range coins=%s rareAvg=%s rareDropped=%s perHour=%s\n", n(all.coins()),
-				all.rare() == null ? "-" : n(all.rare().avg()), all.rare() == null ? "-" : n(all.rare().dropped()), n(all.perHour())));
-		List<SessionSummary> newestFirst = JournalStats.sessions(entries, mining, breaks);
-		for (PersonalBests.Def def : PBS) {
-			if (!def.stat().equals("session_coin_rate")) continue;
-			PersonalBests.Result best = PersonalBests.best(def, entries, newestFirst, money);
-			out.append(String.format(Locale.ROOT, "pb %s value=%s session=%s\n", PersonalBests.key(def), n(best.value()),
-					best.session() == null ? "-" : Long.toString(best.session().id())));
-		}
+				all.rare() == null ? "-" : n(all.rare().avg()), all.rare() == null ? "-" : n(all.rare().dropped()), n(all.averagePerHour())));
 	}
 
 	private static Valuer cached(Valuation valuation) {

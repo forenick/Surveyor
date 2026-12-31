@@ -89,10 +89,10 @@ class GoalTest {
 	void aRareDropCountsForTheBarNotTheRate() {
 		SessionSummary s = session(DAY, 6, 3_000_000);
 		SessionMoney rare = new SessionMoney(Valuer.ofNets(shafts::net,
-				e -> e == s.entries().getFirst() ? new RareDrops(6_000_000, 1_000_000, 0, 1_000_000) : null, shafts::coins), Excluded.NONE);
+				e -> e == s.entries().getFirst() ? new RareDrops(6_000_000, 1_000_000, 0, 1_000_000, 0, 5_000_000) : null, shafts::coins), Excluded.NONE);
 		assertEquals(18_000_000, Goal.made(rare, List.of(s), DAY - H), 1e-3);
 		assertEquals(13_000_000, Goal.perHour(rare, List.of(s)), 1e-3);
-		assertEquals(rare.of(s).perHour(), Goal.perHour(rare, List.of(s)), 1e-3);
+		assertEquals(18_000_000, rare.of(s).perHour(), 1e-3);
 	}
 
 	@Test

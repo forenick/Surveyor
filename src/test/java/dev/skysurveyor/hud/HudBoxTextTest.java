@@ -246,7 +246,7 @@ class HudBoxTextTest {
 		money.lines.add(shaftCoins);
 		money.lines.add(new Line(HudValue.COINS, "Session: ", true, 0));
 		HudData outside = HudFixtures.empty()
-				.money(new HudData.Money(2_431_000.0, Worth.NONE, Worth.NONE));
+				.money(new HudData.Money(2_431_000.0, Worth.NONE, Worth.NONE, null));
 		assertEquals("§7Last shaft: §62.4M", HudFixtures.lines(money, outside, false).get(1));
 		assertEquals("§7This shaft: §62.4M", HudFixtures.lines(money, HudData.EXAMPLE, false).get(1));
 		assertEquals("§7Session: §6-", HudFixtures.lines(money, outside, false).get(2), "other ranges keep their label");

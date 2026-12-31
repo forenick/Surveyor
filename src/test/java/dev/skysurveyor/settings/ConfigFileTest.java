@@ -264,6 +264,19 @@ class ConfigFileTest {
 	}
 
 	@Test
+	void anOldRareDropChoiceStillCounts(@TempDir Path tmp) throws Exception {
+		for (String old : List.of("at_avg", "as_dropped")) {
+			String file = "{\"money\": {\"rareDrops\": \"" + old + "\"}}";
+			Files.writeString(tmp.resolve("config.json"), file);
+			ConfigFile config = new ConfigFile(tmp);
+			config.reloadIfChanged();
+			assertTrue(config.get().money().countsRareLoot(), old);
+			assertFalse(config.get().money().withRareLoot(false).countsRareLoot(), old);
+			assertTrue(Files.readString(tmp.resolve("config.json")).contains(old), "the file keeps it");
+		}
+	}
+
+	@Test
 	void newFileLooksTheSame(@TempDir Path tmp) throws Exception {
 		new ConfigFile(tmp).reloadIfChanged();
 		assertEquals("""
@@ -278,7 +291,7 @@ class ConfigFileTest {
 				    "metalTier": "enchanted",
 				    "ownMetal": "insta_buy",
 				    "upgradePrices": "insta_buy",
-				    "rareDrops": "at_avg",
+				    "rareDrops": "as_dropped",
 				    "vanguardSales": false,
 				    "vanguardMinutes": 3,
 				    "rngMeter": true,

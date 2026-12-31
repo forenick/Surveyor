@@ -27,7 +27,6 @@ import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.screen.JournalText;
-import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Format;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -37,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ShareCardTest {
 	private static final Path DIR = OldSaves.ROOT.resolve("0.30.0-alpha.38");
-	private static final Valuation VALUER = new Valuation(id -> null, PricedShafts.INSTA_SELL.withRareDrops(MoneySettings.RareDrops.AS_DROPPED),
+	private static final Valuation VALUER = new Valuation(id -> null, PricedShafts.INSTA_SELL,
 			ItemIds.bundled(Map.of()));
 	private static final SessionMoney MONEY = new SessionMoney(VALUER, Excluded.NONE);
 	private static final int TIER = PricedShafts.INSTA_SELL.metalTierUsed().tier();
@@ -56,7 +55,7 @@ class ShareCardTest {
 
 		assertEquals(session.start(), card.start());
 		assertEquals(session.end(), card.end());
-		assertEquals(4_265_024, card.lengthMillis());
+		assertEquals(4_265_024, card.timeMillis() + card.breakMillis());
 		assertEquals(8, card.shafts());
 		assertEquals(JournalText.coinText(Double.parseDouble(money[0])), card.coins());
 		assertEquals("§6" + Coins.format(Double.parseDouble(money[1])), card.perHour());
@@ -194,7 +193,7 @@ class ShareCardTest {
 	void allTimeIsTheStatsTabsRateFromFiveSessions() throws Exception {
 		Data data = data(DIR);
 		SessionSummary session = data.session(FIESTA_FLASK);
-		Double perHour = MONEY.perHour(data.sessions(), data.entries(), inSessions(data.sessions()));
+		Double perHour = MONEY.of(data.sessions()).perHour();
 		String range = Files.readAllLines(DIR.resolve("expected-money.txt")).stream().filter(l -> l.startsWith("range ")).findFirst().orElseThrow();
 		Matcher m = Pattern.compile("perHour=(\\S+)").matcher(range);
 		assertTrue(m.find());
@@ -218,12 +217,6 @@ class ShareCardTest {
 		List<MiningEntry> mining = OldSaves.mining(dir);
 		List<BreakEntry> breaks = OldSaves.breaks(dir);
 		return new Data(entries, mining, JournalStats.sessions(entries, mining, breaks));
-	}
-
-	private static List<MiningEntry> inSessions(List<SessionSummary> sessions) {
-		List<MiningEntry> mining = new ArrayList<>();
-		for (SessionSummary session : sessions) mining.addAll(session.mining());
-		return mining;
 	}
 
 	private static ShareCard card(SessionSummary session, Data data) {
