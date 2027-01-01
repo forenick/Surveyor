@@ -64,6 +64,13 @@ class ReviewTextTest {
 	}
 
 	@Test
+	void everyNamesTheSmallOnesToo() {
+		Map<Line, Double> lines = Map.of(Line.EFFICIENCY, -5.9 * M, Line.BREAKS, -1.4 * M, Line.CORPSES, 4.7 * M, Line.PET, 0.4 * M);
+		assertEquals(List.of("Efficiency -5.9M", "More corpses +4.7M", "Short breaks -1.4M"),
+				ReviewText.every(review(lines)).stream().map(reason -> reason.name() + " " + ReviewText.amount(reason.amount())).toList());
+	}
+
+	@Test
 	void everyReviewAddsUp() {
 		for (int i = 0; i < FIXTURE.sessions().size(); i++) {
 			if (!(SessionReview.of(FIXTURE.data(i), YELLOW_UP_TO) instanceof Reviewed review)) continue;

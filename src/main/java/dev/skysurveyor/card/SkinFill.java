@@ -11,7 +11,7 @@ public final class SkinFill {
 
 	public record Pose(Layer inner, Layer outer, Layer prop) {
 		public Pose {
-			if (!same(inner, outer) || prop != null && !same(inner, prop)) throw new IllegalArgumentException("pose layers differ in size");
+			if (!same(inner, outer) || !same(inner, prop)) throw new IllegalArgumentException("pose layers differ in size");
 		}
 
 		private static boolean same(Layer a, Layer b) {
@@ -28,7 +28,7 @@ public final class SkinFill {
 		float[] r = new float[n], g = new float[n], b = new float[n], a = new float[n];
 		layer(skin, pose.inner().argb(), true, r, g, b, a);
 		layer(skin, pose.outer().argb(), false, r, g, b, a);
-		if (pose.prop() != null) prop(pose.prop().argb(), r, g, b, a);
+		prop(pose.prop().argb(), r, g, b, a);
 		int[] out = new int[n];
 		for (int i = 0; i < n; i++) {
 			if (a[i] <= 0) continue;

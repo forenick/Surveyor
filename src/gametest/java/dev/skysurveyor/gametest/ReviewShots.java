@@ -20,8 +20,8 @@ import static dev.skysurveyor.gametest.ShotKit.*;
 // a session against the usual one. the seeded journal is from before mining was measured, so this has a newer one
 final class ReviewShots {
 	private static final Path JOURNAL = Path.of("skysurveyor", "review");
-	private static final long UNDER = 1796915276014L;
-	private static final long ABOVE = 1796242124531L;
+	static final long UNDER = 1796915276014L;
+	static final long ABOVE = 1796242124531L;
 	private static final long NOT_ENOUGH = 1796756929018L;
 
 	// at the end of the heading's row
@@ -31,7 +31,10 @@ final class ReviewShots {
 	}
 
 	static void perScale(ClientGameTestContext context, int scale) {
-		String end = "-scale" + scale;
+		onJournal(context, () -> shoot(context, scale, "-scale" + scale));
+	}
+
+	static void onJournal(ClientGameTestContext context, Runnable shots) {
 		List<JournalEntry> shafts = context.computeOnClient(mc -> Surveyor.JOURNAL.entries());
 		List<MiningEntry> mining = context.computeOnClient(mc -> List.copyOf(TestJournal.shownMining()));
 		List<BreakEntry> breaks = context.computeOnClient(mc -> List.copyOf(TestJournal.<BreakEntry>journalList("shownBreaks")));
@@ -39,7 +42,13 @@ final class ReviewShots {
 				lines("mining.jsonl", MiningEntry.class, e -> e.items() != null), lines("breaks.jsonl", BreakEntry.class, e -> e.to() > e.from()));
 		context.setScreen(SurveyorScreen::new);
 		context.waitTicks(5);
+		shots.run();
+		useJournal(context, shafts, mining, breaks);
+		context.setScreen(SurveyorScreen::new);
+		context.waitTicks(5);
+	}
 
+	private static void shoot(ClientGameTestContext context, int scale, String end) {
 		open(context, UNDER);
 		if (scale > 2) {
 			context.waitFor(mc -> Surveyor.REVIEWS.version() > 0, 100);
@@ -63,13 +72,9 @@ final class ReviewShots {
 		waitFor(context, "Against your usual");
 		shot(context, "ui-review-not-enough" + end);
 		if (scale > 2) clickButton(context, "Details");
-
-		useJournal(context, shafts, mining, breaks);
-		context.setScreen(SurveyorScreen::new);
-		context.waitTicks(5);
 	}
 
-	private static void open(ClientGameTestContext context, long id) {
+	static void open(ClientGameTestContext context, long id) {
 		context.runOnClient(mc -> ((SurveyorScreen) mc.gui.screen()).openSession(sessions().stream().filter(s -> s.id() == id).findFirst().orElseThrow()));
 		context.waitTicks(3);
 	}

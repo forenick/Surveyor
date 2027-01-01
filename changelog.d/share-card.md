@@ -1,0 +1,1 @@
+- New share card: every mined shaft, what went well and wrong, where the coins came from, your corpse loot, and your skin in the shaft that made the most.

@@ -1,20 +1,19 @@
 package dev.skysurveyor.card;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import javax.imageio.ImageIO;
 
-import com.google.common.collect.ImmutableMultimap;
 import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.properties.Property;
-import com.mojang.authlib.properties.PropertyMap;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -25,14 +24,12 @@ import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 
-import dev.skysurveyor.data.SkyblockHeads;
 import dev.skysurveyor.util.Guard;
 
 public final class LiveCard {
 	public record Skin(int[] argb, boolean slim) {
 	}
 
-	private static final String FLASK = "FIESTA_FLASK";
 	private static final String MAPS = "/assets/skysurveyor/textures/card/";
 	private static final long WAIT_SECONDS = 3;
 
@@ -48,31 +45,22 @@ public final class LiveCard {
 		}, LiveCard::none);
 	}
 
-	public static CompletableFuture<int[]> flaskSkin() {
-		return Guard.get("card flask skin", () -> {
-			SkyblockHeads.Skin texture = SkyblockHeads.defaults().get(FLASK);
-			if (texture == null) return none();
-			PropertyMap properties = new PropertyMap(ImmutableMultimap.of("textures", new Property("textures", texture.value(), texture.signature())));
-			GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(FLASK.getBytes(StandardCharsets.UTF_8)), "Surveyor", properties);
-			return bounded(Minecraft.getInstance().getSkinManager().get(profile)).thenCompose(found -> Guard.get("card flask skin",
-					() -> found.map(skin -> pixels(skin.body())).orElseGet(LiveCard::none), LiveCard::none));
-		}, LiveCard::none);
-	}
-
 	// on a copy: the skin cache shares this future, a timeout would give everyone else the empty skin
 	private static CompletableFuture<Optional<PlayerSkin>> bounded(CompletableFuture<Optional<PlayerSkin>> skin) {
 		return skin.copy().completeOnTimeout(Optional.empty(), WAIT_SECONDS, TimeUnit.SECONDS);
 	}
 
-	public static CompletableFuture<SkinFill.Pose> pose(String name, boolean prop) {
+	public static CompletableFuture<SkinFill.Pose> pose(String name) {
 		return CompletableFuture.supplyAsync(() -> Guard.get("card pose " + name, () -> {
 			String base = MAPS + name;
-			return new SkinFill.Pose(map(base + "-inner.png"), map(base + "-outer.png"), prop ? map(base + "-prop.png") : null);
+			return new SkinFill.Pose(map(base + "-inner.png"), map(base + "-outer.png"), map(base + "-prop.png"));
 		}, () -> null), Util.nonCriticalIoPool());
 	}
 
-	public static CompletableFuture<SkinFill.Layer> resource(String path) {
-		return CompletableFuture.supplyAsync(() -> Guard.get("card image " + path, () -> map(path), () -> null), Util.nonCriticalIoPool());
+	// a jpg, which the game's own image reader refuses
+	public static CompletableFuture<SkinFill.Layer> shaft(String gem) {
+		return CompletableFuture.supplyAsync(() -> Guard.get("card shaft " + gem, () -> photo(MAPS + "shaft/" + gem.toLowerCase(Locale.ROOT) + ".jpg"),
+				() -> null), Util.nonCriticalIoPool());
 	}
 
 	private static CompletableFuture<Skin> skin(PlayerSkin skin, UUID id) {
@@ -135,6 +123,18 @@ public final class LiveCard {
 			try (NativeImage image = NativeImage.read(in)) {
 				return new SkinFill.Layer(image.getWidth(), image.getHeight(), image.getPixels());
 			}
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	static SkinFill.Layer photo(String path) {
+		try (InputStream in = LiveCard.class.getResourceAsStream(path)) {
+			if (in == null) throw new IllegalStateException("missing " + path);
+			BufferedImage image = ImageIO.read(in);
+			int width = image.getWidth();
+			int height = image.getHeight();
+			return new SkinFill.Layer(width, height, image.getRGB(0, 0, width, height, null, 0, width));
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
