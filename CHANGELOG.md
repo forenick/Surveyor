@@ -23,6 +23,7 @@
 - Time on the HUD and in the journal stops during a break. Hover a session for its start to end.
 - `Count rare corpse drops` leaves Skeleton Keys and other rare loot out of your coins and Coins / h (Settings, Coins, suggested by bugz0 on Discord).
 - The session review says what rare drops did.
+- Fixed the Calculator skipping every shaft after a Frostbitten Dye from a corpse (reported by dudyduder on Discord).
 
 ### 0.31.0-alpha.46
 - Smooth cracks: a block cracks from your first hit instead of a ping later, timed by your own last blocks. Off by default (Settings, Mining).

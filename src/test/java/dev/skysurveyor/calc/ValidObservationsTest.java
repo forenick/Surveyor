@@ -13,17 +13,22 @@ import dev.skysurveyor.calc.YourNumbers.Rejected;
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.CorpseLoot;
+import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.mining.MiningStats;
+import dev.skysurveyor.money.ItemIds;
+import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.CorpseValue;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.money.ShaftValues;
+import dev.skysurveyor.money.Valuation;
+import dev.skysurveyor.settings.MoneySettings;
 
 import static dev.skysurveyor.journal.SessionBuilder.session;
 import static dev.skysurveyor.mining.MiningStatsBuilder.stats;
@@ -220,6 +225,24 @@ class ValidObservationsTest {
 			assertSameNumber(NumberId.LAPIS_LOOT, Learner.learn(input(good, List.of(), values, e -> null, null, Map.of()), DATA),
 					Learner.learn(input(all, List.of(), values, e -> null, null, Map.of()), DATA));
 		}
+	}
+
+	@Test
+	void oneDyeIsNoLapisAverage() {
+		Map<String, ItemPrice> prices = Map.of("DYE_FROSTBITTEN", new ItemPrice(null, null, 272_000_000.0), "GOBLIN_EGG_RED",
+				new ItemPrice(23_000.0, 25_000.0, null));
+		Valuation valuation = new Valuation(prices::get, MoneySettings.DEFAULTS, ItemIds.bundled(Map.of()));
+		List<JournalEntry> plain = new ArrayList<>();
+		for (int i = 1; i <= 6; i++) plain.add(lapisShaft(i, new ItemCount("Red Goblin Egg", 1)));
+		List<JournalEntry> lucky = new ArrayList<>(plain);
+		lucky.set(5, lapisShaft(6, new ItemCount("Red Goblin Egg", 1), new ItemCount("Frostbitten Dye", 1)));
+		assertSameNumber(NumberId.LAPIS_LOOT, Learner.learn(input(plain, List.of(), valuation::value, e -> null, null, Map.of()), DATA),
+				Learner.learn(input(lucky, List.of(), valuation::value, e -> null, null, Map.of()), DATA));
+	}
+
+	private static JournalEntry lapisShaft(int at, ItemCount... items) {
+		return EntryBuilder.from(skip(at * 120_000L, null, null)).corpses(List.of(new Corpse("Lapis", true)))
+				.loots(List.of(new CorpseLoot("Lapis", false, List.of(items), 4_000))).build();
 	}
 
 	@Test
