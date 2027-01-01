@@ -42,15 +42,6 @@ public final class Resample {
 		return new SkinFill.Layer(width, height, out);
 	}
 
-	public static SkinFill.Layer square(SkinFill.Layer src) {
-		int side = Math.max(src.width(), src.height());
-		int[] out = new int[side * side];
-		int left = (side - src.width()) / 2;
-		int top = (side - src.height()) / 2;
-		for (int y = 0; y < src.height(); y++) System.arraycopy(src.argb(), y * src.width(), out, (top + y) * side + left, src.width());
-		return new SkinFill.Layer(side, side, out);
-	}
-
 	private static int channel(double value) {
 		return (int) Math.round(Math.min(255, Math.max(0, value)));
 	}

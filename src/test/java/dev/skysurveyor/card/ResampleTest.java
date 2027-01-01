@@ -26,14 +26,4 @@ class ResampleTest {
 		Arrays.fill(white, 0xFFFFFFFF);
 		for (int p : Resample.area(new SkinFill.Layer(5, 3, white), 2, 2).argb()) assertEquals(0xFFFFFFFF, p);
 	}
-
-	@Test
-	void squarePadsInTheMiddle() {
-		SkinFill.Layer sq = Resample.square(new SkinFill.Layer(1, 3, new int[] {1, 2, 3}));
-		assertEquals(3, sq.width());
-		assertEquals(3, sq.height());
-		assertEquals(0, sq.argb()[0]);
-		assertEquals(1, sq.argb()[1]);
-		assertEquals(3, sq.argb()[7]);
-	}
 }

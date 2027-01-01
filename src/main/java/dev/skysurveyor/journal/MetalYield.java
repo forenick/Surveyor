@@ -32,6 +32,10 @@ public record MetalYield(String metal, long raw, long enchanted, long refined) {
 		return ladder != null && ladder.tier(item, null) != null;
 	}
 
+	public MetalYield plus(MetalYield other) {
+		return new MetalYield(metal, raw + other.raw, enchanted + other.enchanted, refined + other.refined);
+	}
+
 	public Ladder ladder() {
 		return Ladder.metal(metal);
 	}

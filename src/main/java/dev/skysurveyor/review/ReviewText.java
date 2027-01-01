@@ -90,8 +90,7 @@ public record ReviewText(long difference, List<Part> parts, List<Reason> reasons
 	}
 
 	public static ReviewText of(Reviewed review) {
-		List<Map.Entry<Line, Double>> lines = review.lines().entrySet().stream()
-				.sorted(Comparator.comparingDouble((Map.Entry<Line, Double> line) -> Math.abs(line.getValue())).reversed()).toList();
+		List<Map.Entry<Line, Double>> lines = biggestFirst(review);
 		long difference = difference(review);
 		List<Part> parts = new ArrayList<>();
 		amounts(review, difference).forEach((kind, amount) -> parts.add(new Part(kind, amount, rows(lines, kind, amount))));
@@ -100,6 +99,17 @@ public record ReviewText(long difference, List<Part> parts, List<Reason> reasons
 		List<Reason> reasons = lines.stream().filter(line -> Math.abs(line.getValue()) >= REASON).limit(MOST_REASONS)
 				.map(line -> new Reason(line.getKey(), tenths(line.getValue()))).toList();
 		return new ReviewText(difference, List.copyOf(parts), reasons);
+	}
+
+	// every line that is big enough, for who has the room
+	public static List<Reason> every(Reviewed review) {
+		return biggestFirst(review).stream().filter(line -> Math.abs(line.getValue()) >= OWN_ROW)
+				.map(line -> new Reason(line.getKey(), tenths(line.getValue()))).toList();
+	}
+
+	private static List<Map.Entry<Line, Double>> biggestFirst(Reviewed review) {
+		return review.lines().entrySet().stream()
+				.sorted(Comparator.comparingDouble((Map.Entry<Line, Double> line) -> Math.abs(line.getValue())).reversed()).toList();
 	}
 
 	// both rates stand above the heading, so it has to be what subtracting them gives

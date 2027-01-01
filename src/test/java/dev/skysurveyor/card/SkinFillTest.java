@@ -15,24 +15,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SkinFillTest {
 	@Test
-	void heroMatchesCompose() throws IOException {
-		assertMatches("hero", "surveyor", true);
+	void waveMatchesCompose() throws IOException {
+		assertMatches("wave", "surveyor");
 	}
 
 	@Test
-	void slimHeroMatchesCompose() throws IOException {
-		assertMatches("hero-slim", "parka", true);
-	}
-
-	@Test
-	void headIconMatchesCompose() throws IOException {
-		assertMatches("headicon", "parka", false);
+	void slimWaveMatchesCompose() throws IOException {
+		assertMatches("wave-slim", "parka");
 	}
 
 	@Test
 	void slimMapsLineUpWithWide() throws IOException {
-		SkinFill.Layer wide = png("/assets/skysurveyor/textures/card/hero-inner.png");
-		SkinFill.Layer slim = png("/assets/skysurveyor/textures/card/hero-slim-inner.png");
+		SkinFill.Layer wide = png("/assets/skysurveyor/textures/card/wave-inner.png");
+		SkinFill.Layer slim = png("/assets/skysurveyor/textures/card/wave-slim-inner.png");
 		assertEquals(wide.width(), slim.width());
 		assertEquals(wide.height(), slim.height());
 	}
@@ -65,8 +60,9 @@ class SkinFillTest {
 	void transparentOuterLeavesInnerAndEmptyPixelsStayEmpty() throws IOException {
 		int[] skin = new int[64 * 64];
 		Arrays.fill(skin, 0x00FFFFFF);
-		SkinFill.Layer out = SkinFill.fill(SkinFill.skin64(64, 64, skin), pose("headicon", false));
-		SkinFill.Layer inner = png("/assets/skysurveyor/textures/card/headicon-inner.png");
+		SkinFill.Layer inner = png("/assets/skysurveyor/textures/card/wave-inner.png");
+		SkinFill.Layer nothing = new SkinFill.Layer(inner.width(), inner.height(), new int[inner.argb().length]);
+		SkinFill.Layer out = SkinFill.fill(SkinFill.skin64(64, 64, skin), new SkinFill.Pose(inner, pose("wave").outer(), nothing));
 		for (int i = 0; i < out.argb().length; i++) {
 			boolean covered = inner.argb()[i] >>> 24 > 127;
 			assertEquals(covered ? 0xFF : 0, out.argb()[i] >>> 24);
@@ -79,10 +75,10 @@ class SkinFillTest {
 		assertThrows(IllegalArgumentException.class, () -> SkinFill.fill(new int[64 * 32], null));
 	}
 
-	private static void assertMatches(String pose, String skin, boolean prop) throws IOException {
+	private static void assertMatches(String pose, String skin) throws IOException {
 		SkinFill.Layer skinPng = png("/card/skin-" + skin + ".png");
 		int[] pixels = SkinFill.skin64(skinPng.width(), skinPng.height(), skinPng.argb());
-		SkinFill.Layer got = SkinFill.fill(pixels, pose(pose, prop));
+		SkinFill.Layer got = SkinFill.fill(pixels, pose(pose));
 		SkinFill.Layer want = png("/card/" + pose + "-" + skin + ".png");
 		assertEquals(want.width(), got.width());
 		assertEquals(want.height(), got.height());
@@ -104,9 +100,9 @@ class SkinFillTest {
 		assertTrue(off < covered / 100, pose + " has " + off + " pixels off by one");
 	}
 
-	private static SkinFill.Pose pose(String name, boolean prop) throws IOException {
+	private static SkinFill.Pose pose(String name) throws IOException {
 		String dir = "/assets/skysurveyor/textures/card/" + name;
-		return new SkinFill.Pose(png(dir + "-inner.png"), png(dir + "-outer.png"), prop ? png(dir + "-prop.png") : null);
+		return new SkinFill.Pose(png(dir + "-inner.png"), png(dir + "-outer.png"), png(dir + "-prop.png"));
 	}
 
 	private static SkinFill.Layer png(String path) throws IOException {

@@ -5,6 +5,9 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+
+import net.minecraft.client.Minecraft;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.GameData;
@@ -22,10 +25,10 @@ import dev.skysurveyor.mining.EfficiencyStats;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.PristineCoins;
 import dev.skysurveyor.money.SessionMoney;
-import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.review.ReviewText;
 import dev.skysurveyor.review.SessionReview;
+import dev.skysurveyor.util.Guard;
 
 // the journal as an open screen shows it: it stays the same until take(), even while a shaft ends
 final class JournalData {
@@ -198,10 +201,16 @@ final class JournalData {
 		return fresh;
 	}
 
-	ShareCard shareCard(SessionSummary session) {
-		Valuer prices = Surveyor.MONEY.freshValuer();
-		SessionMoney money = Surveyor.MONEY.sessionMoney(prices);
-		List<SessionSummary> all = StatsRange.ALL_TIME.sessions(notArchived(), System.currentTimeMillis());
-		return ShareCard.of(session, money.of(session), money::withSales, new ShareCard.Journal(all.size(), money.of(all).perHour(), allTimeSpawn, Surveyor.MONEY.settings().metalTierUsed().tier()));
+	// waits for the review, which can still be busy right after a session was opened
+	CompletableFuture<ShareCard> shareCard(SessionSummary session) {
+		List<SessionSummary> all = notArchived();
+		SessionMoney money = Surveyor.MONEY.sessionMoney(Surveyor.MONEY.freshValuer());
+		List<Double> rates = all.stream().map(money::of).filter(worth -> worth.moneyMillis() >= SessionReview.SHORTEST_SECONDS * 1000)
+				.map(Worth::perHour).filter(Objects::nonNull).toList();
+		ShareCard.Money coins = new ShareCard.Money(money.of(session), money.breakdown(session), money::withSales, rates,
+				Surveyor.MONEY.settings().metalTierUsed().tier());
+		// a review that takes too long is given up on another thread
+		return Surveyor.REVIEWS.ask(session, all).thenApplyAsync(review -> Guard.get("card make", () -> ShareCard.of(session, coins, review), () -> null),
+				Minecraft.getInstance());
 	}
 }

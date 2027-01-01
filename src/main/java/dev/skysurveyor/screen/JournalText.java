@@ -55,10 +55,6 @@ public final class JournalText {
 		};
 	}
 
-	public static long slowestSpawn(List<JournalEntry> entries) {
-		return entries.stream().filter(e -> e.searchMillis() != null).mapToLong(JournalEntry::searchMillis).max().orElse(1);
-	}
-
 	public static String coinText(Double coins) {
 		if (coins == null) return "§8-";
 		if (Math.round(coins) == 0) return "§80";
@@ -81,10 +77,6 @@ public final class JournalText {
 		return entry.shaftId() == null ? "§7?" : ShaftNames.defaults().coloredName(entry.shaftId());
 	}
 
-	public static String shortCorpses(JournalEntry entry) {
-		return corpses(CorpseCounts.shortParts(CorpseCounts.of(entry)));
-	}
-
 	static String corpses(List<CorpseCounts.Part> found) {
 		List<String> parts = new ArrayList<>();
 		for (CorpseCounts.Part part : found) parts.add("§" + part.color() + part.text());
@@ -104,10 +96,6 @@ public final class JournalText {
 
 	public static String cold(JournalEntry entry) {
 		return entry.coldAtExit() == null ? "§8-" : "§b" + entry.coldAtExit();
-	}
-
-	public static String coldOrFroze(JournalEntry entry) {
-		return entry.exitReason() == Shaft.ExitReason.DEATH ? exit(entry) : cold(entry);
 	}
 
 	public static String exit(JournalEntry entry) {
