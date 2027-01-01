@@ -304,6 +304,7 @@ final class Hooks {
 		Guard.run("portal waypoint", PORTAL::render);
 		Guard.run("corpse waypoints", CORPSES::render);
 		Guard.run("leap landing", LEAP::render);
+		if (!Guard.run("break style", CRACKS::render)) CRACKS.onDrawFailed();
 	}
 
 	// the later one lands next to the vanilla element: debug draws over the HUD, the entry title over alerts

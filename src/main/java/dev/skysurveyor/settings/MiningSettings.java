@@ -13,13 +13,14 @@ import static dev.skysurveyor.settings.Records.within;
 public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effectAlert, Boolean deployableAlert, Boolean holdBoostAlert,
 		Boolean swapDrillAlert, Integer swapDrillCold, Boolean goalAlert, Boolean cooldownAlert, Integer cooldownSeconds,
 		Boolean blockEarlyEntry, Boolean levelUpAlert, Boolean countdownAlert, Integer countdownSeconds, Boolean meterAlert, MeterTiming meterTiming,
-		Boolean smoothCracks) {
+		Boolean smoothCracks, BreakStyle breakStyle, Integer breakOpacity) {
 	public static final int MIN_COLD = 1;
 	public static final List<Integer> COUNTDOWN_SECONDS = List.of(3, 5, 10);
 	public static final int MAX_COLD = 100;
+	public static final int MIN_OPACITY = 10;
 
 	public static final MiningSettings DEFAULTS = new MiningSettings(null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-			null, null, null);
+			null, null, null, null, null);
 
 	public MiningSettings {
 		readySound = or(readySound, true);
@@ -39,6 +40,19 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 		meterAlert = or(meterAlert, true);
 		meterTiming = or(meterTiming, MeterTiming.FULL);
 		smoothCracks = or(smoothCracks, true);
+		breakStyle = or(breakStyle, BreakStyle.CRACKS);
+		breakOpacity = within(breakOpacity, MIN_OPACITY, 100, 45);
+	}
+
+	public enum BreakStyle {
+		@SerializedName("cracks")
+		CRACKS,
+		@SerializedName("middle")
+		MIDDLE,
+		@SerializedName("ring")
+		RING,
+		@SerializedName("rising")
+		RISING
 	}
 
 	public enum MeterTiming {
@@ -163,6 +177,14 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 
 	public MiningSettings withSmoothCracks(boolean value) {
 		return with(this, "smoothCracks", value);
+	}
+
+	public MiningSettings withBreakStyle(BreakStyle value) {
+		return with(this, "breakStyle", value);
+	}
+
+	public MiningSettings withBreakOpacity(int value) {
+		return with(this, "breakOpacity", value);
 	}
 
 	public boolean isLevelUpAlert() {

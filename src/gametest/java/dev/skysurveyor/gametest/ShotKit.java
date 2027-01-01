@@ -1,6 +1,9 @@
 package dev.skysurveyor.gametest;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -13,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -27,6 +31,7 @@ import io.wispforest.owo.ui.core.UIComponent;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.ShaftNames;
@@ -85,6 +90,26 @@ final class ShotKit {
 
 	static boolean wants(String group) {
 		return SHOTS.isEmpty() || SHOTS.contains(group);
+	}
+
+	// takeScreenshot drops gizmos
+	static void worldShot(ClientGameTestContext context, String name) {
+		CompletableFuture<Void> saved = context.computeOnClient(mc -> {
+			CompletableFuture<Void> done = new CompletableFuture<>();
+			Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> {
+				try (image) {
+					Path folder = mc.gameDirectory.toPath().resolve(Screenshot.SCREENSHOT_DIR);
+					Files.createDirectories(folder);
+					image.writeToFile(folder.resolve(name + ".png"));
+					done.complete(null);
+				} catch (IOException e) {
+					done.completeExceptionally(e);
+				}
+			});
+			return done;
+		});
+		while (!saved.isDone()) context.waitTicks(1);
+		saved.join();
 	}
 
 	static void openJournal(ClientGameTestContext context) {

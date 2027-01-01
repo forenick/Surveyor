@@ -1,14 +1,8 @@
 package dev.skysurveyor.gametest;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.concurrent.CompletableFuture;
-
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.Screenshot;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
@@ -195,26 +189,6 @@ final class LeapShots {
 		if (context.computeOnClient(mc -> Surveyor.LEAP.shown()) != null) throw new AssertionError("A leap arc with the setting off");
 		server.runCommand("item replace entity @a weapon.mainhand with minecraft:air");
 		server.runCommand("gamemode survival @a");
-	}
-
-	// takeScreenshot drops gizmos
-	private static void worldShot(ClientGameTestContext context, String name) {
-		CompletableFuture<Void> saved = context.computeOnClient(mc -> {
-			CompletableFuture<Void> done = new CompletableFuture<>();
-			Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> {
-				try (image) {
-					Path folder = mc.gameDirectory.toPath().resolve(Screenshot.SCREENSHOT_DIR);
-					Files.createDirectories(folder);
-					image.writeToFile(folder.resolve(name + ".png"));
-					done.complete(null);
-				} catch (IOException e) {
-					done.completeExceptionally(e);
-				}
-			});
-			return done;
-		});
-		while (!saved.isDone()) context.waitTicks(1);
-		saved.join();
 	}
 
 	private static void leapStart(ClientGameTestContext context, TestServerContext server,

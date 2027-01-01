@@ -76,7 +76,9 @@
     "countdownSeconds": 5,
     "meterAlert": true,
     "meterTiming": "full",
-    "smoothCracks": true
+    "smoothCracks": true,
+    "breakStyle": "cracks",
+    "breakOpacity": 45
   },
   "sounds": {
     "ready": "pling",

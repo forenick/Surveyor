@@ -1,0 +1,2 @@
+- Breaking style for the smooth breaking animation: Cracks, From the middle, Ring or Rising, with its own opacity (Settings, Mining, Blocks).
+- Fixed the smooth breaking animation not working inside shafts.

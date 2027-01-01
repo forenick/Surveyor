@@ -8,7 +8,8 @@ import java.util.Map;
 // Hypixel's cracks come a ping late, so this times them by how long your last blocks of that kind took
 public final class BlockCracks {
 	public interface Drawer {
-		void draw(long pos, int stage);
+		// 0 = just hit, 1 = as long as your blocks usually take
+		void draw(long pos, double share);
 	}
 
 	static final int LAST_STAGE = 9;
@@ -94,8 +95,16 @@ public final class BlockCracks {
 		for (Map.Entry<Long, Mined> entry : blocks.entrySet()) {
 			Mined mined = entry.getValue();
 			if (mined.usual == 0 || mined.left >= 0 && now - mined.left > GOES_WITHIN) continue;
-			drawer.draw(entry.getKey(), (int) Math.min(LAST_STAGE, mined.held(now) * (LAST_STAGE + 1) / mined.usual));
+			drawer.draw(entry.getKey(), Math.min(1, (double) mined.held(now) / mined.usual));
 		}
+	}
+
+	static int stage(double share) {
+		return (int) Math.min(LAST_STAGE, share * (LAST_STAGE + 1));
+	}
+
+	public boolean isYours(long pos) {
+		return blocks.containsKey(pos);
 	}
 
 	private long usual(String kind) {
