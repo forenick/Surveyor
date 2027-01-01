@@ -125,6 +125,7 @@ jar {
 	progression: ['ProgressionDump', 'Prints the Progression tab of a data folder as text'],
 	webCases: ['WebCases', 'Writes the answers the website checks itself against'],
 	webSets: ['WebSetsTool', 'Works out the website\'s gear sets from a data folder'],
+	logPage: ['LogPage', 'Prints one page about a game log: what looks wrong, marks, errors, unknown text'],
 	replay: ['Replay', 'Prints a recording as a timeline and checks it against what the game saw live'],
 ].each { name, tool ->
 	tasks.register(name, JavaExec) {
@@ -133,6 +134,7 @@ jar {
 		classpath = sourceSets.test.runtimeClasspath
 		mainClass = "dev.skysurveyor.tools.${tool[0]}"
 		workingDir = projectDir
+		jvmArgs '-Dstdout.encoding=UTF-8'
 	}
 }
 
@@ -154,7 +156,29 @@ def gameTestRun = layout.buildDirectory.dir('run/clientGameTest')
 // loom always uses build/run, also when the build folder is another one
 loom.runs.named('clientGameTest') { runDirectory = gameTestRun }
 def gameTestData = gameTestRun.map { it.dir('skysurveyor') }
+// changed classes crash a game that runs on them, so nothing compiles here until that game is done
+def gameTestPid = layout.buildDirectory.file('gametest.pid')
+def notDuringGameTest = { pidFile, sources, task ->
+	task.doFirst {
+		def file = pidFile.get().asFile
+		if (!file.file) return
+		def pid = file.text.trim()
+		// the game writes its own pid once it runs, a start that never got there is over after a minute
+		def running = pid == 'starting' ? System.currentTimeMillis() - file.lastModified() < 60_000
+				: ProcessHandle.of(pid as long).filter { it.alive && it.info().command().orElse('').contains('java') }.present
+		if (running && (sources == null || sources.any { it.lastModified() > file.lastModified() })) {
+			throw new GradleException("A game test is running in this folder ($pid). Wait for it, or build in another worktree.")
+		}
+	}
+}
+// its own task: gradle deletes the old classes before a compile task's doFirst
+tasks.register('gameTestCheck') {
+	notDuringGameTest(gameTestPid, files(sourceSets.main.allSource, sourceSets.gametest.allSource), it)
+}
+tasks.withType(JavaCompile).configureEach { dependsOn 'gameTestCheck' }
+tasks.withType(ProcessResources).configureEach { dependsOn 'gameTestCheck' }
 tasks.register('cleanGameTestRun', Delete) {
+	notDuringGameTest(gameTestPid, null, it)
 	delete gameTestRun.map { it.dir('screenshots') }, gameTestRun.map { it.dir('saves') }, gameTestData
 }
 def shotFlags = ['fresh', 'badges', 'pity', 'calc', 'howto', 'clipboard', 'planner', 'names', 'wear'].findAll { project.hasProperty(it) }
@@ -164,6 +188,9 @@ def reportShots = new Properties()
 if (reportDir) file("$reportDir/shots.properties").withInputStream { reportShots.load(it) }
 def onlyShots = providers.gradleProperty('shots').orNull
 def onlyScales = providers.gradleProperty('scales').orNull
+// -Pbackend=vulkan, -Pmods=<folder with mod jars>: the game the way players run it
+def backend = providers.gradleProperty('backend').orElse('default').get()
+def extraMods = providers.gradleProperty('mods').orNull
 tasks.register('seedGameTestData', Copy) {
 	def seed = 'src/gametest/resources/seed'
 	includeEmptyDirs = false
@@ -189,6 +216,20 @@ tasks.named('runClientGameTest') {
 	jvmArgs "-Dskysurveyor.sellPrices=${file('src/test/resources/sell/prices-12-20.json')}"
 	jvmArgs '-Xmx2G', '-Dfabric.noGui=true', "-Dskysurveyor.speed=${findProperty('speed') ?: 5}"
 	shotFlags.each { jvmArgs "-Dskysurveyor.${it}=true" }
+	// the shared temp folder is locked while a real game of the same version runs
+	jvmArgs "-Dorg.lwjgl.system.SharedLibraryExtractPath=${gameTestRun.get().dir('natives').asFile}"
+	jvmArgs "-Dskysurveyor.gametest.pid=${gameTestPid.get().asFile}"
+	if (extraMods) jvmArgs "-Dfabric.addMods=${file(extraMods)}"
+	def options = gameTestRun.map { it.file('options.txt') }
+	def pidFile = gameTestPid
+	doFirst {
+		def file = options.get().asFile
+		def lines = file.file ? file.readLines('UTF-8').findAll { !(it =~ /^(preferredGraphicsBackend|overrideWidth|overrideHeight):/) } : []
+		file.parentFile.mkdirs()
+		file.setText((lines + ["preferredGraphicsBackend:\"$backend\"", 'overrideWidth:1920', 'overrideHeight:1080']).join('\n') + '\n', 'UTF-8')
+		pidFile.get().asFile.text = 'starting'
+	}
+	if (backend == 'vulkan') jvmArgs '-Dskysurveyor.vulkan=true'
 	if (onlyShots) jvmArgs "-Dskysurveyor.shots=${onlyShots}"
 	if (onlyScales) jvmArgs "-Dskysurveyor.scales=${onlyScales}"
 	if (reportDir) {

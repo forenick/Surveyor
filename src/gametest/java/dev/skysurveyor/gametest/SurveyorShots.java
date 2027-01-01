@@ -242,6 +242,7 @@ final class SurveyorShots {
 	}
 
 	static void smallWindow(ClientGameTestContext context) {
+		if (cantResize("journal at 720p")) return;
 		context.getInput().resizeWindow(1280, 720);
 		setScale(context, 2);
 		context.setScreen(SurveyorScreen::new);

@@ -51,6 +51,7 @@ final class CalculatorShots {
 	}
 
 	static void lowWindow(ClientGameTestContext context) {
+		if (cantResize("Calculator at 840p")) return;
 		context.getInput().resizeWindow(1920, 840);
 		setScale(context, 2);
 		context.setScreen(SurveyorScreen::new);

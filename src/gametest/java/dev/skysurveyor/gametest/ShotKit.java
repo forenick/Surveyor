@@ -160,6 +160,13 @@ final class ShotKit {
 		return CLOCK.format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()));
 	}
 
+	// the test's resize leaves the real window as it is, and Vulkan loses the graphics card on that
+	static boolean cantResize(String what) {
+		if (!mode("vulkan")) return false;
+		SKIPPED.add(what + " (no other window size on Vulkan)");
+		return true;
+	}
+
 	static void setScale(ClientGameTestContext context, int scale) {
 		context.runOnClient(mc -> {
 			mc.options.guiScale().set(scale);

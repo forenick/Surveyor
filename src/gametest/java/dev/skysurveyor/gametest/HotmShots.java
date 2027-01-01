@@ -357,6 +357,7 @@ final class HotmShots {
 
 	// the smallest screen a normal window gives
 	private static void smallWindow(ClientGameTestContext context) {
+		if (cantResize("HOTM at 720p")) return;
 		context.getInput().resizeWindow(1280, 720);
 		setScale(context, 3);
 		open(context);

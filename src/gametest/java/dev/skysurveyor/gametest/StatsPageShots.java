@@ -73,6 +73,7 @@ final class StatsPageShots {
 	}
 
 	static void lowWindow(ClientGameTestContext context) {
+		if (cantResize("stats at 840p and 720p")) return;
 		context.getInput().resizeWindow(1920, 840);
 		setScale(context, 2);
 		open(context);

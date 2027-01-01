@@ -8,6 +8,9 @@
 		"skysurveyor-gametest.mixins.json"
 	],
 	"entrypoints": {
+		"preLaunch": [
+			"dev.skysurveyor.gametest.RunningGame"
+		],
 		"fabric-client-gametest": [
 			"dev.skysurveyor.gametest.ScreenShots"
 		]

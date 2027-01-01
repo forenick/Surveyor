@@ -25,6 +25,7 @@ public class ScreenShots implements FabricClientGameTest {
 			parkCursor(context);
 			if (!oneMode(context)) allGroups(context, world);
 			logSkipped();
+			Groups.end();
 		}
 	}
 
@@ -54,68 +55,68 @@ public class ScreenShots implements FabricClientGameTest {
 		for (int scale : SCALES) {
 			setScale(context, scale);
 			Surveyor.MONEY.refresh();
-			if (wants("journal")) SurveyorShots.perScale(context, scale);
-			if (wants("stats")) StatsPageShots.perScale(context, scale);
-			if (wants("guide")) {
+			Groups.run(context, "journal", scale, () -> SurveyorShots.perScale(context, scale));
+			Groups.run(context, "stats", scale, () -> StatsPageShots.perScale(context, scale));
+			Groups.run(context, "guide", scale, () -> {
 				CalculatorShots.perScale(context, scale);
 				MathShots.perScale(context, scale);
-			}
-			if (wants("progression")) {
+			});
+			Groups.run(context, "progression", scale, () -> {
 				UpgradeShots.perScale(context, scale);
 				MenuShots.perScale(context, scale);
 				GoalShots.perScale(context, scale);
-			}
-			if (wants("hotm")) HotmShots.perScale(context, scale);
-			if (wants("settings")) {
+			});
+			Groups.run(context, "hotm", scale, () -> HotmShots.perScale(context, scale));
+			Groups.run(context, "settings", scale, () -> {
 				SettingsPageShots.perScale(context, scale);
 				CoinRuleShots.perScale(context, scale);
-			}
-			if (wants("card")) CardShots.perScale(context, scale);
-			if (wants("players")) PlayersShots.perScale(context, scale);
-			if (wants("changelog")) ChangelogShots.perScale(context, scale);
-			if (wants("hud")) HudShots.perScale(context, scale);
-			if (wants("looks")) LooksShots.perScale(context, world, scale);
+			});
+			Groups.run(context, "card", scale, () -> CardShots.perScale(context, scale));
+			Groups.run(context, "players", scale, () -> PlayersShots.perScale(context, scale));
+			Groups.run(context, "changelog", scale, () -> ChangelogShots.perScale(context, scale));
+			Groups.run(context, "hud", scale, () -> HudShots.perScale(context, scale));
+			Groups.run(context, "looks", scale, () -> LooksShots.perScale(context, world, scale));
 		}
 		if (Arrays.stream(SCALES).anyMatch(scale -> scale == 2)) {
 			setScale(context, 2);
-			if (wants("journal")) {
+			Groups.run(context, "journal", 2, () -> {
 				SurveyorShots.smallWindow(context);
 				LeftOutShots.run(context);
-			}
-			if (wants("stats")) StatsPageShots.lowWindow(context);
-			if (wants("guide")) {
+			});
+			Groups.run(context, "stats", 2, () -> StatsPageShots.lowWindow(context));
+			Groups.run(context, "guide", 2, () -> {
 				CalculatorShots.lowWindow(context);
 				MathShots.states(context);
-			}
-			if (wants("settings")) EntryTitleShots.run(context);
-			if (wants("hud")) HudShots.extras(context);
-			if (wants("cooldown")) CooldownShots.run(context);
-			if (wants("xp")) XpShots.run(context);
-			if (wants("gemprice")) GemPriceShots.run(context);
-			if (wants("overlays")) {
+			});
+			Groups.run(context, "settings", 2, () -> EntryTitleShots.run(context));
+			Groups.run(context, "hud", 2, () -> HudShots.extras(context));
+			Groups.run(context, "cooldown", 2, () -> CooldownShots.run(context));
+			Groups.run(context, "xp", 2, () -> XpShots.run(context));
+			Groups.run(context, "gemprice", 2, () -> GemPriceShots.run(context));
+			Groups.run(context, "overlays", 2, () -> {
 				OverlayShots.run(context);
 				MeterShots.perScale(context, 2);
-			}
-			if (wants("badges")) BadgeShots.run(context);
-			if (wants("cosmetics") && CosmeticSettings.NAMES) CosmeticsShots.run(context);
-			if (wants("wear") && WearSettings.ON) WearShots.run(context);
-			if (wants("pets") && WearSettings.ON) PetShots.run(context, world);
-			if (wants("locker") && WearSettings.ON) LockerShots.run(context);
+			});
+			Groups.run(context, "badges", 2, () -> BadgeShots.run(context));
+			if (CosmeticSettings.NAMES) Groups.run(context, "cosmetics", 2, () -> CosmeticsShots.run(context));
+			if (WearSettings.ON) Groups.run(context, "wear", 2, () -> WearShots.run(context));
+			if (WearSettings.ON) Groups.run(context, "pets", 2, () -> PetShots.run(context, world));
+			if (WearSettings.ON) Groups.run(context, "locker", 2, () -> LockerShots.run(context));
 		}
-		if (wants("sell")) SellShots.shots(context, SCALES);
-		if (wants("portal")) PortalShots.inWorld(context, world);
-		if (wants("leap")) LeapShots.run(context, world);
-		if (wants("rune")) RuneShots.run(context, world);
-		if (wants("cracks")) CrackShots.run(context, world);
-		if (wants("report")) {
+		Groups.run(context, "sell", 2, () -> SellShots.shots(context, SCALES));
+		Groups.run(context, "portal", 2, () -> PortalShots.inWorld(context, world));
+		Groups.run(context, "leap", 2, () -> LeapShots.run(context, world));
+		Groups.run(context, "rune", 2, () -> RuneShots.run(context, world));
+		Groups.run(context, "cracks", 2, () -> CrackShots.run(context, world));
+		Groups.run(context, "report", 2, () -> {
 			ReportShots.run(context);
 			ReportShots.crash(context);
-		}
-		if (wants("controls")) ControlsShots.run(context);
+		});
+		Groups.run(context, "controls", 2, () -> ControlsShots.run(context));
 		context.setScreen(() -> null);
-		if (wants("guard")) {
+		Groups.run(context, "guard", 2, () -> {
 			GuardShots.run(context);
 			LogChecks.run(context, world);
-		}
+		});
 	}
 }
