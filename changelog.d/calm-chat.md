@@ -1,0 +1,1 @@
+- Calm chat: Pristine drops count up on one line, Compact messages and old stash messages go (off by default, in Mining).

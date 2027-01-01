@@ -76,7 +76,8 @@
     "countdownSeconds": 5,
     "meterAlert": true,
     "meterTiming": "full",
-    "smoothCracks": true
+    "smoothCracks": true,
+    "calmChat": false
   },
   "sounds": {
     "ready": "pling",

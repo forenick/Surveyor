@@ -360,6 +360,10 @@ public final class SettingsList {
 							new Toggle("Smooth breaking animation", "Cracks start when you hit a block, not a ping later.",
 									"Cracks start when you hit a block, not a ping later.",
 									s -> s.mining().isSmoothCracks(), (s, v) -> s.withMining(s.mining().withSmoothCracks(v))))),
+					new Section("Chat", List.of(
+							new Toggle("Calm chat", "Pristine counts up on one line. Compact and old stash lines go.",
+									"Pristine counts up on one line. Compact and old stash lines go.",
+									s -> s.mining().isCalmChat(), (s, v) -> s.withMining(s.mining().withCalmChat(v))))),
 					new Section("Mining XP", List.of(
 							new Toggle(LEVEL_UP_ALERT, "A title and sound for each Mining level past 60.",
 									"A title and sound for each Mining level past 60.",

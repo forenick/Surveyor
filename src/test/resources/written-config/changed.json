@@ -94,7 +94,8 @@
     "countdownSeconds": 10,
     "meterAlert": false,
     "meterTiming": "best",
-    "smoothCracks": false
+    "smoothCracks": false,
+    "calmChat": true
   },
   "sounds": {
     "ready": "bell",

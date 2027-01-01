@@ -75,6 +75,11 @@ gem.any_tier|Fine Jade Gemstone
 crystal.item|Jade Crystal
 stash.count|             You have 7,311,550 materials stashed away!
 stash.transfer|You have successfully transferred your items from this stash to your sacks!
+calm.pristine|PRISTINE! You found  Flawed Jade Gemstone x29!
+calm.compact|COMPACT! You found an Enchanted Hard Stone!
+calm.stash_count|             You have 6,729,496 materials stashed away!
+calm.stash_types|             (This totals 14 types of materials stashed!)
+calm.stash_click|                >>> CLICK HERE to pick them up! <<<
 sacks|[Sacks] +20 items. (Last 5s.)
 sacks.item|  +93 Glacite (Mining Sack)
 sacks.other|  +7 other items.

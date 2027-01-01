@@ -17,6 +17,7 @@ import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.card.CardClipboard;
 import dev.skysurveyor.card.LiveOwnRank;
 import dev.skysurveyor.changelog.ChangelogFeed;
+import dev.skysurveyor.chat.LiveCalmChat;
 import dev.skysurveyor.coleweight.LiveColeweight;
 import dev.skysurveyor.corpse.LiveCorpses;
 import dev.skysurveyor.cosmetics.LiveCosmetics;
@@ -56,6 +57,7 @@ import dev.skysurveyor.money.LiveMeterMenu;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.LiveTradeMenu;
 import dev.skysurveyor.money.MeterView;
+import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.performance.LiveFar;
 import dev.skysurveyor.portal.LivePortal;
 import dev.skysurveyor.progression.LiveGoalAlert;
@@ -166,6 +168,8 @@ public class Surveyor implements ClientModInitializer {
 	static final BlockWatch BLOCKS = new BlockWatch(Hooks::blockBroken);
 	public static final LiveCracks CRACKS = new LiveCracks(() -> SETTINGS.get().mining().isSmoothCracks(), TRACKER);
 
+	public static final LiveCalmChat CALM_CHAT = new LiveCalmChat(() -> SETTINGS.get().mining().isCalmChat() && inMines(), Surveyor::finePrice);
+
 	public static void archive(Archived now) {
 		LIVE_JOURNAL.archive(now);
 	}
@@ -201,6 +205,12 @@ public class Surveyor implements ClientModInitializer {
 	private static double extraRoll() {
 		YourNumbers yours = GUIDE.cachedNumbers();
 		return yours == null ? 0 : yours.get(NumberId.EXTRA_ROLL);
+	}
+
+	private static double finePrice(String gem) {
+		PriceRules rules = MONEY.rules();
+		Double price = rules == null ? null : rules.gemPerFine(gem);
+		return price == null ? 0 : price;
 	}
 
 	static boolean inMines() {

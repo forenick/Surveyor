@@ -358,7 +358,8 @@ class ConfigFileTest {
 				    "countdownSeconds": 5,
 				    "meterAlert": true,
 				    "meterTiming": "full",
-				    "smoothCracks": true
+				    "smoothCracks": true,
+				    "calmChat": false
 				  },
 				  "sounds": {
 				    "ready": "pling",
@@ -676,6 +677,7 @@ class ConfigFileTest {
 		MiningSettings mining = config.get().mining();
 		assertFalse(mining.isSwapDrillAlert());
 		assertTrue(mining.isSmoothCracks(), "on for a config from before it existed");
+		assertFalse(mining.isCalmChat(), "off for a config from before it existed");
 		assertEquals(50, mining.swapDrillCold());
 		config.save(ConfigSection.MINING, mining, mining.withSwapDrillAlert(true).withSwapDrillCold(35));
 		ConfigFile reloaded = new ConfigFile(tmp);
