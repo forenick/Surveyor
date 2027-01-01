@@ -69,6 +69,7 @@ class ShaftEventWatchTest {
 	void everyLog() throws Exception {
 		String folder = System.getProperty("skysurveyor.gameLogs");
 		assumeTrue(folder != null && Files.isDirectory(Path.of(folder)), "no game logs here");
+		assumeTrue(Boolean.getBoolean("skysurveyor.everyGameLog"), "only with -PeveryGameLog");
 		List<Path> logs;
 		try (var list = Files.list(Path.of(folder))) {
 			logs = list.filter(RecordingFiles::isRecording).sorted().toList();

@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.LongConsumer;
+import java.util.regex.Pattern;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -48,6 +49,7 @@ public final class RecordingReplay {
 	private static final String BETA_WITHOUT_EVERY_HIT = "0.30.0-beta.3";
 	static final String LATE_START_SINCE = "0.30.0-alpha.179";
 	private static final Set<String> BETAS_WITHOUT_LATE_START = Set.of("0.30.0-beta.1", "0.30.0-beta.2", "0.30.0-beta.3", "0.30.0-beta.4", "0.30.0-beta.5");
+	private static final Pattern DEATH_COLD = Pattern.compile("^(ShaftLeft\\[\\S+ DEATH .*?), cold -?\\d+");
 	static final long ENTRY_MILLIS = 5;
 	static final double PERFECTION_OFF = 0.005;
 
@@ -323,6 +325,15 @@ public final class RecordingReplay {
 		}
 	}
 
+	private static boolean hasLateStart(String version) {
+		return version != null && !BETAS_WITHOUT_LATE_START.contains(version) && compareVersions(version, LATE_START_SINCE) >= 0;
+	}
+
+	// before that version the scoreboard could put the cold you died at back to 0 on the way out
+	static String comparable(String version, String event) {
+		return hasLateStart(version) ? event : DEATH_COLD.matcher(event).replaceFirst("$1");
+	}
+
 	public static LiveCheck liveCheck(List<JsonObject> records) {
 		boolean hasLive = records.stream().anyMatch(record -> type(record).equals("start") && record.has("live"));
 		String version = version(records);
@@ -334,7 +345,7 @@ public final class RecordingReplay {
 		TextPatterns patterns = patterns(records);
 		ShaftTracker tracker = new ShaftTracker(patterns, event -> {
 			boolean known = event instanceof ZoneChanged ? zones : knows(version, event);
-			if (synced[0] && known) replayed.add(new Timed(now[0], EventText.of(event)));
+			if (synced[0] && known) replayed.add(new Timed(now[0], comparable(version, EventText.of(event))));
 		});
 		long syncedAt = -1;
 		for (JsonObject record : records) {
@@ -345,7 +356,7 @@ public final class RecordingReplay {
 					String text = record.get("event").getAsString();
 					boolean syncLeft = live.isEmpty() && text.startsWith(ShaftLeft.class.getSimpleName())
 							&& now[0] - syncedAt <= SAME_TICK_MILLIS;
-					if (!syncLeft) live.add(new Timed(now[0], text));
+					if (!syncLeft) live.add(new Timed(now[0], comparable(version, text)));
 				}
 				case "patterns" -> patterns.replaceOverrides(strings(record.getAsJsonArray("patternOverrides")));
 				case "start" -> knowPet(record, tracker);
@@ -372,7 +383,7 @@ public final class RecordingReplay {
 		String version = version(records);
 		boolean spawnRule = version != null && compareVersions(version, SPAWN_RULE_SINCE) >= 0;
 		boolean everyHit = version != null && !version.equals(BETA_WITHOUT_EVERY_HIT) && compareVersions(version, EVERY_HIT_SINCE) >= 0;
-		boolean lateStart = version != null && !BETAS_WITHOUT_LATE_START.contains(version) && compareVersions(version, LATE_START_SINCE) >= 0;
+		boolean lateStart = hasLateStart(version);
 		List<EntryRow> rows = new ArrayList<>();
 		long logStart = records.isEmpty() ? 0 : time(records.getFirst());
 		for (JsonObject record : records) {

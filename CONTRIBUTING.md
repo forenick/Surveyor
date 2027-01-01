@@ -18,7 +18,7 @@ You need Java 25. The rest is downloaded by Gradle.
 Tests that need real game logs skip without them, because the logs hold chat and player names and aren't in this repo. So a build with skipped tests is normal. To run part of them on your own logs, point Gradle at your log folder:
 
 ```
-./gradlew test -PsurveyorGameLogs=<your .minecraft>/skysurveyor/logs
+./gradlew test -PsurveyorLogs=<your .minecraft>/skysurveyor/logs
 ```
 
 `./gradlew replay --args="<log file>"` prints one log as a timeline and checks it against what the mod saw in game.

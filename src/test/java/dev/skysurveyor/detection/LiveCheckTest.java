@@ -24,6 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class LiveCheckTest {
+	// every build reads these, all of them take too long
+	private static final int NEWEST = 20;
 	private static final String PICKOBULUS = "{\"t\":%d,\"type\":\"chat\",\"legacy\":\"§aYou used your §6Pickobulus §aPickaxe Ability!\"}";
 
 	@Test
@@ -157,38 +159,69 @@ class LiveCheckTest {
 	}
 
 	@Test
+	void olderLogsMayHaveLostTheColdOfADeath() {
+		String start = "{\"t\":0,\"type\":\"start\",\"live\":true,\"version\":\"%s\"}";
+		String left = "ShaftLeft[JASP_1 DEATH +0 powder, corpses [], loots 2, campfires 0, cold %d, pristine {}]";
+		for (String version : List.of("0.28.0-alpha.11", "0.30.0-beta.3")) {
+			assertEquals(RecordingReplay.comparable(version, left.formatted(0)), RecordingReplay.comparable(version, left.formatted(-99)), version);
+		}
+		String now = RecordingReplay.LATE_START_SINCE;
+		assertEquals(left.formatted(0), RecordingReplay.comparable(now, left.formatted(0)));
+		String portal = left.formatted(0).replace("DEATH", "PORTAL");
+		assertEquals(portal, RecordingReplay.comparable("0.28.0-alpha.11", portal), "only a death can lose it");
+	}
+
+	@Test
 	void recordingsMatchLive() throws IOException {
 		List<Path> files = logs();
 		assumeTrue(!files.isEmpty(), "No recordings");
 		int checked = 0;
+		int played = 0;
+		List<String> wrong = new ArrayList<>();
 		for (Path file : files) {
 			List<JsonObject> records = RecordingReplay.read(file);
+			// a log that is still being written or was cut off by a crash can miss its last live line
+			if (records.isEmpty() || !records.getLast().get("type").getAsString().equals("stop")) continue;
 			LiveCheck check = RecordingReplay.liveCheck(records);
 			if (!check.hasLive()) continue;
 			checked++;
-			String run = ", run ./gradlew replay --args=\"" + file + "\"";
-			int diff = check.firstDifference();
-			assertEquals(-1, diff, file.getFileName() + " differs at live event " + (diff + 1) + run);
-			long errors = Guard.errorCount();
-			Feed feed = Feed.of(records).all(records);
-			assertEquals(errors, Guard.errorCount(), file.getFileName() + " threw in the journal run" + run);
-			for (EntryRow row : RecordingReplay.entryCheck(records, feed.entries())) {
-				assertTrue(row.ok(), file.getFileName() + " live entry " + row.live() + " replayed as " + row.replayed() + run);
-			}
+			if (!file.startsWith(RecordingReplay.RECORDINGS)) played++;
+			String problem = problem(records, check);
+			if (problem != null) wrong.add(file.getFileName() + " " + problem + ", run ./gradlew replay --args=\"" + file + "\"");
 		}
+		// build.gradle prints this line
+		System.out.println("game logs compared: " + played);
+		assertTrue(wrong.isEmpty(), () -> String.join("\n", wrong));
 		assumeTrue(checked > 0, "No recordings with live lines");
 	}
 
-	static List<Path> logs() throws IOException {
-		List<Path> files = new ArrayList<>();
-		String gameLogs = System.getProperty("skysurveyor.gameLogs");
-		for (Path folder : gameLogs == null ? List.of(RecordingReplay.RECORDINGS) : List.of(RecordingReplay.RECORDINGS, Path.of(gameLogs))) {
-			if (!Files.isDirectory(folder)) continue;
-			try (Stream<Path> list = Files.list(folder)) {
-				files.addAll(list.filter(RecordingFiles::isRecording).sorted().toList());
-			}
+	private static String problem(List<JsonObject> records, LiveCheck check) {
+		int diff = check.firstDifference();
+		if (diff != -1) return "differs at live event " + (diff + 1);
+		long errors = Guard.errorCount();
+		Feed feed = Feed.of(records).all(records);
+		if (Guard.errorCount() != errors) return "threw in the journal run";
+		for (EntryRow row : RecordingReplay.entryCheck(records, feed.entries())) {
+			if (!row.ok()) return "live entry " + row.live() + " replayed as " + row.replayed();
 		}
+		return null;
+	}
+
+	static List<Path> logs() throws IOException {
+		List<Path> files = new ArrayList<>(logsIn(RecordingReplay.RECORDINGS));
+		String gameLogs = System.getProperty("skysurveyor.gameLogs");
+		if (gameLogs == null) return files;
+		List<Path> played = logsIn(Path.of(gameLogs));
+		boolean every = Boolean.getBoolean("skysurveyor.everyGameLog");
+		files.addAll(every ? played : played.subList(Math.max(0, played.size() - NEWEST), played.size()));
 		return files;
+	}
+
+	private static List<Path> logsIn(Path folder) throws IOException {
+		if (!Files.isDirectory(folder)) return List.of();
+		try (Stream<Path> list = Files.list(folder)) {
+			return list.filter(RecordingFiles::isRecording).sorted().toList();
+		}
 	}
 
 	private static final String ENTRY_START = "{\"t\":0,\"type\":\"start\",\"live\":true,\"version\":\"%s\"}";

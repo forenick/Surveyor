@@ -95,10 +95,20 @@ java {
 test {
 	useJUnitPlatform()
 	maxParallelForks = 4
-	def gameLogs = providers.gradleProperty('surveyorGameLogs').orNull
-	if (gameLogs) {
+	def gameLogs = providers.gradleProperty('surveyorLogs').orNull
+	if (gameLogs && file(gameLogs).directory) {
 		systemProperty 'skysurveyor.gameLogs', gameLogs
+		systemProperty 'skysurveyor.everyGameLog', providers.gradleProperty('everyGameLog').present
 		inputs.dir(gameLogs).withPropertyName('gameLogs').withPathSensitivity(PathSensitivity.RELATIVE)
+	}
+	if (gameLogs) {
+		def results = reports.junitXml.outputLocation
+		doLast {
+			def result = results.file('TEST-dev.skysurveyor.detection.LiveCheckTest.xml').get().asFile
+			if (!result.file) return
+			def count = (result.text =~ /game logs compared: (\d+)/).with { it.find() ? it.group(1) as int : 0 }
+			logger.quiet(count ? "game logs compared: $count" : "WARNING: no game logs compared, looked in $gameLogs")
+		}
 	}
 }
 
