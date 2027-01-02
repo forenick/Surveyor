@@ -52,40 +52,45 @@ public final class OrdersPanel {
 	// the lowest sell offer by item name, set by the game test
 	public static volatile Function<String, Double> lowest;
 
-	private static Read read;
-	private static Screen refreshed;
 	private static List<Tip> tip;
 
+	private final AbstractContainerScreen<?> screen;
+	private Read read;
+	private boolean refreshed;
+
 	// stacks = the menu's own items, in the order the offers' slots count in
-	private record Read(Screen screen, long at, BazaarOrders orders, List<ItemStack> stacks) {
+	private record Read(long at, BazaarOrders orders, List<ItemStack> stacks) {
 	}
 
-	private OrdersPanel() {
+	// one per open menu: a static screen would keep the whole world in memory after it closes
+	private OrdersPanel(AbstractContainerScreen<?> screen) {
+		this.screen = screen;
 	}
 
 	// Fabric drops a screen's events on every init, so this runs again after each one
 	public static void onInit(Screen screen) {
 		AbstractContainerScreen<?> container = GameText.container(screen);
 		if (container == null || !BazaarOrders.isMenu(PATTERNS, TextUtil.toLegacy(screen.getTitle()))) return;
+		OrdersPanel panel = new OrdersPanel(container);
 		ScreenEvents.afterBackground(screen).register((s, graphics, mouseX, mouseY, delta) -> {
 			tip = null;
-			Guard.run("orders panel", () -> draw(container, graphics, mouseX, mouseY));
+			Guard.run("orders panel", () -> panel.draw(graphics, mouseX, mouseY));
 		});
 		ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> Guard.run("orders panel tip", () -> {
 			if (tip != null) PanelTip.draw(graphics, tip, mouseX, mouseY);
 		}));
 	}
 
-	private static void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, int mouseX, int mouseY) {
+	private void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		MoneySettings money = Surveyor.MONEY.settings();
 		if (!money.ordersPanel() || lowest == null && !Surveyor.EFFECTS.onSkyblock()) return;
-		refreshPrices(screen);
-		Read now = read(screen, money);
+		refreshPrices();
+		Read now = read(money);
 		if (now.orders() == null || now.orders().isEmpty()) return;
 		AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) screen;
 		int rows = now.orders().offers().size();
 		int foot = footLines(now.orders()) * LINE;
-		if (rows > 0 && foot > 0) foot += FOOT_GAP;
+		if (foot > 0) foot += FOOT_GAP;
 		int room = (a.skysurveyor$getImageHeight() - HEAD - foot - PanelLayout.PAD_Y) / PanelLayout.ROW;
 		int shown = Math.min(rows, room);
 		int height = HEAD + shown * PanelLayout.ROW + foot + PanelLayout.PAD_Y;
@@ -98,15 +103,15 @@ public final class OrdersPanel {
 		return (orders.toClaim() > 0 ? 1 : 0) + (orders.inBuyOrders() > 0 ? 1 : 0);
 	}
 
-	private static void refreshPrices(Screen screen) {
-		if (screen == refreshed) return;
-		refreshed = screen;
+	private void refreshPrices() {
+		if (refreshed) return;
+		refreshed = true;
 		if (lowest == null && System.currentTimeMillis() - Surveyor.MONEY.book().bazaarAt() > LiveMoney.BAZAAR_MAX_AGE) Surveyor.MONEY.refresh();
 	}
 
-	private static Read read(AbstractContainerScreen<?> screen, MoneySettings money) {
+	private Read read(MoneySettings money) {
 		long now = System.currentTimeMillis();
-		if (read != null && read.screen() == screen && now - read.at() < RECHECK_MS) return read;
+		if (read != null && now - read.at() < RECHECK_MS) return read;
 		List<SackText.Slot> slots = new ArrayList<>();
 		List<ItemStack> stacks = new ArrayList<>();
 		for (Slot slot : screen.getMenu().slots) {
@@ -116,7 +121,7 @@ public final class OrdersPanel {
 			stacks.add(stack);
 		}
 		double tax = SellPlan.tax(Surveyor.SACKS.book().sellSacks(), money.taxFactor());
-		read = new Read(screen, now, BazaarOrders.read(PATTERNS, slots, tax), stacks);
+		read = new Read(now, BazaarOrders.read(PATTERNS, slots, tax), stacks);
 		return read;
 	}
 
@@ -194,23 +199,36 @@ public final class OrdersPanel {
 			end -= GAP;
 			int nameX = left() + ICON;
 			String name = ItemNames.current().styled(offer.item()).replace(" Gemstone", "");
-			if (undercut) {
-				String mark = font.width(name) + GAP + font.width("Undercut") <= end - nameX ? "Undercut" : "!";
-				end -= font.width(mark);
-				g.text(font, mark, end, y + 5, RED, true);
-				end -= GAP;
-			}
+			if (undercut) end = undercut(end, font.width(name), y);
 			g.text(font, ScreenParts.clip(font, name, end - nameX), nameX, y + 5, WHITE, true);
+		}
+
+		// where the room for the name ends
+		private int undercut(int end, int nameWidth, int y) {
+			String mark = nameWidth + GAP + font.width("Undercut") <= end - left() - ICON ? "Undercut" : "!";
+			int x = end - font.width(mark);
+			g.text(font, mark, x, y + 5, RED, true);
+			return x - GAP;
 		}
 
 		private void more(List<Offer> rest, int y) {
 			strip(y);
 			double sum = 0;
-			for (Offer offer : rest) sum += offer.coins();
-			g.text(font, "§7" + rest.size() + " more", left() + ICON, y + 5, WHITE, true);
+			boolean undercut = false;
+			List<Tip> lines = new ArrayList<>();
+			for (Offer offer : rest) {
+				boolean under = offer.undercut(lowest(offer.item()));
+				undercut |= under;
+				sum += offer.coins();
+				lines.add(new Tip(ItemNames.current().styled(offer.item()), (under ? "§cUndercut  " : "") + "§6" + Coins.format(offer.coins())));
+			}
+			String text = rest.size() + " more";
+			g.text(font, "§7" + text, left() + ICON, y + 5, WHITE, true);
 			String coins = Coins.format(sum);
-			g.text(font, coins, right() - font.width(coins), y + 5, GOLD, true);
-			if (over(y, PanelLayout.ROW)) tip = rest.stream().map(offer -> new Tip(ItemNames.current().styled(offer.item()), "§6" + Coins.format(offer.coins()))).toList();
+			int end = right() - font.width(coins);
+			g.text(font, coins, end, y + 5, GOLD, true);
+			if (undercut) undercut(end - GAP, font.width(text), y);
+			if (over(y, PanelLayout.ROW)) tip = lines;
 		}
 
 		private void strip(int y) {

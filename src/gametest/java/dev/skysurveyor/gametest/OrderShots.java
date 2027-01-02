@@ -26,7 +26,7 @@ final class OrderShots {
 	}
 
 	static void shots(ClientGameTestContext context, int[] scales) {
-		Map<String, Double> lowest = Map.of("Flawless Onyx Gemstone", 3_049_990.1, "Suspicious Scrap", 131_225.5, "Refined Tungsten", 2_650_000.0);
+		Map<String, Double> lowest = Map.of("Flawless Onyx Gemstone", 3_049_990.1, "Suspicious Scrap", 131_225.5, "Refined Tungsten", 2_650_000.0, "Flawless Aquamarine Gemstone", 3_049_000.0);
 		context.runOnClient(mc -> OrdersPanel.lowest = lowest::get);
 		context.setScreen(() -> orders(true, true));
 		for (int scale : scales) {
@@ -40,6 +40,8 @@ final class OrderShots {
 		context.takeScreenshot("orders-row-hover-scale2");
 		point(context, 24 + 3 * 18 + 9);
 		context.takeScreenshot("orders-undercut-hover-scale2");
+		point(context, 24 + 7 * 18 + 9);
+		context.takeScreenshot("orders-more-hover-scale2");
 		context.setScreen(() -> orders(true, false));
 		SellShots.park(context);
 		context.waitTicks(5);

@@ -13,6 +13,7 @@ import dev.skysurveyor.detection.TextPatterns;
 public record BazaarOrders(List<Offer> offers, double toClaim, double buying, double bought) {
 	// slot = this item's first offer in the menu, each = its lowest price still waiting, 0 = all sold
 	public record Offer(String item, int slot, long left, double each, double coins, double toClaim) {
+		// offers differ by 0.1 at least, half of that is left for rounding
 		public boolean undercut(Double lowest) {
 			return left > 0 && lowest != null && lowest < each - 0.05;
 		}
@@ -88,8 +89,12 @@ public record BazaarOrders(List<Offer> offers, double toClaim, double buying, do
 			else if ((m = patterns.match("sell.order_filled", line)) != null) filled = m;
 			else if ((m = patterns.match("sell.orders_claim", line)) != null) coins = coins(m);
 			else if ((m = patterns.match("sell.order_items", line)) != null) items = TextPatterns.number(m.group("count"));
+			else if (patterns.matches("sell.order_unread", line)) return null;
 		}
-		return amount == null || each == null ? null : new Order(amount, filled == null ? 0 : filled(filled, amount), each, coins, items);
+		if (amount == null || each == null) return null;
+		// a rounded count can come out under what's ready to claim
+		long done = filled == null ? 0 : Math.max(items, filled(filled, amount));
+		return new Order(amount, done, each, coins, items);
 	}
 
 	// from 1,000 on Hypixel writes 1.3k, its percentage is closer then

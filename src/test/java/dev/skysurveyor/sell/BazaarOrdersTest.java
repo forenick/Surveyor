@@ -80,6 +80,13 @@ class BazaarOrdersTest {
 	}
 
 	@Test
+	void aRoundedCountIsNeverUnderWhatsReadyToClaim() {
+		Slot buy = new Slot("§a§lBUY §fLapis Lazuli", List.of("§7Order amount: §a4,000§7x", "§7Filled: §a1k§7/4k §8(25.1%)", "§7Price per unit: §6100.0 coins",
+				"§aYou have §21,005 items §ato claim!"));
+		assertEquals(400_000, read(buy).inBuyOrders(), 0.01);
+	}
+
+	@Test
 	void undercutOnlyByALowerOfferOfSomeoneElse() {
 		Offer onyx = read(ONYX, ONYX_LOWER).offers().getFirst();
 		assertFalse(onyx.undercut(3_049_997.3));
@@ -91,6 +98,7 @@ class BazaarOrdersTest {
 	@Test
 	void anOrderItCantReadGivesNoTotal() {
 		assertNull(read(ONYX, new Slot("§6§lSELL §9Goblin Egg", List.of("§7Loading..."))));
+		assertNull(read(new Slot("§6§lSELL §9Goblin Egg", List.of("§7Offer amount: §a4§7x", "§7Filled: §62 of 4", "§7Price per unit: §6969.2 coins"))));
 		assertTrue(read(CLOSE, CLAIM_ALL).isEmpty());
 	}
 

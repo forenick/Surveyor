@@ -234,6 +234,7 @@ sell.order_amount|Order amount: 32x
 sell.order_filled|Filled: 1.3k/1.3k 100%!
 sell.order_filled|Filled: 4/32 (12.5%)
 sell.order_items|You have 1 items to claim!
+sell.order_unread|Filled: 2/4
 sell.sack_item|Large Gemstone Sack
 sell.sack_item|Gemstones Sack
 sell.sell_inventory|Sell Inventory Now

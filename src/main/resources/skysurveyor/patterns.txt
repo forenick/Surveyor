@@ -250,6 +250,8 @@ sell.order                  ^(?<side>SELL|BUY) (?<item>.+)$
 sell.order_amount           ^(?:Offer|Order) amount: (?<count>[\d,]+)x$
 sell.order_filled           ^Filled: (?<filled>[\d,.]+[kMB]?)/[\d,.]+[kMB]? (?:100%!|\((?<percent>[\d.]+)%\))$
 sell.order_items            ^You have (?<count>[\d,]+) items? to claim!$
+# only read after the lines above: one of these in a new wording
+sell.order_unread           ^(?:Filled:|You have )
 sell.sack_item              ^(?:(?:Small|Medium|Large) Gemstone Sack|Gemstones Sack)$
 sell.sell_inventory         ^Sell Inventory Now$
 sell.sell_instantly         ^Sell Instantly$
