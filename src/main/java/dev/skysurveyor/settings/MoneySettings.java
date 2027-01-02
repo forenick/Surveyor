@@ -12,9 +12,9 @@ import static dev.skysurveyor.settings.Records.within;
 public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarTax, OldShafts oldShafts, Crystals crystals,
 		Boolean ironman, MetalTier metalTier, OwnMetal ownMetal, UpgradePrice upgradePrices, ItemRules itemRules, RareDrops rareDrops,
 		Boolean vanguardSales, Integer vanguardMinutes, OwnMetal campfires, OwnMetal consumables, Boolean rngMeter,
-		OfferWait offersWithin, Boolean sellPlan) {
+		OfferWait offersWithin, Boolean sellPlan, Boolean ordersPanel) {
 	public static final MoneySettings DEFAULTS = new MoneySettings(SellPrice.BEST, GemTier.BEST, null, null, null, null, null, null, null, null, null, null, null, null,
-			null, null, null, null);
+			null, null, null, null, null);
 	public static final int MIN_VANGUARD_MINUTES = 1;
 	public static final int MAX_VANGUARD_MINUTES = 10;
 
@@ -37,6 +37,7 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		rngMeter = or(rngMeter, true);
 		offersWithin = or(offersWithin, OfferWait.DAY);
 		sellPlan = or(sellPlan, true);
+		ordersPanel = or(ordersPanel, true);
 	}
 
 	public enum SellPrice {
@@ -231,6 +232,10 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 
 	public MoneySettings withSellPlan(boolean value) {
 		return with(this, "sellPlan", value);
+	}
+
+	public MoneySettings withOrdersPanel(boolean value) {
+		return with(this, "ordersPanel", value);
 	}
 
 	public boolean npcOn() {

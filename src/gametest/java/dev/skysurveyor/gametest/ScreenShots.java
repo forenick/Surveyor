@@ -104,6 +104,7 @@ public class ScreenShots implements FabricClientGameTest {
 			if (WearSettings.ON) Groups.run(context, "locker", 2, () -> LockerShots.run(context));
 		}
 		Groups.run(context, "sell", 2, () -> SellShots.shots(context, SCALES));
+		Groups.run(context, "orders", 2, () -> OrderShots.shots(context, SCALES));
 		Groups.run(context, "portal", 2, () -> PortalShots.inWorld(context, world));
 		Groups.run(context, "leap", 2, () -> LeapShots.run(context, world));
 		Groups.run(context, "rune", 2, () -> RuneShots.run(context, world));

@@ -525,11 +525,11 @@ final class SellShots {
 		context.waitTicks(5);
 	}
 
-	private static void park(ClientGameTestContext context) {
+	static void park(ClientGameTestContext context) {
 		context.getInput().setCursorPos(0, 0);
 	}
 
-	private static void scale(ClientGameTestContext context, int scale) {
+	static void scale(ClientGameTestContext context, int scale) {
 		context.runOnClient(mc -> {
 			mc.options.guiScale().set(scale);
 			mc.resizeGui();
@@ -571,12 +571,12 @@ final class SellShots {
 		return new ContainerScreen(menu, mc.player.getInventory(), Component.literal(title));
 	}
 
-	private static ItemStack named(ItemStack stack, String name) {
+	static ItemStack named(ItemStack stack, String name) {
 		stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
 		return stack;
 	}
 
-	private static ItemStack lore(ItemStack stack, List<String> lines) {
+	static ItemStack lore(ItemStack stack, List<String> lines) {
 		stack.set(DataComponents.LORE, new ItemLore(lines.stream().map(line -> (Component) Component.literal(line)).toList()));
 		return stack;
 	}

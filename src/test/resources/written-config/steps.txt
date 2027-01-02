@@ -24,6 +24,8 @@ Coins / Gemstone Crystals = Zero
   money.crystals: "zero"
 Coins / Sell plan flipped
   money.sellPlan: false
+Coins / Bazaar orders flipped
+  money.ordersPanel: false
 Coins / Metal tier = Enchanted
 Coins / Metal tier = Tungsten or Umber
   money.metalTier: "raw"

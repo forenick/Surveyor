@@ -39,6 +39,7 @@ import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.UpgradeFeed;
 import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.screen.MenuGuideOverlay;
+import dev.skysurveyor.screen.OrdersPanel;
 import dev.skysurveyor.screen.ScreenLook;
 import dev.skysurveyor.screen.SellPanel;
 import dev.skysurveyor.settings.WearSettings;
@@ -327,6 +328,7 @@ final class Hooks {
 		});
 		Guard.run("menu guide init", () -> MenuGuideOverlay.onInit(screen));
 		Guard.run("sell panel init", () -> SellPanel.onInit(screen));
+		Guard.run("orders panel init", () -> OrdersPanel.onInit(screen));
 		Guard.run("hotm outline init", () -> HOTM_MENU.onInit(screen));
 	}
 

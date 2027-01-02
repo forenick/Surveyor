@@ -226,6 +226,15 @@ sell.offer_item|Selling: 7x Flawless Jade Gemstone
 sell.orders_seen|Orders: 1
 sell.orders_seen|You don't have any ongoing orders.
 sell.orders_claim|You have 77.7 coins to claim!
+sell.orders_screen|Your Bazaar Orders
+sell.order|SELL Flawless Jasper Gemstone
+sell.order|BUY Tungsten Key
+sell.order_amount|Offer amount: 1,344x
+sell.order_amount|Order amount: 32x
+sell.order_filled|Filled: 1.3k/1.3k 100%!
+sell.order_filled|Filled: 4/32 (12.5%)
+sell.order_items|You have 1 items to claim!
+sell.order_unread|Filled: 2/4
 sell.sack_item|Large Gemstone Sack
 sell.sack_item|Gemstones Sack
 sell.sell_inventory|Sell Inventory Now

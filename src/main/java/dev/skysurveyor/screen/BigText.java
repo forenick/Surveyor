@@ -29,6 +29,10 @@ final class BigText extends BaseUIComponent {
 		draw(graphics, font, line, x, y, scale(font, line, room));
 	}
 
+	static int width(Font font, String text, int room) {
+		return font.width(text) * scale(font, Component.literal(text), room);
+	}
+
 	private static void draw(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int scale) {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(x, y + (HEIGHT - 8 * scale) / 2f);
