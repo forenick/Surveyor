@@ -1,6 +1,5 @@
 package dev.skysurveyor.screen;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,8 +14,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -40,14 +37,11 @@ import dev.skysurveyor.sell.SellPlan.Plan;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.GameText;
 import dev.skysurveyor.util.Guard;
-import dev.skysurveyor.util.McCompat;
 import dev.skysurveyor.util.TextUtil;
 
 // beside Hypixel's sell menus. only the Open button and a click on a gem row send, through MenuCommands
 public final class SellPanel {
-	private static final int WHITE = 0xFFFFFFFF;
 	private static final Map<Integer, Boolean> marks = new HashMap<>();
-	private static final int TIP_GAP = 12;
 	private static final long RECHECK_MS = 250;
 	private static final long CLOSE_MS = 120_000;
 	// Hypixel closes the menu 0.1 to 0.2 s after the chat line
@@ -420,38 +414,7 @@ public final class SellPanel {
 	private static void rowTip(Screen screen, GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		List<SellAdvice.Tip> lines = tip;
 		if (lines == null || !inside(screen, mouseX, mouseY)) return;
-		Font font = Minecraft.getInstance().font;
-		int labels = 0;
-		int values = 0;
-		for (SellAdvice.Tip line : lines) {
-			if (line.right() == null) continue;
-			labels = Math.max(labels, font.width(line.left()));
-			values = Math.max(values, font.width(line.right()));
-		}
-		int columns = labels + values + TIP_GAP;
-		List<ClientTooltipComponent> parts = new ArrayList<>();
-		for (SellAdvice.Tip line : lines) parts.add(new TipLine(line, columns));
-		g.nextStratum();
-		McCompat.tooltip(g, font, parts, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE);
-	}
-
-	private record TipLine(SellAdvice.Tip tip, int columns) implements ClientTooltipComponent {
-		@Override
-		public int getHeight(Font font) {
-			return tip.gap() ? 4 : 10;
-		}
-
-		@Override
-		public int getWidth(Font font) {
-			return tip.right() == null ? font.width(tip.left()) : columns;
-		}
-
-		@Override
-		public void extractText(GuiGraphicsExtractor g, Font font, int x, int y) {
-			if (tip.gap()) return;
-			g.text(font, tip.left(), x, y, WHITE, true);
-			if (tip.right() != null) g.text(font, tip.right(), x + columns - font.width(tip.right()), y, WHITE, true);
-		}
+		PanelTip.draw(g, lines, mouseX, mouseY);
 	}
 
 	public static void tooltip(ItemStack stack, List<Component> lines) {

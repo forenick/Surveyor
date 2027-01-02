@@ -1,0 +1,1 @@
+- Bazaar orders: a panel in Manage Orders with what you get if it all sells, what's in buy orders and which offers are undercut

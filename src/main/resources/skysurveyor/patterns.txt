@@ -243,7 +243,13 @@ sell.offer_submit           ^Sell Offer$
 sell.offer_each             ^(?:Unit price|Price per unit): (?<coins>[\d,]+(?:\.\d+)?) coins$
 sell.offer_item             ^(?:To|Selling: [\d,]+x) (?<item>.+)$
 sell.orders_seen            ^(?:Orders: [\d,]+|You don't have any ongoing orders\.)$
-sell.orders_claim           ^You have [\d,]+(?:\.\d+)? coins to claim!$
+sell.orders_claim           ^You have (?<coins>[\d,]+(?:\.\d+)?) coins to claim!$
+# unconfirmed: the title in a co-op
+sell.orders_screen          ^(?:Your|Co-op) Bazaar Orders$
+sell.order                  ^(?<side>SELL|BUY) (?<item>.+)$
+sell.order_amount           ^(?:Offer|Order) amount: (?<count>[\d,]+)x$
+sell.order_filled           ^Filled: (?<filled>[\d,.]+[kMB]?)/[\d,.]+[kMB]? (?:100%!|\((?<percent>[\d.]+)%\))$
+sell.order_items            ^You have (?<count>[\d,]+) items? to claim!$
 sell.sack_item              ^(?:(?:Small|Medium|Large) Gemstone Sack|Gemstones Sack)$
 sell.sell_inventory         ^Sell Inventory Now$
 sell.sell_instantly         ^Sell Instantly$

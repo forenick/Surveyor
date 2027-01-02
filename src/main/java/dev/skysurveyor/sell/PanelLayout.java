@@ -28,6 +28,12 @@ public record PanelLayout(Box panel, boolean narrow, boolean folded, int pad, Bo
 
 	public static PanelLayout of(int chestX, int chestY, int chestW, int chestH, int screenW, boolean folded, int npcW, int offerW, boolean open,
 			boolean small) {
+		Box box = beside(chestX, chestY, chestW, small ? ROWS_Y + ROW + PAD_Y : chestH, screenW);
+		return box == null ? null : at(box, box.x() < chestX, folded, npcW, offerW, open);
+	}
+
+	// null = no room on either side
+	public static Box beside(int chestX, int chestY, int chestW, int h, int screenW) {
 		int right = screenW - (chestX + chestW) - GAP - EDGE;
 		int left = chestX - GAP - EDGE;
 		int w;
@@ -35,9 +41,7 @@ public record PanelLayout(Box panel, boolean narrow, boolean folded, int pad, Bo
 		if (right >= WIDE || left >= WIDE) w = WIDE;
 		else if (right >= MIN || left >= MIN) w = Math.min(onRight ? right : left, NARROW);
 		else return null;
-		int x = onRight ? chestX + chestW + GAP : chestX - GAP - w;
-		int h = small ? ROWS_Y + ROW + PAD_Y : chestH;
-		return at(new Box(x, chestY, w, h), !onRight, folded, npcW, offerW, open);
+		return new Box(onRight ? chestX + chestW + GAP : chestX - GAP - w, chestY, w, h);
 	}
 
 	// without a chest: Open goes above the rows, so however many there are

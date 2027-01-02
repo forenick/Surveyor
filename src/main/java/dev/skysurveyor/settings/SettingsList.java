@@ -213,9 +213,11 @@ public final class SettingsList {
 											"The Perfect gem's price minus 5 Flawless of that gem."),
 									new Option<>(Crystals.ZERO, "Zero", "Crystals add no coins.")),
 									s -> s.money().crystals(), (s, v) -> s.withMoney(s.money().withCrystals(v)), IRONMAN))),
-					new Section("Sell plan", List.of(
+					new Section("Bazaar", List.of(
 							new Toggle(SELL_PLAN, "Beside the Bazaar, NPC shops and recipes.", "Beside the Bazaar, NPC shops and recipes.",
-									s -> s.money().sellPlan(), (s, v) -> s.withMoney(s.money().withSellPlan(v))))),
+									s -> s.money().sellPlan(), (s, v) -> s.withMoney(s.money().withSellPlan(v))),
+							new Toggle("Bazaar orders", "What your orders are worth, in Manage Orders.", "What your orders are worth, in Manage Orders.",
+									s -> s.money().ordersPanel(), (s, v) -> s.withMoney(s.money().withOrdersPanel(v))))),
 					new Section("Metal", List.of(
 							new Choice<>("Metal tier", "What mined Tungsten and Umber count as.", List.of(
 											new Option<>(MetalTier.ENCHANTED, "Enchanted", "160 count as 1 Enchanted."),

@@ -296,7 +296,8 @@ class ConfigFileTest {
 				    "vanguardMinutes": 3,
 				    "rngMeter": true,
 				    "offersWithin": "day",
-				    "sellPlan": true
+				    "sellPlan": true,
+				    "ordersPanel": true
 				  },
 				  "journal": {
 				    "byDay": false,
